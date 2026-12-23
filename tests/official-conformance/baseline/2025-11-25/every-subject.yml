@@ -22,7 +22,6 @@ server:
   - prompts-list:prompts-list # b: no `prompts` capability; `prompts/list` is answered -32601
   - resources-subscribe:resources-subscribe # b: resource subscriptions are not declared; `resources/subscribe` is answered -32601
   - resources-unsubscribe:resources-unsubscribe # b: resource subscriptions are not declared; the scenario subscribes first and that is answered -32601
-  - server-sse-multiple-streams:server-sse-multiple-streams-session # b: sessions are optional and not used: no `Mcp-Session-Id` is issued, so the suite warns and does not run the stream checks
   - tools-call-audio:tools-call-audio # a: calls `test_audio_content`; these servers return no audio
   - tools-call-elicitation:tools-call-elicitation # a: calls `test_elicitation`; these servers never elicit
   - tools-call-embedded-resource:tools-call-embedded-resource # a: calls `test_embedded_resource`, a result that embeds a `test://` resource

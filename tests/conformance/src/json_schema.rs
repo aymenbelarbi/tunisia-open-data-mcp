@@ -174,6 +174,20 @@ pub fn validate(schema: &Value, value: &Value, root: &Value, at: &str, errors: &
     }
 }
 
+/// The range a count's description states: `(1, 50)` for an argument ending "A value outside
+/// 1 to 50 is brought into range, and the result says so." (#538). A count publishes no
+/// `minimum` or `maximum`, because a value outside its range is answered and not refused, so
+/// this sentence is where its bounds are read.
+pub fn range_in_words(property: &Value) -> Option<(i64, i64)> {
+    let (_, said) = property
+        .get("description")?
+        .as_str()?
+        .rsplit_once("A value outside ")?;
+    let range = said.strip_suffix(" is brought into range, and the result says so.")?;
+    let (lowest, highest) = range.split_once(" to ")?;
+    Some((lowest.parse().ok()?, highest.parse().ok()?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::validate;

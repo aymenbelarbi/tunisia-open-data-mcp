@@ -6,32 +6,34 @@
 //! it ends the input, so it never met this. A shell pipeline does:
 //! `printf … | tn-opendata-mcp | less` ends the input before the first answer exists.
 //!
-//! [`hold`] wraps the transport and keeps the end of input from the library while a
+//! [`Held`] wraps the transport and keeps the end of input from the library while a
 //! request the library was handed is unanswered or a message is being written. From then
-//! on the program behaves as a filter does: it finishes what it was given, writes it at
-//! the pace its reader takes it, and stops when its reader has gone.
+//! on the program finishes what it was given, writes it at the pace its reader takes it, and
+//! stops when nothing is left, when its reader has gone, or when its time is up.
 //!
 //! # When the wait ends
 //!
-//! | What happened | The library is told |
+//! | What happened | What follows |
 //! |---|---|
-//! | Every request read has had its answer written, and nothing is being written | at once |
-//! | A write failed, or the reader of standard output closed its end | at once |
-//! | A request has had no answer for [`NO_ANSWER_FOR`], and nothing is being written | then |
+//! | Every request read has had its answer written, and nothing is being written | the library is told that the input ended, and stops at once |
+//! | A write failed, or the reader of standard output closed its end | the library is told, and gives what is still owed the five seconds it always gave |
+//! | Too many pings in a row had no answer (`pings.rs`, #547) | the same, though the input is still open; [`AFTER_A_FAILURE`] bounds it |
+//! | The input ended [`TN_MCP_STDIO_EOF_GRACE_SECS`](GRACE_SETTING) ago | the program exits, whatever is unfinished (#536) |
 //!
-//! In the last two cases something is still owed, and the library gives it the five
-//! seconds it always gave.
-//!
-//! A reader that keeps its end open and takes nothing is waited for, however long. A
-//! pager does exactly that while its user reads a screen, and no clock can tell the two
-//! apart.
+//! The last line is not this transport's to carry out: a reader that takes nothing can hold
+//! the library in a write. [`Ledger::time_is_up`] says when, and `stdio_session.rs` stops then.
 //!
 //! # What is owed
 //!
 //! A request is owed from the moment the library is handed it until its response or its
 //! error has been written, or has failed to be written. A request the client cancels is
 //! no longer owed. A message the library has started to write is waited for whether or
-//! not a request is owed for it.
+//! not a request is owed for it, and so is the answer to a faulty line (`lines.rs`).
+//!
+//! A ping is neither (#537). It is not written once the input has ended, and one that was
+//! being written then is given up. The cancellation of a ping is treated the same way. The
+//! cancellation of a request the client sent, which ends a subscription, is part of its answer
+//! (#547).
 //!
 //! "Written" means that the operating system took the bytes. What sits in a pipe or a
 //! socket when the program exits is still there for the client to read.
@@ -39,43 +41,68 @@
 //! # What a message costs
 //!
 //! One lock and one set operation for a request, the same again for its answer, and two
-//! atomic operations for each message written. Nothing is parsed: the library hands over
-//! typed messages. Standard output is watched only once the input has ended.
+//! atomic operations for each message written. Nothing is parsed here: the messages are
+//! typed already. Standard output is watched only once the input has ended.
 
 use std::collections::HashSet;
 use std::future::Future;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use rmcp::RoleServer;
-use rmcp::model::{ClientNotification, JsonRpcMessage, RequestId};
+use rmcp::model::{
+    ClientNotification, ClientRequest, JsonRpcMessage, RequestId, ServerNotification,
+};
 use rmcp::service::{RxJsonRpcMessage, TxJsonRpcMessage};
 use rmcp::transport::Transport;
-use rmcp::transport::async_rw::AsyncRwTransport;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::Notify;
-use tokio::time::Instant;
+use tokio_util::sync::CancellationToken;
 
-/// How long a request may go unanswered once the input has ended.
-///
-/// A tool call has ten minutes (`tn_http::TOTAL_BUDGET` is derived from that deadline),
-/// so a request still unanswered after eleven will not be. Without this, one handler that
-/// never returned would keep the program alive for ever. The clock starts again whenever
-/// a request is answered, and it never interrupts a message that is being written.
-pub(crate) const NO_ANSWER_FOR: Duration = Duration::from_secs(11 * 60);
+use crate::lines::Lines;
 
-/// What the transport knows about the requests it has handed to the library.
+/// The setting that bounds what happens after the input ends.
+pub(crate) const GRACE_SETTING: &str = "TN_MCP_STDIO_EOF_GRACE_SECS";
+
+/// How long the program may go on after its connection failed: the five seconds the library
+/// gives what is in progress, and one to close.
+const AFTER_A_FAILURE: Duration = Duration::from_secs(6);
+
+/// What the transport knows about the requests it has handed to the library, and about the
+/// session they belong to.
 #[derive(Debug, Default)]
-struct Ledger {
+pub(crate) struct Ledger {
     /// The requests handed over and not yet answered.
     owed: Mutex<HashSet<RequestId>>,
-    /// How many messages the library has started to write and not finished.
+    /// How many messages have been started and not finished, pings left out.
     writing: AtomicUsize,
+    /// How many of those answer a faulty line, which no request in `owed` stands for.
+    faulty: AtomicUsize,
+    /// How many pings, or cancellations of one, have been started and not finished.
+    pinging: AtomicUsize,
+    /// Signalled when a message has been written or given up, for whoever waits on `pinging`.
+    ping_written: Notify,
+    /// How many pings got no answer in time.
+    pub(crate) pings_unanswered: AtomicU64,
     /// Whether the client can no longer be written to.
     gone: AtomicBool,
-    /// Signalled when any of the three above changes in the direction the wait wants.
+    /// Whether a write was given up part way and none has finished since. What was taken of it
+    /// may still hold a thread, in a write to a client that reads nothing.
+    given_up: AtomicBool,
+    /// Signalled when `owed`, `writing` or `gone` changes in the direction the wait wants.
     changed: Notify,
+    /// Whether the client has asked for the `initialize` handshake.
+    handshake: AtomicBool,
+    /// Cancelled when the client has said that the handshake is over.
+    initialized: CancellationToken,
+    /// Cancelled when the input has ended, or is no longer read.
+    input_ended: CancellationToken,
+    /// Cancelled when too many pings in a row had no answer.
+    failed: CancellationToken,
+    /// Set when the time after that is up. From then on no write is begun: stopping cancels
+    /// the calls, and the client is not told that of answers the program dropped.
+    stopping: AtomicBool,
 }
 
 impl Ledger {
@@ -88,18 +115,25 @@ impl Ledger {
     fn handed_over(&self, message: &RxJsonRpcMessage<RoleServer>) {
         match message {
             JsonRpcMessage::Request(request) => {
+                if matches!(request.request, ClientRequest::InitializeRequest(_)) {
+                    self.handshake.store(true, Ordering::Release);
+                }
                 self.owed().insert(request.id.clone());
             }
-            JsonRpcMessage::Notification(notification) => {
-                let ClientNotification::CancelledNotification(cancelled) =
-                    &notification.notification
-                else {
-                    return;
-                };
-                if let Some(id) = &cancelled.params.request_id {
-                    self.no_longer_owed(id);
+            JsonRpcMessage::Notification(notification) => match &notification.notification {
+                ClientNotification::CancelledNotification(cancelled) => {
+                    if let Some(id) = &cancelled.params.request_id {
+                        self.no_longer_owed(id);
+                    }
                 }
-            }
+                // Sent before `initialize`, it ends no handshake.
+                ClientNotification::InitializedNotification(_)
+                    if self.handshake.load(Ordering::Acquire) =>
+                {
+                    self.initialized.cancel();
+                }
+                _ => {}
+            },
             JsonRpcMessage::Response(_) | JsonRpcMessage::Error(_) => {}
         }
     }
@@ -117,75 +151,165 @@ impl Ledger {
         self.changed.notify_one();
     }
 
+    /// Treat the connection as failed: nothing more is read, and the client is taken to have
+    /// gone.
+    pub(crate) fn connection_has_failed(&self) {
+        self.failed.cancel();
+        self.client_has_gone();
+        self.input_ended.cancel();
+    }
+
+    /// Whether [`Self::connection_has_failed`] was called.
+    pub(crate) fn has_failed(&self) -> bool {
+        self.failed.is_cancelled()
+    }
+
     /// Wait until the end of input may be passed on. See the module's table.
     ///
-    /// `ended` lives in the transport, so the wait can be dropped and started again
-    /// without losing what it has seen.
-    async fn until_nothing_is_owed(&self, ended: &mut Ended) {
+    /// `reader` is what the wait keeps from the moment the input ended. It lives in the
+    /// transport, so the wait can be dropped and started again.
+    async fn until_nothing_is_owed(&self, reader: Option<&reader::Watched>) {
         loop {
             let owed = self.owed().len();
             let writing = self.writing.load(Ordering::Acquire);
             if (owed == 0 && writing == 0) || self.gone.load(Ordering::Acquire) {
                 return;
             }
-            let now = Instant::now();
-            if owed != ended.owed {
-                ended.owed = owed;
-                ended.last_answer = now;
-            }
-            // A message being written is never abandoned: its reader sets the pace.
-            let give_up_at = (writing == 0).then(|| ended.last_answer + NO_ANSWER_FOR);
-            if give_up_at.is_some_and(|at| now >= at) {
-                tracing::warn!(
-                    owed,
-                    minutes = NO_ANSWER_FOR.as_secs() / 60,
-                    "input ended and a request is still unanswered; stopping"
-                );
-                return;
-            }
             tokio::select! {
                 () = self.changed.notified() => {}
-                () = reader::gone(ended.reader.as_ref()) => self.client_has_gone(),
-                () = until(give_up_at) => {}
+                () = reader::gone(reader) => self.client_has_gone(),
             }
+        }
+    }
+
+    /// Wait until the input has ended, or is no longer read.
+    pub(crate) async fn until_the_input_ends(&self) {
+        self.input_ended.cancelled().await;
+    }
+
+    /// Wait until the client has asked for the handshake and said that it is over.
+    pub(crate) async fn until_initialized(&self) {
+        self.initialized.cancelled().await;
+    }
+
+    /// Whether a ping, or the cancellation of one, is still being written.
+    fn a_ping_is_being_written(&self) -> bool {
+        self.pinging.load(Ordering::Acquire) > 0
+    }
+
+    /// Wait until no ping, and no cancellation of one, is being written.
+    pub(crate) async fn until_no_ping_is_being_written(&self) {
+        while self.a_ping_is_being_written() {
+            self.ping_written.notified().await;
+        }
+    }
+
+    /// Wait until `grace` has passed since the input ended, or [`AFTER_A_FAILURE`] since the
+    /// connection failed, and say how many answers are unfinished then.
+    pub(crate) async fn time_is_up(&self, grace: Duration) -> usize {
+        self.until_the_input_ends().await;
+        let time = if self.has_failed() {
+            AFTER_A_FAILURE
+        } else {
+            grace
+        };
+        tokio::time::sleep(time).await;
+        self.stopping.store(true, Ordering::Release);
+        self.unfinished()
+    }
+
+    /// How many answers are owed or not wholly written.
+    pub(crate) fn unfinished(&self) -> usize {
+        self.owed().len() + self.faulty.load(Ordering::Acquire)
+    }
+
+    /// Whether a write that was given up may still hold a thread.
+    pub(crate) fn a_write_was_given_up(&self) -> bool {
+        self.given_up.load(Ordering::Acquire)
+    }
+
+    /// Wait until the answer to every faulty line has been written, or the client has gone.
+    pub(crate) async fn until_faulty_lines_are_answered(&self) {
+        while self.faulty.load(Ordering::Acquire) > 0 && !self.gone.load(Ordering::Acquire) {
+            self.changed.notified().await;
+        }
+    }
+
+    /// Count the answer to a faulty line, written by `sending`, until it is written.
+    pub(crate) fn answering_a_faulty_line<E>(
+        self: &Arc<Self>,
+        sending: impl Future<Output = Result<(), E>> + Send + 'static,
+    ) -> impl Future<Output = Result<(), E>> + Send + 'static
+    where
+        E: Send + 'static,
+    {
+        let faulty = Counted::one_more(self, |ledger| &ledger.faulty);
+        let writing = Counted::one_more(self, |ledger| &ledger.writing);
+        let ledger = Arc::clone(self);
+        async move {
+            let sent = sending.await;
+            if sent.is_err() {
+                ledger.client_has_gone();
+            }
+            drop((faulty, writing));
+            sent
         }
     }
 }
 
-/// Wait for `at`, or for ever when there is no such instant.
-async fn until(at: Option<Instant>) {
-    match at {
-        Some(at) => tokio::time::sleep_until(at).await,
-        None => std::future::pending().await,
+/// One message being written, counted in one of the ledger's counters for as long as this
+/// value lives.
+struct Counted {
+    ledger: Arc<Ledger>,
+    counter: fn(&Ledger) -> &AtomicUsize,
+}
+
+impl Counted {
+    /// Count one more message in `counter`.
+    fn one_more(ledger: &Arc<Ledger>, counter: fn(&Ledger) -> &AtomicUsize) -> Self {
+        counter(ledger).fetch_add(1, Ordering::AcqRel);
+        Self {
+            ledger: Arc::clone(ledger),
+            counter,
+        }
     }
 }
 
-/// What the wait keeps from the moment the input ended.
-#[derive(Debug)]
-struct Ended {
-    /// When a request was last answered, or the input ended if none has been since.
-    last_answer: Instant,
-    /// The requests owed when `last_answer` was set.
-    owed: usize,
-    /// Standard output, watched for its reader going away, where that can be watched.
-    reader: Option<reader::Watched>,
-}
-
-/// One message being written, counted for as long as this value lives.
-struct Writing(Arc<Ledger>);
-
-impl Writing {
-    /// Count one more message being written.
-    fn begin(ledger: &Arc<Ledger>) -> Self {
-        ledger.writing.fetch_add(1, Ordering::AcqRel);
-        Self(Arc::clone(ledger))
-    }
-}
-
-impl Drop for Writing {
+impl Drop for Counted {
     fn drop(&mut self) {
-        self.0.writing.fetch_sub(1, Ordering::AcqRel);
-        self.0.changed.notify_one();
+        (self.counter)(&self.ledger).fetch_sub(1, Ordering::AcqRel);
+        self.ledger.changed.notify_one();
+        self.ledger.ping_written.notify_one();
+    }
+}
+
+/// One write, from its first poll. Dropped before it [ended](Self::ended), it was given up.
+struct Write {
+    ledger: Arc<Ledger>,
+    ended: bool,
+}
+
+impl Write {
+    fn begin(ledger: &Arc<Ledger>) -> Self {
+        Self {
+            ledger: Arc::clone(ledger),
+            ended: false,
+        }
+    }
+
+    /// The write ended. The writer takes one message at a time and flushes what an earlier
+    /// one left, so nothing given up before is still in the way.
+    fn ended(mut self) {
+        self.ended = true;
+        self.ledger.given_up.store(false, Ordering::Release);
+    }
+}
+
+impl Drop for Write {
+    fn drop(&mut self) {
+        if !self.ended {
+            self.ledger.given_up.store(true, Ordering::Release);
+        }
     }
 }
 
@@ -313,23 +437,24 @@ pub(crate) struct Held<T> {
     ledger: Arc<Ledger>,
     /// Where the reader to watch is found.
     reader: Reader,
-    /// Set when the input ended. From then on `inner` is not asked again.
-    ended: Option<Ended>,
+    /// Set when the input ended: standard output, watched for its reader going away, where
+    /// that can be watched. From then on `inner` is not asked again.
+    ended: Option<Option<reader::Watched>>,
     /// Whether the library has been told that the input ended.
     told: bool,
 }
 
-/// The library's transport over `reader` and `writer`, with the end of input held back
-/// while an answer is owed. `writer` must write to this process's standard output: that
-/// is the stream watched for its reader going away.
-pub(crate) fn hold<R, W>(reader: R, writer: W) -> Held<AsyncRwTransport<RoleServer, R, W>>
+/// The library's transport over `reader` and `writer`, with faulty lines answered and the
+/// end of input held back while an answer is owed. `writer` must write to this process's
+/// standard output: that is the stream watched for its reader going away.
+pub(crate) fn hold<R, W>(reader: R, writer: W, ledger: &Arc<Ledger>) -> Held<Lines<R, W>>
 where
     R: AsyncRead + Send + Unpin + 'static,
     W: AsyncWrite + Send + Unpin + 'static,
 {
     Held::over(
-        AsyncRwTransport::new_server(reader, writer),
-        Arc::new(Ledger::default()),
+        Lines::new(reader, writer, Arc::clone(ledger)),
+        Arc::clone(ledger),
         Reader::OfStandardOutput,
     )
 }
@@ -357,6 +482,20 @@ where
         &mut self,
         item: TxJsonRpcMessage<RoleServer>,
     ) -> impl Future<Output = Result<(), Self::Error>> + Send + 'static {
+        // A server's only requests are its pings. It cancels those, and the client's own
+        // subscriptions, which are still owed then.
+        let ping = match &item {
+            JsonRpcMessage::Request(_) => true,
+            JsonRpcMessage::Notification(notification) => match &notification.notification {
+                ServerNotification::CancelledNotification(cancelled) => !cancelled
+                    .params
+                    .request_id
+                    .as_ref()
+                    .is_some_and(|id| self.ledger.owed().contains(id)),
+                _ => false,
+            },
+            JsonRpcMessage::Response(_) | JsonRpcMessage::Error(_) => false,
+        };
         let answers = match &item {
             JsonRpcMessage::Response(response) => Some(response.id.clone()),
             JsonRpcMessage::Error(error) => error.id.clone(),
@@ -364,18 +503,47 @@ where
         };
         // Counted from here and not from the first poll: the library runs this future as
         // a task of its own, and the message is in flight from the moment it exists.
-        let writing = Writing::begin(&self.ledger);
+        let counted = Counted::one_more(
+            &self.ledger,
+            if ping {
+                |ledger| &ledger.pinging
+            } else {
+                |ledger| &ledger.writing
+            },
+        );
         let sending = self.inner.send(item);
         let ledger = Arc::clone(&self.ledger);
         async move {
-            let sent = sending.await;
+            let sent = if ledger.stopping.load(Ordering::Acquire) {
+                Ok(())
+            } else if ping && ledger.input_ended.is_cancelled() {
+                // Not begun after the input ended.
+                Ok(())
+            } else if ping {
+                // Given up when the input ends. What the library's writer already took of it
+                // stays there, in front of the next answer.
+                let write = Write::begin(&ledger);
+                tokio::select! {
+                    biased;
+                    () = ledger.until_the_input_ends() => Ok(()),
+                    sent = sending => {
+                        write.ended();
+                        sent
+                    }
+                }
+            } else {
+                let write = Write::begin(&ledger);
+                let sent = sending.await;
+                write.ended();
+                sent
+            };
             if sent.is_err() {
                 ledger.client_has_gone();
             }
             if let Some(id) = &answers {
                 ledger.no_longer_owed(id);
             }
-            drop(writing);
+            drop(counted);
             sent
         }
     }
@@ -387,18 +555,20 @@ where
             return None;
         }
         if self.ended.is_none() {
-            if let Some(message) = self.inner.receive().await {
+            let message = tokio::select! {
+                biased;
+                () = self.ledger.failed.cancelled() => None,
+                message = self.inner.receive() => message,
+            };
+            if let Some(message) = message {
                 self.ledger.handed_over(&message);
                 return Some(message);
             }
-            self.ended = Some(Ended {
-                last_answer: Instant::now(),
-                owed: self.ledger.owed().len(),
-                reader: self.reader.watched(),
-            });
+            self.ended = Some(self.reader.watched());
+            self.ledger.input_ended.cancel();
         }
-        if let Some(ended) = self.ended.as_mut() {
-            self.ledger.until_nothing_is_owed(ended).await;
+        if let Some(reader) = &self.ended {
+            self.ledger.until_nothing_is_owed(reader.as_ref()).await;
         }
         self.told = true;
         None
@@ -432,6 +602,8 @@ mod tests {
     const PROGRESS: &str = r#"{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":1,"progress":1}}"#;
     const CANCEL_7: &str =
         r#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}"#;
+    const CANCEL_8: &str =
+        r#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":8}}"#;
 
     fn from_client(text: &str) -> RxJsonRpcMessage<RoleServer> {
         serde_json::from_str(text).expect("a message a client sends")
@@ -453,6 +625,8 @@ mod tests {
     /// A transport that hands over a script and then ends.
     struct Scripted {
         incoming: VecDeque<RxJsonRpcMessage<RoleServer>>,
+        /// Whether the script is followed by silence and not by the end.
+        stays_open: bool,
         ended: bool,
         asked_after_the_end: Arc<AtomicUsize>,
         writes: Arc<Writes>,
@@ -482,6 +656,9 @@ mod tests {
             if let Some(message) = self.incoming.pop_front() {
                 return Some(message);
             }
+            if self.stays_open {
+                return std::future::pending().await;
+            }
             if self.ended {
                 self.asked_after_the_end.fetch_add(1, Ordering::AcqRel);
             }
@@ -506,6 +683,13 @@ mod tests {
         rig_watching(script, None)
     }
 
+    /// As [`rig`], with an input that does not end after the script.
+    fn rig_with_open_input(script: &[&str]) -> Rig {
+        let mut rig = rig(script);
+        rig.held.inner.stays_open = true;
+        rig
+    }
+
     /// As [`rig`], with the reader that the transport watches once the input has ended.
     fn rig_watching(script: &[&str], reader: Option<reader::Watched>) -> Rig {
         let ledger = Arc::new(Ledger::default());
@@ -516,6 +700,7 @@ mod tests {
         let asked_after_the_end = Arc::new(AtomicUsize::new(0));
         let scripted = Scripted {
             incoming: script.iter().map(|text| from_client(text)).collect(),
+            stays_open: false,
             ended: false,
             asked_after_the_end: Arc::clone(&asked_after_the_end),
             writes: Arc::clone(&writes),
@@ -631,8 +816,8 @@ mod tests {
         rig.read_the_script(1).await;
         let write = rig.start_writing(RESULT_7);
 
-        // A pager whose user is reading. Far past every limit this module has.
-        assert!(!rig.ends_within(10 * NO_ANSWER_FOR).await);
+        // The transport has no clock of its own: `Ledger::time_is_up` is what ends this.
+        assert!(!rig.ends_within(Duration::from_secs(3600)).await);
 
         rig.writes.may_finish.add_permits(1);
         write.await.expect("joined").expect("written");
@@ -679,46 +864,146 @@ mod tests {
         assert!(rig.ends_within(Duration::ZERO).await);
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn a_request_never_answered_is_waited_for_eleven_minutes() {
-        let mut rig = rig(&[PING_7]);
-        rig.read_the_script(1).await;
-
-        assert!(!rig.ends_within(NO_ANSWER_FOR - A_MOMENT).await);
-        assert!(rig.ends_within(2 * A_MOMENT).await);
-    }
+    /// Ten seconds, the setting's default.
+    const GRACE: Duration = Duration::from_secs(10);
 
     #[tokio::test(start_paused = true)]
-    async fn an_answer_starts_the_eleven_minutes_again() {
+    async fn the_time_runs_from_the_end_of_input_and_an_answer_does_not_start_it_again() {
         let mut rig = rig(&[PING_7, PING_8]);
+        let ledger = Arc::clone(&rig.ledger);
+        let time = tokio::spawn(async move { ledger.time_is_up(GRACE).await });
         rig.read_the_script(2).await;
-        assert!(!rig.ends_within(NO_ANSWER_FOR - A_MOMENT).await);
+        tokio::time::sleep(10 * GRACE).await;
+        assert!(!time.is_finished(), "the input has not ended");
 
+        assert!(!rig.ends_within(GRACE / 2).await);
         rig.write(RESULT_7).await.expect("written");
-        assert!(
-            !rig.ends_within(NO_ANSWER_FOR - A_MOMENT).await,
-            "request 8 has its own eleven minutes from here"
-        );
-        assert!(rig.ends_within(2 * A_MOMENT).await);
+        assert!(!rig.ends_within(GRACE / 2 - A_MOMENT).await);
+        assert!(!time.is_finished(), "a moment early");
+        assert!(!rig.ends_within(2 * A_MOMENT).await);
+        assert!(time.is_finished(), "a moment late");
+        assert_eq!(time.await.expect("joined"), 1, "request 8 was dropped");
     }
 
     #[tokio::test(start_paused = true)]
-    async fn the_eleven_minutes_do_not_interrupt_a_write() {
+    async fn an_answer_nobody_takes_is_counted_when_the_time_is_up() {
         let mut rig = rig(&[PING_7]);
         rig.read_the_script(1).await;
-        let write = rig.start_writing(PROGRESS);
-
-        assert!(
-            !rig.ends_within(2 * NO_ANSWER_FOR).await,
-            "request 7 is long overdue, and a message is still being written"
+        let _write = rig.start_writing(RESULT_7);
+        let _faulty = tokio::spawn(
+            rig.ledger
+                .answering_a_faulty_line(std::future::pending::<io::Result<()>>()),
         );
+        assert!(!rig.ends_within(A_MOMENT).await);
+        assert_eq!(rig.ledger.time_is_up(GRACE).await, 2);
+    }
 
+    #[tokio::test(start_paused = true)]
+    async fn no_answer_is_begun_once_the_time_is_up() {
+        let mut rig = rig(&[PING_7]);
+        rig.read_the_script(1).await;
+        assert!(!rig.ends_within(A_MOMENT).await);
+        assert_eq!(rig.ledger.time_is_up(GRACE).await, 1);
+        // The write would wait for ever: no permit is given.
+        let write = rig.start_writing(ERROR_7);
+        let ended = tokio::time::timeout(A_MOMENT, write).await;
+        ended
+            .expect("not begun")
+            .expect("joined")
+            .expect("no error");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_answer_to_a_faulty_line_holds_the_end_of_input() {
+        let mut rig = rig(&[]);
+        let (written, writes) = tokio::sync::oneshot::channel::<()>();
+        let answer = tokio::spawn(rig.ledger.answering_a_faulty_line(async move {
+            let _ = writes.await;
+            Ok::<(), io::Error>(())
+        }));
+        assert!(!rig.ends_within(A_MOMENT).await);
+        written.send(()).expect("waiting");
+        answer.await.expect("joined").expect("written");
+        assert!(rig.ends_within(Duration::ZERO).await);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_ping_being_written_does_not_hold_the_end_of_input() {
+        let mut rig = rig(&[]);
+        let write = rig.start_writing(PING_7);
+        tokio::time::sleep(A_MOMENT).await;
+        assert!(rig.ledger.a_ping_is_being_written());
+        assert!(rig.ends_within(Duration::ZERO).await);
+        write.await.expect("joined").expect("given up, not failed");
+        assert!(!rig.ledger.a_ping_is_being_written());
+        assert!(rig.ledger.a_write_was_given_up());
+        rig.write(RESULT_7).await.expect("written");
+        assert!(!rig.ledger.a_write_was_given_up(), "it is out of the way");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_next_ping_waits_for_the_last_one_to_be_written() {
+        let mut rig = rig(&[]);
+        rig.ledger.until_no_ping_is_being_written().await;
+        let write = rig.start_writing(CANCEL_7);
+        let written = rig.ledger.until_no_ping_is_being_written();
+        assert!(tokio::time::timeout(A_MOMENT, written).await.is_err());
+        rig.writes.may_finish.add_permits(1);
+        let written = rig.ledger.until_no_ping_is_being_written();
+        let in_time = tokio::time::timeout(A_MOMENT, written).await;
+        in_time.expect("told of the end of the write");
+        write.await.expect("joined").expect("written");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn no_ping_is_written_after_the_end_of_input() {
+        let mut rig = rig(&[PING_7]);
+        rig.read_the_script(1).await;
+        assert!(!rig.ends_within(A_MOMENT).await, "an answer is owed");
+        // The write would wait for ever: no permit is given.
+        for late in [PING_8, CANCEL_8] {
+            tokio::time::timeout(A_MOMENT, rig.held.send(from_server(late)))
+                .await
+                .expect("not written")
+                .expect("not failed");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_cancellation_of_a_client_request_is_written_after_the_end_of_input() {
+        let mut rig = rig(&[PING_7]);
+        rig.read_the_script(1).await;
+        assert!(!rig.ends_within(A_MOMENT).await, "an answer is owed");
+        let write = rig.start_writing(CANCEL_7);
+        tokio::time::sleep(A_MOMENT).await;
+        assert!(!write.is_finished(), "held back as a ping's would be");
+        assert!(!rig.ledger.a_ping_is_being_written());
         rig.writes.may_finish.add_permits(1);
         write.await.expect("joined").expect("written");
-        assert!(
-            rig.ends_within(A_MOMENT).await,
-            "with nothing being written, the overdue request is given up"
-        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_failed_connection_ends_the_input_whatever_is_owed() {
+        let mut rig = rig_with_open_input(&[PING_7]);
+        rig.read_the_script(1).await;
+        assert!(!rig.ends_within(A_MOMENT).await, "the input is open");
+        rig.ledger.connection_has_failed();
+        assert!(rig.ends_within(Duration::ZERO).await);
+        // The setting is for an input that ended, and says nothing here.
+        let began = tokio::time::Instant::now();
+        assert_eq!(rig.ledger.time_is_up(100 * GRACE).await, 1);
+        assert_eq!(began.elapsed(), AFTER_A_FAILURE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_handshake_is_over_only_after_it_was_asked_for() {
+        const INITIALIZE: &str = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}"#;
+        const INITIALIZED: &str = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
+        let mut rig = rig(&[INITIALIZED, INITIALIZE, INITIALIZED]);
+        rig.read_the_script(2).await;
+        assert!(!rig.ledger.initialized.is_cancelled());
+        rig.read_the_script(1).await;
+        assert!(rig.ledger.initialized.is_cancelled());
     }
 
     #[tokio::test(start_paused = true)]
@@ -772,9 +1057,10 @@ mod tests {
 
         let stopped = if held {
             // As `hold` builds it, without this test process's own standard output.
+            let ledger = Arc::new(Ledger::default());
             let transport = Held::over(
-                AsyncRwTransport::new_server(server_reads, server_writes),
-                Arc::new(Ledger::default()),
+                Lines::new(server_reads, server_writes, Arc::clone(&ledger)),
+                ledger,
                 Reader::Given(None),
             );
             let service = Slow.serve(transport).await;

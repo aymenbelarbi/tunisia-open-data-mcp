@@ -113,7 +113,10 @@ shape.
 The threat model, with assets, actors, boundaries and abuse cases per tool, is in
 [`docs/01-program/THREAT-MODEL.md`](docs/01-program/THREAT-MODEL.md).
 
-- An outbound host allowlist; no arbitrary URL is fetched.
+- An outbound host allowlist; no arbitrary URL is fetched. The one request outside it is the fetch
+  of an authorization server's public keys, from the address the operator set, in OAuth mode.
+- In OAuth mode, no listener beyond loopback until the operator states that a proxy ends TLS in
+  front of it.
 - Size caps and timeouts on every request.
 - A format allowlist for file parsing; no macro or formula is evaluated.
 - XML parsing that is safe against external entities (XXE).
@@ -148,4 +151,4 @@ Each release was cut and built locally. Its release page is published by the rep
 and may not be published yet; `docs/04-ops-reference/RELEASE.md` says how a release is made
 and what is published.
 
-Only the latest release receives security fixes. The latest is 1.3.0 (2026-12-22); it replaces 1.2.1, 1.2.0 and 1.1.0 (all 2026-12-22) and 1.0.0 (2026-12-21), the first release. The versions numbered 0.1.0 to 0.17.0 were never published and receive none.
+Only the latest release receives security fixes. The latest is 1.4.0 (2026-12-23); it replaces 1.3.0, 1.2.1, 1.2.0 and 1.1.0 (all 2026-12-22) and 1.0.0 (2026-12-21), the first release. The versions numbered 0.1.0 to 0.17.0 were never published and receive none.

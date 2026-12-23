@@ -113,7 +113,9 @@ These are application-level steps for the mechanisms that exist today, and they 
 deployment. Where an operator's layer in front (a proxy, a firewall) can do the same thing
 faster, use it as well. The remote edge is built as decided in
 [ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md):
-static bearer tokens, one per client application, each with a label.
+static bearer tokens, one per client application, each with a label. A server in
+[OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) has no token of its own to remove; the
+last paragraph of the next section covers it.
 
 ### Token compromise
 
@@ -148,6 +150,12 @@ the cure is that the holder is refused until it has a new token.
 
 Per-label rate buckets limit what one token can spend while this goes on, and they do not stop
 it.
+
+In OAuth mode, contain at the authorization server: withdraw the grant or disable the client, so
+that no new token is issued. The leaked token stays valid until it expires. To end it sooner,
+remove the signing key there and restart this server, which refuses every token signed with that
+key. The label in the log is a hash of the token's issuer, subject and client
+([how it is made](../04-ops-reference/DEPLOYMENT.md#callers-logs-and-limits)).
 
 ### Abuse of capacity without a leak
 

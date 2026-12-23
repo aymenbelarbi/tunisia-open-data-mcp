@@ -1756,9 +1756,9 @@ impl CkanMcpServer {
 ///
 /// Three seconds. The healthy portals answered their checks in 1.2 to 1.8 s on
 /// 2026-12-07, so a call made at launch reports them as they are. And it is
-/// shorter than the five seconds rmcp 3.12 gives a call still running when its
-/// client closes stdin, which is what the README's piped check does: with the
-/// ten seconds other calls wait, that check printed nothing at all.
+/// well inside the ten seconds a program has to finish its answers after its
+/// input ends (`TN_MCP_STDIO_EOF_GRACE_SECS`), which the README's piped check
+/// relies on.
 const FIRST_CHECKS_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// How long `search` waits for any one portal.
@@ -2138,13 +2138,17 @@ impl ServerHandler for CkanMcpServer {
     async fn list_tools(
         &self,
         request: Option<rmcp::model::PaginatedRequestParams>,
-        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
         // One page and no cursor issued, so any cursor is invalid (#529).
         rmcp::handler::server::common::reject_cursor(request.as_ref())?;
         // The very list the conformance suite certifies, not a second
         // expression that happens to agree with it today.
-        Ok(tn_mcp_common::tool_list(self.tool_router_surface()))
+        Ok(tn_mcp_common::named(
+            tn_mcp_common::tool_list(self.tool_router_surface()),
+            context.protocol_version().as_ref(),
+            || self.get_info(),
+        ))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -2160,11 +2164,15 @@ impl ServerHandler for CkanMcpServer {
     async fn list_resources(
         &self,
         request: Option<rmcp::model::PaginatedRequestParams>,
-        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListResourcesResult, rmcp::ErrorData> {
         // One page and no cursor issued, so any cursor is invalid (#529).
         rmcp::handler::server::common::reject_cursor(request.as_ref())?;
-        Ok(crate::widget::resource_list())
+        Ok(tn_mcp_common::named(
+            crate::widget::resource_list(),
+            context.protocol_version().as_ref(),
+            || self.get_info(),
+        ))
     }
 
     /// No templates: the SDK's own empty answer, after the cursor is checked, which the
@@ -2172,11 +2180,15 @@ impl ServerHandler for CkanMcpServer {
     async fn list_resource_templates(
         &self,
         request: Option<rmcp::model::PaginatedRequestParams>,
-        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListResourceTemplatesResult, rmcp::ErrorData> {
         // One page and no cursor issued, so any cursor is invalid (#529).
         rmcp::handler::server::common::reject_cursor(request.as_ref())?;
-        Ok(rmcp::model::ListResourceTemplatesResult::default())
+        Ok(tn_mcp_common::named(
+            rmcp::model::ListResourceTemplatesResult::default(),
+            context.protocol_version().as_ref(),
+            || self.get_info(),
+        ))
     }
 
     /// The page, for its exact address. Any other address is refused: no resource here
@@ -2184,11 +2196,12 @@ impl ServerHandler for CkanMcpServer {
     async fn read_resource(
         &self,
         request: rmcp::model::ReadResourceRequestParams,
-        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ReadResourceResponse, rmcp::ErrorData> {
-        crate::widget::read(&request.uri)
-            .map(Into::into)
-            .ok_or_else(|| crate::widget::not_found(&request.uri))
+        let page = crate::widget::read(&request.uri)
+            .ok_or_else(|| crate::widget::not_found(&request.uri))?;
+        let revision = context.protocol_version();
+        Ok(tn_mcp_common::named(page, revision.as_ref(), || self.get_info()).into())
     }
 
     /// `server/discover`, with the same cache hints as `tools/list`.
@@ -2216,12 +2229,14 @@ impl ServerHandler for CkanMcpServer {
         Some(rmcp::model::SubscriptionFilter::default())
     }
 
-    /// Nothing will ever be sent, so the subscription is closed at once. Returning makes
-    /// the SDK send the final result, which tells the client not to reconnect (ADR-0020).
+    /// Nothing will ever be sent, so the subscription is ended at once: the client is told
+    /// with `notifications/cancelled`, and returning makes the SDK send the final result,
+    /// which tells it not to reconnect (ADR-0020, #541).
     async fn listen(
         &self,
-        _context: rmcp::service::SubscriptionContext,
+        context: rmcp::service::SubscriptionContext,
     ) -> Result<(), rmcp::ErrorData> {
+        tn_mcp_common::announce_end(&context).await;
         Ok(())
     }
 
@@ -2245,8 +2260,13 @@ impl ServerHandler for CkanMcpServer {
         request: rmcp::model::CallToolRequestParams,
         context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::CallToolResponse, ErrorData> {
+        let revision = context.protocol_version();
         let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
-        tn_mcp_common::dispatch(&self.name, &self.metrics, &self.tool_router, call).await
+        let answered =
+            tn_mcp_common::dispatch(&self.name, &self.metrics, &self.tool_router, call).await?;
+        Ok(tn_mcp_common::named(answered, revision.as_ref(), || {
+            self.get_info()
+        }))
     }
 }
 

@@ -113,6 +113,11 @@ first, and the busiest cell used 25 percent of it. The script writes its tables 
 time per request to a folder that is not kept in the repository; the figures of this section are
 transcribed from the runs of 2026-12-21.
 
+Since version 1.4.0 the harness starts each of the eight programs with pings off
+(`TN_MCP_PING_INTERVAL_SECS=0`) and, over HTTP, with sessions off (`TN_MCP_LEGACY_SESSIONS=0`), so
+that every run times the same exchange as the runs before it. What a session costs in memory is
+in [DEPLOYMENT.md](DEPLOYMENT.md#sessions-for-clients-of-earlier-revisions).
+
 The machine is the one in [Machine and method](#machine-and-method), with nothing else running
 (load average 0.96 at the start). The programs are the release build for
 `x86_64-unknown-linux-musl` of commit `cf71c32`, which holds the code of version 0.17.0, and the
@@ -430,7 +435,7 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Five later changes replaced counts in that file and in the debug baseline. Every time, CPU and
+Six later changes replaced counts in that file and in the debug baseline. Every time, CPU and
 memory figure is still the 2026-12-19 measurement.
 
 - On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
@@ -449,6 +454,11 @@ memory figure is still the 2026-12-19 measurement.
   (`frequencies`), in both transports and in the workflow built from them.
 - On 2026-12-22, for #516: the six handshake `tools_list_bytes` rose by 41 (a row-window cell
   is declared as text, a number, a boolean or `null`).
+- On 2026-12-22, for #538 and #540: the six handshake `tools_list_bytes` rose by 184 (a count's
+  range is in its description, not in two keywords), and by another 332 at `2026-07-28`, where
+  every result names the server. The `response_bytes` over HTTP, which is at that revision, rose
+  by 332 on the CKAN server, 322 on INS, 317 on the environment server and 356 on the interior
+  one, and by the same for each call of a workflow. Over stdio they did not change.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|

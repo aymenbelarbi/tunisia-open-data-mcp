@@ -138,7 +138,10 @@ the current facts.
 | [`ADR-0017`](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md) | The recorded INS catalogue that answers when the portal will not. |
 | [`ADR-0018`](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md) | Energy figures come from the national catalogue; the energy ministry's own site is not read. |
 | [`ADR-0019`](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md) | On loopback, a request whose origin is the server's own address is served; every other origin is listed or refused. |
-| [`ADR-0020`](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) | A subscription is acknowledged with nothing and closed at once, the servers send no ping and do not repeat their name in every result, and tool calls over stdio have a rate limit. |
+| [`ADR-0020`](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) | A subscription is acknowledged with nothing and closed at once, and tool calls over stdio have a rate limit. Its decisions on pings and on the server's name are replaced by ADR-0023. |
+| [`ADR-0021`](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md) | The remote edge has an OAuth 2.1 mode that accepts access tokens an authorization server issued for it; static tokens stay the other mode. |
+| [`ADR-0022`](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md) | Over HTTP a client of a revision before `2026-07-28` works in a session; a `2026-07-28` request has none. |
+| [`ADR-0023`](../05-architecture/decisions/ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) | Over stdio a faulty line is answered, a program stops within a stated time after its input ends, and pings are sent; results name the server, metadata keys have a reverse DNS prefix, and the end of a subscription is announced. |
 
 ## Change the code
 

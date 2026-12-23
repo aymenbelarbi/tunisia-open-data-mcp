@@ -123,7 +123,9 @@ goes in the client's table like any other, with what the client drew in the note
 ## Not targeted
 
 Clients that need OAuth 2.1, clients that speak only HTTP+SSE and a hosted connector with no
-credential are not v1 targets (ADR-0001, decision 8). They have no section and no row.
+credential are not v1 targets (ADR-0001, decision 8). They have no section and no row. A server in
+[OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) serves the first kind; no such client
+has been run against one.
 
 ## Transcript of the Claude Code run, 2026-12-21
 

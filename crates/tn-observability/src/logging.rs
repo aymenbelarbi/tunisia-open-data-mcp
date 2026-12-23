@@ -27,6 +27,10 @@
 //! `debug`, `rmcp=trace`, `rmcp::service=debug`, a span filter — can then lift it.
 //! `TN_LOG_UNTRUSTED=1` lifts it, for a diagnosis that needs rmcp's own detail and an
 //! operator who has decided where those logs go; a warning at startup says it is set.
+//!
+//! One part of it stops at `warn`: the code that runs an HTTP session writes the session's
+//! id, in the line that opens it and in a span around its own lines. An id is not a
+//! credential, but it is the client's, and no diagnosis at `info` needs it (#542).
 
 use std::io::IsTerminal as _;
 
@@ -40,6 +44,9 @@ use tracing_subscriber::{EnvFilter, Layer as _, Registry};
 /// The most verbose level the `rmcp` targets are written at, unless
 /// `TN_LOG_UNTRUSTED=1`.
 pub const RMCP_CEILING: LevelFilter = LevelFilter::INFO;
+
+/// The part of `rmcp` that writes the ids of HTTP sessions at `info`, held at `warn`.
+const RMCP_SESSIONS: &str = "rmcp::transport::streamable_http_server::session";
 
 /// Whether `TN_LOG_UNTRUSTED` lifts the rmcp ceiling: only for exactly `1`, so a typo
 /// keeps the payloads out of the logs rather than letting them in.
@@ -131,7 +138,9 @@ fn ceiling(untrusted: bool) -> Targets {
     if untrusted {
         everything
     } else {
-        everything.with_target("rmcp", RMCP_CEILING)
+        everything
+            .with_target("rmcp", RMCP_CEILING)
+            .with_target(RMCP_SESSIONS, LevelFilter::WARN)
     }
 }
 
@@ -338,6 +347,48 @@ mod tests {
         }
         // The positive control for this family's own lines.
         assert!(written("debug", false).contains("OUR-DEBUG-LINE"));
+    }
+
+    /// #542: the id of an HTTP session is in no line, neither the one that opens it nor a
+    /// warning inside the session's span, however `RUST_LOG` is spelled.
+    #[test]
+    fn a_session_id_is_not_logged() {
+        let written = |rust_log: &str, untrusted: bool| {
+            let captured = Captured::default();
+            let sink = captured.clone();
+            let subscriber = subscriber(
+                EnvFilter::new(rust_log),
+                untrusted,
+                LogFormat::Human,
+                move || sink.clone(),
+            );
+            tracing::subscriber::with_default(subscriber, || {
+                // The names rmcp uses in `session/local.rs`.
+                let target = "rmcp::transport::streamable_http_server::session::local";
+                assert!(target.starts_with(RMCP_SESSIONS));
+                tracing::info!(
+                    target: "rmcp::transport::streamable_http_server::session::local",
+                    session_id = "THE-ID", "create new session"
+                );
+                let span = tracing::info_span!(
+                    target: "rmcp::transport::streamable_http_server::session::local",
+                    "streamable_http_session", id = "THE-ID"
+                );
+                let _inside = span.enter();
+                tracing::warn!(
+                    target: "rmcp::transport::streamable_http_server::session::local",
+                    "A-WARNING"
+                );
+            });
+            captured.text()
+        };
+        for rust_log in ["info", "trace", "rmcp=trace"] {
+            let text = written(rust_log, false);
+            assert!(!text.contains("THE-ID"), "RUST_LOG={rust_log}: {text}");
+            assert!(text.contains("A-WARNING"), "RUST_LOG={rust_log}: {text}");
+        }
+        // The control: the lines above do carry it.
+        assert!(written("info", true).contains("THE-ID"));
     }
 
     /// The opt-in, and the control showing the test above could see a payload at all.

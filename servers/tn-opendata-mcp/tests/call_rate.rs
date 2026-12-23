@@ -66,6 +66,8 @@ fn command(settings: &[(&str, &str)]) -> Command {
         .env_remove("NO_PROXY")
         .env_remove("no_proxy")
         .env("TN_DRIFT_BASELINE", baseline)
+        // Every message with an id is taken for an answer: no ping (#537).
+        .env("TN_MCP_PING_INTERVAL_SECS", "0")
         .env("RUST_LOG", "warn")
         .stderr(Stdio::null());
     for (name, value) in settings {
@@ -186,16 +188,19 @@ fn over_stdio_a_call_over_the_rate_is_refused_like_one_over_the_cap() {
     assert_eq!(rate_names, busy_names, "the two refusals differ in shape");
 }
 
-/// One `tools/call` over HTTP, answered in full.
-fn post(address: &str, token: &str, id: u32) -> String {
-    let body = call(id).to_string();
+/// One message over HTTP at `2025-11-25`, in `session` once there is one, answered in full.
+fn post(address: &str, token: &str, session: Option<&str>, message: &Value) -> String {
+    let body = message.to_string();
+    let session = session
+        .map(|id| format!("Mcp-Session-Id: {id}\r\n"))
+        .unwrap_or_default();
     let mut stream = TcpStream::connect(address).expect("connect");
     stream.set_read_timeout(Some(PATIENCE)).expect("timeout");
     write!(
         stream,
         "POST /mcp HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer {token}\r\n\
          Content-Type: application/json\r\nAccept: application/json, text/event-stream\r\n\
-         MCP-Protocol-Version: 2025-11-25\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+         MCP-Protocol-Version: 2025-11-25\r\n{session}Connection: close\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
     )
     .expect("write");
@@ -227,11 +232,26 @@ fn over_http_the_stdio_settings_change_nothing() {
         std::thread::sleep(Duration::from_millis(50));
     }
 
+    let initialize = json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-11-25", "capabilities": {},
+        "clientInfo": {"name": "call-rate-test", "version": "0"}}});
+    let opened = post(&address, &token, None, &initialize);
+    let session = opened
+        .lines()
+        .find_map(|line| {
+            line.split_once(": ")
+                .filter(|(name, _)| *name == "mcp-session-id")
+        })
+        .map(|(_, id)| id.trim().to_owned())
+        .expect("a session");
+    let initialized = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
+    post(&address, &token, Some(&session), &initialized);
+
     let answers: Vec<String> = std::thread::scope(|scope| {
         let calls: Vec<_> = (2..5)
             .map(|id| {
-                let (address, token) = (&address, &token);
-                scope.spawn(move || post(address, token, id))
+                let (address, token, session) = (&address, &token, &session);
+                scope.spawn(move || post(address, token, Some(session), &call(id)))
             })
             .collect();
         calls

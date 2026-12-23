@@ -103,6 +103,45 @@ made calls faster than the server's call rate: `TN_MCP_STDIO_CALL_BURST` (100) a
 client that runs many calls in a batch needs both settings raised
 ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits)).
 
+## A one-shot pipeline loses its answer
+
+`echo '…' | tn-opendata-mcp` prints no answer, or half of one, for a call that works from a
+client. Standard error says `1 answer dropped` and names `TN_MCP_STDIO_EOF_GRACE_SECS`.
+
+The pipeline ends the program's input at once, and the program then has ten seconds to finish.
+The call took longer, or the next program in the pipeline was slow to read. Raise the setting,
+to at most 660 seconds:
+
+```sh
+echo '…' | TN_MCP_STDIO_EOF_GRACE_SECS=300 tn-opendata-mcp
+```
+
+The program still stops as soon as the last answer is written
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#when-the-input-ends)). If you added
+`2>/dev/null`, take it off to see the line.
+
+## A script reads a `ping` where it expected an answer
+
+The program sends one every 60 seconds to a client that used the `initialize` handshake. Set
+`TN_MCP_PING_INTERVAL_SECS=0`, or have the script skip lines that carry a `method`
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#pings)).
+
+## The program stops after a few minutes though its client is still there
+
+The program exits with status 0, about three and a half minutes after the client connected or
+last answered a ping. Standard error says that three pings in a row had no answer and names
+`TN_MCP_PING_MISSES`.
+
+The client used the `initialize` handshake and does not answer `ping`, which the protocol
+requires of it, or answers later than 30 seconds, when the program has cancelled the ping. The
+program takes the connection for failed. If the client cannot be corrected, there are two ways out:
+
+- `TN_MCP_PING_INTERVAL_SECS=0` sends no ping. Use it for a script that reads raw lines.
+- `TN_MCP_PING_MISSES=0` sends pings and logs the unanswered ones, and never stops for them. A
+  higher number, up to 100, waits longer instead.
+
+[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#pings) has the timing.
+
 ## An XLS or PDF read fails: "its worker process was stopped"
 
 A `read_tabular_resource` or `read_pdf_resource` call fails with `budget_exceeded`. The
@@ -141,8 +180,15 @@ or removed while it ran: restart the server.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | The server refuses to start | No token in `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE`, a token that is too short, or an entry in `TN_MCP_ALLOWED_ORIGINS` that is not `null` or a scheme, host and port | `export TN_MCP_TOKEN=$(openssl rand -hex 32)`; write origins as `https://app.example.org:443`, or `:*` for any port |
+| The server refuses to start in OAuth mode: `OAuth mode does not listen on … as it stands` | `TN_MCP_BIND` is not a loopback address, as in the container image, and nothing states that TLS is in front. An access token could then cross a network unencrypted | Set `TN_MCP_BIND` to a loopback address with the TLS proxy on the same host. Or put a TLS proxy in front, keep the hop behind it private, and set `TN_MCP_TLS_AT_PROXY=1` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#tls-in-front-of-oauth-mode)) |
+| The server refuses to start naming `TN_MCP_TLS_AT_PROXY` and a value | The variable takes `1` only | Set it to `1` if a proxy ends TLS in front of the server; otherwise remove it |
 | Every request to a hosted server is refused, while `/readyz` answers | `TN_MCP_ALLOWED_HOSTS` is still loopback only | Set it to the hostname clients use ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)) |
 | The server refuses to start naming `TN_MCP_TOKEN_FILE`, or logs `token file not reloaded` with a mode, an owner or a size | The file can be written by its group or others, belongs to another user, or is over 64 KiB | `chmod 600` the file and give it to the server's user (or root) ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#the-token-file-is-checked)) |
+| A client gets `400` "Session ID is required" | It speaks `2025-11-25` or an earlier revision and sent a request without `initialize`, or without the `Mcp-Session-Id` header its answer carried | Do the handshake, use revision `2026-07-28`, or set `TN_MCP_LEGACY_SESSIONS=0` |
+| A client gets `404` "Session not found" again and again | Its requests reach different instances behind a load balancer, or its token is not the one that opened the session | Route each client to one instance, or set `TN_MCP_LEGACY_SESSIONS=0` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#sessions-for-clients-of-earlier-revisions)) |
+| A client loses its session, and the log says `the client left its last pings unanswered` | It holds its session's stream open and does not answer `ping`, which the protocol requires, or answers later than 30 seconds. After three in a row the server takes it for gone | Correct the client, or set `TN_MCP_PING_MISSES=0`, or a number up to 100 ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#pings-in-a-session)) |
+| A client gets `400` with `-32020` | A header does not repeat what the body says, most often `MCP-Protocol-Version`: the two name different revisions. The message names the header | Send in the header what the body says |
+| `initialize` is answered `503` | `TN_MCP_SESSION_MAX` sessions are open; `/readyz` shows them under `sessions` | Find the client that opens a session for each call and never ends one; then raise the limit or shorten `TN_MCP_SESSION_IDLE_SECS` |
 | A client's connection is closed after ten seconds | The connection made no request in that time, or stopped sending a request or reading a response for that long | An MCP client does not do this. A browser page calling the server also needs a proxy that answers CORS preflights, which the server does not |
 
 ## INS logs `cannot use the disk cache; continuing in memory`

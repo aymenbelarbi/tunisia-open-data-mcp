@@ -37,6 +37,10 @@ pub enum Kind {
     RateLimited,
     /// The request's `Origin` was refused.
     OriginRefused,
+    /// An `initialize` came when every session slot was taken.
+    SessionsFull,
+    /// The session the request named was opened with another credential.
+    SessionCredential,
 }
 
 /// What to do with the log line for one refusal.

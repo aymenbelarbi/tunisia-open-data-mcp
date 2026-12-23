@@ -28,6 +28,7 @@
 //! is listening. Portal availability is reported in the body, where a dashboard
 //! can alert on it without a load balancer acting on it.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -97,10 +98,8 @@ pub struct HealthReport {
     pub server: String,
     /// Crate version.
     pub version: &'static str,
-    /// The authentication scheme the server asks for: always `"bearer"`.
-    ///
-    /// Kept in the body so that a monitor written before public mode was removed
-    /// keeps reading the field it read, and so a future second scheme would show here.
+    /// How the server authenticates: `"bearer"` for static tokens, `"oauth"` for access
+    /// tokens of an authorization server.
     ///
     /// Not a disclosure. This endpoint is unauthenticated, and a caller learns
     /// the same thing in one request to `/mcp`: either it answers or it returns
@@ -126,13 +125,40 @@ pub struct HealthReport {
     /// Requests refused for want of a valid bearer token since startup. A rising count
     /// is someone presenting a wrong or removed token; the log says from which peer.
     pub auth_failures: u64,
+    /// Of those, how many for each reason, by the name the log gives it.
+    pub auth_refusals: BTreeMap<&'static str, u64>,
+    /// Fetches of the authorization server's keys that failed since startup, in OAuth mode.
+    /// The last good set stays in force; a rising count means a key rotation would be missed.
+    pub oauth_key_refresh_failures: u64,
     /// Requests refused with `429` since startup, because a caller's or the whole
     /// server's rate limit was spent.
     pub rate_limited: u64,
     /// Requests refused with `403` since startup, because of their `Origin`.
     pub origin_refused: u64,
+    /// HTTP sessions of clients of revisions before `2026-07-28`.
+    pub sessions: SessionCounts,
     /// The parsing slots, right now.
     pub parsing: ParseCounts,
+}
+
+/// HTTP sessions (#542): one gauge, `open`, and six counts since startup. All zero with
+/// `TN_MCP_LEGACY_SESSIONS=0`.
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct SessionCounts {
+    /// Open right now, of at most `TN_MCP_SESSION_MAX`.
+    pub open: u64,
+    /// Opened by an `initialize`.
+    pub opened: u64,
+    /// `initialize` requests refused with `503` because every slot was taken.
+    pub refused_full: u64,
+    /// Ended because they served nothing for `TN_MCP_SESSION_IDLE_SECS`.
+    pub ended_idle: u64,
+    /// Ended because `TN_MCP_PING_MISSES` pings in a row got no answer.
+    pub ended_unanswered_pings: u64,
+    /// Requests refused with `404` because another credential opened the session they named.
+    pub refused_credential: u64,
+    /// Pings that got no answer in time.
+    pub pings_unanswered: u64,
 }
 
 /// The process's parsing slots (#321): gauges, so they fall as parses end.
@@ -228,8 +254,19 @@ impl HealthReport {
                 incomplete_refreshes: snapshot.cache_incomplete_refreshes,
             },
             auth_failures: snapshot.auth_failures,
+            auth_refusals: snapshot.auth_refusals,
+            oauth_key_refresh_failures: snapshot.oauth_key_refresh_failures,
             rate_limited: snapshot.rate_limited,
             origin_refused: snapshot.origin_refused,
+            sessions: SessionCounts {
+                open: snapshot.sessions_open,
+                opened: snapshot.sessions_opened,
+                refused_full: snapshot.sessions_refused_full,
+                ended_idle: snapshot.sessions_ended_idle,
+                ended_unanswered_pings: snapshot.sessions_ended_unanswered_pings,
+                refused_credential: snapshot.sessions_refused_credential,
+                pings_unanswered: snapshot.session_pings_unanswered,
+            },
             parsing: ParseCounts {
                 slots_held: snapshot.parse_slots_held,
                 abandoned: snapshot.parses_abandoned,
@@ -287,6 +324,39 @@ mod tests {
                 "{pointer} in {json}"
             );
         }
+    }
+
+    #[test]
+    fn the_session_counters_are_in_the_report() {
+        let metrics = Metrics::new();
+        for _ in 0..3 {
+            metrics.session_slot_taken();
+            metrics.record_session_opened();
+        }
+        metrics.session_slot_freed();
+        metrics.record_session_ended_idle();
+        for _ in 0..4 {
+            metrics.record_session_refused_full();
+        }
+        for _ in 0..5 {
+            metrics.record_session_refused_credential();
+        }
+        for _ in 0..6 {
+            metrics.record_session_ping_unanswered();
+        }
+        for _ in 0..7 {
+            metrics.record_session_ended_unanswered_pings();
+        }
+        let report = HealthReport::build("tn-opendata-mcp", "bearer", &metrics, Vec::new());
+        let json: serde_json::Value = serde_json::from_str(&report.to_json()).expect("JSON");
+        assert_eq!(
+            json.get("sessions"),
+            Some(&serde_json::json!({
+                "open": 2, "opened": 3, "refused_full": 4, "ended_idle": 1,
+                "ended_unanswered_pings": 7, "refused_credential": 5, "pings_unanswered": 6
+            })),
+            "{json}"
+        );
     }
 
     fn portals() -> Vec<PortalHealth> {

@@ -57,10 +57,13 @@ one-portal server crate that would exist only for symmetry.
    protected. A domain dependency would make "domain logic must not depend on `rmcp`"
    unenforceable, because the glue crate would itself be domain code. Both permitted edges
    go to leaves that know nothing about a portal: counters, and limits.
-2. Only `tn-http` performs outbound network I/O. Certificate trust, retry policy, rate
+2. Only `tn-http` contacts a portal. Certificate trust, retry policy, rate
    limiting and the host allowlist are decided once, and a client crate that reaches for
    `reqwest` directly bypasses all four. `tn-mcp-remote` listens, which is the other
-   direction, and does not fetch. Three crates list `reqwest` as a dev-dependency for live
+   direction. It makes one kind of request of its own: in OAuth mode,
+   `crates/tn-mcp-remote/src/oauth/keys.rs` gets the public keys of the authorization server the
+   operator named, a host the portal allowlist must not hold. `tests/conformance/tests/read_only.rs`
+   checks that no other file does. Two crates list `reqwest` as a dev-dependency only, for live
    tests that need a client with none of that policy.
 3. Two crates write to disk: `tn-cache` and `tn-observability`. `tn-cache` stores fetched
    answers; `tn-observability` writes the drift baseline

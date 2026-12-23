@@ -41,9 +41,9 @@
 //! # What ends with the input
 //!
 //! When input ends, rmcp stops five seconds later, whatever is still in flight. Every
-//! path here is handed to rmcp through the `owed` module, which keeps the end of input
-//! from it until the requests already read are answered and their answers written, at
-//! the pace the reader takes them.
+//! path here is served by `stdio_session.rs`, which keeps the end of input from it until the
+//! requests already read are answered and their answers written (`owed.rs`), and stops the
+//! program when `TN_MCP_STDIO_EOF_GRACE_SECS` have passed.
 //!
 //! # The way back
 //!
@@ -135,8 +135,11 @@ impl Streams {
 pub(crate) type Restore = sockets::Restore;
 /// What puts the streams back as they were found. Outside Linux nothing is ever changed on
 /// a stream, so the type has no value: it exists so that `run` names one type everywhere.
+/// It is its own type and not `Infallible`, which is `Copy`: `run` drops what it holds
+/// before it exits, and dropping a `Copy` value is refused as an error.
 #[cfg(not(target_os = "linux"))]
-pub(crate) type Restore = std::convert::Infallible;
+#[derive(Debug)]
+pub(crate) enum Restore {}
 
 /// Look at what this process was handed and choose. Must run inside the runtime, which the
 /// sockets are registered with.

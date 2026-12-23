@@ -46,6 +46,19 @@ fn the_example_file_unedited_does_not_start_a_server() {
     assert!(matches!(error, ConfigError::NoToken), "{error}");
 }
 
+/// The OAuth lines of the file, uncommented, start with the address the file listens on (#547).
+#[test]
+fn the_example_files_oauth_settings_start_on_its_own_address() {
+    let mut settings = assignments(&example(), false);
+    settings.extend(
+        assignments(&example(), true)
+            .into_iter()
+            .filter(|(key, _)| key.starts_with("TN_MCP_OAUTH_") || key == "TN_MCP_TLS_AT_PROXY"),
+    );
+    let config = resolve(settings).expect("the OAuth settings of the example start");
+    assert!(config.oauth.is_some() && config.is_publicly_bound());
+}
+
 /// Whatever token value the file shows, commented out or not, is refused.
 #[test]
 fn no_token_value_in_the_example_file_is_accepted() {

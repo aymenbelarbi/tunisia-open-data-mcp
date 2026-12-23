@@ -314,6 +314,85 @@ fn no_code_in_this_family_bypasses_tls_verification() {
     );
 }
 
+/// The one file outside `tn-http` that makes an HTTP request in shipped code.
+const KEY_FETCH: &str = "crates/tn-mcp-remote/src/oauth/keys.rs";
+
+/// Whether a line uses the HTTP library for more than its URL type, however it is imported.
+fn uses_the_http_library(line: &str) -> bool {
+    line.replace("reqwest::Url", "").contains("reqwest")
+}
+
+/// Portal requests go through `tn-http`, which holds the allowlist. OAuth mode (#544) adds
+/// one other request: the `GET` of the authorization server's public keys, at an address the
+/// operator configured. This keeps it the only one: no other file uses the library, and that
+/// file sends nothing but a `GET`, without a body or a credential.
+#[test]
+fn the_only_request_that_is_not_to_a_portal_is_the_get_of_the_issuers_keys() {
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    rust_sources(&root.join("servers"), &mut files);
+    let mut makes_requests = Vec::new();
+    for file in &files {
+        let name = file
+            .strip_prefix(&root)
+            .unwrap_or(file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        let code: Vec<&str> = text
+            .split("#[cfg(test)]\nmod ")
+            .next()
+            .unwrap_or_default()
+            .lines()
+            .filter(|line| !is_documentation(line))
+            .collect();
+        // Shipped code only, and not the portal client, whose rules are its own crate's.
+        if name.contains("/src/")
+            && !name.starts_with("crates/tn-http/")
+            && code.iter().any(|line| uses_the_http_library(line))
+        {
+            makes_requests.push((name, code.join("\n")));
+        }
+    }
+    let names: Vec<&str> = makes_requests
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        [KEY_FETCH],
+        "a file outside `tn-http` uses the HTTP library. A portal is asked through \
+         `tn_http::PortalClient`, which checks the allowlist."
+    );
+    for (name, code) in &makes_requests {
+        assert_eq!(code.matches(".get(url.clone())").count(), 1, "{name}");
+        assert_eq!(code.matches(".send()").count(), 1, "{name}");
+        for other in [
+            ".post(",
+            ".put(",
+            ".patch(",
+            ".delete(",
+            ".request(",
+            ".execute(",
+            ".body(",
+            ".json(&",
+            ".form(",
+            ".multipart(",
+            ".bearer_auth(",
+            ".basic_auth(",
+            "AUTHORIZATION",
+        ] {
+            assert!(
+                !code.contains(other),
+                "{name} uses `{other}`: it may only GET"
+            );
+        }
+    }
+}
+
 /// The shapes `ci.yml`'s TLS step matches, as a whitespace-stripped line reads.
 ///
 /// Its regexes allow space before the parenthesis and require it after `impl`,

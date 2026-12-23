@@ -55,7 +55,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use http::header::{FORWARDED, HOST, HeaderName, ORIGIN, VIA};
 use http::uri::Authority;
-use http::{HeaderMap, HeaderValue, Uri};
+use http::{HeaderMap, HeaderValue, StatusCode, Uri};
 
 /// The scheme this edge speaks, as an origin writes it.
 const OWN_SCHEME: &str = "http://";
@@ -268,6 +268,47 @@ pub(crate) fn repeated(headers: &HeaderMap) -> Option<Repeated> {
     None
 }
 
+/// Whether a request's `Host` is refused, for a path rmcp does not answer: its status and
+/// a reason. What rmcp 3.16.0's `parse_host_header` and `host_is_allowed` decide, with a
+/// repeated header refused as on `/mcp` ([`repeated`]).
+pub(crate) fn host_refusal(
+    uri: &Uri,
+    headers: &HeaderMap,
+    allowed_hosts: &[String],
+) -> Option<(StatusCode, &'static str)> {
+    if repeated(headers) == Some(Repeated::Host) {
+        return Some((StatusCode::BAD_REQUEST, "more than one Host header"));
+    }
+    let authority = match headers.get(HOST) {
+        Some(host) => text(host).and_then(|host| Authority::try_from(host).ok()),
+        None => uri.authority().cloned(),
+    };
+    let Some(authority) = authority else {
+        return Some((StatusCode::BAD_REQUEST, "missing or invalid Host header"));
+    };
+    if allowed_hosts.is_empty() {
+        return None;
+    }
+    let normal = |host: &str| {
+        host.trim_matches('[')
+            .trim_matches(']')
+            .to_ascii_lowercase()
+    };
+    let host = normal(authority.host());
+    let allowed = allowed_hosts
+        .iter()
+        .map(|entry| entry.trim())
+        .filter(|entry| !entry.is_empty())
+        .any(|entry| {
+            let (name, port) = Authority::try_from(entry).map_or_else(
+                |_| (normal(entry), None),
+                |entry| (normal(entry.host()), entry.port_u16()),
+            );
+            name == host && port.is_none_or(|port| authority.port_u16() == Some(port))
+        });
+    (!allowed).then_some((StatusCode::FORBIDDEN, "Host header is not allowed"))
+}
+
 /// Why the edge refuses a request for its `Origin`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum OriginRefusal {
@@ -452,6 +493,39 @@ mod tests {
             headers.append(ORIGIN, HeaderValue::from_str(origin).expect("origin"));
         }
         headers
+    }
+
+    #[test]
+    fn a_host_is_judged_by_the_allowlist_for_the_paths_the_edge_answers() {
+        let judged = |host: &str, allowed: &[&str]| {
+            let allowed: Vec<String> = allowed.iter().map(|a| (*a).to_owned()).collect();
+            host_refusal(&Uri::from_static("/x"), &request(host, &[]), &allowed)
+                .map(|(status, _)| status.as_u16())
+        };
+        let loopback = ["localhost", "127.0.0.1", "::1"];
+        for (host, allowed, expected) in [
+            ("127.0.0.1:8080", &loopback[..], None),
+            ("LOCALHOST", &loopback[..], None),
+            ("[::1]:8080", &loopback[..], None),
+            ("mcp.example.org", &["mcp.example.org"][..], None),
+            ("mcp.example.org:8443", &["mcp.example.org:8443"][..], None),
+            ("anything.example", &[][..], None),
+            ("mcp.example.org", &["mcp.example.org:8443"][..], Some(403)),
+            ("attacker.example", &loopback[..], Some(403)),
+            ("a b", &loopback[..], Some(400)),
+        ] {
+            assert_eq!(
+                judged(host, allowed),
+                expected,
+                "{host} against {allowed:?}"
+            );
+        }
+        let mut twice = request("localhost", &[]);
+        twice.append(HOST, HeaderValue::from_static("localhost"));
+        let refused = host_refusal(&Uri::from_static("/x"), &twice, &[]);
+        assert_eq!(refused.map(|(status, _)| status.as_u16()), Some(400));
+        let none = host_refusal(&Uri::from_static("/x"), &HeaderMap::new(), &[]);
+        assert_eq!(none.map(|(status, _)| status.as_u16()), Some(400));
     }
 
     fn own(host: &str, origin: &str) -> bool {

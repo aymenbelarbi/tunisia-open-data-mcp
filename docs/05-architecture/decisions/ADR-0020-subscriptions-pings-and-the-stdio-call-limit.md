@@ -34,7 +34,9 @@ four statements that a fix alone does not settle, because each leaves the server
   ([known limitations](../../04-ops-reference/KNOWN-LIMITATIONS.md)). A request that is never
   answered works against that.
 - Over HTTP the servers keep no session. There is no connection to keep alive and no channel
-  on which a server could send a request of its own.
+  on which a server could send a request of its own. *Since
+  [ADR-0022](ADR-0022-sessions-for-earlier-revisions.md) a client of an earlier revision has a
+  session.*
 - A limit must not get in the way of an assistant, and it must not need tuning to be safe.
 - An assistant reads every answer into a limited context. The size of each answer is recorded
   and held from one version to the next ([performance](../../04-ops-reference/PERFORMANCE.md)).
@@ -88,9 +90,12 @@ four statements that a fix alone does not settle, because each leaves the server
    `2026-07-28` gets `notifications/subscriptions/acknowledged` with an empty filter, whatever
    it asked for, then the closing answer `resultType: "complete"`. No stream stays open. A
    session of an earlier revision gets "method not found", because the method does not exist
-   there.
-2. **The servers send no ping.** They answer one at once on every transport.
+   there. *Amended on 2026-12-22 by [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md):* before the closing answer the server sends
+   `notifications/cancelled` with the request's id and the reason.
+2. **The servers send no ping.** They answer one at once on every transport. *Replaced on
+   2026-12-22 by [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md):* the servers send pings to a session opened with `initialize`.
 3. **The server's name is not repeated in every result.** A client gets it when it connects.
+   *Replaced on 2026-12-22 by [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md):* every result of revision `2026-07-28` names the server.
 4. **Tool calls over stdio have a rate limit.** A call past it is refused before the tool runs,
    with the retryable `budget_exceeded` error that the cap on calls in flight already uses, and
    a message that names both settings. Requests that are not tool calls are not charged. Over

@@ -14,7 +14,8 @@ answers in code.
 The servers are the authority. The tool names and the count per server are checked against
 `tests/conformance/golden/tool-surface.txt` by `tests/conformance/tests/documented_counts.rs`,
 and the exact input and output schema of every tool is recorded under
-`tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that schema.
+`tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that
+schema's description of `limit`.
 
 The four servers list 35 tools between them, under 29 distinct names: `search` and `fetch`
 are on every server, so a client that connects to all four sees each of those two names four
@@ -218,7 +219,9 @@ Paging is by offset and keeps no state on the server.
   page has none. `read_pdf_resource` gives `next_page` for `from_page` in the same way.
 - An `offset` at or past a known end is refused as `invalid_arguments`, on every paged tool.
 - A `limit` above a tool's maximum is not an error. The maximum is returned, and a
-  `partial_coverage` caveat says the limit was reduced. `50.0` is read as 50.
+  `partial_coverage` caveat says the limit was reduced. The schema gives the range in the
+  argument's description and publishes no `maximum`, since a value above it is not refused.
+  `50.0` is read as 50.
 - The place and taxi listings are held for five minutes, so following `next_offset` through
   one reads each portal resource once.
 
@@ -311,8 +314,10 @@ added, removed or changed without this page.
 ### Arguments
 
 - Every input schema refuses an argument it does not declare.
-- A count (`limit`, `pages`) has a minimum of 1, a maximum and a default in its schema. A
-  value outside is brought inside, with a `partial_coverage` caveat.
+- A count (`limit`, `pages`) has a default in its schema and its range, from 1 to a maximum, in
+  its description. A value outside is brought into range, with a `partial_coverage` caveat.
+- Any other bound in a schema (`minimum`, `maximum`, `maxLength`, `maxItems`, `maxProperties`,
+  `enum`, `pattern`) is enforced: a value outside it is refused as `invalid_arguments`.
 - `offset` counts items skipped, from 0. A tool that takes `limit` also takes `offset` and
   answers with `next_offset`; the PDF reader takes `from_page` and answers with `next_page`.
 - The one capped tool with no way past its cap is `search_ins_indicators`: its tree has seven
@@ -835,10 +840,11 @@ What is refused as `invalid_arguments`, before anything runs:
   interior ministry does not list, with the candidates in `suggestion`;
 - a web address passed to `fetch` where an id belongs.
 
-The same object is under the result's `_meta`, at `tn-gov-data/error`, for code that wants
-fields. It is never put in `structuredContent`: every tool declares an output schema for its
-answers, and some clients check an error against that schema and replace it with their own
-complaint.
+The same object is under the result's `_meta`, at `io.github.aymenbelarbi/error`, for code that
+wants fields. `tn-gov-data/error` carries it too; that key is deprecated since 1.4.0 and leaves
+in the next major version. The object is never put in `structuredContent`: every tool declares
+an output schema for its answers, and some clients check an error against that schema and
+replace it with their own complaint.
 
 Only two failures are protocol errors: a tool name that does not exist, and a bug in the
 server. Neither is something the model can act on. The contract is in

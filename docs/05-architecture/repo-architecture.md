@@ -11,7 +11,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-24 scripts, 8 workflows, 93 conformance suites.
+24 scripts, 8 workflows, 94 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -175,7 +175,8 @@ A portal-specific tool takes one of two shapes, and measurement decided which:
 ## 7. State and cache boundaries
 
 The programs are stateless by default: CKAN discovery and row queries hold nothing between
-calls. State is kept where the cost of fetching again is real:
+calls. Over HTTP a client of a revision before `2026-07-28` also has a session, which no tool
+reads ([ADR-0022](decisions/ADR-0022-sessions-for-earlier-revisions.md)). State is kept where the cost of fetching again is real:
 
 | Cache | Where | Policy |
 |---|---|---|
@@ -275,6 +276,7 @@ tests/
         ├── security_positions.rs
         ├── security_runbook.rs
         ├── server_json.rs
+        ├── server_name.rs
         ├── single_portal.rs
         ├── source_terms.rs
         ├── stamp_resource_map.rs

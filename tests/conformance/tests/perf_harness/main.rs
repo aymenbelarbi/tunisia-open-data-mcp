@@ -20,6 +20,7 @@ pub(crate) fn root() -> std::path::PathBuf {
         .expect("the workspace root resolves")
 }
 
+mod argument_bounds;
 mod budgets;
 mod cases;
 mod measure;

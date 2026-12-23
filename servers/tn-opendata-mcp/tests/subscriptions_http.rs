@@ -1,8 +1,10 @@
-//! `subscriptions/listen` over HTTP: acknowledged with nothing, then closed (#532, ADR-0020).
+//! `subscriptions/listen` over HTTP: acknowledged with nothing, cancelled, then answered
+//! (#532, #541, ADR-0020).
 //!
 //! The specification, revision `2026-07-28`: the first message on the stream is
 //! `notifications/subscriptions/acknowledged`, and a server that ends a subscription itself
-//! answers the request with a final result, after which the stream closes. This runs the
+//! sends `notifications/cancelled` for the request and answers it with a final result, after
+//! which the stream closes. This runs the
 //! real program with HTTP serving on, so it covers the stream the edge writes; the in-memory
 //! check for all eight programs is `tests/conformance/tests/subscriptions.rs`.
 
@@ -166,8 +168,8 @@ fn over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes()
     let messages = messages(&body(&answer));
     assert_eq!(
         messages.len(),
-        2,
-        "an acknowledgment and a final result: {answer}"
+        3,
+        "an acknowledgment, a cancellation and a final result: {answer}"
     );
 
     let acknowledged = &messages[0];
@@ -185,7 +187,20 @@ fn over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes()
         "{answer}"
     );
 
-    let last = &messages[1];
+    let cancelled = &messages[1];
+    assert_eq!(cancelled["method"], "notifications/cancelled", "{answer}");
+    assert_eq!(cancelled["params"]["requestId"], 7, "{answer}");
+    assert_eq!(
+        cancelled["params"]["reason"],
+        "The server has no notifications to send on this subscription.",
+        "{answer}"
+    );
+    assert_eq!(
+        cancelled["params"]["_meta"]["io.modelcontextprotocol/subscriptionId"], 7,
+        "{answer}"
+    );
+
+    let last = &messages[2];
     assert_eq!(last["id"], 7, "{answer}");
     assert_eq!(last["result"]["resultType"], "complete", "{answer}");
     assert_eq!(

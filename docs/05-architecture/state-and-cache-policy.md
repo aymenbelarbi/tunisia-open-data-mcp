@@ -25,8 +25,13 @@ says how to refresh each surface; this document says what the code guarantees.
 ## 1. The MCP servers are stateless; the caches are not
 
 The 2026-07-28 revision has a stateless core, and this family keeps to it. A server holds no
-per-connection business state and no hidden continuation, and the second call never depends
-on having reached the same process as the first.
+per-connection business state and no hidden continuation, and at that revision the second call
+never depends on having reached the same process as the first.
+
+A client of an earlier revision has a session over HTTP, which lives in one process
+([ADR-0022](decisions/ADR-0022-sessions-for-earlier-revisions.md)). It holds what the protocol
+needs, which are the calls in progress and the events a client may still fetch, and nothing a
+tool reads.
 
 Two rules follow.
 

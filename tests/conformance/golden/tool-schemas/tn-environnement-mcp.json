@@ -487,9 +487,7 @@
         },
         "limit": {
           "default": 50,
-          "description": "Rows to return, 1–500. Defaults to 50.",
-          "maximum": 500,
-          "minimum": 1,
+          "description": "Rows to return, 1–500. Defaults to 50. A value outside 1 to 500 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"

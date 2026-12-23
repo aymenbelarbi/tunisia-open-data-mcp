@@ -920,15 +920,22 @@ fn differences(
 /// shared schema definition. 96,173 bytes (`tn-opendata-mcp`), 75,674 (`tn-agridata-mcp`),
 /// 51,199 (`tn-datagovtn-mcp`), 61,429 (`tn-transport-mcp`) and 61,468 (`tn-openculture-mcp`);
 /// their budgets rose by 100 to 130 bytes above that.
+///
+/// Raised again for #538: a count (`limit`, `pages`) loses its `minimum` and `maximum` and its
+/// description gains the sentence that says what happens outside the range, about 41 bytes an
+/// argument. 96,644 bytes (`tn-opendata-mcp`), 24,155 (`tn-ins-mcp`), 75,957
+/// (`tn-agridata-mcp`), 51,395 (`tn-datagovtn-mcp`), 61,743 (`tn-transport-mcp`) and 61,734
+/// (`tn-openculture-mcp`); their budgets rose by 93 to 116 bytes above that. The dated entry is
+/// in `docs/01-program/COMPATIBILITY.md`.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 96_300),
-    ("tn-ins-mcp", 24_100),
+    ("tn-opendata-mcp", 96_750),
+    ("tn-ins-mcp", 24_250),
     ("tn-environnement-mcp", 12_350),
     ("tn-interieur-mcp", 20_500),
-    ("tn-agridata-mcp", 75_800),
-    ("tn-datagovtn-mcp", 51_300),
-    ("tn-transport-mcp", 61_550),
-    ("tn-openculture-mcp", 61_600),
+    ("tn-agridata-mcp", 76_050),
+    ("tn-datagovtn-mcp", 51_500),
+    ("tn-transport-mcp", 61_850),
+    ("tn-openculture-mcp", 61_850),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

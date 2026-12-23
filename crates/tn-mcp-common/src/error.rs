@@ -56,9 +56,29 @@ use rmcp::model::{CallToolResponse, CallToolResult, ContentBlock, JsonObject, Me
 
 /// Where a tool error's fields are put in the result's `_meta`.
 ///
-/// Prefixed, as the specification asks of keys a server defines, so it cannot collide
-/// with one the protocol reserves.
-pub const ERROR_META_KEY: &str = "tn-gov-data/error";
+/// Prefixed with a reverse-DNS name, as the specification asks of keys a server defines, so
+/// it cannot collide with one the protocol reserves or with another server's (#539).
+pub const ERROR_META_KEY: &str = "io.github.aymenbelarbi/error";
+
+/// The earlier name of [`ERROR_META_KEY`], written beside it with the same value.
+///
+/// Deprecated since 1.4.0; it leaves in the next major version. Not marked
+/// `#[deprecated]`: the servers still have to write it.
+pub const DEPRECATED_ERROR_META_KEY: &str = "tn-gov-data/error";
+
+/// Put `value` in `meta` under `key` and under the `deprecated` name it replaces.
+///
+/// The one place either pair of keys is written, so no result can carry one without the
+/// other. Dropping the deprecated names in the next major version is a change here.
+pub(crate) fn insert_under_both(
+    meta: &mut MetaObject,
+    key: &str,
+    deprecated: &str,
+    value: serde_json::Value,
+) {
+    meta.insert(deprecated.to_owned(), value.clone());
+    meta.insert(key.to_owned(), value);
+}
 
 /// What went wrong, and — implicitly — who needs to hear about it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -329,8 +349,10 @@ impl ToolFailure {
         // `structured_content`: see the module documentation (MCP-05).
         let text = serde_json::Value::Object(payload.clone()).to_string();
         let mut meta = MetaObject::new();
-        meta.insert(
-            ERROR_META_KEY.to_owned(),
+        insert_under_both(
+            &mut meta,
+            ERROR_META_KEY,
+            DEPRECATED_ERROR_META_KEY,
             serde_json::Value::Object(payload),
         );
         let mut result = CallToolResult::error(vec![ContentBlock::text(text)]);
@@ -488,6 +510,23 @@ mod tests {
     )]
 
     use super::*;
+
+    /// #539: a tool error carries its fields under the reverse-DNS key and, until the next
+    /// major version, under the deprecated one.
+    #[test]
+    fn a_tool_error_carries_its_fields_under_both_keys() {
+        let rmcp::model::CallToolResponse::Complete(result) =
+            ToolFailure::invalid_arguments("no such column")
+                .into_tool_response()
+                .expect("a tool error")
+        else {
+            panic!("a tool error is a complete result")
+        };
+        let meta = result.meta.as_ref().expect("metadata");
+        let fields = meta.get("io.github.aymenbelarbi/error").expect("the key");
+        assert_eq!(fields["error"], "invalid_arguments");
+        assert_eq!(meta.get("tn-gov-data/error"), Some(fields));
+    }
 
     fn payload_of(failure: ToolFailure) -> JsonObject {
         let rmcp::model::CallToolResponse::Complete(result) =

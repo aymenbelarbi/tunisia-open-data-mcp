@@ -722,12 +722,14 @@ async def run_http(prog_path: str, program: str, mode: str, workdir: Path, expec
         provoked = [(m, s, rpc) for m, s, rpc in pairs if rpc in PROVOKED_RPCS and 400 <= s < 500]
         bad = [(m, s, rpc) for m, s, rpc in pairs
                if not (200 <= s < 300 or (m == "GET" and s == 405)) and (m, s, rpc) not in provoked]
-        sessions = [e["session_id"] for e in http_log if e["dir"] == "resp" and e.get("session_id")]
+        # `initialize` opens one session (revisions before 2026-07-28); without it there is none.
+        sessions = sorted({e["session_id"] for e in http_log if e["dir"] == "resp" and e.get("session_id")})
+        expected_sessions = 1 if any(rpc == "initialize" and s == 200 for _, s, rpc in pairs) else 0
         R.add("http.responses", "pass" if not bad else "fail",
               f"{len(statuses)} responses; (method, status) {sorted({(m, st) for m, st, _ in pairs})}; provoked (unserved methods sent on purpose): {provoked}; disallowed (method, status, rpc): {bad}",
               {"pairs": pairs, "provoked": provoked, "requests": len(reqs), "http_log_tail": http_log[-6:]})
-        R.add("http.stateless", "pass" if not sessions else "fail",
-              "no Mcp-Session-Id in any answer" if not sessions else f"server issued session id(s): {sessions[:2]}", {"session_ids": sessions[:3]})
+        R.add("http.session", "pass" if len(sessions) == expected_sessions else "fail",
+              f"{len(sessions)} distinct Mcp-Session-Id in the answers, expected {expected_sessions}", {"session_ids": sessions[:3]})
     finally:
         # graceful stop: SIGTERM, wait for the drain window (default 20 s) plus a margin
         t1 = time.perf_counter()

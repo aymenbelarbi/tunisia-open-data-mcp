@@ -56,13 +56,16 @@ use crate::portable::portable;
 /// See the module documentation for why it is not longer.
 pub const SURFACE_TTL_MS: u64 = 5 * 60 * 1000;
 
-/// One tool as a client is shown it: schemas in the subset every client reads.
+/// One tool as a client is shown it: schemas in the subset every client reads, with no
+/// numeric bound the server does not enforce by refusing.
 ///
 /// Each server's `tool_router_surface` and `ServerHandler::get_tool` both go through
 /// this, so the list and a single lookup cannot disagree about a tool's schema.
 #[must_use]
 pub fn advertised(tool: Tool) -> Tool {
+    let counts = declared_counts(&tool);
     let mut tool = portable(tool);
+    state_in_words(&mut tool, &counts);
     // A tool whose answer carries source terms says so in its description, from the one
     // place every tool passes through, so no tool's description can forget it (#178).
     let carries_terms = tool.output_schema.as_ref().is_some_and(|schema| {
@@ -75,6 +78,66 @@ pub fn advertised(tool: Tool) -> Tool {
         tool.description = Some(Cow::Owned(format!("{base} {TERMS_SENTENCE}")));
     }
     tool
+}
+
+/// The counts a tool declares, each with its lowest and highest value.
+///
+/// Read before [`portable`] runs: that pass turns an integer's Rust type into a `maximum`,
+/// which would make a count of an argument `dispatch` does not treat as one.
+fn declared_counts(tool: &Tool) -> Vec<(String, i64, i64)> {
+    let Some(properties) = tool
+        .input_schema
+        .get("properties")
+        .and_then(serde_json::Value::as_object)
+    else {
+        return Vec::new();
+    };
+    properties
+        .iter()
+        .filter(|(_, property)| crate::instrument::is_count(property))
+        .filter_map(|(name, property)| {
+            let bound = |keyword: &str| property.get(keyword).and_then(serde_json::Value::as_i64);
+            Some((name.clone(), bound("minimum")?, bound("maximum")?))
+        })
+        .collect()
+}
+
+/// Take a count's bounds out of the published schema and say in its description what a value
+/// outside them does (#538).
+///
+/// `minimum` and `maximum` tell a client that a value outside them is invalid, and a client
+/// that validates would refuse a call this server answers. The server brings a count into
+/// range and says so in the result, so the schema must not say otherwise.
+fn state_in_words(tool: &mut Tool, counts: &[(String, i64, i64)]) {
+    if counts.is_empty() {
+        return;
+    }
+    let schema = Arc::make_mut(&mut tool.input_schema);
+    let Some(properties) = schema
+        .get_mut("properties")
+        .and_then(serde_json::Value::as_object_mut)
+    else {
+        return;
+    };
+    for (name, lowest, highest) in counts {
+        let Some(property) = properties
+            .get_mut(name)
+            .and_then(serde_json::Value::as_object_mut)
+        else {
+            continue;
+        };
+        property.remove("minimum");
+        property.remove("maximum");
+        let said = property
+            .get("description")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        let sentence = format!(
+            "A value outside {lowest} to {highest} is brought into range, and the result says so."
+        );
+        let described = format!("{said} {sentence}").trim_start().to_owned();
+        property.insert("description".to_owned(), described.into());
+    }
 }
 
 /// The tools a server advertises, computed once and shared by every clone of the server.
@@ -144,6 +207,32 @@ mod tests {
         assert_eq!(list.cache_scope, Some(CacheScope::Public));
         assert_eq!(list.result_type, Some(ResultType::COMPLETE));
         assert!(list.next_cursor.is_none());
+    }
+
+    /// #538: a count's range is stated in words, because a value outside it is answered. Any
+    /// other bound is refused, so it stays.
+    #[test]
+    fn a_count_is_published_without_bounds_and_says_what_happens_outside_them() {
+        let schema = serde_json::json!({"type": "object", "properties": {
+            "limit": {"type": ["integer", "null"], "format": "uint32", "minimum": 1,
+                      "maximum": 50, "default": 10, "description": "Rows to return."},
+            "offset": {"type": ["integer", "null"], "format": "uint32", "minimum": 0,
+                       "default": null, "description": "Rows to skip."},
+            "tries": {"type": "integer", "format": "uint32", "minimum": 0, "default": 3}
+        }});
+        let object = schema.as_object().unwrap().clone();
+        let shown = advertised(Tool::new("t", "d", Arc::new(object)));
+        let properties = &shown.input_schema["properties"];
+        assert_eq!(
+            properties["limit"],
+            serde_json::json!({"type": ["integer", "null"], "default": 10, "description":
+                "Rows to return. A value outside 1 to 50 is brought into range, and the \
+                 result says so."})
+        );
+        for refused in ["offset", "tries"] {
+            assert_eq!(properties[refused]["minimum"], 0, "{refused}");
+            assert_eq!(properties[refused]["maximum"], u32::MAX, "{refused}");
+        }
     }
 
     #[test]

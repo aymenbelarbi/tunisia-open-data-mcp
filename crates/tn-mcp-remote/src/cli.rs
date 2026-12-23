@@ -11,7 +11,8 @@
 const COMMON_VARIABLES: &[(&str, &str)] = &[
     (
         "TN_MCP_TRANSPORT",
-        "stdio (default), or http for remote mode (then TN_MCP_TOKEN or TN_MCP_TOKEN_FILE is required)",
+        "stdio (default), or http for remote mode (then TN_MCP_TOKEN or TN_MCP_TOKEN_FILE is required, \
+         or TN_MCP_OAUTH_ISSUER with TN_MCP_OAUTH_RESOURCE)",
     ),
     (
         "TN_REFUSE_PLAINTEXT",

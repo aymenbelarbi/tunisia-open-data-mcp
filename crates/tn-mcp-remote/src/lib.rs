@@ -19,16 +19,20 @@
 //! # What it adds over rmcp
 //!
 //! rmcp's `StreamableHttpService` already handles the protocol, payload caps,
-//! DNS-rebinding protection and statelessness. This crate supplies the parts it
-//! cannot know about:
+//! DNS-rebinding protection, statelessness, and sessions for clients of earlier
+//! revisions. This crate supplies the parts it cannot know about:
 //!
 //! - [`Authenticator`] — bearer tokens compared in constant time, with rotation
 //!   support, because a caching retrying front end to four fragile ministry
 //!   websites should not be open to the internet.
+//! - [`oauth`] — the other way in: access tokens of an external authorization server,
+//!   checked here, when its settings are given.
 //! - [`RemoteConfig`] — configuration whose *unconfigured* outcome is the safe
 //!   one: loopback by default, and a refusal to start with no token.
 //! - Edge rate limiting, tuned to what the portals can absorb rather than to
 //!   what this process could serve.
+//! - How many sessions there may be, how long an idle one lasts, and that only the
+//!   credential that opened one may use it (`sessions.rs`, ADR-0022).
 //! - [`HealthReport`] — probes that deliberately do **not** gate readiness on
 //!   portal availability.
 //!
@@ -55,7 +59,7 @@
 //!
 //! # Not in scope
 //!
-//! TLS termination, per-address rate limiting, OAuth 2.1 and multi-tenant
+//! TLS termination, per-address rate limiting, issuing OAuth tokens and multi-tenant
 //! isolation are all deliberately absent. Each is a decision with a reason, and
 //! the reasons are recorded once, in `docs/01-program/TRANSPORTS.md` — the same
 //! document this module cites above for the stdio default. In short: TLS and
@@ -68,16 +72,24 @@ mod answers;
 pub mod auth;
 mod cli;
 pub mod config;
+mod events;
 pub mod health;
 pub mod limits;
+mod lines;
+pub mod oauth;
 mod origin;
 mod owed;
+mod pings;
 pub mod refusals;
 pub mod reload;
+mod request_id;
 pub mod runtime;
 pub mod serve;
+mod session_pings;
+mod sessions;
 mod slow;
 mod stdio;
+mod stdio_session;
 pub mod tokens;
 
 pub use auth::{AuthFailure, Authenticator};
@@ -85,7 +97,7 @@ pub use cli::{answer_info_flag, info_text};
 pub use config::{ConfigError, MINIMUM_TOKEN_LENGTH, RemoteConfig, Transport};
 pub use health::{
     CacheCounts, CallCounts, HealthReport, ParseCounts, PortalHealth, PortalReporter,
-    UpstreamCounts,
+    SessionCounts, UpstreamCounts,
 };
 pub use runtime::{StartupError, preflight, run};
 pub use serve::{

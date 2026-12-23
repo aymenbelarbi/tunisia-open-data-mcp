@@ -47,6 +47,7 @@ fn program() -> Command {
         .env("TN_MCP_STDIO_CALL_RPS", "1000000")
         .env("TN_MCP_STDIO_CALL_BURST", "1000000")
         .env_remove("TN_MCP_STDIO")
+        .env_remove(GRACE)
         // A proxy nothing listens on: no request leaves this machine.
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("HTTP_PROXY", "http://127.0.0.1:9")
@@ -289,7 +290,7 @@ fn a_named_pipe_whose_writer_has_gone_ends_the_program() {
 
     // The handshake written first: it is answered, and the end of input ends the program.
     // The two requests after it are not asserted on. Input ends at once, and what is still
-    // being handled then has five seconds, which a loaded machine can use up.
+    // being handled then has ten seconds, which a loaded machine can use up.
     let requests: &'static str =
         Box::leak(format!("{INITIALIZE}\n{INITIALIZED}\n{PING}\n{LIST}\n").into_boxed_str());
     let (code, answered, log) = after_a_named_pipe("requests", requests);
@@ -539,6 +540,11 @@ fn output_to_a_file_is_served() {
     assert_served(&answers, "a file for output");
 }
 
+/// The setting for the time a program has after its input ends (#536), and one longer than
+/// any test here waits.
+const GRACE: &str = "TN_MCP_STDIO_EOF_GRACE_SECS";
+const LONG_GRACE: &str = "120";
+
 /// The bytes of the id that [`a_session_with_one_large_answer`] sends and gets back.
 const LARGE: usize = 600 * 1024;
 
@@ -553,8 +559,10 @@ fn a_session_with_one_large_answer() -> String {
 
 /// End the input, read nothing for seven seconds, then read to the end.
 ///
-/// Returns what was read. The library gives the answers in flight five seconds from the
-/// end of input, so seven is past the point where 1.2.0 cut the answer (#520).
+/// The callers raise the time the program has after the input ends, so that what is tested
+/// is the pace of the reader and not the speed of the machine. The library gives the answers
+/// in flight five seconds from the end of input, so seven is past the point where 1.2.0 cut
+/// the answer (#520).
 fn read_late(mut from_program: impl Read + Send + 'static, how: &'static str) -> String {
     std::thread::sleep(Duration::from_secs(7));
     let (sender, receiver) = std::sync::mpsc::channel();
@@ -587,6 +595,7 @@ fn assert_the_large_answer_is_whole(answers: &str, how: &str) {
 /// Over pipes with `settings`: send the session, end the input, read late.
 fn the_large_answer_read_late_over_pipes(settings: &[(&str, &str)], how: &'static str) {
     let mut command = program();
+    command.env(GRACE, LONG_GRACE);
     for (name, value) in settings {
         command.env(name, value);
     }
@@ -616,6 +625,7 @@ fn the_large_answer_read_late_over_sockets() {
     let (program_out, client_in) = UnixStream::pair().expect("pair");
     let mut command = program();
     command
+        .env(GRACE, LONG_GRACE)
         .stdin(Stdio::from(OwnedFd::from(program_in)))
         .stdout(Stdio::from(OwnedFd::from(program_out)))
         .stderr(Stdio::piped());
@@ -657,10 +667,12 @@ fn an_answer_read_late_after_the_input_ended_arrives_whole() {
 }
 
 /// A client that ends the input and closes its end of the output will never read the
-/// answer. The program finds out when it writes, and stops then.
+/// answer. The program finds out when it writes, and stops then: the time it has is set far
+/// past what the test allows.
 #[test]
 fn a_client_that_has_gone_is_not_waited_for() {
     let mut child = program()
+        .env(GRACE, LONG_GRACE)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -683,4 +695,107 @@ fn a_client_that_has_gone_is_not_waited_for() {
         began.elapsed()
     );
     assert_eq!(code, Some(0), "a client that has gone: {log}");
+}
+
+/// A ping its reader never took does not keep the program (#536, #537). With the plain
+/// handles that write is on a thread the runtime waits for before `main` returns.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_ping_nobody_reads_does_not_keep_the_program() {
+    // What the answer to `initialize` takes of the pipe.
+    let mut child = program()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("the program starts");
+    let mut input = child.stdin.take().expect("stdin");
+    writeln!(input, "{INITIALIZE}").expect("sent");
+    drop(input);
+    let mut answer = String::new();
+    let mut output = child.stdout.take().expect("stdout");
+    output.read_to_string(&mut answer).expect("read");
+    child.wait().expect("stopped");
+
+    // An answer that fits in the 64 KiB of a pipe and leaves no room for a ping.
+    let around = r#"{"jsonrpc":"2.0","id":"","result":{}}"#.len() + 1;
+    let id = "x".repeat((64 << 10) - answer.len() - around - 8);
+    let mut child = program()
+        .env(GRACE, LONG_GRACE)
+        .env("TN_MCP_STDIO", "blocking")
+        .env("TN_MCP_PING_INTERVAL_SECS", "1")
+        // The end of the input is what stops this one, and not the pings it misses.
+        .env("TN_MCP_PING_MISSES", "0")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let log = log_of(&mut child);
+    let mut input = child.stdin.take().expect("stdin");
+    let _unread = child.stdout.take().expect("stdout");
+    writeln!(
+        input,
+        "{INITIALIZE}\n{INITIALIZED}\n{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"method\":\"ping\"}}"
+    )
+    .expect("sent");
+    // The first ping goes out after one second and stays in its write.
+    std::thread::sleep(Duration::from_secs(3));
+    drop(input);
+    let began = Instant::now();
+    let (code, log) = stopped(child, log, "a ping nobody reads");
+    assert!(
+        began.elapsed() < Duration::from_secs(10),
+        "{:?}",
+        began.elapsed()
+    );
+    assert_eq!(code, Some(0), "{log}");
+    assert!(log.contains("did not answer a ping"), "{log}");
+}
+
+/// Pings that are missed end the program though its input is open and its reader reads
+/// nothing (#547). With the plain handles one thread is in a read then, and another may be in
+/// a write, and the runtime waits for both before `main` returns.
+#[test]
+fn missed_pings_end_the_program_with_its_input_open() {
+    std::thread::scope(|scope| {
+        // Several at once: whether the cancellation of the last ping was given up part way is
+        // decided by a race, and that alone would make the program exit.
+        for _ in 0..8 {
+            scope.spawn(|| stops_for_a_missed_ping("nothing owed", 1, 0));
+        }
+        // The answer is more than a pipe holds.
+        scope.spawn(|| stops_for_a_missed_ping("an answer nobody reads", 200 << 10, 1));
+    });
+}
+
+/// Start a program that allows no missed ping, ask it for one answer of `length` bytes, and
+/// read nothing. It must stop, and say that `dropped` answers were dropped.
+fn stops_for_a_missed_ping(what: &str, length: usize, dropped: usize) {
+    let mut child = program()
+        .env(GRACE, LONG_GRACE)
+        .env("TN_MCP_STDIO", "blocking")
+        .env("TN_MCP_PING_INTERVAL_SECS", "1")
+        .env("TN_MCP_PING_MISSES", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let log = log_of(&mut child);
+    let mut input = child.stdin.take().expect("stdin");
+    let _unread = child.stdout.take().expect("stdout");
+    let id = "x".repeat(length);
+    writeln!(
+        input,
+        "{INITIALIZE}\n{INITIALIZED}\n{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"method\":\"ping\"}}"
+    )
+    .expect("sent");
+    let (code, log) = stopped(child, log, what);
+    assert_eq!(code, Some(0), "{what}: {log}");
+    assert!(log.contains("TN_MCP_PING_MISSES"), "{what}: {log}");
+    assert!(log.contains("unanswered_pings"), "{what}: {log}");
+    let said = log.matches("1 answer dropped").count();
+    assert_eq!(said, dropped, "{what}: {log}");
+    drop(input);
 }

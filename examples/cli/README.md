@@ -37,6 +37,10 @@ server code would corrupt the protocol.
 A request without the two `_meta` keys, and without an `initialize` before it, is refused
 with `-32602` naming the keys that are missing.
 
+A program whose input has ended has ten seconds to finish its answers. For a call that takes
+longer, such as reading a large file, put `TN_MCP_STDIO_EOF_GRACE_SECS=300` before the
+program's name.
+
 ## What does it support?
 
 ```sh
@@ -110,7 +114,8 @@ curl -s localhost:8080/mcp \
 Over HTTP a `2026-07-28` request also names itself in headers: `MCP-Protocol-Version`,
 `Mcp-Method`, and for `tools/call`, `Mcp-Name` with the tool's name. A request missing
 one is refused with `400` and a message naming it. A `2025-11-25` client sends
-`initialize` as above, with no extra headers on that first request.
+`initialize` as above, with no extra headers on that first request, and sends the
+`Mcp-Session-Id` header of the answer on every later one.
 
 Without the `Authorization` header the same request returns `401`. No setting drops the
 token.

@@ -38,7 +38,11 @@ second filter therefore sits beside `RUST_LOG`, and a line is written only when 
 it. The `rmcp` targets stop at `info` however `RUST_LOG` is spelled (`debug`, `rmcp=trace`,
 `rmcp::service=debug`, a span filter). This family's own targets follow `RUST_LOG`.
 
-`TN_LOG_UNTRUSTED=1` (exactly `1`) lifts the ceiling, for a protocol diagnosis that needs
+The part of the library that runs HTTP sessions
+(`rmcp::transport::streamable_http_server::session`) stops at `warn`, because its `info` line
+holds the id of the session. No line holds one.
+
+`TN_LOG_UNTRUSTED=1` (exactly `1`) lifts both ceilings, for a protocol diagnosis that needs
 rmcp's own detail; the server logs a warning at startup while it is set. Decide where those
 logs go before you set it, and unset it afterwards.
 
@@ -64,14 +68,31 @@ are stable within a minor series:
 | `startup` | Once, as the server starts listening | `info` | `server`, `bind`, `auth`, `tokens`, `rps`, `endpoint`, `origins` |
 | `origin_refused` | A request refused with `403` for its `Origin`, before the token is read | `warn` | `status` (`403`), `reason` (`origin_repeated`, `origin_malformed` or `origin_not_allowed`), `peer`, `refused_from_peer_this_minute`, `lines_left_out`; never the header's value |
 | `request` | Each `/mcp` request that passed authentication and the rate limit, once it has been answered | `info` | `token` (the label), `peer`, `status`, `reason` (`authenticated`) |
-| `auth_refused` | A request with no valid token | `warn` | `status` (`401`), `reason` (`no_authorization_header`, `not_a_bearer_token` or `token_rejected`), `peer`, `refused_from_peer_this_minute`, `lines_left_out` |
+| `auth_refused` | A request refused for its credential | `warn` | `status` (`401`, `400` or `403`), `reason` ([below](#why-a-credential-was-refused)), `peer`, `refused_from_peer_this_minute`, `lines_left_out` |
 | `rate_limited` | A request refused with `429` | `warn` | `status` (`429`), `reason` (`over_limit`), `token`, `bucket`, `peer`, `retry_after_seconds`, `refused_to_peer_this_minute`, `lines_left_out` |
+| `session_refused` | A request that got no session: an `initialize` when every place is taken, or a session named with another token than the one that opened it | `warn` | `status` (`503` or `404`), `reason` (`every_slot_taken` or `another_credential`), `token`, `peer`, `refused_from_peer_this_minute`, `lines_left_out` |
+
+In OAuth mode one more event is written when the issuer's keys cannot be fetched again:
+`oauth_keys_not_refreshed`, at `warn`, with `error` and `cause`. The last good keys stay in force.
 
 `boot` is the boot identifier: the time the process started, in seconds since the Unix epoch,
 the same on every line of one run and different after a restart.
 
+Three more lines carry the token's label and no `event`. They are about the
+[pings in a session](DEPLOYMENT.md#pings-in-a-session):
+
+- `the client did not answer a ping; the session goes on`, at `warn`, for the first that goes
+  unanswered.
+- `the client answers pings again`, at `info`, with how many it `missed`.
+- `the client left its last pings unanswered; the session is ended (TN_MCP_PING_MISSES)`, at
+  `warn`, with how many it `missed`.
+
+At `debug`, `left out of a standalone stream what belongs to a request` counts in `dropped` the
+late answers and progress notifications kept off the stream a `GET` opened. It names no session.
+
 `token` is the label from the token file (`token-1`, `token-2`, ... for a plain list), never
-the token. It is absent on `auth_refused` and `origin_refused`, where nobody has been
+the token. In [OAuth mode](DEPLOYMENT.md#oauth-mode) it is `oauth-` and a hash of the token's
+issuer, subject and client: the same for every token of one caller, and it names nobody. It is absent on `auth_refused` and `origin_refused`, where nobody has been
 identified.
 
 `peer` is the address the connection came from as the server sees it: behind a reverse proxy,
@@ -86,6 +107,19 @@ hundred. No event carries the tool name, arguments, a target identifier or any p
 payload: the tool is on the `tool call` line, under `call_id`. **Storage, retention and
 access to these lines are the operator's duty**; the server writes to stderr and keeps
 nothing.
+
+### Why a credential was refused
+
+| `reason` | Status | Mode | What it means |
+|---|---|---|---|
+| `no_authorization_header` | `401` | both | No `Authorization` header was sent, or one of another scheme than `Bearer` |
+| `not_a_bearer_token` | `400` | both | A `Bearer` header without exactly one well-formed token, or an `Authorization` header sent twice |
+| `token_rejected` | `401` | static tokens | The token is not one the operator configured |
+| `token_expired`, `token_not_yet_valid` | `401` | OAuth | The time is outside the token's own, by more than a minute |
+| `token_wrong_issuer`, `token_wrong_audience` | `401` | OAuth | Another authorization server issued it, or it is for another service |
+| `token_bad_signature`, `token_unknown_key` | `401` | OAuth | The signature does not verify, or no key the issuer publishes fits the token |
+| `token_malformed` | `401` | OAuth | It is not a signed JWT this server can read, or it has no expiry |
+| `insufficient_scope` | `403` | OAuth | The token is valid and does not hold a required scope or one that implies it |
 
 ### Stages of a call
 
@@ -171,9 +205,18 @@ The process-wide counters:
 | `cache_incomplete_refreshes` | refreshes that came back partial and were discarded, keeping the last complete value | the same; today the environment ministry's discovery, when the page lists fewer workbooks than expected, and the interior ministry's listing, when it no longer parses |
 | `results_scrubbed` | successful tool results the dispatch-level scrub changed (#335): a hidden-format or control character was still in one after the tool's own cleaning. Non-zero means some tool, or a path in one, relies on the backstop; the log line names the tool, never the content | `tn_mcp_common::dispatch` |
 | `drift_signals` | drift signals emitted (below) | the drift detectors |
-| `auth_failures` | remote mode: requests refused for want of a valid bearer token (also the readiness report's `auth_failures`) | the remote edge |
+| `auth_failures` | remote mode: requests refused for their credential, whatever the status (also the readiness report's `auth_failures`) | the remote edge |
+| `auth_refusals` | the same requests by [reason](#why-a-credential-was-refused) (also in the readiness report) | the remote edge |
+| `oauth_key_refresh_failures` | OAuth mode: fetches of the issuer's keys that failed after the start (also in the readiness report) | the remote edge |
 | `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |
 | `origin_refused` | remote mode: requests refused with `403` for their `Origin` (also the readiness report's `origin_refused`) | the remote edge |
+| `sessions_open` | remote mode: HTTP sessions open right now, for clients of revisions before `2026-07-28`: a gauge (in the readiness report, `sessions.open`; the next six are beside it) | the remote edge |
+| `sessions_opened` | remote mode: sessions opened by an `initialize` | the remote edge |
+| `sessions_refused_full` | remote mode: `initialize` requests refused with `503` because `TN_MCP_SESSION_MAX` sessions were open | the remote edge |
+| `sessions_ended_idle` | remote mode: sessions ended because they served nothing for `TN_MCP_SESSION_IDLE_SECS` | the remote edge |
+| `sessions_ended_unanswered_pings` | remote mode: sessions ended because `TN_MCP_PING_MISSES` pings in a row got no answer | the remote edge |
+| `sessions_refused_credential` | remote mode: requests refused with `404` because another token opened the session they named | the remote edge |
+| `session_pings_unanswered` | remote mode: pings sent in a session that got no answer in time (in the readiness report, `sessions.pings_unanswered`) | the remote edge |
 | `parse_slots_held` | parsing slots held right now, of the two each process has: gauges, not counts, so they fall | `tn_mcp_common::off_the_workers`; a process-wide value, carrying no file name |
 | `parses_abandoned` | of those, parses whose caller was answered at the 30 s deadline or went away (a cancelled request) and which still run; at two, new spreadsheet and PDF reads are refused at once until one ends ([`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md)) | the same |
 | `tool_calls_in_flight` | tool calls admitted and not yet answered: a gauge | `tn_mcp_common::admission`; process-wide |

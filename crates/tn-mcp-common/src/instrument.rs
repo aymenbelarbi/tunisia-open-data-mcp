@@ -472,7 +472,7 @@ fn described(result: &Result<CallToolResponse, ErrorData>) -> (String, String) {
 }
 
 /// `text`, cut to `limit` characters with an ellipsis if it was longer.
-fn clipped(text: &str, limit: usize) -> String {
+pub(crate) fn clipped(text: &str, limit: usize) -> String {
     match text.char_indices().nth(limit) {
         Some((cut, _)) => format!("{}…", text.get(..cut).unwrap_or(text)),
         None => text.to_owned(),
@@ -584,14 +584,28 @@ fn is_integer(property: &serde_json::Value) -> bool {
     }
 }
 
-/// Numbers outside the range their schema advertises, dealt with before the tool runs
+/// 2^63: a float of this size or more does not fit an `i64`, so it is not rewritten as one.
+/// It is left as it was sent and refused when the arguments are read (#538).
+const I64_REACH: f64 = 9_223_372_036_854_775_808.0;
+
+/// Whether a property is a count: a whole number whose schema states a window, a `maximum`
+/// *and* a `default`, as `Window::schema` writes it. [`into_range`] brings a count into
+/// range, and [`crate::surface::advertised`] publishes the range in words instead of as a
+/// bound (#538).
+pub(crate) fn is_count(property: &serde_json::Value) -> bool {
+    is_integer(property)
+        && bound(property, "maximum").is_some()
+        && property
+            .get("default")
+            .is_some_and(|default| !default.is_null())
+}
+
+/// Numbers outside the range their schema declares, dealt with before the tool runs
 /// (TOOL-11, TOOL-12).
 ///
-/// - **A count** — an argument whose schema states a window, a `maximum` *and* a
-///   `default`, as every `limit` and `pages` does through `Window::schema` — is brought
-///   inside the range, and the note this returns becomes a caveat on the answer. A model
-///   that asks for a thousand rows from a tool that returns five hundred gets the five
-///   hundred and is told why; until M11 it got them and was not told.
+/// - **A count** ([`is_count`]: every `limit` and `pages`) is brought inside the range, and
+///   the note this returns becomes a caveat on the answer. A model that asks for a thousand
+///   rows from a tool that returns five hundred gets the five hundred and is told why.
 /// - **Any other number out of range is refused**: a latitude, a distance, a negative
 ///   `offset`. Latitude 95 is not "90, roughly", and offset −5 is not "the first page":
 ///   each is a mistake, and an answer to the nearest valid question would be a wrong one
@@ -600,8 +614,9 @@ fn is_integer(property: &serde_json::Value) -> bool {
 ///   `50`, in range or not — `serde` refused it in range while the clamp accepted it out
 ///   of range. `2.5` is refused.
 ///
-/// Every bound comes from the schema, so a tool's limits are stated once, where its
-/// argument is declared, and enforced here for every tool alike.
+/// Every bound comes from the schema the tool was declared with, so a tool's limits are
+/// stated once, where its argument is declared, and enforced here for every tool alike. The
+/// schema a client is shown leaves a count's bounds out and says in words what happens.
 fn into_range(
     tool: &rmcp::model::Tool,
     arguments: Option<&mut rmcp::model::JsonObject>,
@@ -630,12 +645,11 @@ fn into_range(
         let (minimum, maximum) = (bound(property, "minimum"), bound(property, "maximum"));
         let below = minimum.filter(|min| given < *min);
         let above = maximum.filter(|max| given > *max);
-        let is_count = integer && maximum.is_some() && property.get("default").is_some();
+        let is_count = is_count(property);
         match below.or(above) {
             None => {
                 // In range. An integral float is passed on as the integer it is.
-                if integer && !value.is_i64() && !value.is_u64() {
-                    // Whole, and inside a range a schema states in small integers.
+                if integer && !value.is_i64() && !value.is_u64() && given.abs() < I64_REACH {
                     *value = serde_json::Value::from(given as i64);
                 }
             }
@@ -671,7 +685,13 @@ fn into_range(
 
 /// Where the notes `into_range` made are put in the `_meta` of a successful result that is
 /// not an envelope: a JSON array of sentences. Prefixed like [`crate::ERROR_META_KEY`].
-pub const NOTES_META_KEY: &str = "tn-gov-data/notes";
+pub const NOTES_META_KEY: &str = "io.github.aymenbelarbi/notes";
+
+/// The earlier name of [`NOTES_META_KEY`], written beside it with the same value.
+///
+/// Deprecated since 1.4.0; it leaves in the next major version, with
+/// [`crate::DEPRECATED_ERROR_META_KEY`].
+pub const DEPRECATED_NOTES_META_KEY: &str = "tn-gov-data/notes";
 
 /// The notes [`into_range`] made, added to a successful answer's caveats.
 ///
@@ -703,12 +723,17 @@ fn noting(
         let meta = complete
             .meta
             .get_or_insert_with(rmcp::model::MetaObject::new);
-        let list = meta
-            .entry(NOTES_META_KEY.to_owned())
-            .or_insert_with(|| serde_json::Value::Array(Vec::new()));
-        if let serde_json::Value::Array(items) = list {
-            items.extend(notes.iter().cloned().map(serde_json::Value::String));
-        }
+        let mut all = match meta.remove(NOTES_META_KEY) {
+            Some(serde_json::Value::Array(already)) => already,
+            _ => Vec::new(),
+        };
+        all.extend(notes.iter().cloned().map(serde_json::Value::String));
+        crate::error::insert_under_both(
+            meta,
+            NOTES_META_KEY,
+            DEPRECATED_NOTES_META_KEY,
+            serde_json::Value::Array(all),
+        );
         return Ok(CallToolResponse::Complete(complete));
     }
     if let Some(serde_json::Value::Object(envelope)) = complete.structured_content.as_mut() {
@@ -1228,6 +1253,13 @@ mod tests {
             "20.0 is passed on as 20: {:?}",
             asked["limit"]
         );
+        // One past the largest `usize`, which JSON readers hold as a float: not an index
+        // that happens to be `i64::MAX`.
+        let open = tool_with(serde_json::json!({"table": {"type": "integer", "minimum": 0}}));
+        let past = serde_json::json!(18_446_744_073_709_551_616.0);
+        let mut asked = object(&[("table", past.clone())]);
+        into_range(&open, Some(&mut asked)).expect("left to the reader of the arguments");
+        assert_eq!(asked["table"], past);
         let mut asked = object(&[("limit", serde_json::json!(2.5))]);
         assert!(
             into_range(&tool, Some(&mut asked)).is_err(),
@@ -1508,6 +1540,13 @@ mod tests {
             .and_then(serde_json::Value::as_array)
             .expect("the notes are in `_meta`");
         assert_eq!(notes, &[serde_json::Value::String(note)]);
+        assert_eq!(NOTES_META_KEY, "io.github.aymenbelarbi/notes");
+        let meta = complete.meta.as_ref().expect("metadata");
+        assert_eq!(
+            meta.get("tn-gov-data/notes"),
+            meta.get(NOTES_META_KEY),
+            "the deprecated key carries the same notes until the next major version (#539)"
+        );
         assert_eq!(
             complete.structured_content,
             Some(serde_json::json!({ "rows": [] })),

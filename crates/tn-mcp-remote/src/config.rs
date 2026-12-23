@@ -43,10 +43,33 @@ pub enum ConfigError {
         /// What was supplied.
         value: String,
     },
+    /// A numeric setting was outside the range it may have.
+    #[error("{variable} is {value}; it must be a whole number from {least} to {most}")]
+    OutOfRange {
+        /// Which variable.
+        variable: &'static str,
+        /// What was supplied.
+        value: String,
+        /// The smallest value accepted.
+        least: u32,
+        /// The largest value accepted.
+        most: u32,
+    },
+    /// A setting of stdio mode was not a whole number of seconds in its range.
+    #[error("{variable} must be a whole number of seconds from 0 to {most}, not `{value}`")]
+    BadSeconds {
+        /// Which variable.
+        variable: &'static str,
+        /// The most it may be.
+        most: u32,
+        /// What was supplied.
+        value: String,
+    },
     /// `TN_MCP_AUTH` was not `bearer`.
     #[error(
-        "TN_MCP_AUTH is `{value}`; the only value is `bearer` (the default, and the only mode \
-         there is). Refused rather than ignored: a typo that quietly kept the previous mode is \
+        "TN_MCP_AUTH is `{value}`; the only value is `bearer` (the default: static tokens and \
+         OAuth access tokens are both bearer tokens). Refused rather than ignored: a typo that \
+         quietly kept the previous mode is \
          how a deployment ends up in one nobody chose."
     )]
     BadAuthMode {
@@ -122,6 +145,30 @@ pub enum ConfigError {
         /// The label that appears twice.
         label: String,
     },
+    /// The OAuth settings are incomplete, mixed with static tokens, or not usable.
+    #[error(transparent)]
+    Oauth(#[from] crate::oauth::OauthSettingsError),
+    /// OAuth mode would listen beyond loopback, and nothing says that TLS is in front.
+    #[error(
+        "OAuth mode does not listen on {bind} as it stands. That address is not loopback and this \
+         server speaks plain HTTP, so an access token could cross a network unencrypted. Either \
+         set TN_MCP_BIND to a loopback address, such as 127.0.0.1:8080, with the TLS proxy on \
+         this host, or put a proxy that ends TLS in front of this listener, keep the hop between \
+         the two private, and set TN_MCP_TLS_AT_PROXY=1 to say so."
+    )]
+    OauthWithoutTls {
+        /// The address it was to listen on.
+        bind: SocketAddr,
+    },
+    /// `TN_MCP_TLS_AT_PROXY` was not `1`.
+    #[error(
+        "TN_MCP_TLS_AT_PROXY is `{value}`; the only value is `1`, which states that a proxy ends \
+         TLS in front of this server. Leave it unset otherwise."
+    )]
+    BadTlsAtProxy {
+        /// What was supplied.
+        value: String,
+    },
 }
 
 /// Shortest token accepted.
@@ -162,8 +209,8 @@ pub struct RemoteConfig {
     /// in which no token works: add the new one, redeploy clients, drop the
     /// old one.
     ///
-    /// Never empty: [`Self::resolve`] refuses a start without one. There is no mode
-    /// that serves without a credential.
+    /// Empty only in OAuth mode: [`Self::resolve`] refuses any other start without one.
+    /// There is no mode that serves without a credential.
     pub tokens: Vec<String>,
     /// The label of each token, in the same order: what logs name instead of the token.
     /// See [`crate::tokens`] for how one is given.
@@ -210,7 +257,43 @@ pub struct RemoteConfig {
     /// headers (#297). Server work after the body is in is not counted.
     /// [`DEFAULT_BODY_SECONDS`] seconds unless `TN_MCP_BODY_SECONDS` or a test changes it.
     pub body_timeout: Duration,
+    /// Whether `initialize` opens a session. On unless `TN_MCP_LEGACY_SESSIONS` is `0`. A
+    /// request of `2026-07-28` never has one, whatever this says.
+    pub legacy_sessions: bool,
+    /// How long a session may serve nothing before it is ended. [`DEFAULT_SESSION_IDLE_SECS`]
+    /// seconds unless `TN_MCP_SESSION_IDLE_SECS` or a test changes it.
+    pub session_idle: Duration,
+    /// How many sessions may be open at once. [`DEFAULT_SESSION_MAX`] unless
+    /// `TN_MCP_SESSION_MAX` changes it.
+    pub session_max: usize,
+    /// How long after a client opened its session's stream it is sent a `ping`, and how long
+    /// after each answer the next. Zero sends none. [`DEFAULT_PING_INTERVAL_SECS`] seconds
+    /// unless `TN_MCP_PING_INTERVAL_SECS` or a test changes it.
+    pub ping_interval: Duration,
+    /// How many pings in a row may go unanswered in a session before it is ended. Zero never
+    /// ends one for that. [`DEFAULT_PING_MISSES`] unless `TN_MCP_PING_MISSES` changes it.
+    pub ping_misses: u32,
+    /// OAuth mode, when it is on: access tokens of this issuer are accepted, and no static
+    /// token is ([`crate::oauth`]).
+    pub oauth: Option<crate::oauth::OauthConfig>,
+    /// The operator's statement that a proxy ends TLS in front of this listener and that the
+    /// hop between the two is private. OAuth mode needs it to listen beyond loopback
+    /// (ADR-0021); static tokens make no use of it.
+    pub tls_at_proxy: bool,
 }
+
+/// Default idle time of a session, in seconds: five minutes.
+pub const DEFAULT_SESSION_IDLE_SECS: u32 = 300;
+
+/// Default number of sessions open at once: half of [`MAX_CONNECTIONS`], since a client of an
+/// earlier revision may hold one connection for its stream and use another for its calls.
+pub const DEFAULT_SESSION_MAX: u32 = 256;
+
+/// Default time between the pings of a session, in seconds.
+pub const DEFAULT_PING_INTERVAL_SECS: u32 = 60;
+
+/// Default number of unanswered pings in a row that end a session.
+pub const DEFAULT_PING_MISSES: u32 = 3;
 
 /// How many connections remote mode keeps open at once.
 ///
@@ -250,7 +333,14 @@ impl std::fmt::Debug for RemoteConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("RemoteConfig")
             .field("bind", &self.bind)
-            .field("auth", &"bearer")
+            .field(
+                "auth",
+                &if self.oauth.is_some() {
+                    "oauth"
+                } else {
+                    "bearer"
+                },
+            )
             .field("tokens", &format_args!("{} configured", self.tokens.len()))
             .field("requests_per_second", &self.requests_per_second)
             .field("burst", &self.burst)
@@ -261,6 +351,12 @@ impl std::fmt::Debug for RemoteConfig {
             .field("max_connections", &self.max_connections)
             .field("slow_client_timeout", &self.slow_client_timeout)
             .field("body_timeout", &self.body_timeout)
+            .field("legacy_sessions", &self.legacy_sessions)
+            .field("session_idle", &self.session_idle)
+            .field("session_max", &self.session_max)
+            .field("ping_interval", &self.ping_interval)
+            .field("ping_misses", &self.ping_misses)
+            .field("tls_at_proxy", &self.tls_at_proxy)
             .finish()
     }
 }
@@ -301,12 +397,24 @@ impl RemoteConfig {
     /// | `TN_MCP_ALLOWED_ORIGINS` | none: a request carrying an `Origin` is refused, except one whose `Origin` is the loopback address it was sent to (ADR-0019) |
     /// | `TN_MCP_DRAIN_SECONDS` | `20` |
     /// | `TN_MCP_BODY_SECONDS` | `30`; how long a request body may take to arrive, zero refused |
+    /// | `TN_MCP_LEGACY_SESSIONS` | on; `0` serves clients of earlier revisions without sessions |
+    /// | `TN_MCP_SESSION_IDLE_SECS` | `300`, from 10 to 86400 |
+    /// | `TN_MCP_SESSION_MAX` | `256`, from 1 to 65536 |
+    /// | `TN_MCP_PING_INTERVAL_SECS` | `60`, from 0 to 86400; `0` sends no ping |
+    /// | `TN_MCP_PING_MISSES` | `3`, from 0 to 100; `0` never ends a session for its unanswered pings |
+    /// | `TN_MCP_OAUTH_ISSUER` | unset; the authorization server whose access tokens are accepted, instead of static tokens |
+    /// | `TN_MCP_OAUTH_RESOURCE` | required with the issuer; this server's own URI |
+    /// | `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata |
+    /// | `TN_MCP_OAUTH_SCOPES` | none; the scopes every request must hold |
+    /// | `TN_MCP_OAUTH_SCOPE_IMPLIES` | none; pairs `broader>narrower`: a token with the first is taken to hold the second |
+    /// | `TN_MCP_TLS_AT_PROXY` | unset; `1` states that a proxy ends TLS in front, which OAuth mode needs beyond loopback |
     /// | `TN_REFUSE_PLAINTEXT` | read by `tn-http`: remote mode refuses plaintext portals unless it is `0` (#371); only noted here |
     ///
     /// # Errors
     ///
     /// [`ConfigError`] if a token is missing or too short, or a value does not
-    /// parse, or a setting of the removed public mode is present. Starting anyway with a
+    /// parse, or a setting of the removed public mode is present, or OAuth mode would listen
+    /// beyond loopback without the statement that TLS is in front. Starting anyway with a
     /// default token is not an option this function offers, and neither is serving
     /// without one.
     pub fn from_env() -> Result<Self, ConfigError> {
@@ -337,6 +445,7 @@ impl RemoteConfig {
         get: impl Fn(&str) -> Option<String>,
         read_file: impl Fn(&str) -> Result<String, String>,
     ) -> Result<Self, ConfigError> {
+        let oauth = crate::oauth::OauthConfig::resolve(&get)?;
         let mut text = get("TN_MCP_TOKEN").unwrap_or_default();
         let mut token_file = None;
         if let Some(path) = get("TN_MCP_TOKEN_FILE").filter(|p| !p.trim().is_empty()) {
@@ -353,8 +462,20 @@ impl RemoteConfig {
         if let Some(notice) = plaintext_notice(get("TN_REFUSE_PLAINTEXT").as_deref()) {
             tracing::warn!("{notice}");
         }
+        let legacy_sessions = get("TN_MCP_LEGACY_SESSIONS").unwrap_or_default();
+        let legacy_sessions = legacy_sessions.trim();
+        if !matches!(legacy_sessions, "" | "0" | "1") {
+            tracing::warn!(
+                "TN_MCP_LEGACY_SESSIONS is `{legacy_sessions}`, which is not `0`: sessions for \
+                 clients of earlier revisions are on for every value but `0`"
+            );
+        }
 
-        let entries = crate::tokens::parse(&text)?;
+        let entries = if oauth.is_some() {
+            Vec::new()
+        } else {
+            crate::tokens::parse(&text)?
+        };
         let tokens = entries.iter().map(|e| e.token.clone()).collect();
         let token_labels = entries.into_iter().map(|e| e.label).collect();
 
@@ -362,6 +483,10 @@ impl RemoteConfig {
         let bind = raw_bind
             .parse()
             .map_err(|_| ConfigError::BadBind { value: raw_bind })?;
+        let tls_at_proxy = tls_at_proxy(&get)?;
+        if oauth.is_some() {
+            refuse_oauth_without_tls(bind, tls_at_proxy)?;
+        }
 
         let mut allowed_hosts = split_list(get("TN_MCP_ALLOWED_HOSTS").as_deref());
         if allowed_hosts.is_empty() {
@@ -372,6 +497,8 @@ impl RemoteConfig {
         }
 
         Ok(Self {
+            oauth,
+            tls_at_proxy,
             bind,
             tokens,
             token_labels,
@@ -394,6 +521,32 @@ impl RemoteConfig {
                 "TN_MCP_BODY_SECONDS",
                 DEFAULT_BODY_SECONDS,
             )?)),
+            legacy_sessions: legacy_sessions != "0",
+            session_idle: Duration::from_secs(u64::from(within(
+                &get,
+                "TN_MCP_SESSION_IDLE_SECS",
+                DEFAULT_SESSION_IDLE_SECS,
+                (10, 86_400),
+            )?)),
+            session_max: usize::try_from(within(
+                &get,
+                "TN_MCP_SESSION_MAX",
+                DEFAULT_SESSION_MAX,
+                (1, 65_536),
+            )?)
+            .unwrap_or(usize::MAX),
+            ping_interval: Duration::from_secs(u64::from(within_or_range(
+                &get,
+                "TN_MCP_PING_INTERVAL_SECS",
+                DEFAULT_PING_INTERVAL_SECS,
+                (0, 86_400),
+            )?)),
+            ping_misses: within_or_range(
+                &get,
+                "TN_MCP_PING_MISSES",
+                DEFAULT_PING_MISSES,
+                (0, 100),
+            )?,
             readyz_detail: get("TN_MCP_READYZ_DETAIL")
                 .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
         })
@@ -474,6 +627,28 @@ fn refuse_removed_public_mode(get: &impl Fn(&str) -> Option<String>) -> Result<(
     }
 }
 
+/// Read `TN_MCP_TLS_AT_PROXY`. Any value but `1` is refused, in both modes as a bad number
+/// is: `true` or `0` leaves open what the operator meant to state.
+fn tls_at_proxy(get: &impl Fn(&str) -> Option<String>) -> Result<bool, ConfigError> {
+    let value = get("TN_MCP_TLS_AT_PROXY").unwrap_or_default();
+    match value.trim() {
+        "" => Ok(false),
+        "1" => Ok(true),
+        other => Err(ConfigError::BadTlsAtProxy {
+            value: other.to_owned(),
+        }),
+    }
+}
+
+/// OAuth 2.1 section 1.5: an access token must not cross a network unencrypted. The listener
+/// is plain HTTP, so beyond loopback the operator has to state that TLS is in front of it.
+const fn refuse_oauth_without_tls(bind: SocketAddr, tls_at_proxy: bool) -> Result<(), ConfigError> {
+    if bind.ip().is_loopback() || tls_at_proxy {
+        return Ok(());
+    }
+    Err(ConfigError::OauthWithoutTls { bind })
+}
+
 /// Split a comma-separated list, dropping blanks.
 fn split_list(raw: Option<&str>) -> Vec<String> {
     raw.unwrap_or_default()
@@ -551,6 +726,44 @@ where
     }
 }
 
+/// A variable in whole seconds, from zero to `most`, or `default` when it is absent.
+pub(crate) fn seconds_up_to(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: u32,
+    most: u32,
+) -> Result<Duration, ConfigError> {
+    let refused = |value| ConfigError::BadSeconds {
+        variable,
+        most,
+        value,
+    };
+    let seconds =
+        number(get, variable, default).map_err(|_| refused(get(variable).unwrap_or_default()))?;
+    if seconds > most {
+        return Err(refused(get(variable).unwrap_or_default()));
+    }
+    Ok(Duration::from_secs(u64::from(seconds)))
+}
+
+/// A variable that counts something, from zero to `most`, or `default` when it is absent.
+pub(crate) fn count_up_to(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: u32,
+    most: u32,
+) -> Result<u32, ConfigError> {
+    match number(get, variable, default) {
+        Ok(count) if count <= most => Ok(count),
+        _ => Err(ConfigError::OutOfRange {
+            variable,
+            value: get(variable).unwrap_or_default(),
+            least: 0,
+            most,
+        }),
+    }
+}
+
 /// [`number`], but zero is refused with the same error: a limit of zero is never what
 /// the operator meant, and the edge would either coerce it or fail every request.
 fn positive<T>(
@@ -569,6 +782,43 @@ where
         });
     }
     Ok(value)
+}
+
+/// [`number`], but a value outside `least..=most` is refused, naming the range.
+fn within(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: u32,
+    (least, most): (u32, u32),
+) -> Result<u32, ConfigError> {
+    let value = number(get, variable, default)?;
+    if (least..=most).contains(&value) {
+        return Ok(value);
+    }
+    Err(ConfigError::OutOfRange {
+        variable,
+        value: value.to_string(),
+        least,
+        most,
+    })
+}
+
+/// [`within`], and what is not a whole number is refused with the range in the message too.
+fn within_or_range(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: u32,
+    range: (u32, u32),
+) -> Result<u32, ConfigError> {
+    within(get, variable, default, range).map_err(|error| match error {
+        ConfigError::BadNumber { variable, value } => ConfigError::OutOfRange {
+            variable,
+            value: format!("`{}`", value.trim()),
+            least: range.0,
+            most: range.1,
+        },
+        other => other,
+    })
 }
 
 #[cfg(test)]
@@ -625,6 +875,87 @@ mod tests {
             ),
             "{zero}"
         );
+    }
+
+    /// #542: the three session settings: their defaults, their ranges, and `0` as the only
+    /// value that turns sessions off.
+    #[test]
+    fn the_session_settings_have_defaults_and_ranges() {
+        let token = ("TN_MCP_TOKEN", GOOD);
+        let config = RemoteConfig::resolve(env(&[token])).expect("defaults");
+        assert!(config.legacy_sessions);
+        assert_eq!(config.session_idle, Duration::from_secs(300));
+        assert_eq!(config.session_max, 256);
+        for (value, on) in [
+            ("0", false),
+            (" 0 ", false),
+            ("1", true),
+            ("", true),
+            ("no", true),
+        ] {
+            let config = RemoteConfig::resolve(env(&[token, ("TN_MCP_LEGACY_SESSIONS", value)]));
+            assert_eq!(config.expect("read").legacy_sessions, on, "{value:?}");
+        }
+        for (variable, good, bad) in [
+            ("TN_MCP_SESSION_IDLE_SECS", ["10", "86400"], ["9", "86401"]),
+            ("TN_MCP_SESSION_MAX", ["1", "65536"], ["0", "65537"]),
+        ] {
+            for value in good {
+                assert!(RemoteConfig::resolve(env(&[token, (variable, value)])).is_ok());
+            }
+            for value in bad {
+                let err = RemoteConfig::resolve(env(&[token, (variable, value)])).unwrap_err();
+                assert!(
+                    matches!(&err, ConfigError::OutOfRange { variable: v, .. } if *v == variable),
+                    "{variable}={value}: {err}"
+                );
+            }
+            let err = RemoteConfig::resolve(env(&[token, (variable, "many")])).unwrap_err();
+            assert!(matches!(err, ConfigError::BadNumber { .. }), "{err}");
+        }
+    }
+
+    /// #546: the interval of the pings has a default and a range, `0` is in it, and every
+    /// other value is refused with a message that names the setting and the range.
+    #[test]
+    fn the_ping_interval_has_a_default_and_a_range() {
+        let token = ("TN_MCP_TOKEN", GOOD);
+        let read = |value: &str| {
+            RemoteConfig::resolve(env(&[token, ("TN_MCP_PING_INTERVAL_SECS", value)]))
+                .map(|config| config.ping_interval.as_secs())
+        };
+        let unset = RemoteConfig::resolve(env(&[token])).expect("defaults");
+        assert_eq!(unset.ping_interval, Duration::from_secs(60));
+        for (value, seconds) in [("", 60), ("0", 0), (" 1 ", 1), ("86400", 86_400)] {
+            assert_eq!(read(value).expect(value), seconds, "{value:?}");
+        }
+        for value in ["-1", "86401", "1.5", "often", "99999999999"] {
+            let message = read(value).unwrap_err().to_string();
+            for part in ["TN_MCP_PING_INTERVAL_SECS", value, "from 0 to 86400"] {
+                assert!(message.contains(part), "{value:?}: {message}");
+            }
+        }
+    }
+
+    /// #547: the same for the number of unanswered pings that end a session.
+    #[test]
+    fn the_number_of_missed_pings_has_a_default_and_a_range() {
+        let token = ("TN_MCP_TOKEN", GOOD);
+        let read = |value: &str| {
+            RemoteConfig::resolve(env(&[token, ("TN_MCP_PING_MISSES", value)]))
+                .map(|config| config.ping_misses)
+        };
+        let unset = RemoteConfig::resolve(env(&[token])).expect("defaults");
+        assert_eq!(unset.ping_misses, 3);
+        for (value, misses) in [("", 3), ("0", 0), (" 1 ", 1), ("100", 100)] {
+            assert_eq!(read(value).expect(value), misses, "{value:?}");
+        }
+        for value in ["-1", "101", "1.5", "three"] {
+            let message = read(value).unwrap_err().to_string();
+            for part in ["TN_MCP_PING_MISSES", value, "from 0 to 100"] {
+                assert!(message.contains(part), "{value:?}: {message}");
+            }
+        }
     }
 
     const GOOD: &str = "0123456789abcdef0123456789abcdef";
@@ -850,6 +1181,98 @@ mod tests {
     }
 
     // ------------------------------------------------ public mode was removed
+
+    /// #544: OAuth mode starts with no static token, and refuses one beside it.
+    #[test]
+    fn oauth_mode_replaces_the_static_tokens() {
+        let oauth = [
+            ("TN_MCP_OAUTH_ISSUER", "https://login.example.org"),
+            ("TN_MCP_OAUTH_RESOURCE", "https://mcp.example.org/mcp"),
+        ];
+        let config = RemoteConfig::resolve(env(&oauth)).expect("no token is needed");
+        assert!(config.tokens.is_empty() && config.oauth.is_some());
+        assert!(format!("{config:?}").contains("oauth"));
+        for variable in ["TN_MCP_TOKEN", "TN_MCP_TOKEN_FILE"] {
+            let mut pairs = oauth.to_vec();
+            pairs.push((variable, GOOD));
+            let error = RemoteConfig::resolve(env(&pairs)).unwrap_err();
+            assert!(matches!(error, ConfigError::Oauth(_)), "{error}");
+            assert!(error.to_string().contains(variable), "{error}");
+        }
+    }
+
+    /// OAuth mode listening on `bind`, with `TN_MCP_TLS_AT_PROXY` set to `stated`, if given.
+    fn oauth_on(bind: &str, stated: Option<&str>) -> Result<RemoteConfig, ConfigError> {
+        let mut pairs = vec![
+            ("TN_MCP_OAUTH_ISSUER", "https://login.example.org"),
+            ("TN_MCP_OAUTH_RESOURCE", "https://mcp.example.org/mcp"),
+            ("TN_MCP_BIND", bind),
+        ];
+        pairs.extend(stated.map(|value| ("TN_MCP_TLS_AT_PROXY", value)));
+        RemoteConfig::resolve(env(&pairs))
+    }
+
+    /// #547: an access token must not cross a network unencrypted, and the listener is plain
+    /// HTTP. Beyond loopback the operator has to say that a proxy ends TLS in front of it.
+    #[test]
+    fn oauth_beyond_loopback_needs_the_statement_that_a_proxy_ends_tls() {
+        for bind in ["0.0.0.0:8080", "[::]:8080", "192.0.2.7:8080"] {
+            // A blank value, easily written in a compose file, states nothing.
+            for stated in [None, Some(""), Some(" ")] {
+                let error = oauth_on(bind, stated).expect_err(bind).to_string();
+                for needed in [
+                    "TN_MCP_TLS_AT_PROXY=1",
+                    "loopback",
+                    "TN_MCP_BIND",
+                    bind,
+                    "unencrypted",
+                ] {
+                    assert!(error.contains(needed), "{needed} is not in: {error}");
+                }
+            }
+            for stated in ["1", " 1 "] {
+                let config = oauth_on(bind, Some(stated)).expect(bind);
+                assert_eq!(config.bind.to_string(), bind);
+            }
+        }
+    }
+
+    #[test]
+    fn oauth_on_loopback_needs_no_statement_about_tls() {
+        for bind in ["127.0.0.1:8080", "127.0.0.2:8080", "[::1]:8080"] {
+            for stated in [None, Some("1")] {
+                assert!(oauth_on(bind, stated).is_ok(), "{bind} {stated:?}");
+            }
+        }
+    }
+
+    /// As a bad number does, a bad statement refuses the start in both modes and on every
+    /// address.
+    #[test]
+    fn a_tls_statement_other_than_1_is_refused() {
+        for bad in ["0", "true", "yes", "11", "nginx"] {
+            let outcomes = [
+                oauth_on("0.0.0.0:8080", Some(bad)),
+                oauth_on("127.0.0.1:8080", Some(bad)),
+                RemoteConfig::resolve(env(&[("TN_MCP_TOKEN", GOOD), ("TN_MCP_TLS_AT_PROXY", bad)])),
+            ];
+            for outcome in outcomes {
+                let error = outcome.expect_err(bad).to_string();
+                let named = format!("TN_MCP_TLS_AT_PROXY is `{bad}`");
+                assert!(error.contains(&named), "{error}");
+            }
+        }
+    }
+
+    #[test]
+    fn static_tokens_beyond_loopback_need_no_statement_about_tls() {
+        for bind in ["0.0.0.0:8080", "[::]:8080"] {
+            let mut pairs = vec![("TN_MCP_TOKEN", GOOD), ("TN_MCP_BIND", bind)];
+            assert!(RemoteConfig::resolve(env(&pairs)).is_ok(), "{bind}");
+            pairs.push(("TN_MCP_TLS_AT_PROXY", "1"));
+            assert!(RemoteConfig::resolve(env(&pairs)).is_ok(), "{bind}");
+        }
+    }
 
     #[test]
     fn the_default_is_authenticated_and_nothing_serves_without_a_token() {

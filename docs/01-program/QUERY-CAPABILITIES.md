@@ -30,7 +30,7 @@ No tool groups, counts or aggregates for the caller.
 | Range | Bounds a date or year. |
 | Paging | Window arguments. |
 | Runs at | `portal`: the portal's own API evaluates it. `server`: this server evaluates it, on what it fetched or parsed. |
-| Cap | The window bound the schema declares, then the cap that is not an argument. |
+| Cap | The window bound the argument's description states, then the cap that is not an argument. |
 
 An empty cell in the first seven columns means the tool takes no argument of that kind.
 
@@ -91,7 +91,7 @@ older rows than the fetch did. `from_year` and `to_year` are sent to the INS por
 `tests/conformance/tests/query_capabilities.rs` compares the table with the published tool
 schemas in `tests/conformance/golden/tool-schemas/`. Every argument of a tool is in exactly
 one of the first seven columns, no column names an argument the tool does not take, every
-tool has a row, and the cap column starts with the bound its schema declares.
+tool has a row, and the cap column starts with the bound its description states.
 
 ## Related documents
 

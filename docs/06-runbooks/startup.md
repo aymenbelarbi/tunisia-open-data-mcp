@@ -24,6 +24,9 @@ does these steps in order:
    below; there is no configuration file. In remote mode (`TN_MCP_TRANSPORT=http`) the token,
    bind address and limits are checked first, before any network access, and a bad value stops
    the process with a message that names it ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)).
+   In [OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) the bind address must be loopback,
+   unless `TN_MCP_TLS_AT_PROXY=1` states that a proxy ends TLS in front. The program then fetches the issuer's
+   keys before it serves, and stops with `OAuth mode could not start` when it cannot.
 2. It checks the pinned certificate. The vendored Sectigo intermediate that `*.data.gov.tn`
    needs is checked for expiry, and a near or past expiry is logged and counted as a drift
    signal.
@@ -125,6 +128,7 @@ portals separately.
 | Connection reset on 443 | openculture and INS serve HTTP only | Expected: their profiles declare plaintext, and the first client for each logs it. `TN_REFUSE_PLAINTEXT=1` refuses them instead, and remote mode refuses them unless `TN_REFUSE_PLAINTEXT=0` |
 | `plaintext HTTP to … is refused by this deployment` | `TN_REFUSE_PLAINTEXT=1` is set, or the server runs in remote mode without `TN_REFUSE_PLAINTEXT=0`, and the portal serves no HTTPS | Expected under that setting; over stdio unset it, in remote mode set `TN_REFUSE_PLAINTEXT=0`, to reach openculture and INS in plaintext |
 | HTTP 503, 798-byte maintenance page, industrie | Portal is down; cause not observable from outside | Expected as of 2026-08-17. Portal is parked; use MCP-01 |
+| `OAuth mode does not listen on … as it stands` | `TN_MCP_BIND` is not loopback, and nothing states that TLS is in front | Bind loopback, or put a TLS proxy in front and set `TN_MCP_TLS_AT_PROXY=1` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#tls-in-front-of-oauth-mode)) |
 | 502 from registre | Known flakiness, recovered after ~10 attempts during recon | No server is built for registre; this appears only in a manual probe. Retry with backoff |
 
 ## Environment variables
@@ -140,6 +144,9 @@ What an operator sets:
 |---|---|---|
 | `TN_MCP_TRANSPORT` | `stdio` | `http` for Streamable HTTP. Anything unrecognised falls back to `stdio`. |
 | `TN_MCP_STDIO` | `auto` | stdio only. `blocking` brings back the standard-stream handles used before 1.2.0, for a client that stops getting answers. |
+| `TN_MCP_STDIO_EOF_GRACE_SECS` | `10` | stdio only. Seconds a program may go on after its input ends, to finish answers it owes. |
+| `TN_MCP_PING_INTERVAL_SECS` | `60` | Seconds between pings to a client of an earlier revision: over stdio after `initialize`, over HTTP on its session's open stream; `0` sends none. |
+| `TN_MCP_PING_MISSES` | `3` | Unanswered pings in a row before the session ends: over stdio the program stops, over HTTP the session is ended; `0` never ends it for that. |
 | `TN_MCP_STDIO_CALL_RPS` | `50` | stdio only. Tool calls answered a second; a call over it is refused, retryable. |
 | `TN_MCP_STDIO_CALL_BURST` | `100` | stdio only. Tool calls answered at once, before the rate applies. |
 | `TN_LOG_FORMAT` | `human` on a terminal, `json` otherwise | `json` for structured logs, `human` for readable lines. Always stderr. |
@@ -150,9 +157,14 @@ What an operator sets:
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request; the openculture and INS portals then cannot be reached. Remote mode refuses unless `0` |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |
 
-Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required), `TN_MCP_READYZ_DETAIL`,
+Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required, unless
+`TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` turn OAuth mode on; `TN_MCP_OAUTH_JWKS_URL`,
+`TN_MCP_OAUTH_SCOPES`, `TN_MCP_OAUTH_SCOPE_IMPLIES` and `TN_MCP_TLS_AT_PROXY` go with those),
+`TN_MCP_READYZ_DETAIL`,
 `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`, `TN_MCP_MAX_BODY_BYTES`, `TN_MCP_BODY_SECONDS`,
-`TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS` and `TN_MCP_DRAIN_SECONDS`. Defaults and effects
+`TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS`, `TN_MCP_DRAIN_SECONDS`, `TN_MCP_LEGACY_SESSIONS`,
+`TN_MCP_SESSION_IDLE_SECS`, `TN_MCP_SESSION_MAX`, `TN_MCP_PING_INTERVAL_SECS` and
+`TN_MCP_PING_MISSES`. Defaults and effects
 are in [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md). The rule that constrains any future
 addition is in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md): a variable's absence must be
 the safe outcome.

@@ -31,6 +31,9 @@ ADR-0019 was written and decided the same day, after the protocol's official con
 reported that every program refused a request from its own `localhost` address.
 ADR-0020 was written and decided the same day, after the comparison of the servers with the
 specification's text left four statements where a server has a choice.
+ADR-0021, ADR-0022 and ADR-0023 were written and decided the same day, to meet the statements
+that comparison still listed: OAuth, sessions over HTTP, and the edges of a stdio session and
+of a result.
 
 Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
 states what was taken, option by option. Two statuses are in use:
@@ -77,6 +80,9 @@ overlaps, so that a decision is taken once and recorded in both places.
 | [ADR-0018](ADR-0018-energy-figures-from-the-national-catalogue.md) | Energy figures are read from the national catalogue | ACCEPTED | Technical Lead | None from the audit | [#505](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/505) |
 | [ADR-0019](ADR-0019-a-server-is-its-own-origin-on-loopback.md) | On loopback, a server serves a request from its own address | ACCEPTED | Technical Lead | None from the audit | [#512](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/512) |
 | [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) | Subscriptions, pings, the server's name in results, and the stdio call limit | ACCEPTED | Technical Lead | None from the audit | [#532](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/532) |
+| [ADR-0021](ADR-0021-oauth-resource-server-mode.md) | OAuth 2.1 resource-server mode | ACCEPTED | Technical Lead | None from the audit | [#544](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/544) |
+| [ADR-0022](ADR-0022-sessions-for-earlier-revisions.md) | Sessions over HTTP for clients of earlier revisions | ACCEPTED | Technical Lead | None from the audit | [#542](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/542) |
+| [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) | Stdio edges, result metadata and the end of a subscription | ACCEPTED | Technical Lead | None from the audit | [#535](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/535) to [#541](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/541) |
 
 Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
 `unknown` when it cannot be established) and its `Decision owner` role.
@@ -87,12 +93,9 @@ precedence rule of the repository is in
 
 ## Open questions
 
-A question listed here is open: no record decides it, and no document may present it as
-decided.
-
-| Question | Status | Where it stands | Issue |
-|---|---|---|---|
-| OAuth 2.1 for the remote edge (validating externally issued tokens) | OPEN | [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) decision 4 keeps it conditional: it is adopted only when a named deployment is blocked by a client that requires OAuth. Until then the edge takes static bearer tokens. | [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57) |
+No question is open. One listed here would be a question no record decides, and no document may
+present it as decided. The last, OAuth 2.1 for the remote edge, is decided by
+[ADR-0021](ADR-0021-oauth-resource-server-mode.md).
 
 ## Dependencies between records
 
@@ -107,6 +110,8 @@ Some decisions come before others:
 - The deadline in [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md) is an input to the failure semantics in [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md).
 - The token in [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) stands behind [ADR-0019](ADR-0019-a-server-is-its-own-origin-on-loopback.md): a page that has a server's own loopback origin passes the origin check and is still refused without a token.
 - The rate limit over HTTP is [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md)'s; [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) adds the one over stdio and leaves the first as it is.
+- [ADR-0021](ADR-0021-oauth-resource-server-mode.md) adds a second way to name a caller beside the tokens of [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md), and the session of [ADR-0022](ADR-0022-sessions-for-earlier-revisions.md) belongs to the caller either of them names.
+- [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) replaces decisions 2 and 3 of [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) and amends its decision 1.
 
 ## Where else the repository records decisions
 
@@ -130,7 +135,7 @@ reflected back into the document that owns the subject.
   number behind it changes. The golden files under `tests/conformance/golden/` pin the tool
   surface that the compatibility policy governs.
 - Module documentation. Some decisions are argued where the code lives, for example why the
-  remote edge has no OAuth (`crates/tn-mcp-remote/src/auth.rs`, "What this is not") and why
+  remote edge has two modes and issues no token (`crates/tn-mcp-remote/src/auth.rs`, "Two modes") and why
   per-client limits and multi-tenancy are absent (`crates/tn-mcp-remote/src/lib.rs`, "Not in
   scope").
 - Owner decisions. [`OWNER-ACTIONS.md`](../../01-program/OWNER-ACTIONS.md) lists what only the
@@ -138,9 +143,8 @@ reflected back into the document that owns the subject.
   [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) on 2026-12-20, and its last
   section names the record that settled each item of #68 no longer waiting. The roadmap was
   [#67](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/67).
-  [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57) is the standing record of an
-  option not taken (OAuth 2.1); it is closed, and the question it keeps is item OA-20 of that
-  page.
+  [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57) holds the costing of OAuth 2.1
+  that came before [ADR-0021](ADR-0021-oauth-resource-server-mode.md); it is closed.
 - The repository contract. `CLAUDE.md` sets file placement, evidence and conflict rules for the
   documentation itself.
 

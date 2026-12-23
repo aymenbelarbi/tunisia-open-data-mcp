@@ -46,12 +46,15 @@ that speaks only HTTP+SSE cannot connect.
 ## What remote mode is responsible for
 
 `rmcp`'s `StreamableHttpService` already handles the protocol itself, payload caps,
-DNS-rebinding protection and statelessness. This family adds what it cannot know: a
+DNS-rebinding protection, statelessness at `2026-07-28` and the running of a session for a
+client of an earlier revision. This family adds what it cannot know: a
 caching, retrying front end to four fragile ministry websites should not be open to the
 internet. The edge adds the following.
 
 - Bearer authentication, with tokens compared in constant time and with rotation. No mode
-  serves without a token, and a start that asks for a public, tokenless mode is refused.
+  serves without a token, and a start that asks for a public, tokenless mode is refused. The
+  tokens are the operator's own, or access tokens of an authorization server the operator names
+  ([OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode)).
 - Host and Origin allowlists. The host allowlist defaults to loopback. That default is
   correct, and it is also the single thing that most often looks like a routing failure: a
   server reached at a real hostname refuses every request until told its own name, while
@@ -64,10 +67,21 @@ internet. The edge adds the following.
   through a proxy.
 - A global rate limit, tuned to what the portals can absorb rather than to what this process
   could serve.
+- For sessions: a limit on their number, an idle time, a limit on unanswered pings, and the rule that
+  only the token that opened one may use it
+  ([ADR-0022](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md)).
 - A request body cap and a graceful drain window on shutdown.
-- A JSON-RPC error body for each refusal the library writes as plain text, with the status and
-  the other headers kept. An unknown `MCP-Protocol-Version` header is `-32022` with the
-  supported revisions, and one that is not text is `-32020`.
+- A JSON-RPC error body for each refusal the library writes as plain text, with the `id` of the
+  request when its body gives one, and with the status and the other headers kept. An
+  `MCP-Protocol-Version` header that is not text is `-32020`.
+- A refusal of every request whose `MCP-Protocol-Version` header names a revision the server
+  does not serve, `initialize` included: `400`, with `-32020` when the body names another
+  revision and otherwise `-32022` with the supported revisions.
+- For sessions: an event id of its own for the first event of the `initialize` stream and of each
+  standalone stream, and a standalone stream that carries nothing of a call. The library does
+  neither.
+- For sessions: a ping on the standalone stream, and `notifications/cancelled` after one that is not
+  answered in time.
 
 The defaults make the unconfigured outcome the safe one: loopback, and a refusal to start
 with no token.
@@ -86,17 +100,17 @@ result envelope, where a caller can act on it. It is not a deployment signal.
 
 | Not done here | Why, and who does it |
 |---|---|
-| TLS termination | A deployment of this shape sits behind a reverse proxy or ingress that already terminates TLS, renews certificates and knows the real client address. Terminating here would mean a second certificate story for no gain, and this project already has one pinned certificate to keep track of. |
+| TLS termination | A deployment of this shape sits behind a reverse proxy or ingress that already terminates TLS, renews certificates and knows the real client address. Terminating here would mean a second certificate story for no gain, and this project already has one pinned certificate to keep track of. In OAuth mode the operator has to state that TLS is in front before the server listens beyond loopback ([DEPLOYMENT.md](../04-ops-reference/DEPLOYMENT.md#tls-in-front-of-oauth-mode)). |
 | Per-client rate limiting | Behind a proxy every request appears to come from the proxy, and trusting `X-Forwarded-For` without knowing the hop count is a spoofing vector. The edge limits per token (each token label has its own bucket, and one server-wide bucket sits behind them), because the token is the one identity it can trust; limits per client address belong at the layer that knows who the client is. |
-| OAuth 2.1 | Not implemented. A client that requires it cannot connect, and there is no mode without a bearer token. |
+| Issuing OAuth tokens | The operator's authorization server registers clients, signs people in and issues tokens. In OAuth mode this server checks them, and it has no token endpoint of its own. |
 | Multi-tenant isolation | Not attempted, and the cache design currently forbids it: [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) requires one cache volume per server with a single owner, so two tenants cannot share a process. Shared hosting needs a design pass first. |
 
 ## Principles
 
 - Local use needs no credential, no port and no configuration.
 - Remote use is routable and authenticated, and the unconfigured outcome is a refusal.
-- No state is bound to a transport: a server value is built per session, and nothing a tool
-  returns depends on which transport carried the request.
+- A tool's answer depends on its arguments alone: a server value is built per session or per
+  request, and nothing a tool returns depends on which transport or session carried the call.
 - A client does not need to know the differences between portals to connect.
 
 ## Related documents

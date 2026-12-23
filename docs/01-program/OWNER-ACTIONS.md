@@ -31,7 +31,7 @@ come back. A finished item is removed; the last section says how.
 
 | Id | Item | Kind | From | What waits on it |
 |---|---|---|---|---|
-| OA-01 | Publish versions 1.0.0 to 1.3.0, the first public releases | publish | #55, #68, #483, #485, #508, #515, #522, #531 | The first release pages anyone can download from, and a tag for every version |
+| OA-01 | Publish versions 1.0.0 to 1.4.0, the first public releases | publish | #55, #68, #483, #485, #508, #515, #522, #531, #545 | The first release pages anyone can download from, and a tag for every version |
 | OA-03 | Turn on Dependabot alerts and check private vulnerability reporting | account setting | #68 | Security alerts reaching you; the reporting route in `SECURITY.md` |
 | OA-04 | Delete eight leftover branches | account setting | #68 | A clean branch list |
 | OA-05 | Ask publishers in writing for their reuse terms | letter to a publisher | #169 | Register entries that say "not established"; input to OA-07 |
@@ -47,7 +47,6 @@ come back. A finished item is removed; the last section says how.
 | OA-15 | Decide whether Windows is a supported platform | decision | #68 | Who owns the Windows tests; OA-36 |
 | OA-18 | Decide agridata coverage for four subjects | decision | #92 | New search terms or tool descriptions for rain, irrigation, GDA and hill lakes |
 | OA-19 | Choose the guides' languages and appoint an Arabic reviewer | decision | #191, #68 | French and Arabic guides, a three-language glossary, a recorded gallery |
-| OA-20 | Reconsider OAuth 2.1 if a trigger fires | decision | #57, #68 | Clients that accept only OAuth |
 | OA-21 | Steps for the workflows on GitHub Actions | decision | #55, #68 | The workflow route: attestations, a container image, scheduled runs |
 | OA-22 | Probe the transport portal from Tunisia, or ask its contact | live portal access | #66, #68 | The transport tools and their unverified figures |
 | OA-23 | Renew two recorded portal fixtures and set what may run on a schedule | live portal access | #277 | The certificate-chain test fixture, which expires 2026-12-26 |
@@ -75,11 +74,11 @@ come back. A finished item is removed; the last section says how.
 
 ## Publish the release
 
-![You start from the files handed over for versions 1.0.0, 1.1.0, 1.2.0, 1.2.1 and 1.3.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the five versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
+![You start from the files handed over for versions 1.0.0 to 1.4.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the six versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
 
-### OA-01 Publish versions 1.0.0 to 1.3.0, the first public releases
+### OA-01 Publish versions 1.0.0 to 1.4.0, the first public releases
 
-Push the tags and create the release pages of versions 1.0.0, 1.1.0, 1.2.0, 1.2.1 and 1.3.0, because
+Push the tags and create the release pages of versions 1.0.0, 1.1.0, 1.2.0, 1.2.1, 1.3.0 and 1.4.0, because
 the agent's session is refused both. No tag and no release page exist on GitHub (checked 2026-12-22): the
 session's push of the eighteen tags of the earlier versions was refused on 2026-12-21 with
 HTTP 403.
@@ -89,10 +88,12 @@ Version 1.0.0 (2026-12-21) is the first release made for the public. Version 1.1
 requests. Version 1.2.0 (2026-12-22) passes the two checks of the protocol's official
 conformance suite that 1.1.0 failed, and on Linux it reads its standard streams faster.
 Version 1.2.1 (2026-12-22) makes a program answer what it was asked after its input ends,
-and refuse a call with no network in three seconds, not ten. Version 1.3.0 (2026-12-22) is
-the latest: it closes what the comparison with the specification's text left open on the
-servers' side. Publish all five, oldest first, so that every released number has its page and
-1.3.0 is the one GitHub shows as latest.
+and refuse a call with no network in three seconds, not ten. Version 1.3.0 (2026-12-22)
+closes what the comparison with the specification's text left open on the servers' side.
+Version 1.4.0 (2026-12-23) is the latest: it adds an OAuth 2.1 mode and HTTP sessions for clients
+of earlier revisions, and it meets the statements of that comparison that 1.3.0 left open.
+Publish all six, oldest first, so that every released number has its page and 1.4.0 is the
+one GitHub shows as latest.
 
 Each version is built in the agent's session, from the commit that carries it on `main`, and
 handed to you as a folder of files. One `RELEASE-GUIDE.md` holds every command below with its
@@ -120,7 +121,7 @@ Two things you did on 2026-12-21, and one to leave as it is:
 
 Then publish:
 
-1. In each of the five folders of handed-over files, check them. The command prints `OK` for
+1. In each of the six folders of handed-over files, check them. The command prints `OK` for
    each file:
 
    ```sh
@@ -129,12 +130,13 @@ Then publish:
    ```
 
 2. From a clone with ordinary git access, run the commands of `RELEASE-GUIDE.md` in order: fetch
-   `main`, create one annotated tag for each of the twenty-three versions on the commit that
+   `main`, create one annotated tag for each of the twenty-four versions on the commit that
    [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
-   (`v0.1.0` to `v0.17.0`, then `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.2.1` and `v1.3.0`), push the
-   tags, then create the release pages of the last five, each with the files of its folder.
+   (`v0.1.0` to `v0.17.0`, then `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.2.1`, `v1.3.0` and `v1.4.0`),
+   push the tags, then create the release pages of the last six, each with the files of its
+   folder.
 
-Only 1.0.0, 1.1.0, 1.2.0, 1.2.1 and 1.3.0 get a release page. The earlier versions were never published: each gets a tag,
+Only 1.0.0, 1.1.0, 1.2.0, 1.2.1, 1.3.0 and 1.4.0 get a release page. The earlier versions were never published: each gets a tag,
 so that its source stays reachable under the number the changelog gives it
 ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
 
@@ -575,37 +577,6 @@ and the glossary for the reviewer.
 
 From #191, and item 28 of #68.
 
-### OA-20 Reconsider OAuth 2.1 if a trigger fires
-
-Nothing to do unless one of the triggers below happens; then decide whether to build OAuth
-support. The remote edge takes static bearer tokens only, so a client whose only
-authenticated option is OAuth 2.1 cannot connect.
-
-[ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md)
-decided, under your delegation, that OAuth is adopted only when a named deployment is
-blocked by a client that requires it, and then by validating tokens from an external issuer,
-never by issuing them here.
-[ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md)
-does not name ChatGPT as a version 1 target. Each token has a label, and each label its own
-rate bucket ([`limits.rs`](../../crates/tn-mcp-remote/src/limits.rs)).
-
-#57 names three triggers:
-
-1. A real deployment blocked by a client that requires OAuth, named.
-2. Per-user data appearing in a response, the point
-   [`auth.rs`](../../crates/tn-mcp-remote/src/auth.rs) names for reconsidering.
-3. A per-client rate limit needed because one caller demonstrably consumes the global one.
-
-[HOSTED-CLIENT-CREDENTIALS.md](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) records which
-hosted clients accept a static bearer token: on 2026-12-19 and 2026-12-20 Claude's custom
-connector and Mistral's Le Chat accept one, three clients were unclear and Gemini Enterprise
-was not established.
-
-If a trigger fires, tell the agent which one. #57 recommends costing the external-issuer
-version first: validating someone else's tokens is a fraction of the work of issuing them.
-
-From #57, and item 20 of #68.
-
 ### OA-21 Steps for the workflows on GitHub Actions
 
 GitHub started jobs for this repository again on 2026-12-21, the day it became public
@@ -1017,6 +988,7 @@ appear above:
 | 15, the per-call deadline | [ADR-0012](../05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md): 600 seconds; the size half is OA-12 |
 | 16, public mode | [ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md): not accepted for any deployment |
 | 17, 18 and 19, binaries and hosting | [ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md): single-portal binaries stay, no aggregated server, no public hosted endpoint |
+| 20, OAuth 2.1 | [ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md): a mode the operator turns on, which checks the tokens of an authorization server you choose and issues none (this was OA-20, #57, #544) |
 | 21, structured predicates | [ADR-0005](../05-architecture/decisions/ADR-0005-query-and-analytical-execution-model.md): the SQL refusal covers compiled SQL |
 | 22, CKAN metadata caching | The unused presets were deleted; nothing is cached |
 | 23, protocol policy | [ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md): no floor; moving a refusal between error classes is a major change |
@@ -1025,9 +997,6 @@ appear above:
 | 30, other conventions | The MSRV is 1.89, pull requests are the workflow, the fuzz crate exists, and the drift footer is gone |
 | 30, the name of the repository contract | Renamed [`CLAUDE.md`](../../CLAUDE.md) on 2026-12-20, so that Claude Code loads it by itself (this was OA-17); renaming it back undoes it |
 | 12, the changelog's form | Since 2026-12-21 [`CHANGELOG.md`](../../CHANGELOG.md) gives each change one line under its kind, and there is no separate history document (this was OA-16, #456). The longer text is in the file's history, `git show 9c06582:CHANGELOG.md`; putting it back, with the earlier rule in `CONTRIBUTING.md`, undoes it |
-
-Item 20 is decided in ADR-0001 and ADR-0007 and stays here as OA-20, because #57 asks to
-reconsider it on a trigger.
 
 ## How to record that an item is done
 

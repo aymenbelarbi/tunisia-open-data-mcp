@@ -161,7 +161,7 @@ checks it.
 | A tool has a title and declares that it only reads. | **test:** `every_tool_is_annotated_read_only_and_titled` in `tests/conformance/tests/protocol.rs` |
 | A tool declares an input schema and an output schema. | **test:** `every_tool_declares_both_schemas` in `tests/conformance/tests/protocol.rs` |
 | An input schema refuses unknown arguments and uses standard keywords only. | **test:** `every_input_schema_is_closed_and_uses_only_standard_keywords` in `tests/conformance/tests/client_portability.rs` |
-| A count argument states its minimum, maximum and default, in the schema as well as in the text. | **test:** `every_count_states_its_window_in_the_schema` in `tests/conformance/tests/client_portability.rs` |
+| A count argument states its default in the schema and its range in its description, and publishes no `minimum` or `maximum`: a value outside the range is brought into it. | **test:** `every_count_states_its_window_in_the_schema` in `tests/conformance/tests/client_portability.rs` |
 | A year, a date, a coordinate or a filter value states the format it accepts. | **test:** `value_formats_are_stated_in_the_schema` in `tests/conformance/tests/client_portability.rs` |
 | A figure measured on a portal carries the date it was measured. | **test:** `every_figure_a_server_states_says_when_it_was_measured` in `tests/conformance/tests/dated_figures.rs` |
 | A description holds at most one such figure. | **convention** |

@@ -79,10 +79,11 @@ The project is **Tunisia Open Data MCP**. Its repository is `aymenbelarbi/tunisi
 | 1.2.0 | (new) | 2026-12-22 | `21d1048f2908d3e59864f3cdc4f2728c977c9a2e` |
 | 1.2.1 | (new) | 2026-12-22 | `3adf3fd7a7cfbcfe2d0c2e5c7256ebf8d7261527` |
 | 1.3.0 | (new) | 2026-12-22 | `76596cec1c5c6b1dbee3831eeaab68a3da8a8bd2` |
+| 1.4.0 | (new) | 2026-12-23 | pending |
 
 The date is the date of the version's changelog heading. The commit is the one the version was cut at; from 0.7.0 on it is also the commit `scripts/release-local.sh` built. The machine-readable copy of this table is [`release-history.txt`](../../../tests/conformance/golden/release-history.txt), and a test holds the changelog headings and this table to it.
 
-Version 1.1.0 was cut on 2026-12-22, after this record was accepted, and never carried another number. Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0. Version 1.2.0 was cut the same day, the same way; until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0. Version 1.2.1 was cut the same day; no earlier version carried that number. Version 1.3.0 was cut the same day; until 2026-12-21 the number 1.3.0 named the version now numbered 0.10.0.
+Version 1.1.0 was cut on 2026-12-22, after this record was accepted, and never carried another number. Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0. Version 1.2.0 was cut the same day, the same way; until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0. Version 1.2.1 was cut the same day; no earlier version carried that number. Version 1.3.0 was cut the same day; until 2026-12-21 the number 1.3.0 named the version now numbered 0.10.0. Version 1.4.0 was cut on 2026-12-23; until 2026-12-21 the number 1.4.0 named the version now numbered 0.11.0. Its commit is listed once the change that carries it is on `main`.
 
 Every commit of the table is an ancestor of `main`: GitHub's comparison of each with `main` on 2026-12-21 reported it behind by no commit. A clone made with a limited depth does not hold the older ones until it fetches the full history.
 
@@ -111,7 +112,7 @@ The compatibility rules of [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.m
 | Programs and crates | `tn-opendata-mcp`, `tn-ins-mcp`, `tn-ckan-client` and the others | A user's assistant configuration names the program. `tn` is Tunisia's country code and the prefix is a repository rule |
 | Environment variables | `TN_MCP_TRANSPORT`, `TN_MCP_TOKEN` and the others | A deployment sets them |
 | Tools, arguments and result fields | all of them | The tool contract |
-| Keys in a result's `_meta` | `tn-gov-data/error`, `tn-gov-data/notes` | A client reads the failure object by this key |
+| Keys in a result's `_meta` | `tn-gov-data/error`, `tn-gov-data/notes` | A client reads the failure object by this key. Deprecated since 1.4.0 (#539): `io.github.aymenbelarbi/error` and `io.github.aymenbelarbi/notes` carry the same values, and the old keys leave in the next major version |
 | Address of the table preview | `ui://tn-gov-data/table-preview.html` | A host fetches the page by this address, and the page names itself to the host |
 | Name the table preview gives its host | `tn-gov-data table preview` | It goes with the address above, so a host that logs the page sees one name for it |
 | Package name of the preview's browser check | `tn-gov-data-widget-check`, in `scripts/widget-check/` | A private development package that is never published; nothing reads its name |

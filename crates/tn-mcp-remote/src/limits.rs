@@ -23,17 +23,23 @@
 //! ADR-0007 declines for version 1; the per-host limiters in `tn-http` are what protect a
 //! portal from tool calls.
 //!
+//! In OAuth mode the label is a hash of who the token was issued to, and the number of
+//! callers is not known in advance: the ceiling is sized for a fixed few
+//! (`oauth::CALLERS_SIZED_FOR`).
+//!
 //! # Bounded
 //!
-//! A caller's bucket is created on its first request and its label is one a token carries,
-//! so the table cannot outgrow the token list. It is capped anyway at [`MAX_CALLERS`]: any
-//! label beyond the cap shares one overflow bucket, and a reload that changes the tokens
-//! drops the buckets of labels that are gone.
+//! A caller's bucket is created on its first request. With static tokens its label is one a
+//! token carries, so the table cannot outgrow the token list. It is capped at
+//! [`MAX_CALLERS`]: at the cap, the buckets of callers quiet for long enough to have
+//! refilled are dropped, and if none is, a new label shares one overflow bucket. A reload
+//! that changes the tokens drops the buckets of labels that are gone.
 
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
 
 use governor::clock::Clock as _;
 use governor::{DefaultDirectRateLimiter, Quota, RateLimiter};
@@ -80,6 +86,7 @@ pub struct Refused {
 struct Caller {
     bucket: DefaultDirectRateLimiter,
     refused: u64,
+    last_seen: Instant,
 }
 
 /// The buckets.
@@ -153,6 +160,7 @@ impl Limits {
             // A poisoned lock is a panic elsewhere; do not turn it into refusals.
             return Ok(());
         };
+        caller.last_seen = Instant::now();
         if let Err(denied) = caller.bucket.check() {
             caller.refused += 1;
             return Err(Refused {
@@ -187,6 +195,7 @@ impl Limits {
             Arc::new(Mutex::new(Caller {
                 bucket: RateLimiter::direct(Quota::per_second(self.rps).allow_burst(self.burst)),
                 refused: 0,
+                last_seen: Instant::now(),
             }))
         };
         let Ok(mut callers) = self.callers.lock() else {
@@ -194,6 +203,16 @@ impl Limits {
         };
         if let Some(found) = callers.get(label) {
             return Arc::clone(found);
+        }
+        if callers.len() >= MAX_CALLERS {
+            // A bucket left alone this long is full again, so dropping it changes no
+            // decision. One in use is locked, and stays.
+            let refill = Duration::from_secs(u64::from(self.burst.get() / self.rps.get()) + 1);
+            callers.retain(|_, caller| {
+                caller
+                    .try_lock()
+                    .map_or(true, |caller| caller.last_seen.elapsed() < refill)
+            });
         }
         let key: Arc<str> = if callers.len() >= MAX_CALLERS {
             Arc::from(OVERFLOW)
@@ -211,6 +230,10 @@ impl Limits {
             return;
         }
         let labels = authenticator.labels();
+        if labels.is_empty() {
+            // OAuth mode has no token list to follow; a static list is never empty.
+            return;
+        }
         if let Ok(mut callers) = self.callers.lock() {
             callers.retain(|label, _| &**label == OVERFLOW || labels.contains(label));
         }
@@ -307,6 +330,21 @@ mod tests {
             let _ = limits.check(&format!("caller-{n}"), &auth);
         }
         assert!(limits.tracked() <= MAX_CALLERS + 1, "{}", limits.tracked());
+    }
+
+    /// #544: in OAuth mode callers come and go for as long as the process lives, so a full
+    /// table makes room by dropping the ones that are quiet.
+    #[test]
+    fn a_full_table_forgets_the_callers_that_are_quiet() {
+        let auth = Authenticator::with_labels(&[]);
+        let limits = Limits::new(1000, 1, 4);
+        for n in 0..=MAX_CALLERS {
+            let _ = limits.check(&format!("caller-{n}"), &auth);
+        }
+        assert!(limits.tracked() >= MAX_CALLERS);
+        std::thread::sleep(Duration::from_millis(1100));
+        assert!(limits.check("newcomer", &auth).is_ok());
+        assert_eq!(limits.tracked(), 1);
     }
 
     #[test]
