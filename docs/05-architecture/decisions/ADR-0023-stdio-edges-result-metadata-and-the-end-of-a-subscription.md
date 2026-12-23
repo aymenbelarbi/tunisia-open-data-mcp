@@ -148,9 +148,12 @@ statements, which fall under seven questions:
   measured again and the budgets raised by the measured bytes.
 - The official Rust client reports the end of a subscription as cancelled, where it
   reported a clean close. The reason in the notification says why.
-- The comparison changes for ten rows: B-03, B-11, B-32, B-49, B-74, B-82, B-132 and T-16
-  become met. B-42 is met for the new keys, with the two old keys written until the next
-  major version. B-136 did not apply while no ping was sent, and is met.
+- The comparison changes for these rows: B-03, B-32, B-49, B-74, B-82, B-132 and T-16 become
+  met. B-11 and B-42 stay met in part: an error has no id in three cases where the request is
+  refused before its id is read, and the two old keys are written until the next major
+  version. B-87, B-136 and T-11 are met in part, each for the one case the
+  [comparison](../../07-reference/SPECIFICATION-COMPARISON.md#what-is-not-met-or-met-in-part)
+  names.
 
 ## Review this decision when
 

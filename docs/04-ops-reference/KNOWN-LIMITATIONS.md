@@ -984,8 +984,8 @@ stand-in authorization server and no commercial one, and it takes signed JWT acc
 2026-12-21 and the protocol's own conformance suite on 2026-12-22, but no desktop assistant.
 
 The [comparison with the specification's text](../07-reference/SPECIFICATION-COMPARISON.md)
-of 2026-12-22 lists the 24 statements that version 1.3.0 meets in part or not at all, each with
-what would close it. 19 follow from a decision and 5 from the behaviour of the SDK.
+of 2026-12-23 lists the 6 statements that version 1.4.0 meets in part, each with what would
+close it. Five follow from a decision and one from the behaviour of the SDK. None is not met.
 
 A subscription carries nothing. `subscriptions/listen` is acknowledged with an empty filter,
 cancelled with the reason and closed at once, because no tool list or resource changes while a

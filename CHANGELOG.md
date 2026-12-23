@@ -10,23 +10,31 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.4.0 — 2026-12-23
+
+Version 1.4.0 closes the statements of the specification that version 1.3.0 left open: of 319 that bind a server, 226 are met and 6 are met in part, where 24 were not fully met. In remote mode a server can take OAuth 2.1 access tokens, and a client of a revision before `2026-07-28` works in a session. Both transports ping such a client and give up one that does not answer. No tool was added or removed and each argument does what it did; a result's own metadata keys have new names, and the old ones stay until the next major version.
+
 ### Added
 
 - OAuth mode for the remote edge: with `TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` set, `/mcp` accepts signed JWT access tokens that the named authorization server issued for this server, and no static token. `TN_MCP_OAUTH_JWKS_URL` and `TN_MCP_OAUTH_SCOPES` are optional. Static tokens stay the default, and a start with both configured is refused (#544, ADR-0021).
 - In OAuth mode the protected resource metadata document (RFC 9728) is served without a token at `/.well-known/oauth-protected-resource` and at the same path followed by the resource's own, and every challenge points to it (#544).
+- In OAuth mode the resource has one canonical form: scheme and host in lower case, no trailing slash on the path. `TN_MCP_OAUTH_RESOURCE` is published in that form, and a token whose audience differs from it only in those points is accepted (#547).
+- `TN_MCP_OAUTH_SCOPE_IMPLIES` says which scopes include others in OAuth mode, as pairs `broader>narrower`. A token is enough when it holds each required scope or one that implies it. Unset, no scope implies another (#547).
 - In OAuth mode each caller has its own rate bucket and its own label in the log, a hash of the token's issuer, subject and client (#544).
 - The readiness report and the metrics snapshot count refused credentials by reason in `auth_refusals`, and failed fetches of the issuer's keys in `oauth_key_refresh_failures` (#544).
 - Over HTTP, a client of a revision before `2026-07-28` works in a session. `initialize` opens it and names it in `Mcp-Session-Id`; `DELETE`, 300 seconds without use or shutdown ends it. A `notifications/cancelled` in the session stops the call, frees its place and logs the reason; a lost connection no longer stops it, and the answer can be fetched with `Last-Event-ID`. `TN_MCP_LEGACY_SESSIONS=0` turns sessions off, and `TN_MCP_SESSION_IDLE_SECS` and `TN_MCP_SESSION_MAX` set the idle time and the number. A `2026-07-28` request still has no session (#542, ADR-0022).
-- `/readyz` and the metrics snapshot count sessions: open, opened, refused because all 256 places were taken, ended by the idle time, and refused because another token opened them (#542).
-- Over stdio, a client that opened its session with `initialize` is sent a `ping` 60 seconds after `notifications/initialized` and every 60 seconds after that. The first ping that goes unanswered logs a warning, and the session goes on. `TN_MCP_PING_INTERVAL_SECS` sets the interval, and `0` sends none. A client of revision `2026-07-28` is sent no ping (#537).
+- In a session no two events share an id: the stream of `initialize` starts with the id `initialize`, and the streams a `GET` opens with `get-1`, `get-2` and so on. A `GET` stream carries pings and nothing that belongs to a request (#542, #547).
+- `/readyz` and the metrics snapshot count sessions: open, opened, refused because all 256 places were taken, ended by the idle time, ended for unanswered pings, and refused because another token opened them. They also count the pings that got no answer (#542, #546, #547).
+- A client that opened its session with `initialize` is sent a `ping` every 60 seconds: over stdio from 60 seconds after `notifications/initialized`, over HTTP on the stream a `GET` opens in its session. A ping that gets no answer in time is cancelled with `notifications/cancelled` and logged. `TN_MCP_PING_INTERVAL_SECS` sets the interval, and `0` sends none. A client of revision `2026-07-28` is sent no ping (#537, #546, #547).
+- Three pings in a row with no answer in time are taken for a failed connection. Over stdio the program stops with status 0, about three and a half minutes after the last answer with the default settings. Over HTTP the session is ended after four and a half minutes, and a later request that names it gets `404`. `TN_MCP_PING_MISSES` sets the number, at most 100, and `0` never ends a session for this. An answer that comes after its ping was given up does not count (#547, ADR-0022, ADR-0023).
 - `TN_MCP_STDIO_EOF_GRACE_SECS` sets how many seconds a program may go on after its input ends, to finish answers it owes: 10 by default, at most 660, and `0` stops at once (#536).
 - Every result at revision `2026-07-28` names the server in `_meta["io.modelcontextprotocol/serverInfo"]`, with the object `server/discover` gives: tool answers, tool errors, lists, resource reads and the end of a subscription. A JSON-RPC error and a result at an earlier revision do not carry it. It adds 317 to 356 bytes to a tool answer measured over HTTP on four of the programs (#540).
-- A subscription at `2026-07-28` is ended with `notifications/cancelled`, which carries the request's id and the reason "The server has no notifications to send on this subscription.", after the acknowledgment and before the final result, over stdio and HTTP (#541).
+- A subscription at `2026-07-28` is ended with `notifications/cancelled`, which carries the request's id and the reason "The server has no notifications to send on this subscription.", after the acknowledgment and before the final result, over stdio and HTTP. A subscription the client has already cancelled gets none, and the end is logged at `debug` (#541, #547).
 - The gate calls every tool of every program just outside each bound its input schema publishes and requires the `invalid_arguments` refusal. A validation keyword that nothing proves fails the test (#538).
 
 ### Changed
 
-- Over HTTP, an `Authorization` header that is not `Bearer` and one token, or that is sent twice, is answered `400` with `error="invalid_request"` in the challenge. It used to get `401` (#544).
+- Over HTTP, a `Bearer` header without exactly one well-formed token, and an `Authorization` header sent twice, are answered `400` with `error="invalid_request"` in the challenge. They used to get `401`. A header of another scheme, such as `Basic`, is still answered as a missing credential (#544, #547).
 - Over HTTP, the challenge of a `401` for a wrong token carries `error="invalid_token"`. The body is the same as for a missing token, and a missing token gets the challenge it always got (#544).
 - When 1,024 callers have a rate bucket, the buckets of quiet callers are dropped to make room before a new caller has to share one (#544).
 - Over HTTP, a request of a revision before `2026-07-28` that is not `initialize` needs the session header: `400` without it, `404` when the session is unknown, has ended or belongs to another token. Such a request used to be served by itself. Its answers are event streams, where they were plain JSON. `TN_MCP_LEGACY_SESSIONS=0` keeps the earlier behaviour (#542).
@@ -41,20 +49,26 @@ number each one carried before.
 
 ### Fixed
 
-- Every HTTP request whose `MCP-Protocol-Version` header names a revision the server does not serve gets `400` with `-32022` and the served revisions, `initialize` included and whatever its body says. An `initialize` with such a header used to be negotiated. The error carries the request's id (#543).
+- Over HTTP, a request whose `MCP-Protocol-Version` header names a revision the server does not serve gets `400` with `-32022` and the served revisions, `initialize` included. An `initialize` whose header and body both named such a revision used to be negotiated. When the header and the body name different revisions, the answer is `400` with `-32020`; an `initialize` got `-32600` (#543, #547).
+- Over HTTP, a refusal written as a JSON-RPC error names the request it answers. A `POST` refused with `400`, `404`, `406`, `415` or `503` after its token was accepted carries the request's `id`, which the server reads from the body within the limits any body has. When no `id` is known the member is left out. Such a refusal carried a null `id` (#543, #547).
 - Over stdio, a line that is not JSON is answered with the error `-32700`, where it got no answer. A line that is JSON and not a message is answered with `-32600` and the `id` the line carried, where the `id` was left out. Each such line gets one answer, and the session goes on (#535).
+- Over stdio, a line longer than 16 MiB is discarded as it comes and answered once with `-32600` and a message that names the limit. The answer carries the line's `id` when its first 8 KiB show exactly one, complete, at the top level, and it is a string or a whole number. Such a line was answered only when its first 8 KiB showed the `id` and `method` of a request (#547).
 - A whole number too large for a 64-bit integer, sent for a whole-number argument such as `table`, is refused as it was sent. It used to be replaced by 9223372036854775807 before it was judged (#538).
 
 ### Security
 
 - A guard fails the build when any file outside the portal client makes an HTTP request, except the fetch of an authorization server's public keys, and when that one sends anything but a `GET` (#544).
 - An HTTP session answers only the token that opened it. Its id is not written to the log. Another token that names it gets the `404` of an unknown session, and the attempt is counted and logged as `session_refused`. Past the limit on open sessions, `initialize` gets `503` with `Retry-After` (#542).
+- In OAuth mode a server refuses to start when `TN_MCP_BIND` is not a loopback address, unless `TN_MCP_TLS_AT_PROXY=1` states that a proxy ends TLS in front of the listener and that the hop between the two is private: an access token must not cross a network unencrypted. `offline_access` among the required scopes refuses the start too (#547, ADR-0021).
+- Over HTTP, a `GET` whose session ends while its stream is being opened or taken up again is answered `404` and gets nothing of the session (#547).
 
 ### Documentation
 
-- ADR-0021 records OAuth mode and amends decision 4 of ADR-0007. `DEPLOYMENT.md` gives the settings and what the authorization server must issue; `SECURITY-MODEL.md` says what is checked and what is fetched. OA-20 is removed from `OWNER-ACTIONS.md` as settled (#544).
-- ADR-0022 records the decision on sessions. `DEPLOYMENT.md` has the settings, what to do behind a load balancer and the memory a session takes; `SECURITY-MODEL.md`, `COMPATIBILITY.md`, `OBSERVABILITY.md` and the troubleshooting runbook follow (#542, #543).
+- ADR-0021 records OAuth mode and amends decision 4 of ADR-0007. `DEPLOYMENT.md` gives the settings and what the authorization server must issue; `SECURITY-MODEL.md` says what is checked and what is fetched. OA-20 is removed from `OWNER-ACTIONS.md` as settled (#544, #547).
+- ADR-0022 records the decision on sessions. `DEPLOYMENT.md` has the settings, what to do behind a load balancer and the memory a session takes; `SECURITY-MODEL.md`, `COMPATIBILITY.md`, `OBSERVABILITY.md` and the troubleshooting runbook follow (#542, #543, #546, #547).
+- ADR-0023 records how a faulty or over-long line is answered, what a program does when its input ends, when it pings and when it gives a client up, the keys of a result's metadata, and how a subscription ends (#535, #536, #537, #539, #540, #541, #547).
 - `DEPLOYMENT.md` says what happens when the input ends, how a line that is not a message is answered, and when a ping is sent. `troubleshooting.md` has two new symptoms: a one-shot pipeline that loses its answer, and a script that reads a `ping` where it expected an answer (#535, #536, #537).
+- The comparison with the specification's text was made again on the code of this version: of 319 statements, 226 are met, 87 do not apply and 6 are met in part; none is not met. Version 1.3.0 left 24 not fully met. `STANDARDS.md` and `KNOWN-LIMITATIONS.md` carry the new counts (#545).
 
 ## v1.3.0 — 2026-12-22
 
@@ -858,9 +872,12 @@ Until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0.
 Version 1.2.1 was cut the same day. No earlier version carried that number.
 Version 1.3.0 was cut the same day and never carried another number.
 Until 2026-12-21 the number 1.3.0 named the version now numbered 0.10.0.
+Version 1.4.0 was cut on 2026-12-23 and never carried another number.
+Until 2026-12-21 the number 1.4.0 named the version now numbered 0.11.0.
 
 | Version | Numbered until 2026-12-21 | Date |
 |---|---|---|
+| 1.4.0 | (new) | 2026-12-23 |
 | 1.3.0 | (new) | 2026-12-22 |
 | 1.2.1 | (new) | 2026-12-22 |
 | 1.2.0 | (new) | 2026-12-22 |
