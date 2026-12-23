@@ -2,13 +2,15 @@
 //!
 //! rmcp writes several refusals as plain text: a disallowed `Host`, `405`, `406`, `415`,
 //! `413` and an `MCP-Protocol-Version` header it does not accept. [`as_json_rpc`] gives
-//! each of them the body a client can read, keeping the status and the other headers.
+//! each of them the body a client can read, with the id of the request it answers when there
+//! is one, keeping the status and the other headers.
 //! An answer that is JSON or an event stream already is passed on untouched, but for one: the
 //! wrong version header of an `initialize`, which rmcp answers with another code than the
 //! wrong version header of any other request (#547).
 
 use std::borrow::Cow;
 use std::convert::Infallible;
+use std::future::Future;
 
 use bytes::Bytes;
 use http::header::{CONTENT_LENGTH, CONTENT_TYPE};
@@ -32,18 +34,25 @@ const MALFORMED: &str = "Bad Request: Invalid MCP-Protocol-Version header encodi
 /// or is not text; what is wrong with the header follows (#547).
 const INITIALIZE_HEADER: &str = "MCP-Protocol-Version header ";
 
-/// A JSON-RPC error. Its id is null when the request is refused before one is read.
+/// How rmcp's texts for a `Host` that is missing or cannot be read end.
+const UNREADABLE_HOST: [&str; 2] = ["Host header", "Host header encoding"];
+
+/// A JSON-RPC error. It has no `id` when none is known: the protocol has no null id.
 #[derive(Serialize)]
 struct Refusal {
     jsonrpc: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
     id: Option<RequestId>,
     error: ErrorData,
 }
 
-/// The id in a request's body, and nothing else of it.
+/// The id in a request's body. A message without a method is no request: the id of a response
+/// is the id of a request of ours.
 #[derive(Deserialize)]
-struct Named {
+struct Named<'a> {
     id: RequestId,
+    #[serde(borrow, rename = "method")]
+    _method: Cow<'a, str>,
 }
 
 /// A JSON-RPC error that rmcp wrote.
@@ -69,7 +78,11 @@ pub(crate) fn version_in(body: &[u8]) -> Option<ProtocolVersion> {
 
 /// The id of the JSON-RPC request in `body`, if that is what it holds.
 pub(crate) fn id_in(body: &[u8]) -> Option<RequestId> {
-    serde_json::from_slice::<Named>(body)
+    // A list would be read as the fields in their order.
+    if !body.trim_ascii_start().starts_with(b"{") {
+        return None;
+    }
+    serde_json::from_slice::<Named<'_>>(body)
         .ok()
         .map(|named| named.id)
 }
@@ -85,7 +98,7 @@ fn body_of(id: Option<RequestId>, error: ErrorData) -> Bytes {
     Bytes::from(serde_json::to_vec(&refusal).unwrap_or_default())
 }
 
-/// A response with `status` carrying `error`, for a request whose id was not read.
+/// A response with `status` carrying `error`, for a request whose id is not known.
 pub(crate) fn error_response(
     status: StatusCode,
     error: ErrorData,
@@ -189,10 +202,20 @@ fn mismatch_in(body: &[u8]) -> Option<Bytes> {
     })
 }
 
+/// Whether rmcp refused the request for its `Host` or its `Origin`. It does so before it reads
+/// the body, and the edge does not read one for such a request either.
+fn is_for_host_or_origin(status: StatusCode, text: &str) -> bool {
+    status == StatusCode::FORBIDDEN
+        || (status == StatusCode::BAD_REQUEST
+            && UNREADABLE_HOST.iter().any(|end| text.ends_with(end)))
+}
+
 /// `response`, with a plain-text refusal turned into a JSON-RPC error, and a wrong version
-/// header given its own code.
+/// header given its own code. `id` is asked for the id of the request when the refusal is to
+/// name it, and may read the body for it.
 pub(crate) async fn as_json_rpc(
     response: Response<BoxBody<Bytes, Infallible>>,
+    id: impl Future<Output = Option<RequestId>>,
     supported: impl FnOnce() -> Vec<ProtocolVersion>,
 ) -> Response<BoxBody<Bytes, Infallible>> {
     let status = response.status();
@@ -213,7 +236,13 @@ pub(crate) async fn as_json_rpc(
         return response;
     }
     let (mut parts, body) = response.into_parts();
-    let body = body_of(None, error_for(status, text_of(body).await, supported));
+    let text = text_of(body).await;
+    let id = if is_for_host_or_origin(status, &text) {
+        None
+    } else {
+        id.await
+    };
+    let body = body_of(id, error_for(status, text, supported));
     parts
         .headers
         .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
@@ -254,7 +283,16 @@ mod tests {
     async fn rewritten(
         response: Response<BoxBody<Bytes, Infallible>>,
     ) -> (http::response::Parts, Bytes) {
-        let response = as_json_rpc(response, || ProtocolVersion::KNOWN_VERSIONS.to_vec()).await;
+        rewritten_for(None, response).await
+    }
+
+    async fn rewritten_for(
+        id: Option<RequestId>,
+        response: Response<BoxBody<Bytes, Infallible>>,
+    ) -> (http::response::Parts, Bytes) {
+        let id = std::future::ready(id);
+        let supported = || ProtocolVersion::KNOWN_VERSIONS.to_vec();
+        let response = as_json_rpc(response, id, supported).await;
         let (parts, body) = response.into_parts();
         (parts, body.collect().await.expect("body").to_bytes())
     }
@@ -311,12 +349,48 @@ mod tests {
             assert_eq!(header(&parts, "allow"), "POST");
             assert_eq!(header(&parts, "content-type"), "application/json");
             assert_eq!(header(&parts, "content-length"), body.len().to_string());
-            assert_eq!(
-                body,
-                format!(
-                    r#"{{"jsonrpc":"2.0","id":null,"error":{{"code":{code},"message":"why"}}}}"#
-                )
-            );
+            let error = format!(r#""error":{{"code":{code},"message":"why"}}}}"#);
+            assert_eq!(body, format!(r#"{{"jsonrpc":"2.0",{error}"#));
+            let id = Some(RequestId::Number(7));
+            let (_, body) = rewritten_for(id, answer(status, content_type, "why")).await;
+            assert_eq!(body, format!(r#"{{"jsonrpc":"2.0","id":7,{error}"#));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_refusal_for_the_host_or_the_origin_does_not_ask_for_the_id() {
+        for (status, text) in [
+            (403, "Forbidden: Host header is not allowed"),
+            (403, "Forbidden: Origin header is not allowed"),
+            (400, "Bad Request: missing Host header"),
+            (400, "Bad Request: Invalid Host header"),
+            (400, "Bad Request: Invalid Host header encoding"),
+        ] {
+            let asked = async { panic!("asked for `{text}`") };
+            as_json_rpc(answer(status, None, text), asked, Vec::new).await;
+        }
+    }
+
+    #[test]
+    fn only_a_request_with_a_usable_id_has_one() {
+        for (body, id) in [
+            (r#"{"id":7,"method":"x"}"#, Some(RequestId::Number(7))),
+            (
+                " {\"method\":\"\\u0078\",\"id\":\"a\"}",
+                Some(RequestId::String("a".into())),
+            ),
+            (r#"{"method":"x"}"#, None),
+            (r#"{"id":null,"method":"x"}"#, None),
+            (r#"{"id":{"a":1},"method":"x"}"#, None),
+            (r#"{"id":1.5,"method":"x"}"#, None),
+            (r#"{"id":7,"id":8,"method":"x"}"#, None),
+            (r#"{"id":7,"result":{}}"#, None),
+            (r#"{"id":7,"method":null}"#, None),
+            (r#"[7,"x"]"#, None),
+            (r#"{"id":7,"method":"x""#, None),
+            ("", None),
+        ] {
+            assert_eq!(id_in(body.as_bytes()), id, "{body}");
         }
     }
 

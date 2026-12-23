@@ -156,18 +156,37 @@ async fn start_without_sessions() -> Running {
 }
 
 async fn start_with(narrowed: bool, sessions: &str) -> Running {
+    start_configured(narrowed, sessions, |_| {}).await
+}
+
+/// A server whose configuration `change` alters, and whose rate limit is out of the way.
+async fn start_changed(change: impl FnOnce(&mut RemoteConfig)) -> Running {
+    start_configured(false, "1", |config| {
+        config.requests_per_second = 1000;
+        config.burst = 1000;
+        change(config);
+    })
+    .await
+}
+
+async fn start_configured(
+    narrowed: bool,
+    sessions: &str,
+    change: impl FnOnce(&mut RemoteConfig),
+) -> Running {
     let pairs = [
         ("TN_MCP_TOKEN", TOKEN),
         ("TN_MCP_BIND", "127.0.0.1:0"),
         ("TN_MCP_LEGACY_SESSIONS", sessions),
     ];
-    let config = RemoteConfig::resolve(|key| {
+    let mut config = RemoteConfig::resolve(|key| {
         pairs
             .iter()
             .find(|(k, _)| *k == key)
             .map(|(_, v)| (*v).to_owned())
     })
     .expect("valid configuration");
+    change(&mut config);
     let listener = TcpListener::bind(config.bind).await.expect("bind");
     let address = listener.local_addr().expect("addr").to_string();
     let fixture = Fixture::new(narrowed);
@@ -406,13 +425,8 @@ fn legacy_call() -> Value {
     })
 }
 
-/// The answer is a refusal the edge rewrote from the SDK's plain text.
-fn assert_rewritten(answer: &Answer, status: u16, code: i64, message: &str) {
-    assert_refusal(answer, &Value::Null, status, code, message);
-}
-
-/// The answer is a refusal the edge wrote, for the request `id`.
-fn assert_refusal(answer: &Answer, id: &Value, status: u16, code: i64, message: &str) {
+/// The answer is a refusal the edge wrote, for the request `id` or for none.
+fn assert_refusal(answer: &Answer, id: Option<&Value>, status: u16, code: i64, message: &str) {
     assert_eq!(answer.status, status, "{}", answer.text);
     assert_eq!(
         answer
@@ -432,7 +446,7 @@ fn assert_refusal(answer: &Answer, id: &Value, status: u16, code: i64, message: 
     );
     let body = answer.json();
     assert_eq!(body["jsonrpc"], "2.0", "{}", answer.text);
-    assert_eq!(body.get("id"), Some(id), "{}", answer.text);
+    assert_eq!(body.get("id"), id, "{}", answer.text);
     assert_eq!(body["error"]["code"], code, "{}", answer.text);
     assert_eq!(body["error"]["message"], message, "{}", answer.text);
 }
@@ -452,7 +466,7 @@ async fn an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_na
         .await;
         assert_refusal(
             &header_alone,
-            &json!(2),
+            Some(&json!(2)),
             400,
             -32022,
             "Unsupported protocol version",
@@ -481,8 +495,9 @@ async fn a_version_header_that_is_not_text_is_32020_with_status_400() {
             .json(&legacy_call()),
     )
     .await;
-    assert_rewritten(
+    assert_refusal(
         &answer,
+        Some(&json!(2)),
         400,
         -32020,
         "Bad Request: Invalid MCP-Protocol-Version header encoding",
@@ -501,8 +516,9 @@ async fn an_accept_header_without_the_event_stream_is_a_406_json_rpc_error() {
             .json(&initialize()),
     )
     .await;
-    assert_rewritten(
+    assert_refusal(
         &answer,
+        Some(&json!(1)),
         406,
         -32600,
         "Not Acceptable: Client must accept both application/json and text/event-stream",
@@ -521,8 +537,9 @@ async fn a_body_that_is_not_declared_json_is_a_415_json_rpc_error() {
             .body(initialize().to_string()),
     )
     .await;
-    assert_rewritten(
+    assert_refusal(
         &answer,
+        Some(&json!(1)),
         415,
         -32600,
         "Unsupported Media Type: Content-Type must be application/json",
@@ -540,12 +557,224 @@ async fn a_method_the_sdk_refuses_is_a_405_json_rpc_error_that_keeps_allow() {
                 .header("Accept", "text/event-stream"),
         )
         .await;
-        assert_rewritten(&answer, 405, -32600, "Method Not Allowed");
+        assert_refusal(&answer, None, 405, -32600, "Method Not Allowed");
         assert_eq!(
             answer.headers.get("allow").and_then(|v| v.to_str().ok()),
             Some("POST")
         );
     }
+}
+
+/// A request that is refused for its headers, once it is authenticated: how, and the status.
+type ByItsHeaders = (fn(reqwest::RequestBuilder) -> reqwest::RequestBuilder, u16);
+
+const BY_ITS_HEADERS: [ByItsHeaders; 7] = [
+    (|request| request.header("Accept", "text/html"), 406),
+    (|request| request.header("Content-Type", "text/plain"), 415),
+    (
+        |request| request.header("MCP-Protocol-Version", not_text()),
+        400,
+    ),
+    (
+        |request| request.header("MCP-Protocol-Version", "2099-01-01"),
+        400,
+    ),
+    // Without a session, which none of these names.
+    (
+        |request| request.header("MCP-Protocol-Version", "2025-11-25"),
+        400,
+    ),
+    (|request| request.header("Mcp-Session-Id", "unknown"), 404),
+    (
+        |request| {
+            request
+                .header("Mcp-Session-Id", "one")
+                .header("Mcp-Session-Id", "two")
+        },
+        400,
+    ),
+];
+
+fn not_text() -> reqwest::header::HeaderValue {
+    reqwest::header::HeaderValue::from_bytes(b"2025-11-25\xff").expect("bytes")
+}
+
+/// An authenticated `POST` of `body`, with the headers it needs but for those `change` sets.
+fn changed(
+    url: &str,
+    change: fn(reqwest::RequestBuilder) -> reqwest::RequestBuilder,
+    body: impl Into<reqwest::Body>,
+) -> reqwest::RequestBuilder {
+    let mut request = change(client().post(url).bearer_auth(TOKEN).body(body))
+        .build()
+        .expect("a request");
+    let headers = request.headers_mut();
+    let json = reqwest::header::HeaderValue::from_static("application/json");
+    let both = reqwest::header::HeaderValue::from_static("application/json, text/event-stream");
+    headers.entry("content-type").or_insert(json);
+    headers.entry("accept").or_insert(both);
+    reqwest::RequestBuilder::from_parts(client(), request)
+}
+
+#[tokio::test]
+async fn a_refusal_names_the_request_when_the_body_is_one_with_a_usable_id() {
+    let server = start_changed(|_| {}).await;
+    for (change, status) in BY_ITS_HEADERS {
+        for (body, id) in [
+            (
+                r#"{"jsonrpc":"2.0","id":7,"method":"tools/list"}"#,
+                Some(json!(7)),
+            ),
+            (
+                r#"{"jsonrpc":"2.0","id":"7","method":"tools/list"}"#,
+                Some(json!("7")),
+            ),
+            (
+                r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+                None,
+            ),
+        ] {
+            let answer = send(changed(&server.url(), change, body)).await;
+            assert_eq!(answer.status, status, "{body}: {}", answer.text);
+            assert_eq!(answer.json().get("id"), id.as_ref(), "{}", answer.text);
+        }
+        // What the SDK says of these comes first where it reads the body, and is a `400`.
+        for body in [
+            "{",
+            "7",
+            r#"{"jsonrpc":"2.0","id":null,"method":"tools/list"}"#,
+            r#"{"jsonrpc":"2.0","id":{"a":1},"method":"tools/list"}"#,
+            r#"[{"jsonrpc":"2.0","id":7,"method":"tools/list"}]"#,
+        ] {
+            let answer = send(changed(&server.url(), change, body)).await;
+            assert!([status, 400].contains(&answer.status), "{}", answer.text);
+            assert_eq!(answer.json().get("id"), None, "{body}: {}", answer.text);
+        }
+    }
+}
+
+/// A `POST` with the head lines `lines` and as much of a body as `body`; what comes back.
+async fn raw(url: &str, lines: &str, length: usize, body: &str) -> String {
+    use tokio::io::AsyncReadExt as _;
+    let address = url
+        .trim_start_matches("http://")
+        .trim_end_matches("/mcp")
+        .to_owned();
+    let mut socket = TcpStream::connect(&address).await.expect("connect");
+    let head = format!(
+        "POST /mcp HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\n{lines}\
+         Content-Length: {length}\r\nConnection: close\r\n\r\n{body}"
+    );
+    socket.write_all(head.as_bytes()).await.expect("written");
+    let mut answer = Vec::new();
+    let read = tokio::time::timeout(Duration::from_secs(5), socket.read_to_end(&mut answer));
+    // A reset after the answer is an end like any other.
+    let _ = read.await.expect("answered and closed in time");
+    String::from_utf8_lossy(&answer).into_owned()
+}
+
+/// The refusal waits for the body, no longer than any body is waited for, and not at all for
+/// one whose `Host` is refused.
+#[tokio::test]
+async fn a_refusal_reads_a_body_within_the_limits_of_any_other() {
+    let request = r#"{"jsonrpc":"2.0","id":7,"method":"tools/list"}"#;
+    let server = start_changed(|config| {
+        config.slow_client_timeout = Duration::from_secs(1);
+        config.max_body_bytes = request.len();
+    })
+    .await;
+    let host = server.url().replace("http://", "").replace("/mcp", "");
+    let lines = format!("Host: {host}\r\nAccept: text/html\r\n");
+    let whole = raw(&server.url(), &lines, request.len(), request).await;
+    assert!(
+        whole.starts_with("HTTP/1.1 406") && whole.contains(r#""id":7"#),
+        "{whole}"
+    );
+    // One byte over the limit, though all of it is a request.
+    let large = raw(
+        &server.url(),
+        &lines,
+        request.len() + 1,
+        &format!("{request} "),
+    )
+    .await;
+    assert!(
+        large.starts_with("HTTP/1.1 406") && !large.contains(r#""id""#),
+        "{large}"
+    );
+    let began = Instant::now();
+    let slow = raw(&server.url(), &lines, request.len(), &request[..40]).await;
+    assert!(
+        slow.starts_with("HTTP/1.1 406") && !slow.contains(r#""id""#),
+        "{slow}"
+    );
+    assert!(began.elapsed() >= Duration::from_secs(1));
+    for (host, status) in [
+        ("Host: evil.example\r\n", 403),
+        ("Host: a b\r\n", 400),
+        ("", 400),
+    ] {
+        let began = Instant::now();
+        let answer = raw(&server.url(), host, request.len(), "").await;
+        assert!(
+            answer.starts_with(&format!("HTTP/1.1 {status}")) && answer.contains("jsonrpc"),
+            "{answer}"
+        );
+        assert!(began.elapsed() < Duration::from_secs(1), "it waited");
+        let answer = raw(&server.url(), host, request.len(), request).await;
+        assert!(!answer.contains(r#""id""#), "{answer}");
+    }
+}
+
+/// Every refusal the edge can write, those before the token included.
+#[tokio::test]
+async fn no_refusal_holds_a_null_id() {
+    let server = start_changed(|config| {
+        config.max_body_bytes = 300;
+        config.session_max = 1;
+    })
+    .await;
+    let url = server.url();
+    let list = || json!({"jsonrpc": "2.0", "id": 7, "method": "tools/list"}).to_string();
+    let as_it_is: fn(reqwest::RequestBuilder) -> reqwest::RequestBuilder = |request| request;
+    assert_eq!(
+        send(changed(&url, as_it_is, initialize().to_string()))
+            .await
+            .status,
+        200
+    );
+    let mut asked: Vec<(u16, reqwest::RequestBuilder)> = Vec::new();
+    for (change, status) in BY_ITS_HEADERS {
+        asked.push((status, changed(&url, change, list())));
+        asked.push((
+            status,
+            changed(&url, change, r#"{"jsonrpc":"2.0","method":"x"}"#),
+        ));
+    }
+    let evil = |name: &str| changed(&url, as_it_is, list()).header(name, "https://evil.example");
+    asked.extend([
+        (503, changed(&url, as_it_is, initialize().to_string())),
+        (413, changed(&url, as_it_is, " ".repeat(301))),
+        (400, changed(&url, as_it_is, "{")),
+        (400, changed(&url, as_it_is, r#"{"id":null}"#)),
+        (403, evil("Origin")),
+        (400, evil("Host")),
+        (401, client().post(&url).body(list())),
+        (400, client().post(&url).header("Authorization", "Bearer")),
+        (405, client().put(&url).bearer_auth(TOKEN).body(list())),
+        (406, client().get(&url).bearer_auth(TOKEN)),
+        (400, client().delete(&url).bearer_auth(TOKEN)),
+    ]);
+    let mut seen = std::collections::BTreeSet::new();
+    for (status, request) in asked {
+        let answer = send(request).await;
+        assert_eq!(answer.status, status, "{}", answer.text);
+        assert!(answer.json().get("error").is_some(), "{}", answer.text);
+        assert_ne!(answer.json().get("id"), Some(&Value::Null), "{status}");
+        assert!(!answer.text.contains(r#""id":null"#), "{}", answer.text);
+        seen.insert(status);
+    }
+    assert_eq!(seen.len(), 9, "{seen:?}");
 }
 
 #[tokio::test]
@@ -557,8 +786,10 @@ async fn a_disallowed_host_is_a_403_json_rpc_error() {
             .json(&initialize()),
     )
     .await;
-    assert_rewritten(
+    // Refused for its `Host`, so its body was not read.
+    assert_refusal(
         &answer,
+        None,
         403,
         -32600,
         "Forbidden: Host header is not allowed",

@@ -103,6 +103,10 @@ mod tests {
             ),
             (r#"{"jsonrpc":"2.0","id":"ping-1","method":"ping"}"#, false),
             (
+                r#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"ping-1"}}"#,
+                false,
+            ),
+            (
                 r#"{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}"#,
                 false,
             ),

@@ -1635,9 +1635,10 @@ async fn a_request_refused_by_the_host_check_is_a_request_event_with_status_403(
 // ------------------------------------------------------------------ Origin before the token (#527)
 
 /// The body of a refused `Origin`, byte for byte.
-const NOT_ALLOWED: &str = r#"{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Forbidden: Origin header is not allowed"}}"#;
+const NOT_ALLOWED: &str = r#"{"jsonrpc":"2.0","error":{"code":-32600,"message":"Forbidden: Origin header is not allowed"}}"#;
 /// The body of an `Origin` that does not read as one.
-const MALFORMED: &str = r#"{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Forbidden: Invalid Origin header"}}"#;
+const MALFORMED: &str =
+    r#"{"jsonrpc":"2.0","error":{"code":-32600,"message":"Forbidden: Invalid Origin header"}}"#;
 
 /// Status, content type and body of `initialize` with the given token and `Origin`.
 async fn from_origin(url: &str, token: Option<&str>, origin: &[u8]) -> (u16, String, String) {

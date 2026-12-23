@@ -916,11 +916,13 @@ mod tests {
         let activity = asking.during(async { sessions.known(&id) }).await;
         let pings = Arc::clone(&activity.expect("known").pings);
         let mut pinger = Pinger::new(&pings).expect("pings are on");
-        std::future::poll_fn(|cx| pinger.poll(cx)).await;
-        tokio::select! {
-            () = pings.failure() => {}
-            _ = std::future::poll_fn(|cx| pinger.poll(cx)) => panic!("another was sent"),
+        // The ping, and its cancellation.
+        for _ in 0..2 {
+            let sent = std::future::poll_fn(|cx| pinger.poll(cx));
+            let sent = tokio::time::timeout(IDLE, sent).await;
+            assert!(sent.is_ok(), "nothing was sent");
         }
+        assert!(pings.have_failed());
         assert!(!known().await);
         assert_eq!(metrics.snapshot().sessions_open, 1, "its slot went early");
     }

@@ -176,15 +176,17 @@ A client that opened its session with `initialize` is sent a `ping` 60 seconds a
 `initialize` and gets no ping: that revision has none.
 
 A ping waits for its answer for 30 seconds, or for one interval when that is shorter, and the
-next is not sent before. The first ping that goes unanswered logs a warning, the next one
-answered logs that the client is back, and the line `stopped` gives the total in
-`unanswered_pings`.
+next is not sent before. A ping that has no answer by then is given up: the program sends
+`notifications/cancelled` with its id and the reason `request timeout`. The first ping that goes
+unanswered logs a warning, the next one answered logs that the client is back, and the line
+`stopped` gives the total in `unanswered_pings`.
 
 After three unanswered pings in a row the program takes the connection for failed and stops.
 With the default interval that is about three and a half minutes after the last ping the client
 answered. `TN_MCP_PING_MISSES` sets the number, and `0` keeps the session open however many are
-missed. Any answer to a ping starts the count again: an error does, and so does an answer that
-comes late. A request from the client does not, because it does not show that the client reads.
+missed. An answer in time starts the count again, an error included. An answer that comes after the
+ping was given up is ignored. A request from the client does not start the count again either,
+because it does not show that the client reads.
 
 One line on standard error says that the program stops for this reason and names
 `TN_MCP_PING_MISSES` and `TN_MCP_PING_INTERVAL_SECS`. The program reads no further, gives the
@@ -311,7 +313,17 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 
 A request the protocol library refuses, such as a `Host` that is not allowed (`403`), a method
 other than `POST`, `GET` and `DELETE` (`405`; other than `POST` with sessions off), a wrong `Accept` or `Content-Type` (`406`, `415`) or an oversized body
-(`413`), is answered with a JSON-RPC error with no `id`.
+(`413`), is answered with a JSON-RPC error.
+
+The error carries the `id` of the request it answers, so a client can tell which of its requests was
+refused. This holds for every JSON-RPC refusal of a `POST` that passed the token check: for its
+`Accept`, its `Content-Type`, its session or the session limit. The server reads the body for it,
+within the size and the time any body has, so the refusal comes when the body has arrived. The
+error has no `id` member, and never a null one, when:
+
+- the body is too large, too slow, not JSON, a notification or a response, or holds no usable `id`;
+- the request is refused for its `Host` or its `Origin`, which happens without reading the body;
+- the request is not a `POST`.
 
 A wrong `MCP-Protocol-Version` header gets `400`, on `initialize` as on any other request:
 
@@ -532,20 +544,23 @@ and the token that takes its place could use them if it knew their ids.
 A client that holds its session's event stream open (its `GET`) is sent a `ping` on it. The first
 comes `TN_MCP_PING_INTERVAL_SECS` after the stream opened, and the next as long after the last was
 answered or given up. A ping waits for its answer for 30 seconds, or for one interval when that is
-shorter, and no other is sent meanwhile. A client without an open stream gets none, and neither
+shorter, and no other is sent meanwhile. When a ping is given up, `notifications/cancelled` with its
+id and the reason `request timeout` follows on the same stream. Neither has an event id, so neither
+is sent again on a stream that is opened later. A client without an open stream gets none, and neither
 does a `2026-07-28` client.
 
 After three unanswered pings in a row the server takes the client for gone and ends the session: its
 streams close, and a later request that names the session gets `404`. A call that is running loses
 its answer and is stopped five seconds later. With the default interval that is four and a half minutes after the stream opened or the
 client last answered. `TN_MCP_PING_MISSES` sets the number, and `0` keeps the session however many
-are missed. Any answer to a ping starts the count again: an error does, and so does an answer that
-comes late. Another request from the client does not.
+are missed. An answer in time starts the count again, an error included. An answer that comes after
+the ping was given up gets `202` and is ignored. Another request from the client does not start the
+count again.
 
 The first unanswered ping in a row logs a warning with the token's label, and the next answer logs
 that the client is back. Another warning says that the session is ended. In `/readyz`,
 `sessions.pings_unanswered` counts the pings and `sessions.ended_unanswered_pings` the sessions
-ended for them. A ping whose stream closed before the answer came is not counted.
+ended for them. A ping whose stream closed before the answer came is not counted, and not cancelled.
 
 The answer is a `POST` like any other: it gets `202`, counts against the rate limit and has its
 `request` line in the log. With `0` there is no ping, and the stream still carries a comment line

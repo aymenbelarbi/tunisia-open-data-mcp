@@ -85,8 +85,6 @@ pub(crate) struct Ledger {
     ping_written: Notify,
     /// How many pings got no answer in time.
     pub(crate) pings_unanswered: AtomicU64,
-    /// Whether the client has answered a ping, in time or late, since this was last asked.
-    ping_answered: AtomicBool,
     /// Whether the client can no longer be written to.
     gone: AtomicBool,
     /// Whether a write was given up part way and none has finished since. What was taken of it
@@ -136,13 +134,7 @@ impl Ledger {
                 }
                 _ => {}
             },
-            // A server's only requests are its pings.
-            JsonRpcMessage::Response(_) => self.ping_answered.store(true, Ordering::Release),
-            JsonRpcMessage::Error(error) => {
-                if error.id.is_some() {
-                    self.ping_answered.store(true, Ordering::Release);
-                }
-            }
+            JsonRpcMessage::Response(_) | JsonRpcMessage::Error(_) => {}
         }
     }
 
@@ -170,11 +162,6 @@ impl Ledger {
     /// Whether [`Self::connection_has_failed`] was called.
     pub(crate) fn has_failed(&self) -> bool {
         self.failed.is_cancelled()
-    }
-
-    /// Whether the client has answered a ping since the last call.
-    pub(crate) fn take_ping_answered(&self) -> bool {
-        self.ping_answered.swap(false, Ordering::AcqRel)
     }
 
     /// Wait until the end of input may be passed on. See the module's table.
@@ -1006,18 +993,6 @@ mod tests {
         let began = tokio::time::Instant::now();
         assert_eq!(rig.ledger.time_is_up(100 * GRACE).await, 1);
         assert_eq!(began.elapsed(), AFTER_A_FAILURE);
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn an_answer_from_the_client_is_noted_once() {
-        let mut rig = rig(&[PING_7, RESULT_7, ERROR_7]);
-        rig.read_the_script(1).await;
-        assert!(!rig.ledger.take_ping_answered(), "a request is no answer");
-        for _ in 0..2 {
-            rig.read_the_script(1).await;
-            assert!(rig.ledger.take_ping_answered());
-            assert!(!rig.ledger.take_ping_answered());
-        }
     }
 
     #[tokio::test(start_paused = true)]

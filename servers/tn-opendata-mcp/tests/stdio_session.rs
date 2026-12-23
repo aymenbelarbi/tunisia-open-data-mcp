@@ -657,24 +657,26 @@ fn a_call_cut_off_by_missed_pings_is_logged() {
     assert!(!log.contains(GRACE), "{log}");
 }
 
-/// A client that takes longer than a ping waits is slow and not gone.
+/// The program has cancelled the ping by then, so the answer is ignored.
 #[test]
-fn an_answer_that_comes_late_starts_the_count_again() {
+fn a_late_answer_does_not_save_the_session() {
     let mut program = Program::start(&[(PING_INTERVAL, "1"), (PING_MISSES, "2")]);
     let messages = program.messages();
     program.send(&[INITIALIZE, INITIALIZED]);
     assert!(has_id(&messages.next(), 1));
-    let mut last = next_ping(&messages);
-    for _ in 0..3 {
-        // The next one goes out only when this one is given up.
-        let next = next_ping(&messages);
-        answer_ping(&mut program, &last);
-        last = next;
+    let first = next_ping(&messages);
+    // The second goes out only when the first has been given up.
+    next_ping(&messages);
+    answer_ping(&mut program, &first);
+    // Not `rest`, which would never end if the session did not.
+    while let Ok(line) = messages.0.recv_timeout(PATIENCE) {
+        let message: Value = serde_json::from_str(&line).expect("one JSON message per line");
+        assert!(!is_ping(&message), "the count started again: {message}");
     }
-    program.end_the_input();
     let (_, code, log) = program.stopped();
     assert_eq!(code, Some(0), "{log}");
-    assert!(!log.contains(PING_MISSES), "{log}");
+    assert!(log.contains(PING_MISSES), "{log}");
+    assert!(!log.contains("answers pings again"), "{log}");
 }
 
 #[test]

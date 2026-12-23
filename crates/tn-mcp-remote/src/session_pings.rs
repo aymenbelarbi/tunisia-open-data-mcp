@@ -3,14 +3,17 @@
 //! While a client holds its session's standalone stream open (the one it opened with `GET`),
 //! a `ping` goes out on that stream: the first one interval after the stream opened, the next
 //! one interval after the last was answered or given up. A ping that is not answered in time
-//! is counted and logged. So many of them in a row, and the client is taken for gone
-//! ([`Pings::have_failed`]): `sessions` then ends the session as it ends an idle one (#547).
+//! is given up: counted, logged and cancelled on the same stream. So many of them in a row, and
+//! the client is taken for gone ([`Pings::have_failed`]): `sessions` then ends the session as it
+//! ends an idle one (#547).
 //!
 //! The ping is written into the stream the client is connected to, not handed to the SDK as a
 //! message of the session. The SDK keeps the messages of a session and repeats the last of
 //! them on each new stream, so a client that opened its stream again would be sent pings it
 //! had answered. A ping carries no event id for the same reason: there is nothing to resume.
-//! Its answer arrives as a message of the session, and [`Pings::takes`] keeps it from the SDK.
+//! Its cancellation is written the same way. Its answer arrives as a message of the session,
+//! and [`Pings::takes`] keeps it from the SDK. One that comes after the ping was given up is
+//! ignored: the client had been told.
 //!
 //! The timer is part of the stream's body, so it exists for as long as the stream does.
 
@@ -21,7 +24,9 @@ use std::task::{Context, Poll, ready};
 use std::time::Duration;
 
 use bytes::Bytes;
+use rmcp::RoleServer;
 use rmcp::model::{ClientJsonRpcMessage, JsonRpcMessage, RequestId};
+use rmcp::service::RequestHandle;
 use tn_observability::Metrics;
 use tokio::time::{Instant, Sleep};
 use tokio_util::sync::CancellationToken;
@@ -31,6 +36,8 @@ const LONGEST_WAIT: Duration = Duration::from_secs(30);
 /// What the id of a ping starts with; its number in the session follows. The SDK numbers the
 /// requests it sends, so none of its ids is text.
 const ID_PREFIX: &str = "ping-";
+/// Why a ping is cancelled: what the SDK says of one it gives up over stdio.
+const GIVEN_UP: &str = RequestHandle::<RoleServer>::REQUEST_TIMEOUT_REASON;
 
 /// The pings of one session.
 #[derive(Debug)]
@@ -72,6 +79,7 @@ struct Outstanding {
 
 /// What a stream does when its timer runs out.
 enum Next {
+    /// Write this event, and look again then.
     Send(Bytes, Instant),
     Wait(Instant),
 }
@@ -115,7 +123,8 @@ impl Pings {
     }
 
     /// Whether `message` answers a ping of this session, whichever and whenever it was sent.
-    /// An error is an answer, and so is one that comes late: something is there and reads.
+    /// It counts only if it answers the one that is waited for. An error is an answer:
+    /// something is there and reads.
     pub(crate) fn takes(&self, message: &ClientJsonRpcMessage) -> bool {
         let id = match message {
             JsonRpcMessage::Response(response) => Some(&response.id),
@@ -125,23 +134,20 @@ impl Pings {
         let Some(RequestId::String(id)) = id else {
             return false;
         };
-        let Some(number) = id
+        let ours = id
             .strip_prefix(ID_PREFIX)
-            .and_then(|number| number.parse::<u64>().ok())
-        else {
+            .is_some_and(|number| number.parse::<u64>().is_ok());
+        if !ours {
             return false;
-        };
+        }
         let mut state = self.lock();
         if state
             .outstanding
             .as_ref()
-            .is_some_and(|ping| ping.number == number)
+            .is_some_and(|ping| **id == *format!("{ID_PREFIX}{}", ping.number))
         {
             state.outstanding = None;
             state.due = Instant::now() + self.interval;
-        }
-        // The answer to a ping never sent says nothing.
-        if (1..=state.sent).contains(&number) {
             let missed = std::mem::take(&mut state.missed);
             if missed > 0 {
                 tracing::info!(token = %self.caller, missed, "the client answers pings again");
@@ -162,6 +168,16 @@ impl Pings {
             if now < ping.until {
                 return Next::Wait(ping.until);
             }
+            // The stream that carried it writes its cancellation. Once that has closed the ping
+            // is forgotten.
+            if ping.stream != stream {
+                return Next::Wait(now + self.interval);
+            }
+            let given_up = event(&format!(
+                "\"method\":\"notifications/cancelled\",\"params\":\
+                 {{\"requestId\":\"{ID_PREFIX}{}\",\"reason\":\"{GIVEN_UP}\"}}",
+                ping.number
+            ));
             state.outstanding = None;
             state.due = now + self.interval;
             state.missed += 1;
@@ -175,15 +191,14 @@ impl Pings {
                      (TN_MCP_PING_MISSES)"
                 );
                 self.failed.cancel();
-                return Next::Wait(now + self.interval);
-            }
-            if state.missed == 1 {
+            } else if state.missed == 1 {
                 tracing::warn!(
                     token = %self.caller,
                     waited_seconds = wait.as_secs(),
                     "the client did not answer a ping; the session goes on"
                 );
             }
+            return Next::Send(given_up, state.due);
         }
         if now < state.due {
             return Next::Wait(state.due);
@@ -201,11 +216,16 @@ impl Pings {
             stream,
             until,
         });
-        let event = format!(
-            "data: {{\"jsonrpc\":\"2.0\",\"id\":\"{ID_PREFIX}{number}\",\"method\":\"ping\"}}\n\n"
-        );
-        Next::Send(event.into(), until)
+        let ping = event(&format!(
+            "\"id\":\"{ID_PREFIX}{number}\",\"method\":\"ping\""
+        ));
+        Next::Send(ping, until)
     }
+}
+
+/// The JSON-RPC message with these `members`, as an event without an id.
+fn event(members: &str) -> Bytes {
+    format!("data: {{\"jsonrpc\":\"2.0\",{members}}}\n\n").into()
 }
 
 /// The part of an open standalone stream that says when a ping goes out on it.
@@ -236,7 +256,8 @@ impl Pinger {
         })
     }
 
-    /// The next ping as an event of the stream, once it is due.
+    /// The next ping, or the cancellation of the last, as an event of the stream, once it is
+    /// due.
     ///
     /// An answer does not have to wake the stream: a ping waits no longer than an interval,
     /// so the timer runs out before the ping that follows the answer is due.
@@ -291,15 +312,24 @@ mod tests {
         (pings, metrics)
     }
 
-    /// How long until `pinger` sends one, and the number in its id.
-    async fn sent(pinger: &mut Pinger) -> (Duration, u64) {
-        let began = Instant::now();
+    /// What `pinger` sends next.
+    async fn event_of(pinger: &mut Pinger) -> serde_json::Value {
         // Without a limit, a session ended too early would keep a test waiting for ever.
         let event = tokio::time::timeout(INTERVAL * 10, poll_fn(|cx| pinger.poll(cx)));
-        let event = event.await.expect("no ping was sent");
+        let event = event.await.expect("nothing was sent");
         let text = std::str::from_utf8(&event).expect("text");
         let json = text.strip_prefix("data: ").expect("an event");
-        let json: serde_json::Value = serde_json::from_str(json).expect("JSON");
+        serde_json::from_str(json).expect("JSON")
+    }
+
+    /// How long until `pinger` sends a ping, and the number in its id. The cancellation of the
+    /// last one may come first.
+    async fn sent(pinger: &mut Pinger) -> (Duration, u64) {
+        let began = Instant::now();
+        let mut json = event_of(pinger).await;
+        if json.get("id").is_none() {
+            json = event_of(pinger).await;
+        }
         let id = json.get("id").and_then(|id| id.as_str()).expect("an id");
         let number = id.strip_prefix(ID_PREFIX).expect("ours");
         (began.elapsed(), number.parse().expect("a number"))
@@ -351,26 +381,45 @@ mod tests {
         let mut pinger = Pinger::new(&pings).expect("pings are on");
         let (_, number) = sent(&mut pinger).await;
         assert!(pings.takes(&answer(number + 98)));
+        // The same number, and not the same id.
+        for id in ["ping-01", "ping-+1"] {
+            let other = serde_json::json!({"jsonrpc": "2.0", "id": id, "result": {}});
+            assert!(pings.takes(&serde_json::from_value(other).expect("a response")));
+        }
         sent(&mut pinger).await;
         assert_eq!(metrics.snapshot().session_pings_unanswered, 1);
     }
 
     #[tokio::test(start_paused = true)]
-    async fn an_answer_that_comes_late_starts_the_count_again() {
+    async fn only_an_answer_in_time_starts_the_count_again() {
         let metrics = Arc::new(Metrics::new());
         let pings = Pings::new(INTERVAL, 2, Arc::from("alice"), Arc::clone(&metrics));
         let mut pinger = Pinger::new(&pings).expect("pings are on");
-        let (_, first) = sent(&mut pinger).await;
-        // Given up, and answered while the second waits.
+        // Given up, and the second answered in time.
         sent(&mut pinger).await;
-        assert!(pings.takes(&answer(first)));
-        sent(&mut pinger).await;
+        let (_, second) = sent(&mut pinger).await;
+        assert!(pings.takes(&answer(second)));
+        let (_, third) = sent(&mut pinger).await;
+        let cancelled = event_of(&mut pinger).await;
+        assert_eq!(
+            cancelled,
+            serde_json::json!({
+                "jsonrpc": "2.0", "method": "notifications/cancelled",
+                "params": {"requestId": format!("{ID_PREFIX}{third}"), "reason": "request timeout"}
+            })
+        );
         assert!(!pings.have_failed(), "one in a row was taken for two");
-        // The third is the second in a row.
-        tokio::select! {
-            () = pings.failure() => {}
-            _ = sent(&mut pinger) => panic!("another was sent"),
-        }
+        // Late, before the next is sent and while it waits. It is still kept from the SDK.
+        assert!(pings.takes(&answer(third)));
+        sent(&mut pinger).await;
+        assert!(pings.takes(&answer(third)));
+        // The last is cancelled too, and the session is over.
+        let last = event_of(&mut pinger).await;
+        assert_eq!(
+            last.pointer("/params/requestId"),
+            Some(&serde_json::json!("ping-4"))
+        );
+        assert!(pings.have_failed(), "a late answer was counted");
         assert_eq!(metrics.snapshot().session_pings_unanswered, 3);
         assert_eq!(metrics.snapshot().sessions_ended_unanswered_pings, 1);
     }
@@ -394,6 +443,11 @@ mod tests {
         assert!(matches!(pings.next(old.stream), Next::Wait(_)));
         assert!(matches!(pings.next(new.stream), Next::Send(..)));
         assert!(matches!(pings.next(old.stream), Next::Wait(_)));
+        // It leaves the ping to the stream that has to cancel it, however late it looks.
+        tokio::time::advance(INTERVAL).await;
+        assert!(matches!(pings.next(old.stream), Next::Wait(_)));
+        assert!(matches!(pings.next(new.stream), Next::Send(..)));
+        tokio::time::advance(INTERVAL).await;
         drop(new);
         assert!(matches!(pings.next(old.stream), Next::Send(..)));
     }

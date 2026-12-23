@@ -114,12 +114,13 @@ statements, which fall under seven questions:
 2. **A program stops within a stated time after its input ends.** Ten seconds by default,
    `0` to `660` by setting. One line on standard error says how many answers were dropped.
 3. **The servers send pings over stdio.** This replaces decision 2 of ADR-0020. A session of
-   revision `2026-07-28` gets none, because that revision has no `ping`. Over HTTP the
-   event stream of a session carries a keep-alive (ADR-0022), and no ping is sent.
+   revision `2026-07-28` gets none, because that revision has no `ping`. Over HTTP a
+   session has pings of its own (ADR-0022).
    **Pings that go unanswered end the session**: three in a row by default, `0` to `100` by
-   setting, where `0` never does. Any answer to a ping starts the count again, an error or a
-   late answer included. A client's own requests do not. The program then stops with status 0,
-   as it does when its client has gone.
+   setting, where `0` never does. An answer in time starts the count again, an error included.
+   One that comes after the ping was given up is ignored, as the specification asks of whoever
+   cancelled a request. A client's own requests do not start it again. The program then
+   stops with status 0, as it does when its client has gone.
 4. **A count publishes no bound it does not enforce.** Every bound left in a schema is
    refused when broken, and a test proves it for every tool of every program.
 5. **The metadata keys have a reverse DNS prefix.** Both pairs are written until the next

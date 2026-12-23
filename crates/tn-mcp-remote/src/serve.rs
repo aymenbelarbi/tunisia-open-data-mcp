@@ -22,7 +22,8 @@
 //!
 //! What is added here is what rmcp cannot know: who is allowed to call, how
 //! fast anyone may call, and whether the process is alive. rmcp writes several of its
-//! refusals as plain text; they leave this edge as JSON-RPC errors (`answers`).
+//! refusals as plain text; they leave this edge as JSON-RPC errors (`answers`) that name the
+//! request they answer (`request_id`).
 //!
 //! # Guard order: `Origin`, then authenticate, then rate limit
 //!
@@ -65,7 +66,7 @@ use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto::Builder as ConnectionBuilder;
 use hyper_util::server::graceful::GracefulShutdown;
 use rmcp::ServerHandler;
-use rmcp::model::{ErrorData, ProtocolVersion};
+use rmcp::model::{ErrorData, ProtocolVersion, RequestId};
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use tn_observability::Metrics;
 use tokio::net::TcpListener;
@@ -742,15 +743,19 @@ where
             tracing::debug!(%peer, "request from this server's own loopback address");
         }
         let asking = Asking::new(Arc::clone(&label));
-        let handling = edge
-            .mcp
-            .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)));
+        let posted = request.method() == Method::POST;
+        let (parts, body) = request.into_parts();
+        let body = crate::slow::TimedBody::new(body, limit, total);
+        let (body, reading) = crate::request_id::watch(body, edge.max_body_bytes);
+        let handling = edge.mcp.call(Request::from_parts(parts, body));
         let answer = asking
             .during(handling)
             .await
             .unwrap_or_else(|never| match never {});
+        // For a refusal that names its request. A `GET` or a `DELETE` has no request body.
+        let id = || async { if posted { reading.id().await } else { None } };
         let answer = if let Some(refused) = asking.refused() {
-            refuse_session(&edge, refused, &label, peer)
+            refuse_session(&edge, refused, id().await, &label, peer)
         } else if let Some(stream) = asking.take_stream() {
             let stopping = edge.stopping.clone();
             answer.map(|body| StreamBody::new(body, stream, stopping).boxed())
@@ -766,7 +771,7 @@ where
         } else {
             answer
         };
-        crate::answers::as_json_rpc(answer, || (edge.supported_versions)()).await
+        crate::answers::as_json_rpc(answer, id(), || (edge.supported_versions)()).await
     };
     // The one event for a request that got past authentication and the rate limit: who,
     // from where, and how it was answered. Never the tool, its arguments or a target:
@@ -838,18 +843,22 @@ where
         .await
         .unwrap_or_else(|never| match never {});
     if verdict.status() != StatusCode::METHOD_NOT_ALLOWED {
-        return crate::answers::as_json_rpc(verdict, || (edge.supported_versions)()).await;
+        let unread = std::future::ready(None);
+        return crate::answers::as_json_rpc(verdict, unread, || (edge.supported_versions)()).await;
     }
     // For the revision it names, and for its id: a client drops an error that names no request.
-    let body = crate::slow::TimedBody::new(body, edge.slow_client_timeout, edge.body_timeout);
-    let body = Limited::new(body, edge.max_body_bytes)
-        .collect()
-        .await
-        .map(http_body_util::Collected::to_bytes)
-        .unwrap_or_default();
     // rmcp reads a body of a `POST` only.
-    let mismatch = parts.method == Method::POST
-        && crate::answers::version_in(&body).is_some_and(|named| named != requested);
+    let body = if parts.method == Method::POST {
+        let body = crate::slow::TimedBody::new(body, edge.slow_client_timeout, edge.body_timeout);
+        Limited::new(body, edge.max_body_bytes)
+            .collect()
+            .await
+            .map(http_body_util::Collected::to_bytes)
+            .unwrap_or_default()
+    } else {
+        Bytes::new()
+    };
+    let mismatch = crate::answers::version_in(&body).is_some_and(|named| named != requested);
     let error = if mismatch {
         ErrorData::header_mismatch(
             "MCP-Protocol-Version header does not match the revision the request's body names",
@@ -861,12 +870,13 @@ where
     crate::answers::error_response_to(crate::answers::id_in(&body), StatusCode::BAD_REQUEST, error)
 }
 
-/// The answer to a request that got no session: `503` when every slot is taken, `404` when
+/// The answer to the request `id`, which got no session: `503` when every slot is taken, `404` when
 /// the session is not one this caller can use. The `404` says the same for a session that
 /// never was, one that ended and one that is another caller's.
 fn refuse_session<S>(
     edge: &Edge<S>,
     refused: Refused,
+    id: Option<RequestId>,
     label: &str,
     peer: std::net::IpAddr,
 ) -> Response<ServedBody> {
@@ -905,12 +915,14 @@ fn refuse_session<S>(
         );
     }
     if refused != Refused::Full {
-        return crate::answers::error_response(
+        return crate::answers::error_response_to(
+            id,
             status,
             ErrorData::invalid_request("Not Found: Session not found", None),
         );
     }
-    let mut response = crate::answers::error_response(
+    let mut response = crate::answers::error_response_to(
+        id,
         status,
         ErrorData::internal_error(
             "Every session slot is taken (TN_MCP_SESSION_MAX); try again later, or use \

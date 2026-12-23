@@ -6,9 +6,11 @@
 //!
 //! A ping that is not answered in time is counted and logged. A client may be busy and be
 //! back, so one changes nothing else; [`MISSES_SETTING`] of them in a row, and the connection
-//! is treated as failed (#547). Any answer to a ping starts the count again, a late one and an
-//! error included: the client reads and answers. A request of the client's shows only that it
-//! writes. No ping is sent while another is outstanding, and none once the input has ended.
+//! is treated as failed (#547). An answer in time starts the count again, an error included: the
+//! client reads and answers. One that comes after the ping was given up is ignored, because the
+//! client has been told that the ping is cancelled; the library drops it. A request of the
+//! client's shows only that it writes. No ping is sent while another is outstanding, and none
+//! once the input has ended.
 
 use std::convert::Infallible;
 use std::future::pending;
@@ -32,7 +34,7 @@ pub(crate) const MISSES_SETTING: &str = "TN_MCP_PING_MISSES";
 const LONGEST_WAIT: Duration = Duration::from_secs(30);
 
 /// What became of one ping.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 enum Outcome {
     /// The client answered. An error is an answer: something is there and reads.
     Answered,
@@ -80,15 +82,13 @@ async fn every(interval: Duration, misses: u32, peer: &Peer<RoleServer>, ledger:
             Ok(()) => one(peer, wait).await,
             Err(_) => Outcome::Unanswered,
         };
-        // An answer to an earlier ping may have come while this one waited.
-        if ledger.take_ping_answered() || outcome == Outcome::Answered {
-            if missed > 0 {
-                tracing::info!(missed, "the client answers pings again");
-            }
-            missed = 0;
-        }
         match outcome {
-            Outcome::Answered => {}
+            Outcome::Answered => {
+                if missed > 0 {
+                    tracing::info!(missed, "the client answers pings again");
+                }
+                missed = 0;
+            }
             Outcome::Unanswered => {
                 missed = missed.saturating_add(1);
                 ledger.pings_unanswered.fetch_add(1, Ordering::Relaxed);

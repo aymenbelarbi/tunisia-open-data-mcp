@@ -205,6 +205,59 @@ async fn refused(request: reqwest::RequestBuilder, status: u16) -> Value {
     body
 }
 
+/// `message` as a notification: without its id.
+fn without_id(message: &Value) -> Value {
+    let mut message = message.clone();
+    message.as_object_mut().expect("an object").remove("id");
+    message
+}
+
+#[tokio::test]
+async fn a_refusal_for_a_session_names_the_request_and_no_other_message() {
+    let server = start(config(&[("TN_MCP_SESSION_MAX", "1")])).await;
+    let session = open(&server.url, TOKEN).await;
+    let call = call(7, "echo");
+    let headerless = |body: &Value| {
+        request(reqwest::Method::POST, &server.url, TOKEN)
+            .header("MCP-Protocol-Version", "2025-11-25")
+            .json(body)
+    };
+    let unknown = |body: &Value| post(&server.url, TOKEN, "no-such-session", body);
+    let foreign = |body: &Value| post(&server.url, OTHER, &session, body);
+    let answered = json!({"jsonrpc": "2.0", "id": "ping-1", "result": {}});
+    for body in [&call, &without_id(&call), &answered] {
+        let id = if *body == call {
+            Some(&call["id"])
+        } else {
+            None
+        };
+        assert_eq!(refused(headerless(body), 400).await.get("id"), id);
+        assert_eq!(refused(unknown(body), 404).await.get("id"), id);
+        assert_eq!(refused(foreign(body), 404).await.get("id"), id);
+    }
+    let mut full = json!({"jsonrpc": "2.0", "id": "seven", "method": "initialize",
+        "params": {"protocolVersion": "2025-11-25", "capabilities": {},
+                   "clientInfo": {"name": "session-test", "version": "0"}}});
+    for id in [json!("seven"), json!(7)] {
+        full["id"] = id.clone();
+        assert_eq!(refused(headerless(&full), 503).await["id"], id);
+    }
+    let delete = request(reqwest::Method::DELETE, &server.url, TOKEN).header(SESSION, &session);
+    assert_eq!(status(delete).await, 202);
+    let ended = post(&server.url, TOKEN, &session, &call);
+    assert_eq!(refused(ended, 404).await["id"], 7);
+    // No request body, so no id, whatever is sent as one.
+    for method in [reqwest::Method::GET, reqwest::Method::DELETE] {
+        for (named, status) in [(None, 400), (Some("no-such-session"), 404)] {
+            let mut asked = request(method.clone(), &server.url, TOKEN).json(&call);
+            if let Some(named) = named {
+                asked = asked.header(SESSION, named);
+            }
+            assert_eq!(refused(asked, status).await.get("id"), None, "{method}");
+        }
+    }
+}
+
 /// Whether `true_now` becomes true within [`PATIENCE`].
 async fn eventually(true_now: impl Fn() -> bool) -> bool {
     let began = Instant::now();
@@ -848,9 +901,13 @@ impl Listening {
         }
     }
 
-    /// The id of the ping that arrives within [`PATIENCE`].
+    /// The id of the ping that arrives within [`PATIENCE`]. The cancellation of an earlier one
+    /// may come first.
     async fn ping(&mut self) -> Value {
-        let ping = self.message(PATIENCE).await.expect("no ping in time");
+        let mut ping = self.message(PATIENCE).await.expect("no ping in time");
+        if ping["method"] == "notifications/cancelled" {
+            ping = self.message(PATIENCE).await.expect("no ping in time");
+        }
         let id = ping["id"].clone();
         assert!(id.is_string() || id.is_number(), "{ping}");
         assert_eq!(ping, json!({"jsonrpc": "2.0", "id": id, "method": "ping"}));
@@ -874,6 +931,12 @@ fn pinging_up_to(interval: Duration, misses: &str) -> RemoteConfig {
 
 fn answer(id: &Value) -> Value {
     json!({"jsonrpc": "2.0", "id": id, "result": {}})
+}
+
+/// What follows a ping that was given up. The reason is the one the SDK gives over stdio.
+fn cancellation(id: &Value) -> Value {
+    json!({"jsonrpc": "2.0", "method": "notifications/cancelled",
+           "params": {"requestId": id, "reason": "request timeout"}})
 }
 
 fn unanswered(server: &Running) -> u64 {
@@ -930,7 +993,9 @@ async fn three_unanswered_pings_in_a_row_end_the_session_by_default() {
         stream.ping().await;
     }
     assert_eq!((unanswered(&server), ended_unanswered(&server)), (2, 0));
-    // The stream ends rather than bringing a fourth.
+    // The stream brings the cancellation of the last one, and ends rather than bring a fourth.
+    let last = stream.message(PATIENCE).await.expect("its cancellation");
+    assert_eq!(last, cancellation(&json!("ping-3")));
     let ended = tokio::time::timeout(PATIENCE, stream.response.chunk());
     let ended = ended.await.expect("the stream is still open");
     assert_eq!(ended.expect("a clean end"), None);
@@ -964,6 +1029,63 @@ async fn an_answered_ping_starts_the_count_of_unanswered_ones_again() {
     assert!(eventually(|| ended_unanswered(&server) == 1).await);
     assert_eq!(unanswered(&server), 3);
     refused(post(&server.url, TOKEN, &session, &call(2, "echo")), 404).await;
+}
+
+/// The client was told that the ping is given up, so what it answers afterwards is ignored.
+#[tokio::test]
+async fn a_late_answer_does_not_save_the_session() {
+    let server = start(pinging_up_to(Duration::from_millis(400), "2")).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    let first = stream.ping().await;
+    // The second goes out only when the first has been given up.
+    stream.ping().await;
+    let late = post(&server.url, TOKEN, &session, &answer(&first));
+    assert_eq!(status(late).await, 202);
+    assert!(eventually(|| ended_unanswered(&server) == 1).await);
+    assert_eq!(unanswered(&server), 2);
+    refused(post(&server.url, TOKEN, &session, &call(2, "echo")), 404).await;
+}
+
+#[tokio::test]
+async fn a_ping_that_is_given_up_is_cancelled_on_its_stream_and_an_answered_one_is_not() {
+    let server = start(pinging(Duration::from_millis(500))).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    let first = stream.ping().await;
+    let next = stream.message(PATIENCE).await.expect("its cancellation");
+    assert_eq!(next, cancellation(&first));
+    let second = stream.message(PATIENCE).await.expect("the next ping");
+    assert_eq!(second["method"], "ping", "{second}");
+    let answered = post(&server.url, TOKEN, &session, &answer(&second["id"]));
+    assert_eq!(status(answered).await, 202);
+    let third = stream.message(PATIENCE).await.expect("the next ping");
+    assert_eq!(third["method"], "ping", "{third}");
+    // Given up on a stream that has closed, it is cancelled nowhere.
+    drop(stream);
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    let fourth = stream.message(PATIENCE).await.expect("the next ping");
+    assert_eq!(fourth["method"], "ping", "{fourth}");
+    assert_eq!(unanswered(&server), 1);
+}
+
+/// It is written into the stream and is no message of the session, so nothing repeats it.
+#[tokio::test]
+async fn a_stream_that_is_opened_again_gets_no_old_cancellation() {
+    let server = start(pinging(Duration::from_millis(500))).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    let first = stream.ping().await;
+    let text = read_until(&mut stream.response, "\n\n").await;
+    let data = format!("data: {}\n\n", cancellation(&first));
+    assert!(text.contains("notifications/cancelled"), "{text}");
+    assert_eq!(text.len(), data.len(), "an event id or more: {text:?}");
+    drop(stream);
+    for last in [None, Some("0")] {
+        let mut stream = Listening::open(&server, TOKEN, &session, last).await;
+        let message = stream.message(PATIENCE).await.expect("a ping");
+        assert_eq!(message["method"], "ping", "{last:?}: {message}");
+    }
 }
 
 /// With `TN_MCP_PING_MISSES=0`, however many there are.

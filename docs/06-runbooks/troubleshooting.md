@@ -133,8 +133,8 @@ last answered a ping. Standard error says that three pings in a row had no answe
 `TN_MCP_PING_MISSES`.
 
 The client used the `initialize` handshake and does not answer `ping`, which the protocol
-requires of it. The program takes the connection for failed. If the client cannot be corrected,
-there are two ways out:
+requires of it, or answers later than 30 seconds, when the program has cancelled the ping. The
+program takes the connection for failed. If the client cannot be corrected, there are two ways out:
 
 - `TN_MCP_PING_INTERVAL_SECS=0` sends no ping. Use it for a script that reads raw lines.
 - `TN_MCP_PING_MISSES=0` sends pings and logs the unanswered ones, and never stops for them. A
@@ -186,7 +186,7 @@ or removed while it ran: restart the server.
 | The server refuses to start naming `TN_MCP_TOKEN_FILE`, or logs `token file not reloaded` with a mode, an owner or a size | The file can be written by its group or others, belongs to another user, or is over 64 KiB | `chmod 600` the file and give it to the server's user (or root) ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#the-token-file-is-checked)) |
 | A client gets `400` "Session ID is required" | It speaks `2025-11-25` or an earlier revision and sent a request without `initialize`, or without the `Mcp-Session-Id` header its answer carried | Do the handshake, use revision `2026-07-28`, or set `TN_MCP_LEGACY_SESSIONS=0` |
 | A client gets `404` "Session not found" again and again | Its requests reach different instances behind a load balancer, or its token is not the one that opened the session | Route each client to one instance, or set `TN_MCP_LEGACY_SESSIONS=0` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#sessions-for-clients-of-earlier-revisions)) |
-| A client loses its session, and the log says `the client left its last pings unanswered` | It holds its session's stream open and does not answer `ping`, which the protocol requires. After three in a row the server takes it for gone | Correct the client, or set `TN_MCP_PING_MISSES=0`, or a number up to 100 ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#pings-in-a-session)) |
+| A client loses its session, and the log says `the client left its last pings unanswered` | It holds its session's stream open and does not answer `ping`, which the protocol requires, or answers later than 30 seconds. After three in a row the server takes it for gone | Correct the client, or set `TN_MCP_PING_MISSES=0`, or a number up to 100 ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#pings-in-a-session)) |
 | A client gets `400` with `-32020` | A header does not repeat what the body says, most often `MCP-Protocol-Version`: the two name different revisions. The message names the header | Send in the header what the body says |
 | `initialize` is answered `503` | `TN_MCP_SESSION_MAX` sessions are open; `/readyz` shows them under `sessions` | Find the client that opens a session for each call and never ends one; then raise the limit or shorten `TN_MCP_SESSION_IDLE_SECS` |
 | A client's connection is closed after ten seconds | The connection made no request in that time, or stopped sending a request or reading a response for that long | An MCP client does not do this. A browser page calling the server also needs a proxy that answers CORS preflights, which the server does not |

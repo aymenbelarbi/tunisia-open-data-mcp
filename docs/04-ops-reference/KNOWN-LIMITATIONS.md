@@ -993,7 +993,7 @@ server runs
 ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md),
 [ADR-0023](../05-architecture/decisions/ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md)).
 
-A client of an earlier revision that answers no ping loses its session after three in a row.
+A client of an earlier revision that answers no ping in time loses its session after three in a row.
 Over stdio the program then stops, about three and a half minutes after the last ping it
 answered with the default settings ([DEPLOYMENT.md](DEPLOYMENT.md#pings)). Over HTTP the session
 is ended, four and a half minutes with the default settings, and with it a call that is running

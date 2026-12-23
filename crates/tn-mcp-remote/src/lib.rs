@@ -82,6 +82,7 @@ mod owed;
 mod pings;
 pub mod refusals;
 pub mod reload;
+mod request_id;
 pub mod runtime;
 pub mod serve;
 mod session_pings;

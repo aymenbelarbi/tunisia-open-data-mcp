@@ -66,8 +66,9 @@ listed five statements that a server without sessions cannot meet for those clie
    served nothing, after `TN_MCP_PING_MISSES` (3) unanswered pings in a row, or when the server
    stops. It is serving while a call runs, even one whose client has gone, and while a client is
    connected to its stream. Unanswered pings end it whatever it serves: the specification says to
-   treat them as a failed connection. Any answer to a ping starts the count again, and `0` never
-   ends a session for them.
+   treat them as a failed connection. A ping that is not answered in time is cancelled with
+   `notifications/cancelled` on the stream that carried it. An answer in time starts the count
+   again, a later one is ignored, and `0` never ends a session for them.
 6. **A session belongs to the credential that opened it**, known by its label. To any other
    credential it does not exist, and the attempt is counted and logged.
 7. **Within a session a `notifications/cancelled` stops the call**, frees its place among the
@@ -90,6 +91,10 @@ listed five statements that a server without sessions cannot meet for those clie
 11. **A version header is compared with the body before anything else is said about it.** If the
     two name different revisions the answer is `400` with `-32020`, whichever of them is served.
     If they agree, or the body names none, a revision that is not served gets `400` with `-32022`.
+12. **A refusal names the request it answers.** A `POST` that is refused after its credential was
+    accepted gets an error with the request's `id`, and its body is read for that, within the limits
+    of any body. A request refused for its `Host` or `Origin` is answered unread. An error without a
+    known `id` has no such member: the protocol has no null id.
 
 ## Consequences and trade-offs
 
@@ -138,7 +143,7 @@ Reconsider if:
   session over HTTP and names sessions as a reason to look at pings again. For the earlier
   revisions this record replaces that sentence. In a session the servers do send pings, on the
   stream the client holds open
-  ([#546](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/546)). Points 9 to 11 and
+  ([#546](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/546)). Points 9 to 12 and
   the end of a session after unanswered pings came with
   [#547](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/547).
 - [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md): the label a session is bound
