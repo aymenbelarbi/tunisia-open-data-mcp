@@ -67,6 +67,7 @@ def typo(s, lang):
         s = re.sub(r"(\d) (billion|million|km|October|December|August)\b", "\\1\u00a0\\2", s)
     else:
         s = re.sub(r"(?<=\d) (?=\d{3}\b)", "\u00a0", s)
+        s = re.sub(r"[+−]?\d[\d,]*%", "\u200e\\g<0>\u200f", s)
         s = re.sub(r"(\d) (مليار|مليون|كم|أكتوبر|ديسمبر|أوت)", "\\1\u00a0\\2", s)
     return s
 
@@ -334,14 +335,14 @@ def research(lang):
     t = lambda k: m(r[k][lang], lang)  # noqa: E731
     arts, cites = [], []
     for p in C.PAPERS:
-        others = ", ".join(f'<a href="{FILES}/files/{p["file"]}-paper-{l}.pdf" target="_blank" rel="noopener" hreflang="{l}">{m(r["also_names"][lang][l], lang)}</a>' for l in LANGS if l != lang)
+        others = {"ar": "، "}.get(lang, ", ").join(f'<a href="{FILES}/files/{p["file"]}-paper-{l}.pdf" target="_blank" rel="noopener" hreflang="{l}">{m(r["also_names"][lang][l], lang)}</a>' for l in LANGS if l != lang)
         host = {q["host"]: q["url"] for q in C.PORTALS}
         used = "".join(f'<a href="{host[d]}" dir="ltr">{d}</a>' for d in p["data"])
         n = r["pages"][lang].replace("{n}", str(p["pages"][lang]))
         arts.append(f"""<article class="paper" id="{p["key"]}"><div class="words"><p class="kick">{m(p["topic"][lang], lang)}</p><h2>{m(p["ask"][lang], lang)}</h2><p class="body">{m(p["find"][lang], lang)}</p>
 <dl class="kv tight"><div><dt>{t("sure")}</dt><dd>{m(p["sure"][lang], lang)}</dd></div><div><dt>{t("files")}</dt><dd class="hosts">{used}</dd></div><div><dt>{t("also")}</dt><dd>{others}</dd></div></dl>
-<div class="acts">{pdf(p["file"] + "-paper-" + lang + ".pdf", t("paper") + f' <small>PDF, {m(n, lang)}</small>', lang)}{pdf(p["file"] + "-summary-" + lang + ".pdf", t("summary"), lang, "btn text")}</div></div>{figure(p, lang)}</article>""")
-        cites.append(f'<li>{t("author")} (2026). <cite>{m(p["title"][lang], lang)}</cite>. {t("wp")}. <a href="{ORIGIN}{FILES}/files/{p["file"]}-paper-{lang}.pdf" target="_blank" rel="noopener">PDF</a></li>')
+<div class="acts">{pdf(p["file"] + "-paper-" + lang + ".pdf", t("paper") + f' <small><bdi>PDF</bdi>{'،' if lang == 'ar' else ','} {m(n, lang)}</small>', lang)}{pdf(p["file"] + "-summary-" + lang + ".pdf", t("summary"), lang, "btn text")}</div></div>{figure(p, lang)}</article>""")
+        cites.append(f'<li>{t("author")} (2026). <cite>{m(p["title"][lang], lang)}</cite>{"" if p["title"][lang][-1] in "?؟" else "."} {t("wp")}. <a href="{FILES}/files/{p["file"]}-paper-{lang}.pdf" target="_blank" rel="noopener">PDF</a></li>')
     return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(r["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p></div>
 <div class="stage" data-scene="sea" aria-hidden="true"></div></div></section>
 <section class="arts"><div class="wrap">{"".join(arts)}</div></section>

@@ -170,7 +170,7 @@ figcaption b{display:block;color:var(--text);font-weight:600;font-size:1.0625rem
 .end{text-align:center;overflow:clip}
 .end .stage{height:min(88vw,30rem);min-height:0}
 .end .body{margin-inline:auto}.end .acts{justify-content:center}
-.ver{margin-block-start:1.6rem;font-size:.9375rem;color:var(--text-2)}
+.ver{display:flex;justify-content:center;gap:.6rem;margin-block-start:1.6rem;font-size:.9375rem;color:var(--text-2)}
 .foot{border-block-start:1px solid var(--line);padding-block:2.6rem 3.2rem;color:var(--text-2);font-size:.9375rem;background:var(--bg)}
 .foot p{max-width:62ch}
 .links{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-block:1.1rem .3rem}
@@ -211,7 +211,10 @@ details[open]>summary::after{transform:rotate(45deg)}
 
 /* Research */
 .arts .wrap{display:grid;gap:clamp(5.5rem,14vw,10rem)}
-.paper{display:grid;gap:2.2rem;min-width:0}
+.paper{display:flex;flex-direction:column;min-width:0}
+.paper .words{display:contents}
+.paper .fig{order:1;margin-block:1.9rem .4rem;align-self:stretch}
+.paper :is(.tight,.acts){order:2}
 .paper h2{margin-block-start:.5rem}
 .paper .kick{color:var(--text)}
 .tight>div{padding-block:.7rem}
@@ -384,7 +387,9 @@ body{font-size:1.125rem}
 .plist a{padding-block:1.7rem;grid-template-columns:minmax(9rem,.32fr) 1fr auto}
 .plist .kick{grid-column:1;grid-row:1}.plist b{grid-column:2;grid-row:1}.plist svg{grid-column:3;grid-row:1}
 .papers .cover{width:min(100%,58rem);margin-inline-start:auto}
-.paper{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(3rem,7vw,7rem)}
+.paper{display:grid;align-items:center;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(3rem,7vw,7rem)}
+.paper .words{display:block}
+.paper .fig{order:0;margin:0;align-self:center}
 .paper:nth-child(even) .fig{order:-1}
 .kv.tight>div{grid-template-columns:9.5rem 1fr}
 .decklink .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:4rem;align-items:center}
