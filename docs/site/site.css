@@ -81,6 +81,7 @@ p code,dd code,.faq code{background:var(--surface-2);border-radius:6px;padding:.
 .menu summary svg{grid-area:1/1;transition:transform .4s var(--out),opacity .2s}
 .menu:not([open]) summary svg:last-child,.menu[open] summary svg:first-child{opacity:0;transform:rotate(-90deg) scale(.6)}
 .sheet{position:absolute;inset-inline:0;inset-block-start:64px;padding:.75rem;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);box-shadow:0 24px 60px rgba(4,5,8,.7);transform-origin:top;animation:drop .4s var(--out)}
+.menu:not([open]) .sheet{display:none}
 .sheet ul{flex-direction:column;align-items:stretch}
 .sheet nav a{justify-content:flex-start;min-height:52px;font-size:1.25rem;font-weight:600;letter-spacing:-.02em;color:var(--text)}
 .sheet .btn{width:100%;margin-block-start:.5rem}
@@ -138,7 +139,7 @@ p code,dd code,.faq code{background:var(--surface-2);border-radius:6px;padding:.
 
 /* Bars: a list first, a cloud of dots when WebGL is there */
 .chart .stage{min-height:0}
-.bars{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(4px,1.1vw,10px);height:clamp(17rem,74vw,25rem);align-items:end;margin-block-start:.6rem}
+.bars{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(4px,1.1vw,10px);height:clamp(17rem,74vw,25rem);align-items:end;margin-block-start:.6rem}
 .bars li{display:grid;grid-template-rows:1fr auto;grid-template-areas:"i" "y";height:100%;position:relative;text-align:center;font-variant-numeric:tabular-nums}
 .bars i{grid-area:i;align-self:end;height:calc((100% - 1.7rem)*var(--v));background:var(--text);border-radius:3px 3px 0 0;transform-origin:bottom}
 .bars b{position:absolute;inset-inline:-.5rem;inset-block-end:calc(1.75rem + (100% - 3.4rem)*var(--v) + .45rem);font-weight:500;font-size:clamp(.72rem,2.9vw,.9rem);line-height:1.3}
@@ -402,7 +403,7 @@ body{font-size:1.125rem}
 .foot .links{margin:0;justify-content:end}
 }
 @media (min-width:80rem){.portal{grid-template-columns:148px 1fr auto}.size{grid-column:3;text-align:end;margin:0;white-space:nowrap}.logo{grid-row:1}}
-@media (max-width:24rem){.bar{gap:0;padding-inline-start:14px}.brand{gap:.5rem;font-size:.8438rem}.bar>.langs a{min-width:38px;padding-inline:.4rem}}
+@media (max-width:24rem){.paper .btn{white-space:normal;padding-inline:1.15rem}.bar{gap:0;padding-inline-start:14px}.brand{gap:.5rem;font-size:.8438rem}.bar>.langs a{min-width:38px;padding-inline:.4rem}}
 @media (max-width:21.5rem){.brand{font-size:.75rem}}
 @media (prefers-reduced-motion:reduce){
 html{scroll-behavior:auto}
