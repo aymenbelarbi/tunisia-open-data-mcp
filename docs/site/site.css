@@ -197,6 +197,7 @@ html:not(.js) .copy{display:none}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:start;padding:.95rem 1rem .95rem 0;padding-inline:0 1rem;border-block-start:1px solid var(--line);vertical-align:top;font-weight:400}
 thead th{border:0;color:var(--text-2);font-size:.9375rem;padding-block:.4rem}
+th code{white-space:nowrap}
 td{color:var(--text-2)}td.n,th:last-child{text-align:end;padding-inline-end:0;color:var(--text);font-variant-numeric:tabular-nums}
 thead th:last-child{color:var(--text-2)}
 .faq details,.toc details{border-block-start:1px solid var(--line)}

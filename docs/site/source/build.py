@@ -294,7 +294,7 @@ def install(lang):
     prog = "".join(f'<tr><th scope="row"><code dir="ltr">{a}</code></th><td>{m(c[lang], lang)}</td><td class="n">{b}</td></tr>' for a, b, c in i["prog"])
     th = "".join(f'<th scope="col">{m(x, lang)}</th>' for x in i["prog_c"][lang])
     tools = "".join(f'<div><dt><code dir="ltr">{a}</code></dt><dd>{m(b[lang], lang)}</dd></div>' for a, b in i["tools"])
-    fix = "".join(f"<details><summary>{m(a, lang)}</summary><p>{m(b, lang)}</p></details>" for a, b in i["fix"][lang])
+    fix = "".join(f"<details><summary><span>{m(a, lang)}</span></summary><p>{m(b, lang)}</p></details>" for a, b in i["fix"][lang])
     more = "".join(f'<li><a href="{C.DOC}{b}">{m(a, lang)}{ICONS["arrow-right"]}</a></li>' for a, b in i["more"][lang])
     return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(i["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p></div>
 <div class="stage" data-scene="glyph" data-glyph="&gt;_" aria-hidden="true"></div></div></section>
