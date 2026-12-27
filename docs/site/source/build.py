@@ -28,8 +28,9 @@ ORIGIN = "https://aymenbelarbi.github.io"
 BASE = "/tunisia-open-data-mcp"
 FILES = BASE + "/docs/site"
 LANGS = ("en", "fr", "ar")
-PAGES = ("home", "install", "research", "presentation")
-SLUG = {"home": "", "install": "install/", "research": "research/", "presentation": "presentation/"}
+PAGES = ("home", "why", "examples", "install")
+SLUG = {"home": "", "why": "why/", "examples": "examples/", "install": "install/"}
+MOVED = {"research/": "#papers", "presentation/": "#slides"}  # earlier addresses, now parts of the examples page
 VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
 RELEASED = re.search(rf"^## v?{re.escape(VERSION)}\b[^\n]*?(\d{{4}}-\d\d-\d\d)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M).group(1)
 SLIDES = json.loads((Path(__file__).parent / "slides.json").read_text(encoding="utf-8"))
@@ -118,16 +119,22 @@ def lang_links(page, lang, cls):
     return f'<ul class="{cls}" aria-label="{m(C.UI["languages"][lang], lang)}">{"".join(items)}</ul>'
 
 
+def motion(lang, cls=""):
+    a, b = (html.escape(typo(C.UI[k][lang], lang)) for k in ("pause", "play"))
+    return f'<button type="button" class="motion {cls}" data-pause="{a}" data-play-label="{b}" aria-label="{a}" title="{a}"><i></i><span>{a}</span></button>'
+
+
 def header(page, lang):
-    links = "".join(f'<li><a href="{url(p, lang)}"{" aria-current=page" if p == page else ""}>{m(C.UI[p][lang], lang)}</a></li>' for p in ("install", "research", "presentation"))
+    links = "".join(f'<li><a href="{url(p, lang)}"{" aria-current=page" if p == page else ""}>{m(C.UI[p][lang], lang)}</a></li>' for p in ("why", "examples", "install"))
     return f"""<a class="skip" href="#main">{m(C.UI["skip"][lang], lang)}</a>
 <header class="top"><div class="bar">
 <a class="brand" href="{url("home", lang)}" dir="ltr"><i class="dot"></i><span>{C.UI["name"][lang]}</span></a>
 <nav class="wide" aria-label="{m(C.UI["main_nav"][lang], lang)}"><ul>{links}</ul></nav>
 {lang_links(page, lang, "langs")}
+{motion(lang, "icon")}
 {star(lang, "btn small star")}
 <details class="menu"><summary aria-label="{m(C.UI["menu"][lang], lang)}">{ICONS["list"]}{ICONS["x"]}</summary>
-<div class="sheet"><nav aria-label="{m(C.UI["menu"][lang], lang)}"><ul>{links}</ul></nav>{star(lang)}</div></details>
+<div class="sheet"><nav aria-label="{m(C.UI["menu"][lang], lang)}"><ul>{links}</ul></nav>{motion(lang)}{star(lang)}</div></details>
 </div></header>"""
 
 
@@ -146,9 +153,9 @@ def person():
 
 def ld_paper(p, lang):
     f = f"{ORIGIN}{FILES}/files/{p['file']}-paper-{lang}.pdf"
-    return {"@type": "ScholarlyArticle", "@id": f"{ORIGIN}{url('research', lang)}#{p['key']}", "headline": p["title"][lang], "abstract": p["find"][lang], "inLanguage": lang,
+    return {"@type": "ScholarlyArticle", "@id": f"{ORIGIN}{url('examples', lang)}#{p['key']}", "headline": p["title"][lang], "abstract": p["find"][lang], "inLanguage": lang,
             "datePublished": "2026-12-26", "author": {"@id": ORIGIN + BASE + "/#author"}, "creativeWorkStatus": "Working paper, not peer reviewed",
-            "url": f"{ORIGIN}{url('research', lang)}#{p['key']}", "encoding": {"@type": "MediaObject", "contentUrl": f, "encodingFormat": "application/pdf"}}
+            "url": f"{ORIGIN}{url('examples', lang)}#{p['key']}", "encoding": {"@type": "MediaObject", "contentUrl": f, "encodingFormat": "application/pdf"}}
 
 
 def crumbs(page, lang):
@@ -166,11 +173,12 @@ def graph(page, lang):
                   "programmingLanguage": "Rust", "version": VERSION, "license": "https://www.apache.org/licenses/LICENSE-2.0", "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here})
     if page == "install":
         g.append({"@type": "TechArticle", "headline": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here})
-    if page == "research":
-        g.append({"@type": "CollectionPage", "name": C.META[page]["title"][lang], "inLanguage": lang, "url": here, "hasPart": [{"@id": f"{here}#{p['key']}"} for p in C.PAPERS]})
+    if page == "why":
+        g.append({"@type": "Article", "headline": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "datePublished": "2026-12-27", "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here})
+    if page == "examples":
+        g.append({"@type": "CollectionPage", "name": C.META[page]["title"][lang], "inLanguage": lang, "url": here, "hasPart": [{"@id": f"{here}#{p['key']}"} for p in C.PAPERS] + [{"@id": here + "#slides"}]})
         g += [ld_paper(p, lang) for p in C.PAPERS]
-    if page == "presentation":
-        g.append({"@type": "PresentationDigitalDocument", "name": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "datePublished": "2026-12-27", "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here,
+        g.append({"@type": "PresentationDigitalDocument", "@id": here + "#slides", "name": C.DECK["h1"][lang], "description": C.DECK["sub"][lang], "inLanguage": lang, "datePublished": "2026-12-27", "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here + "#slides",
                   "encoding": {"@type": "MediaObject", "contentUrl": f"{ORIGIN}{FILES}/files/presentation-{lang}.pdf", "encodingFormat": "application/pdf"}})
     if page != "home":
         g.append(crumbs(page, lang))
@@ -223,7 +231,6 @@ def home(lang):
     h = C.HOME
     t = lambda k: m(h[k][lang], lang)  # noqa: E731
     facts = "".join(f"<li>{m(x, lang)}</li>" for x in h["facts"][lang])
-    also = "".join(f"<li>{m(x, lang)}</li>" for x in h["also"][lang])
     places = "".join(f'<li><bdi dir="ltr" lang="fr">{x}</bdi></li>' for x in C.MUSEUMS)
     rows = []
     for p in C.PORTALS:
@@ -232,7 +239,7 @@ def home(lang):
         rows.append(f"""<li class="portal"><i class="mk"></i><span class="logo{" light" if p["light"] else ""}"><img src="{FILES}/logos/{logo}.png" width="{w}" height="{h_}" alt="{html.escape(typo(C.LOGO_ALT[p["logo"]][lang], lang))}" loading="lazy" decoding="async"></span>
 <span class="what"><b>{m(p["name"][lang], lang)}</b><a href="{p["url"]}" dir="ltr">{p["host"]}</a><em>{m(p["what"][lang], lang)}</em></span>
 <span class="size"><b>{m(p["n"][lang], lang)}</b><em>{t("counted")} {m(p["d"][lang], lang)}</em></span></li>""")
-    papers = "".join(f'<li><a href="{FILES}/files/{p["file"]}-paper-{lang}.pdf" target="_blank" rel="noopener" type="application/pdf"><span class="kick">{m(p["topic"][lang], lang)}</span><b>{m(p["ask"][lang], lang)}</b>{ICONS["arrow-up-right"]}<span class="vh"> (PDF, {m(C.UI["new_tab"][lang], lang)})</span></a></li>' for p in C.PAPERS)
+    papers = "".join(f'<li><a href="{url("examples", lang)}#{p["key"]}"><span class="kick">{m(p["topic"][lang], lang)}</span><b>{m(p["ask"][lang], lang)}</b>{ICONS["arrow-right"]}</a></li>' for p in C.PAPERS)
     trust = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["trust"][lang])
     start = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["start"][lang])
     return f"""<section class="hero"><div class="wrap">
@@ -241,6 +248,12 @@ def home(lang):
 <div class="acts"><a class="btn red" href="{url("install", lang)}">{t("cta")}</a>{star(lang)}</div>
 <ul class="facts">{facts}</ul></div>
 <div class="stage" data-scene="map" role="img" aria-label="{html.escape(h["map_alt"][lang])}"></div>
+</div></section>
+
+<section class="split story" id="why"><div class="wrap">
+<div class="words"><h2>{t("why_h")}</h2><p class="body">{t("why_p")}</p><p class="body">{t("why_p2")}</p>
+<div class="acts"><a class="btn ghost" href="{url("why", lang)}">{t("why_cta")}</a></div></div>
+<div class="stage" data-scene="file" aria-hidden="true"></div>
 </div></section>
 
 <section class="split flip" id="ask"><div class="wrap">
@@ -261,14 +274,14 @@ def home(lang):
 <section class="split flip" id="rows"><div class="wrap">
 <figure class="chart"><p class="q still"><span>{t("rows_q")}</span></p><div class="stage" data-scene="bars">{bars(lang)}</div><figcaption><b>{t("rows_t")}</b>{t("rows_cap")}</figcaption></figure>
 <div class="words"><h2>{t("rows_h")}</h2><p class="body">{t("rows_p")}</p>
-<h3 class="sm">{t("also_h")}</h3><ul class="asks">{also}</ul></div>
+</div>
 </div></section>
 
-<section class="papers" id="research"><div class="stage sea" data-scene="sea" aria-hidden="true"></div><div class="wrap">
+<section class="papers" id="examples"><div class="stage sea" data-scene="sea" aria-hidden="true"></div><div class="wrap">
 <div class="words"><h2>{t("res_h")}</h2><p class="body">{t("res_p")}</p>
-<div class="acts"><a class="btn ghost" href="{url("research", lang)}">{t("res_all")}</a><a class="btn ghost" href="{url("presentation", lang)}">{t("res_deck")}</a></div></div>
+<div class="acts"><a class="btn ghost" href="{url("examples", lang)}">{t("res_all")}</a></div></div>
 <ol class="plist">{papers}</ol>
-<a class="cover" href="{url("presentation", lang)}"><img src="{FILES}/slides/{lang}/01.webp" width="1600" height="900" loading="lazy" decoding="async" alt="{html.escape(typo(C.DECK["h1"][lang], lang))}"></a>
+<a class="cover" href="{url("examples", lang)}#slides"><img src="{FILES}/slides/{lang}/01.webp" width="1600" height="900" loading="lazy" decoding="async" alt="{html.escape(typo(C.DECK["h1"][lang], lang))}"></a>
 </div></section>
 
 <section class="trust"><div class="wrap"><h2>{t("trust_h")}</h2><ul class="six">{trust}</ul></div></section>
@@ -330,8 +343,8 @@ def figure(p, lang):
     return f'<figure class="fig" data-play><figcaption>{m(f["unit"][lang], lang)}</figcaption><ul>{"".join(out)}</ul></figure>'
 
 
-def research(lang):
-    r = C.RESEARCH
+def examples(lang):
+    r, x = C.RESEARCH, C.EXAMPLES
     t = lambda k: m(r[k][lang], lang)  # noqa: E731
     arts, cites = [], []
     for p in C.PAPERS:
@@ -339,16 +352,19 @@ def research(lang):
         host = {q["host"]: q["url"] for q in C.PORTALS}
         used = "".join(f'<a href="{host[d]}" dir="ltr">{d}</a>' for d in p["data"])
         n = r["pages"][lang].replace("{n}", str(p["pages"][lang]))
-        arts.append(f"""<article class="paper" id="{p["key"]}"><div class="words"><p class="kick">{m(p["topic"][lang], lang)}</p><h2>{m(p["ask"][lang], lang)}</h2><p class="body">{m(p["find"][lang], lang)}</p>
+        arts.append(f"""<article class="paper" id="{p["key"]}"><div class="words"><p class="kick">{m(p["topic"][lang], lang)}</p><h3 class="ask">{m(p["ask"][lang], lang)}</h3><p class="body">{m(p["find"][lang], lang)}</p>
 <dl class="kv tight"><div><dt>{t("sure")}</dt><dd>{m(p["sure"][lang], lang)}</dd></div><div><dt>{t("files")}</dt><dd class="hosts">{used}</dd></div><div><dt>{t("also")}</dt><dd>{others}</dd></div></dl>
 <div class="acts">{pdf(p["file"] + "-paper-" + lang + ".pdf", t("paper") + f' <small><bdi>PDF</bdi>{'،' if lang == 'ar' else ','} {m(n, lang)}</small>', lang)}{pdf(p["file"] + "-summary-" + lang + ".pdf", t("summary"), lang, "btn text")}</div></div>{figure(p, lang)}</article>""")
         cites.append(f'<li>{t("author")} (2026). <cite>{m(p["title"][lang], lang)}</cite>{"" if p["title"][lang][-1] in "?؟" else "."} {t("wp")}. <a href="{FILES}/files/{p["file"]}-paper-{lang}.pdf" target="_blank" rel="noopener">PDF</a></li>')
-    return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(r["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p></div>
+    asks = "".join(f'<li><p class="q still"><span>{m(q[lang], lang)}</span></p><code dir="ltr">{tool}</code></li>' for tool, q in x["asks"])
+    jump = "".join(f'<li><a href="#{k}">{m(n, lang)}</a></li>' for k, n in zip(("ask", "papers", "slides"), x["jump"][lang]))
+    e = lambda k: m(x[k][lang], lang)  # noqa: E731
+    return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(x["h1"][lang], lang)}</h1><p class="lead">{e("sub")}</p><ol class="jump">{jump}</ol></div>
 <div class="stage" data-scene="sea" aria-hidden="true"></div></div></section>
-<section class="arts"><div class="wrap">{"".join(arts)}</div></section>
-<section class="decklink"><div class="wrap"><div class="words"><h2>{t("deck_h")}</h2><p class="body">{t("deck_p")}</p><div class="acts"><a class="btn red" href="{url("presentation", lang)}">{m(C.HOME["res_deck"][lang], lang)}</a></div></div>
-<a class="cover" href="{url("presentation", lang)}" tabindex="-1" aria-hidden="true"><img src="{FILES}/slides/{lang}/01.webp" width="1600" height="900" loading="lazy" decoding="async" alt=""></a></div></section>
-<section class="doc"><div class="wrap"><h2>{t("how_h")}</h2><p class="body">{t("how_p")}</p><h2>{t("cite_h")}</h2><ol class="cites">{"".join(cites)}</ol></div></section>"""
+<section class="part" id="ask"><div class="wrap"><h2>{e("ask_h")}</h2><p class="body">{e("ask_p")}</p><ul class="prompts">{asks}</ul></div></section>
+<section class="part arts" id="papers"><div class="wrap"><div class="intro"><h2>{e("study_h")}</h2><p class="body">{t("sub")}</p><p class="body">{t("how_p")}</p></div>{"".join(arts)}
+<details class="citebox"><summary>{t("cite_h")}</summary><ol class="cites">{"".join(cites)}</ol></details></div></section>
+{deck(lang)}"""
 
 
 def slide_text(s, lang):
@@ -364,7 +380,7 @@ def slide_text(s, lang):
     return out
 
 
-def presentation(lang):
+def deck(lang):
     d = C.DECK
     t = lambda k: m(d[k][lang], lang)  # noqa: E731
     slides, n = SLIDES[lang], len(SLIDES[lang])
@@ -373,29 +389,56 @@ def presentation(lang):
         title = html.escape(s["t"].replace("\u00a0", " "))
         spots = "".join(f'<a href="#{k[4]}" style="left:{k[0]}%;top:{k[1]}%;width:{k[2]}%;height:{k[3]}%" tabindex="-1" aria-label="{t("slide")} {k[4]}"></a>' for k in s["l"])
         text = "".join(f"<p>{html.escape(x)}</p>" for x in slide_text(s, lang))
-        items.append(f'<li id="{i}"{" class=on" if i == 1 else ""}><div class="pic"><img src="{FILES}/slides/{lang}/{i:02d}.webp" width="1600" height="900" alt="{title}" {"fetchpriority=high" if i == 1 else "loading=lazy"} decoding="async">{spots}</div>'
-                     f'<details class="tx"><summary>{t("text")}</summary><h2>{title}</h2>{text}</details></li>')
+        items.append(f'<li id="{i}"{" class=on" if i == 1 else ""}><div class="pic"><img src="{FILES}/slides/{lang}/{i:02d}.webp" width="1600" height="900" alt="{title}" loading=lazy decoding="async">{spots}</div>'
+                     f'<details class="tx"><summary>{t("text")}</summary><h3>{title}</h3>{text}</details></li>')
     toc, starts = [], d["starts"] + [n + 1]
     for k, name in enumerate(d["parts"][lang]):
         li = "".join(f'<li><a href="#{i}"><span>{i}</span>{html.escape(slides[i - 1]["t"].replace(chr(160), " "))}</a></li>' for i in range(starts[k], starts[k + 1]))
         toc.append(f'<details{" open" if k == 0 else ""}><summary>{m(name, lang)}</summary><ol>{li}</ol></details>')
     marks = "".join(f'<i style="--at:{(s - 1) / (n - 1):.4f}"></i>' for s in d["starts"])
     btn = lambda c, icon, k: f'<button type="button" class="{c}" aria-label="{t(k)}" title="{t(k)}">{ICONS[icon]}</button>'  # noqa: E731
-    return f"""<section class="deck"><div class="wrap"><div class="dhead"><div><h1>{t("h1")}</h1><p class="lead">{t("sub")}</p></div><div class="acts">{pdf("presentation-" + lang + ".pdf", t("pdf"), lang)}</div></div>
+    r = C.RESEARCH
+    return f"""<section class="part deck" id="slides"><div class="wrap"><div class="dhead"><div class="intro"><h2>{m(r["deck_h"][lang], lang)}</h2><p class="body">{m(r["deck_p"][lang], lang)}</p></div><div class="acts">{pdf("presentation-" + lang + ".pdf", t("pdf"), lang)}</div></div>
 <div class="viewer" data-viewer role="region" aria-roledescription="carousel" aria-label="{t("viewer")}" tabindex="0"><ol class="slides">{"".join(items)}</ol>
 <div class="ctl">{btn("prev", "caret-left", "prev")}<p class="count" aria-live="polite"><b>1</b> / {n}</p>{btn("next", "caret-right", "next")}
 <span class="seek"><input type="range" aria-label="{t("slide")}" min="1" max="{n}" value="1"><span class="marks">{marks}</span></span>
 {btn("full", "corners-out", "full")}{btn("shut", "x", "close")}</div></div>
 <p class="note">{t("hint")} {t("status")}</p>
-<h2 class="sm">{t("contents")}</h2><div class="toc">{"".join(toc)}</div></div></section>"""
+<h3 class="sm">{t("contents")}</h3><div class="toc">{"".join(toc)}</div></div></section>"""
 
 
-BODY = {"home": home, "install": install, "research": research, "presentation": presentation}
+def why(lang):
+    w = C.WHY
+    t = lambda k: m(w[k][lang], lang)  # noqa: E731
+    early = "".join(f"<div><dt>{y}</dt><dd>{m(x[lang], lang)}</dd></div>" for y, x in w["early"])
+    now = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in w["now"][lang])
+    return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(w["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p></div>
+<div class="stage" data-scene="glyph" data-glyph="{dict(en="85,000").get(lang, "85 000")}" aria-hidden="true"></div></div></section>
+<section class="tale"><div class="wrap"><h2>{t("town_h")}</h2><p class="big-p">{t("town_p")}</p><p class="note">{t("town_s")}</p></div></section>
+<section class="tale"><div class="wrap"><h2>{t("early_h")}</h2><dl class="kv years">{early}</dl></div></section>
+<section class="tale pair"><div class="wrap"><div><h2>{t("hard_h")}</h2><p class="body">{t("hard_p")}</p><p class="body">{t("hard_p2")}</p></div>{figure(w, lang)}</div></section>
+<section class="tale"><div class="wrap"><h2>{t("built_h")}</h2><p class="big-p">{t("built_p")}</p><p class="body">{t("built_p2")}</p><div class="acts"><a class="btn red" href="{url("install", lang)}">{m(C.UI["install"][lang], lang)}</a><a class="btn ghost" href="{url("examples", lang)}">{m(C.HOME["res_all"][lang], lang)}</a></div></div></section>
+<section class="tale"><div class="wrap"><h2>{t("now_h")}</h2><ul class="six three">{now}</ul></div></section>
+<section class="end"><div class="wrap"><div class="stage" data-scene="file" aria-hidden="true"></div>
+<h2>{t("end_h")}</h2><p class="body">{t("end_p")}</p><div class="acts"><a class="btn red" href="{C.REPO}/issues/new/choose">{t("tell")}</a><a class="btn ghost" href="{C.DOC}CONTRIBUTING.md">{t("code")}</a>{star(lang)}</div></div></section>"""
+
+
+BODY = {"home": home, "why": why, "examples": examples, "install": install}
+
+
+def moved(slug, lang):
+    """A page left at an earlier address, which sends the visitor on."""
+    to = url("examples", lang)
+    return f"""<!doctype html>
+<html lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(typo(C.META["examples"]["title"][lang], lang))}</title>
+<link rel="canonical" href="{ORIGIN}{to}"><script>location.replace("{to}" + (location.hash || "{MOVED[slug]}"))</script><meta http-equiv="refresh" content="1;url={to}{MOVED[slug]}">
+<link rel="stylesheet" href="{stamp("site.css")}"></head><body class="p-lost"><main class="wrap"><p><a href="{to}{MOVED[slug]}">{m(C.UI["examples"][lang], lang)}</a></p></main></body></html>
+"""
 
 
 def page(name, lang):
-    scripts = f'<script src="{stamp("site.js")}" defer></script>' + (f'<script src="{stamp("viewer.js")}" defer></script>' if name == "presentation" else "")
-    field = "" if name == "presentation" else '<canvas id="field" aria-hidden="true"></canvas>'
+    scripts = f'<script src="{stamp("site.js")}" defer></script>' + (f'<script src="{stamp("viewer.js")}" defer></script>' if name == "examples" else "")
+    field = '<canvas id="field" aria-hidden="true"></canvas>'
     return f"""<!doctype html>
 <html lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}">
 <head>
@@ -449,6 +492,8 @@ def outputs():
     for lang in LANGS:
         for p in PAGES:
             yield f"{lang}-{p}.html", url(p, lang)[len(BASE):], page(p, lang)
+        for slug in MOVED:
+            yield f"{lang}-{slug.strip('/')}.html", f"/{'' if lang == 'en' else lang + '/'}{slug}", moved(slug, lang)
     yield "404.html", "/404.html", not_found()
     yield "sitemap.xml", "/sitemap.xml", sitemap()
     yield "llms.txt", "/llms.txt", llms()

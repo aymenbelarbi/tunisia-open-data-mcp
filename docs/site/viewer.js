@@ -40,6 +40,8 @@
   document.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || (e.target.closest("input,summary,button,a") && !v.classList.contains("full") && e.target !== v && !v.contains(e.target))) return;
     if (e.target === range && e.key !== "Escape") return;
+    const box = v.getBoundingClientRect(), near = v.contains(e.target) || v.classList.contains("full") || (box.top < innerHeight * 0.6 && box.bottom > innerHeight * 0.4);
+    if (!near) return;
     const f = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, PageDown: 1, PageUp: -1 }[e.key];
     if (f) { if (v.contains(e.target) || e.key.startsWith("Arrow") || v.classList.contains("full")) { e.preventDefault(); step(f); } }
     else if (e.key === "Home" && v.contains(e.target)) { e.preventDefault(); go(1, true); }
