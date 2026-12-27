@@ -1,10 +1,18 @@
 /* Interface behaviour, then the field of dots behind the page.
    The outline of Tunisia is Natural Earth, public domain. No library, no request, no tracking. */
 (() => {
-  const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)");
+  const root = document.documentElement, reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  /* Motion stops for people who ask their system for less, and for anyone who presses pause. */
+  let paused = false; try { paused = localStorage.getItem("motion") === "off"; } catch { /* storage is off */ }
+  const still = { get matches() { return paused || reduced.matches; } };
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
   /* ---- Interface ---- */
+  const knobs = [...document.querySelectorAll(".motion")];
+  const label = () => { root.classList.toggle("calm", paused); knobs.forEach((b) => { const t = paused ? b.dataset.playLabel : b.dataset.pause; b.setAttribute("aria-label", t); b.title = t; b.querySelector("span").textContent = t; }); };
+  if (reduced.matches) knobs.forEach((b) => { b.hidden = true; });
+  knobs.forEach((b) => b.addEventListener("click", () => { paused = !paused; try { localStorage.setItem("motion", paused ? "off" : "on"); } catch { /* storage is off */ } label(); dispatchEvent(new Event("motion")); }));
+  label();
   const menu = document.querySelector(".menu");
   if (menu) {
     addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
@@ -22,7 +30,7 @@
       show.unobserve(e.target); e.target.classList.add("in"); e.target.classList.remove("wait");
     }), { rootMargin: "0px 0px -12% 0px", threshold: 0.08 });
     const below = (el) => el.getBoundingClientRect().top > innerHeight * 0.9;
-    $$("main h2, main .body, main .note, .portal, .plist li, .six li, .steps li, .cover, .asks li, .kv>div, .faq details, .go li, .end .acts, .big>li>.code").forEach((el) => {
+    $$("main h2, main .body, main .note, .portal, .plist li, .six li, .steps li, .cover, .prompts li, .jump li, .big-p, .kv>div, .faq details, .go li, .end .acts, .big>li>.code").forEach((el) => {
       if (!below(el) || el.closest(".hero, .toc, .viewer")) return;
       const mates = [...el.parentNode.children].filter((c) => c.tagName === el.tagName);
       el.style.setProperty("--n", Math.min(4, el.matches("li,div,details") ? mates.indexOf(el) % 5 : 0));
@@ -128,9 +136,21 @@
         const g = b.pts || (b.pts = letters(b));
         if (i >= g.length || !g.length) return dust(i, t);
         const p = g[i]; sheet(p[0], p[1], 0.12 * sin(p[0] * 2.2 + t * 1.3) + 0.1 * sin(p[1] * 3 - t), b, b.gs);
-        Z *= max(1.6, b.gs * 0.036); A = 0.42 + h3[i] * 0.5; R = p[2];
+        Z *= max(1.6, b.gs * 0.036 * b.fine); A = 0.42 + h3[i] * 0.5; R = p[2];
       },
       delay: (i) => h1[i],
+    },
+    /* A file: rows and columns of dots, one row lit at a time. */
+    file: {
+      at(i, t, b) {
+        const c = i % 25, q = (i / 25) | 0;
+        if (q >= 27 || c === 8 || c === 15) return dust(i, t);
+        const s = min(b.w / 3.3, b.h / 3.5), at = (t * 1.1) % 30, lit = max(0, 1 - Math.abs(q - at) * 0.9), end = q > 1 && (c > 5 && c < 8 && h1[q] > 0.5 || c > 12 && c < 15 && h2[q] > 0.55 || c > 21 && h3[q] > 0.4);
+        if (end) return dust(i, t);
+        sheet((c - 12) * 0.105, (q - 13) * 0.108 + (q > 0 ? 0.05 : 0), 0.12 * sin(c * 0.22 + t * 0.9) + 0.1 * sin(q * 0.2 - t * 0.6) + lit * 0.12, b, s);
+        Z *= max(1.6, s * 0.05) * (1 + lit * 0.35); A = q === 0 ? 0.95 : 0.4 + h3[i] * 0.22 + lit * 0.4; R = q === 0 ? 0 : lit;
+      },
+      delay: (i) => min(1, ((i / 25) | 0) / 27) * 0.8 + h1[i] * 0.2,
     },
     hub: {
       at(i, t, b) {
@@ -181,11 +201,11 @@
 
   function letters(b) {
     const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), text = b.el.dataset.glyph, pts = [];
-    c.width = 420; c.height = 180; g.fillStyle = "#fff"; g.font = '600 150px "Geist Mono", monospace'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 210, 92);
+    const px = min(150, 405 / (text.length * 0.6)), k = b.fine = max(0.72, px / 150); c.width = 420; c.height = 180; g.fillStyle = "#fff"; g.font = "600 " + px + 'px "Geist Mono", monospace'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 210, 92);
     const d = g.getImageData(0, 0, 420, 180).data;
-    for (let y = 0, r = 0; y < 180; y += 4.4, r++) for (let x = (r % 2) * 2.5; x < 420; x += 5) if (d[((y | 0) * 420 + (x | 0)) * 4 + 3] > 120) pts.push([(x - 210) / 60, (y - 92) / 60, 0]);
+    for (let y = 0, r = 0; y < 180; y += 4.4 * k, r++) for (let x = (r % 2) * 2.5 * k; x < 420; x += 5 * k) if (d[((y | 0) * 420 + (x | 0)) * 4 + 3] > 120) pts.push([(x - 210) / 60, (y - 92) / 60, 0]);
     const end = max(...pts.map((p) => p[0])); if (text.endsWith("_")) pts.forEach((p) => { if (p[0] > 0.1 && p[1] > 0.2 && end > 0.1) p[2] = 1; });
-    b.gs = min(b.w / 4.4, b.h / 2.1); return shuffle(pts);
+    b.gs = min(b.w / (text.length > 4 ? 7 : 4.4), b.h / 2.1); return shuffle(pts);
   }
   /* One dot for each thousand tonnes, piled up inside the bar it stands for. */
   function columns(b) {
@@ -226,17 +246,18 @@
     return best;
   }
   const DUR = 1.15, LAG = 0.75, NONE = { name: "dust" };
+  const PACE = 0.72; /* below 1, everything the dots do takes longer */
   let last = 0, clock = 0, queued = false, first = true;
   function frame(now) {
     queued = false;
-    const dt = min(0.05, (now - last) / 1000 || 0.016), calm = still.matches; last = now; clock += dt; age += dt;
+    const dt = min(0.05, (now - last) / 1000 || 0.016), calm = still.matches; last = now; clock += dt * PACE; age += dt * PACE;
     const t = calm ? 2 : clock; sy = scrollY;
     const b = pick() || NONE;
     if (!active || b.el !== active.el || b.name !== active.name) {
       from.set(cur); fromY = sy; age = 0; active = b;
       if (first) { for (let i = 0; i < N; i++) { from[i * 5] = (h1[i] * 1.6 - 0.3) * W; from[i * 5 + 1] = (h2[i] * 1.6 - 0.3) * H; from[i * 5 + 2] = 1 + h3[i] * 3; from[i * 5 + 3] = 0; } first = false; }
     } else active = b;
-    const sc = scenes[active.name], g = calm ? 99 : age, ease = 1 - Math.pow(0.002, dt);
+    const sc = scenes[active.name], g = calm ? 99 : age, ease = 1 - Math.pow(0.002, dt * PACE);
     ptr.ry += ((calm ? 0 : ptr.tx * 0.34 + sin(t * 0.32) * 0.1) - ptr.ry) * ease * 0.5; ptr.rx += ((calm ? 0 : ptr.ty * 0.2 + cos(t * 0.27) * 0.05) - ptr.rx) * ease * 0.5; ptr.f += ((ptr.on ? 1 : 0) - ptr.f) * ease * 0.7;
     const wr = wave ? (clock - wave.t) * 780 : 0, wk = wave ? 1 - (clock - wave.t) / 1.3 : 0; if (wk <= 0) wave = null;
     at = 0;
@@ -266,7 +287,7 @@
   function ask() { if (!queued && !document.hidden) { queued = true; requestAnimationFrame(frame); } }
   addEventListener("scroll", ask, { passive: true });
   document.addEventListener("visibilitychange", ask);
-  still.addEventListener("change", ask);
+  reduced.addEventListener("change", ask); addEventListener("motion", ask);
   let rw = innerWidth;
   new ResizeObserver(() => { if (innerWidth !== rw || cv.clientHeight !== H) { rw = innerWidth; size(); } else measure(); ask(); }).observe(document.body);
   addEventListener("resize", () => { size(); ask(); });
@@ -276,5 +297,5 @@
   }
   addEventListener("pointerdown", (e) => { if (!e.target.closest("a,button,summary,input,pre")) wave = { x: e.clientX, y: e.clientY, t: clock }; }, { passive: true });
   size();
-  (document.fonts ? Promise.race([document.fonts.load('600 150px "Geist Mono"', ">_404"), new Promise((r) => setTimeout(r, 900))]) : Promise.resolve()).then(() => { measure(); ask(); });
+  (document.fonts ? Promise.race([document.fonts.load('600 150px "Geist Mono"', ">_0123456789,"), new Promise((r) => setTimeout(r, 900))]) : Promise.resolve()).then(() => { measure(); ask(); });
 })();
