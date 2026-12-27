@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""Write the website's pages into docs/site/pages from content.py and slides.json.
+
+    python3 docs/site/source/build.py            write the pages
+    python3 docs/site/source/build.py --check    fail if a page differs from what would be written
+    python3 docs/site/source/build.py --preview DIR   also lay the site out as GitHub Pages serves it
+
+GitHub Pages builds the branch with Jekyll: each page carries its address in `permalink`, and
+_config.yml keeps the rest of the repository out of the site. Standard library only.
+"""
+
+import hashlib
+import html
+import json
+import re
+import shutil
+import struct
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent))
+import content as C  # noqa: E402
+
+SITE = Path(__file__).resolve().parents[1]
+ROOT = SITE.parents[1]
+ORIGIN = "https://aymenbelarbi.github.io"
+BASE = "/tunisia-open-data-mcp"
+FILES = BASE + "/docs/site"
+LANGS = ("en", "fr", "ar")
+PAGES = ("home", "install", "research", "presentation")
+SLUG = {"home": "", "install": "install/", "research": "research/", "presentation": "presentation/"}
+VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
+RELEASED = re.search(rf"^## v?{re.escape(VERSION)}\b[^\n]*?(\d{{4}}-\d\d-\d\d)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M).group(1)
+SLIDES = json.loads((Path(__file__).parent / "slides.json").read_text(encoding="utf-8"))
+ICONS = {p.stem: re.sub(r"<svg [^>]*>", '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">', p.read_text(encoding="utf-8")).strip() for p in (SITE / "icons").glob("*.svg")}
+MONTHS = {"en": "January February March April May June July August September October November December".split(),
+          "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(),
+          "ar": "جانفي فيفري مارس أفريل ماي جوان جويلية أوت سبتمبر أكتوبر نوفمبر ديسمبر".split()}
+
+
+def url(page, lang):
+    return f"{BASE}/{'' if lang == 'en' else lang + '/'}{SLUG[page]}"
+
+
+def stamp(name):
+    return f"{FILES}/{name}?v={hashlib.sha256((SITE / name).read_bytes()).hexdigest()[:8]}"
+
+
+def png_size(name):
+    return struct.unpack(">II", (SITE / name).read_bytes()[16:24])
+
+
+def day(iso, lang):
+    y, m, d = (int(v) for v in iso.split("-"))
+    return typo(f"{'1er' if lang == 'fr' and d == 1 else d} {MONTHS[lang][m - 1]} {y}", lang)
+
+
+def typo(s, lang):
+    """The spaces and quotes each language asks for."""
+    if lang == "fr":
+        s = s.replace("'", "’")
+        s = re.sub(r" ([;!?%»])", "\u202f\\1", s).replace("« ", "«\u202f").replace(" :", "\u00a0:")
+        s = re.sub(r"(?<=\d) (?=\d{3}\b)", "\u202f", s)
+        s = re.sub(r"(\d) (milliards?|millions?|km|octobre|décembre|août|février)\b", "\\1\u00a0\\2", s)
+    elif lang == "en":
+        s = re.sub(r"(\d) (billion|million|km|October|December|August)\b", "\\1\u00a0\\2", s)
+    else:
+        s = re.sub(r"(?<=\d) (?=\d{3}\b)", "\u00a0", s)
+        s = re.sub(r"(\d) (مليار|مليون|كم|أكتوبر|ديسمبر|أوت)", "\\1\u00a0\\2", s)
+    return s
+
+
+def m(s, lang):
+    """Text with the inline marks of content.py turned into HTML."""
+    out = []
+    for part in re.split(r"(`[^`]+`|\[\[.+?\]\]|\{[^|{}]+\|[^{}]+\}|\*\*.+?\*\*)", s):
+        if part.startswith("`"):
+            out.append(f'<code dir="ltr">{html.escape(part[1:-1])}</code>')
+        elif part.startswith("[["):
+            out.append(f'<bdi dir="ltr">{html.escape(part[2:-2])}</bdi>')
+        elif part.startswith("{"):
+            href, text = part[1:-1].split("|", 1)
+            out.append(f'<a href="{html.escape(href)}">{m(text, lang)}</a>')
+        elif part.startswith("**"):
+            out.append(f"<strong>{m(part[2:-2], lang)}</strong>")
+        else:
+            text = html.escape(typo(part, lang), quote=False)
+            out.append(re.sub(r"\w+-(?:ils?|elles?|t-il|vous|moi)\b", r'<span class="nb">\g<0></span>', text) if lang == "fr" else text)
+    return "".join(out)
+
+
+def num(v, lang):
+    s = f"{v:g}"
+    return s if lang == "en" else s.replace(".", ",")
+
+
+def lines(parts, lang):
+    return "".join(f'<span class="ln" style="--i:{i}"><span>{m(p, lang)}</span></span> ' for i, p in enumerate(parts)).strip()
+
+
+def star(lang, cls="btn ghost", key="star"):
+    return f'<a class="{cls}" href="{C.REPO}" aria-label="{html.escape(typo(C.UI["star_long"][lang], lang))}">{ICONS["star"]}<span>{m(C.UI[key][lang], lang)}</span></a>'
+
+
+def pdf(href, text, lang, cls="btn ghost", hreflang=None):
+    return (f'<a class="{cls}" href="{FILES}/files/{href}" target="_blank" rel="noopener" type="application/pdf" hreflang="{hreflang or lang}">'
+            f'<span>{text}</span>{ICONS["arrow-up-right"]}<span class="vh"> ({m(C.UI["new_tab"][lang], lang)})</span></a>')
+
+
+def lang_links(page, lang, cls):
+    items = []
+    for l in LANGS:
+        cur = ' aria-current="true"' if l == lang else ""
+        short = {"en": "EN", "fr": "FR", "ar": "ع"}[l]
+        items.append(f'<li><a href="{url(page, l)}" lang="{l}" hreflang="{l}" aria-label="{C.UI["lang_name"][l]}"{cur}><span class="long">{C.UI["lang_name"][l]}</span><span class="short" aria-hidden="true">{short}</span></a></li>')
+    return f'<ul class="{cls}" aria-label="{m(C.UI["languages"][lang], lang)}">{"".join(items)}</ul>'
+
+
+def header(page, lang):
+    links = "".join(f'<li><a href="{url(p, lang)}"{" aria-current=page" if p == page else ""}>{m(C.UI[p][lang], lang)}</a></li>' for p in ("install", "research", "presentation"))
+    return f"""<a class="skip" href="#main">{m(C.UI["skip"][lang], lang)}</a>
+<header class="top"><div class="bar">
+<a class="brand" href="{url("home", lang)}" dir="ltr"><i class="dot"></i><span>{C.UI["name"][lang]}</span></a>
+<nav class="wide" aria-label="{m(C.UI["main_nav"][lang], lang)}"><ul>{links}</ul></nav>
+{lang_links(page, lang, "langs")}
+{star(lang, "btn small star")}
+<details class="menu"><summary aria-label="{m(C.UI["menu"][lang], lang)}">{ICONS["list"]}{ICONS["x"]}</summary>
+<div class="sheet"><nav aria-label="{m(C.UI["menu"][lang], lang)}"><ul>{links}</ul></nav>{star(lang)}</div></details>
+</div></header>"""
+
+
+def footer(page, lang):
+    f = C.FOOT
+    return f"""<footer class="foot"><div class="wrap">
+<p>{m(f["note"][lang], lang)}</p>
+<ul class="links"><li><a href="{C.REPO}">{m(f["code"][lang], lang)}</a></li><li><a href="{C.DOC}docs/04-ops-reference/USER-GUIDE.md">{m(f["guide"][lang], lang)}</a></li><li><a href="{C.REPO}/issues">{m(f["issue"][lang], lang)}</a></li></ul>
+{lang_links(page, lang, "langs")}
+</div></footer>"""
+
+
+def person():
+    return {"@type": "Person", "@id": ORIGIN + BASE + "/#author", "name": "Aymen Belarbi", "alternateName": "أيمن بالعربي", "url": "https://github.com/aymenbelarbi"}
+
+
+def ld_paper(p, lang):
+    f = f"{ORIGIN}{FILES}/files/{p['file']}-paper-{lang}.pdf"
+    return {"@type": "ScholarlyArticle", "@id": f"{ORIGIN}{url('research', lang)}#{p['key']}", "headline": p["title"][lang], "abstract": p["find"][lang], "inLanguage": lang,
+            "datePublished": "2026-12-26", "author": {"@id": ORIGIN + BASE + "/#author"}, "creativeWorkStatus": "Working paper, not peer reviewed",
+            "url": f"{ORIGIN}{url('research', lang)}#{p['key']}", "encoding": {"@type": "MediaObject", "contentUrl": f, "encodingFormat": "application/pdf"}}
+
+
+def crumbs(page, lang):
+    return {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": C.UI["home"][lang], "item": ORIGIN + url("home", lang)},
+        {"@type": "ListItem", "position": 2, "name": C.UI[page][lang], "item": ORIGIN + url(page, lang)}]}
+
+
+def graph(page, lang):
+    here = ORIGIN + url(page, lang)
+    g = [person()]
+    if page == "home":
+        g.append({"@type": "WebSite", "@id": ORIGIN + BASE + "/#site", "name": "Tunisia Open Data MCP", "url": ORIGIN + BASE + "/", "inLanguage": list(LANGS), "publisher": {"@id": ORIGIN + BASE + "/#author"}})
+        g.append({"@type": "SoftwareSourceCode", "@id": ORIGIN + BASE + "/#software", "name": "Tunisia Open Data MCP", "description": C.META["home"]["desc"][lang], "codeRepository": C.REPO,
+                  "programmingLanguage": "Rust", "version": VERSION, "license": "https://www.apache.org/licenses/LICENSE-2.0", "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here})
+    if page == "install":
+        g.append({"@type": "TechArticle", "headline": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here})
+    if page == "research":
+        g.append({"@type": "CollectionPage", "name": C.META[page]["title"][lang], "inLanguage": lang, "url": here, "hasPart": [{"@id": f"{here}#{p['key']}"} for p in C.PAPERS]})
+        g += [ld_paper(p, lang) for p in C.PAPERS]
+    if page == "presentation":
+        g.append({"@type": "PresentationDigitalDocument", "name": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "datePublished": "2026-12-27", "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here,
+                  "encoding": {"@type": "MediaObject", "contentUrl": f"{ORIGIN}{FILES}/files/presentation-{lang}.pdf", "encodingFormat": "application/pdf"}})
+    if page != "home":
+        g.append(crumbs(page, lang))
+    return json.dumps({"@context": "https://schema.org", "@graph": g}, ensure_ascii=False, separators=(",", ":")).replace("{{", "{ {").replace("}}", "} }").replace("</", "<\\/")
+
+
+def head(page, lang):
+    t, d = typo(C.META[page]["title"][lang], lang), typo(C.META[page]["desc"][lang], lang)
+    e = html.escape
+    alts = "".join(f'<link rel="alternate" hreflang="{l}" href="{ORIGIN}{url(page, l)}">\n' for l in LANGS) + f'<link rel="alternate" hreflang="x-default" href="{ORIGIN}{url(page, "en")}">'
+    fonts = [("fonts/geist-latin-wght-normal.woff2")] + (["fonts/plex-arabic-600.woff2", "fonts/plex-arabic-400.woff2"] if lang == "ar" else [])
+    pre = "\n".join(f'<link rel="preload" as="font" type="font/woff2" href="{FILES}/{f}" crossorigin>' for f in fonts)
+    img = f"{ORIGIN}{FILES}/share/{lang}.png"
+    return f"""<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{e(t)}</title>
+<meta name="description" content="{e(d)}">
+<meta name="robots" content="max-image-preview:large">
+<meta name="author" content="Aymen Belarbi">
+<meta name="theme-color" content="#0A0B0D">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="{ORIGIN}{url(page, lang)}">
+{alts}
+<link rel="icon" type="image/svg+xml" href="{FILES}/icon.svg">
+<link rel="apple-touch-icon" href="{FILES}/share/touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tunisia Open Data MCP">
+<meta property="og:locale" content="{dict(en="en_US", fr="fr_FR", ar="ar_TN")[lang]}">
+<meta property="og:title" content="{e(t)}">
+<meta property="og:description" content="{e(d)}">
+<meta property="og:url" content="{ORIGIN}{url(page, lang)}">
+<meta property="og:image" content="{img}">
+<meta property="og:image:alt" content="{e(typo(C.HOME["map_alt"][lang], lang))}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+{pre}
+<link rel="stylesheet" href="{stamp("site.css")}">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{graph(page, lang)}</script>"""
+
+
+def bars(lang):
+    top = max(v for _, v in C.EXPORTS)
+    li = "".join(f'<li style="--v:{v / top:.4f}"><b>{num(v, lang)}</b><i></i><span>{y}</span></li>' for y, v in C.EXPORTS)
+    return f'<ol class="bars" data-bars>{li}</ol>'
+
+
+def home(lang):
+    h = C.HOME
+    t = lambda k: m(h[k][lang], lang)  # noqa: E731
+    facts = "".join(f"<li>{m(x, lang)}</li>" for x in h["facts"][lang])
+    also = "".join(f"<li>{m(x, lang)}</li>" for x in h["also"][lang])
+    places = "".join(f'<li><bdi dir="ltr" lang="fr">{x}</bdi></li>' for x in C.MUSEUMS)
+    rows = []
+    for p in C.PORTALS:
+        logo = p["logo"] + ("-ar" if p["logo"] == "transport" and lang == "ar" else "")
+        w, h_ = png_size(f"logos/{logo}.png")
+        rows.append(f"""<li class="portal"><i class="mk"></i><span class="logo{" light" if p["light"] else ""}"><img src="{FILES}/logos/{logo}.png" width="{w}" height="{h_}" alt="{html.escape(typo(C.LOGO_ALT[p["logo"]][lang], lang))}" loading="lazy" decoding="async"></span>
+<span class="what"><b>{m(p["name"][lang], lang)}</b><a href="{p["url"]}" dir="ltr">{p["host"]}</a><em>{m(p["what"][lang], lang)}</em></span>
+<span class="size"><b>{m(p["n"][lang], lang)}</b><em>{t("counted")} {m(p["d"][lang], lang)}</em></span></li>""")
+    papers = "".join(f'<li><a href="{FILES}/files/{p["file"]}-paper-{lang}.pdf" target="_blank" rel="noopener" type="application/pdf"><span class="kick">{m(p["topic"][lang], lang)}</span><b>{m(p["ask"][lang], lang)}</b>{ICONS["arrow-up-right"]}<span class="vh"> (PDF, {m(C.UI["new_tab"][lang], lang)})</span></a></li>' for p in C.PAPERS)
+    trust = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["trust"][lang])
+    start = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["start"][lang])
+    return f"""<section class="hero"><div class="wrap">
+<div class="words"><h1>{lines(h["h1"][lang], lang)}</h1>
+<p class="lead">{t("sub")}</p>
+<div class="acts"><a class="btn red" href="{url("install", lang)}">{t("cta")}</a>{star(lang)}</div>
+<ul class="facts">{facts}</ul></div>
+<div class="stage" data-scene="map" role="img" aria-label="{html.escape(h["map_alt"][lang])}"></div>
+</div></section>
+
+<section class="split flip" id="ask"><div class="wrap">
+<div class="stage" data-scene="places" aria-hidden="true"></div>
+<div class="words"><h2>{t("ask_h")}</h2><p class="body">{t("ask_p")}</p>
+<div class="chat" data-play><p class="q"><span>{t("ask_q")}</span></p>
+<p class="call" dir="ltr">{ICONS["check"]}<code>find_cultural_sites</code><span>query: "musee"</span></p>
+<div class="ans"><h3>{t("ask_n")}</h3><ul>{places}</ul><p class="more">{t("ask_more")}</p><p class="src">{t("ask_src")}</p><p class="src warn">{t("ask_cav")}</p></div></div>
+<p class="note">{t("ask_cap")}</p></div>
+</div></section>
+
+<section class="split tall" id="portals"><div class="wrap">
+<div class="words"><h2>{t("portals_h")}</h2><p class="body">{t("portals_p")}</p>
+<div class="stage" data-scene="hub" aria-hidden="true"></div></div>
+<div class="list"><ul class="portals">{"".join(rows)}</ul><p class="note">{t("portals_foot")}</p></div>
+</div></section>
+
+<section class="split flip" id="rows"><div class="wrap">
+<figure class="chart"><p class="q still"><span>{t("rows_q")}</span></p><div class="stage" data-scene="bars">{bars(lang)}</div><figcaption><b>{t("rows_t")}</b>{t("rows_cap")}</figcaption></figure>
+<div class="words"><h2>{t("rows_h")}</h2><p class="body">{t("rows_p")}</p>
+<h3 class="sm">{t("also_h")}</h3><ul class="asks">{also}</ul></div>
+</div></section>
+
+<section class="papers" id="research"><div class="stage sea" data-scene="sea" aria-hidden="true"></div><div class="wrap">
+<div class="words"><h2>{t("res_h")}</h2><p class="body">{t("res_p")}</p>
+<div class="acts"><a class="btn ghost" href="{url("research", lang)}">{t("res_all")}</a><a class="btn ghost" href="{url("presentation", lang)}">{t("res_deck")}</a></div></div>
+<ol class="plist">{papers}</ol>
+<a class="cover" href="{url("presentation", lang)}"><img src="{FILES}/slides/{lang}/01.webp" width="1600" height="900" loading="lazy" decoding="async" alt="{html.escape(typo(C.DECK["h1"][lang], lang))}"></a>
+</div></section>
+
+<section class="trust"><div class="wrap"><h2>{t("trust_h")}</h2><ul class="six">{trust}</ul></div></section>
+
+<section class="start"><div class="wrap"><h2>{t("start_h")}</h2><ol class="steps">{start}</ol><div class="acts"><a class="btn ghost" href="{url("install", lang)}">{t("start_cta")}</a></div></div></section>
+
+<section class="end"><div class="wrap"><div class="stage" data-scene="orbit" aria-hidden="true"></div>
+<h2>{t("end_h")}</h2><p class="body">{t("end_p")}</p><div class="acts">{star(lang, "btn red", "star_long")}</div>
+<p class="ver"><span dir="ltr">v{VERSION}</span> <time datetime="{RELEASED}">{day(RELEASED, lang)}</time></p></div></section>"""
+
+
+def code(text, lang, name):
+    return f'<div class="code" dir="ltr"><pre tabindex="0" aria-label="{html.escape(name)}"><code>{html.escape(text)}</code></pre><button type="button" class="copy" data-copy data-done="{html.escape(C.UI["copied"][lang])}" lang="{lang}">{ICONS["copy"]}<span>{m(C.UI["copy"][lang], lang)}</span></button></div>'
+
+
+def install(lang):
+    i = C.INSTALL
+    t = lambda k: m(i[k][lang], lang)  # noqa: E731
+    build = f"git clone {C.REPO}.git\ncd tunisia-open-data-mcp\ncargo build --release --bin tn-opendata-mcp\nsudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/"
+    conf = '{\n  "mcpServers": {\n    "tn-opendata": {\n      "command": "/usr/local/bin/tn-opendata-mcp"\n    }\n  }\n}'
+    cli = "claude mcp add --transport stdio --scope user tn-opendata -- /usr/local/bin/tn-opendata-mcp"
+    where = "".join(f"<div><dt>{m(a, lang)}</dt><dd>{m(b, lang)}</dd></div>" for a, b in i["s2_t"][lang])
+    prog = "".join(f'<tr><th scope="row"><code dir="ltr">{a}</code></th><td>{m(c[lang], lang)}</td><td class="n">{b}</td></tr>' for a, b, c in i["prog"])
+    th = "".join(f'<th scope="col">{m(x, lang)}</th>' for x in i["prog_c"][lang])
+    tools = "".join(f'<div><dt><code dir="ltr">{a}</code></dt><dd>{m(b[lang], lang)}</dd></div>' for a, b in i["tools"])
+    fix = "".join(f"<details><summary>{m(a, lang)}</summary><p>{m(b, lang)}</p></details>" for a, b in i["fix"][lang])
+    more = "".join(f'<li><a href="{C.DOC}{b}">{m(a, lang)}{ICONS["arrow-right"]}</a></li>' for a, b in i["more"][lang])
+    return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(i["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p></div>
+<div class="stage" data-scene="glyph" data-glyph="&gt;_" aria-hidden="true"></div></div></section>
+<section class="doc"><div class="wrap"><ol class="big">
+<li><h2>{t("s1_h")}</h2><p class="body">{t("s1_p")}</p>{code(build, lang, i["s1_h"][lang])}<p class="note">{t("s1_w")}</p><p class="note">{t("s1_r")}</p></li>
+<li><h2>{t("s2_h")}</h2><p class="body">{t("s2_p")}</p>{code(conf, lang, i["s2_h"][lang])}<h3 class="sm">{t("s2_where")}</h3><dl class="kv">{where}</dl>{code(cli, lang, "Claude Code")}</li>
+<li><h2>{t("s3_h")}</h2><p class="q still"><span>{t("s3_q")}</span></p><p class="body">{t("s3_p")}</p></li></ol></div></section>
+<section class="doc"><div class="wrap"><h2>{t("prog_h")}</h2><p class="body">{t("prog_p")}</p><div class="scroll" tabindex="0" role="region" aria-label="{html.escape(i["prog_h"][lang])}"><table><thead><tr>{th}</tr></thead><tbody>{prog}</tbody></table></div><p class="note">{t("prog_n")}</p></div></section>
+<section class="doc"><div class="wrap"><h2>{t("tools_h")}</h2><p class="body">{t("tools_p")}</p><dl class="kv">{tools}</dl></div></section>
+<section class="doc"><div class="wrap"><h2>{t("fix_h")}</h2><div class="faq">{fix}</div><h3 class="sm">{t("more_h")}</h3><ul class="go">{more}</ul></div></section>"""
+
+
+def figure(p, lang):
+    f = p["fig"]
+    out = []
+    for i, r in enumerate(f["rows"]):
+        name = m(r[0][lang], lang)
+        if f["kind"] == "range":
+            _, v, lo, hi = r
+            pc = lambda x: f"{100 * x / f['max']:.2f}%"  # noqa: E731
+            to = {"en": "to", "fr": "à", "ar": "إلى"}[lang]
+            label = f"<b>{num(v, lang)}</b>" if v is not None else f"<b>{num(lo, lang)} {to} {num(hi, lang)}</b>"
+            if v is not None and lo is not None:
+                label += f" <em>{dict(en='range', fr='fourchette', ar='المدى')[lang]} {num(lo, lang)} {to} {num(hi, lang)}</em>"
+            span = f'<i class="span" style="--a:{pc(lo)};--b:{pc(hi)}"></i>' if lo is not None else f'<i class="fill" style="--b:{pc(v)}"></i>'
+            pt = f'<i class="pt" style="--a:{pc(v)}"></i>' if v is not None else ""
+            out.append(f'<li><span class="lb">{name}</span><span class="vl">{label}</span><span class="tr">{span}{pt}</span></li>')
+        elif f["kind"] == "dots":
+            dots = "".join(f'<i{" class=on" if k < r[1] else ""} style="--k:{k}"></i>' for k in range(f["of"]))
+            out.append(f'<li><span class="lb">{name}</span><span class="vl"><b>{r[1]}</b></span><span class="dots{" first" if i == 0 else ""}">{dots}</span></li>')
+        else:
+            out.append(f'<li><span class="lb">{name}</span><span class="vl"><b>{r[1]}</b></span><span class="tr"><i class="fill" style="--b:{r[1]}%"></i><i class="end"></i></span></li>')
+    return f'<figure class="fig" data-play><figcaption>{m(f["unit"][lang], lang)}</figcaption><ul>{"".join(out)}</ul></figure>'
+
+
+def research(lang):
+    r = C.RESEARCH
+    t = lambda k: m(r[k][lang], lang)  # noqa: E731
+    arts, cites = [], []
+    for p in C.PAPERS:
+        others = ", ".join(f'<a href="{FILES}/files/{p["file"]}-paper-{l}.pdf" target="_blank" rel="noopener" hreflang="{l}">{m(r["also_names"][lang][l], lang)}</a>' for l in LANGS if l != lang)
+        host = {q["host"]: q["url"] for q in C.PORTALS}
+        used = "".join(f'<a href="{host[d]}" dir="ltr">{d}</a>' for d in p["data"])
+        n = r["pages"][lang].replace("{n}", str(p["pages"][lang]))
+        arts.append(f"""<article class="paper" id="{p["key"]}"><div class="words"><p class="kick">{m(p["topic"][lang], lang)}</p><h2>{m(p["ask"][lang], lang)}</h2><p class="body">{m(p["find"][lang], lang)}</p>
+<dl class="kv tight"><div><dt>{t("sure")}</dt><dd>{m(p["sure"][lang], lang)}</dd></div><div><dt>{t("files")}</dt><dd class="hosts">{used}</dd></div><div><dt>{t("also")}</dt><dd>{others}</dd></div></dl>
+<div class="acts">{pdf(p["file"] + "-paper-" + lang + ".pdf", t("paper") + f' <small>PDF, {m(n, lang)}</small>', lang)}{pdf(p["file"] + "-summary-" + lang + ".pdf", t("summary"), lang, "btn text")}</div></div>{figure(p, lang)}</article>""")
+        cites.append(f'<li>{t("author")} (2026). <cite>{m(p["title"][lang], lang)}</cite>. {t("wp")}. <a href="{ORIGIN}{FILES}/files/{p["file"]}-paper-{lang}.pdf" target="_blank" rel="noopener">PDF</a></li>')
+    return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(r["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p></div>
+<div class="stage" data-scene="sea" aria-hidden="true"></div></div></section>
+<section class="arts"><div class="wrap">{"".join(arts)}</div></section>
+<section class="decklink"><div class="wrap"><div class="words"><h2>{t("deck_h")}</h2><p class="body">{t("deck_p")}</p><div class="acts"><a class="btn red" href="{url("presentation", lang)}">{m(C.HOME["res_deck"][lang], lang)}</a></div></div>
+<a class="cover" href="{url("presentation", lang)}" tabindex="-1" aria-hidden="true"><img src="{FILES}/slides/{lang}/01.webp" width="1600" height="900" loading="lazy" decoding="async" alt=""></a></div></section>
+<section class="doc"><div class="wrap"><h2>{t("how_h")}</h2><p class="body">{t("how_p")}</p><h2>{t("cite_h")}</h2><ol class="cites">{"".join(cites)}</ol></div></section>"""
+
+
+def slide_text(s, lang):
+    drop = {"Index", "الفهرس"}
+    out = []
+    for x in s["x"]:
+        x = re.sub(r"\s*(Index|الفهرس)$", "", x).strip()
+        if not x or x in drop:
+            continue
+        if " | " in x and lang == "ar":
+            x = " | ".join(reversed(x.split(" | ")))
+        out.append(x.replace(" | ", " · "))
+    return out
+
+
+def presentation(lang):
+    d = C.DECK
+    t = lambda k: m(d[k][lang], lang)  # noqa: E731
+    slides, n = SLIDES[lang], len(SLIDES[lang])
+    items = []
+    for i, s in enumerate(slides, 1):
+        title = html.escape(s["t"].replace("\u00a0", " "))
+        spots = "".join(f'<a href="#{k[4]}" style="left:{k[0]}%;top:{k[1]}%;width:{k[2]}%;height:{k[3]}%" tabindex="-1" aria-label="{t("slide")} {k[4]}"></a>' for k in s["l"])
+        text = "".join(f"<p>{html.escape(x)}</p>" for x in slide_text(s, lang))
+        items.append(f'<li id="{i}"{" class=on" if i == 1 else ""}><div class="pic"><img src="{FILES}/slides/{lang}/{i:02d}.webp" width="1600" height="900" alt="{title}" {"fetchpriority=high" if i == 1 else "loading=lazy"} decoding="async">{spots}</div>'
+                     f'<details class="tx"><summary>{t("text")}</summary><h2>{title}</h2>{text}</details></li>')
+    toc, starts = [], d["starts"] + [n + 1]
+    for k, name in enumerate(d["parts"][lang]):
+        li = "".join(f'<li><a href="#{i}"><span>{i}</span>{html.escape(slides[i - 1]["t"].replace(chr(160), " "))}</a></li>' for i in range(starts[k], starts[k + 1]))
+        toc.append(f'<details{" open" if k == 0 else ""}><summary>{m(name, lang)}</summary><ol>{li}</ol></details>')
+    marks = "".join(f'<i style="--at:{(s - 1) / (n - 1):.4f}"></i>' for s in d["starts"])
+    btn = lambda c, icon, k: f'<button type="button" class="{c}" aria-label="{t(k)}" title="{t(k)}">{ICONS[icon]}</button>'  # noqa: E731
+    return f"""<section class="deck"><div class="wrap"><div class="dhead"><div><h1>{t("h1")}</h1><p class="lead">{t("sub")}</p></div><div class="acts">{pdf("presentation-" + lang + ".pdf", t("pdf"), lang)}</div></div>
+<div class="viewer" data-viewer role="region" aria-roledescription="carousel" aria-label="{t("viewer")}" tabindex="0"><ol class="slides">{"".join(items)}</ol>
+<div class="ctl">{btn("prev", "caret-left", "prev")}<p class="count" aria-live="polite"><b>1</b> / {n}</p>{btn("next", "caret-right", "next")}
+<span class="seek"><input type="range" aria-label="{t("slide")}" min="1" max="{n}" value="1"><span class="marks">{marks}</span></span>
+{btn("full", "corners-out", "full")}{btn("shut", "x", "close")}</div></div>
+<p class="note">{t("hint")} {t("status")}</p>
+<h2 class="sm">{t("contents")}</h2><div class="toc">{"".join(toc)}</div></div></section>"""
+
+
+BODY = {"home": home, "install": install, "research": research, "presentation": presentation}
+
+
+def page(name, lang):
+    scripts = f'<script src="{stamp("site.js")}" defer></script>' + (f'<script src="{stamp("viewer.js")}" defer></script>' if name == "presentation" else "")
+    field = "" if name == "presentation" else '<canvas id="field" aria-hidden="true"></canvas>'
+    return f"""<!doctype html>
+<html lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}">
+<head>
+{head(name, lang)}
+</head>
+<body class="p-{name}">
+{field}
+{header(name, lang)}
+<main id="main">
+{BODY[name](lang)}
+</main>
+{footer(name, lang)}
+{scripts}
+</body>
+</html>
+"""
+
+
+def not_found():
+    rows = "".join(f'<p lang="{l}" dir="{"rtl" if l == "ar" else "ltr"}"><b>{m(C.NOT_FOUND[l][0], l)}</b><a href="{url("home", l)}">{m(C.NOT_FOUND[l][1], l)}</a></p>' for l in LANGS)
+    return f"""<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0A0B0D">
+<title>Page not found: Tunisia Open Data MCP</title>
+<link rel="icon" type="image/svg+xml" href="{FILES}/icon.svg"><link rel="stylesheet" href="{stamp("site.css")}">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body class="p-lost"><canvas id="field" aria-hidden="true"></canvas><main id="main" class="wrap"><h1 class="vh">404</h1><div class="stage" data-scene="glyph" data-glyph="404" aria-hidden="true"></div>{rows}</main>
+<script src="{stamp("site.js")}" defer></script></body>
+</html>
+"""
+
+
+def sitemap():
+    locs = [ORIGIN + url(p, l) for p in PAGES for l in LANGS]
+    locs += [f"{ORIGIN}{FILES}/files/{f.name}" for f in sorted((SITE / "files").glob("*.pdf"))]
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{u}</loc></url>\n" for u in locs) + "</urlset>\n"
+
+
+def llms():
+    out = ["# Tunisia Open Data MCP", "", "> " + C.META["home"]["desc"]["en"], "", "## Pages", ""]
+    out += [f"- [{C.META[p]['title']['en']}]({ORIGIN}{url(p, 'en')}): {C.META[p]['desc']['en']}" for p in PAGES]
+    out += ["", "## Working papers", ""] + [f"- [{p['title']['en']}]({ORIGIN}{FILES}/files/{p['file']}-paper-en.pdf): {p['find']['en']}" for p in C.PAPERS]
+    out += ["", "## Source", "", f"- [Repository]({C.REPO})", ""]
+    return "\n".join(out)
+
+
+def outputs():
+    """Each file to write: its name in docs/site/pages, its address on the site, its text."""
+    for lang in LANGS:
+        for p in PAGES:
+            yield f"{lang}-{p}.html", url(p, lang)[len(BASE):], page(p, lang)
+    yield "404.html", "/404.html", not_found()
+    yield "sitemap.xml", "/sitemap.xml", sitemap()
+    yield "llms.txt", "/llms.txt", llms()
+
+
+def main():
+    stale, dest = [], SITE / "pages"
+    dest.mkdir(exist_ok=True)
+    preview = Path(sys.argv[sys.argv.index("--preview") + 1]) if "--preview" in sys.argv else None
+    if preview:
+        top = preview / BASE.strip("/")
+        shutil.rmtree(top, ignore_errors=True)
+        for d in ("files", "fonts", "icons", "logos", "share", "slides"):
+            shutil.copytree(SITE / d, top / "docs/site" / d)
+        for f in ("site.css", "site.js", "viewer.js", "icon.svg"):
+            shutil.copy(SITE / f, top / "docs/site" / f)
+    for name, address, text in outputs():
+        if "{{" in text or "{%" in text:
+            raise SystemExit(f"{name}: Jekyll would read {{{{ or {{% as a template")
+        full = f"---\nlayout: null\npermalink: {address}\n---\n{text}"
+        f = dest / name
+        if "--check" in sys.argv:
+            if not f.exists() or f.read_text(encoding="utf-8") != full:
+                stale.append(name)
+        else:
+            f.write_text(full, encoding="utf-8")
+        if preview:
+            o = top / (address.strip("/") + "/index.html" if address.endswith("/") else address.strip("/"))
+            o = top / "index.html" if address == "/" else o
+            o.parent.mkdir(parents=True, exist_ok=True)
+            o.write_text(text, encoding="utf-8")
+    if stale:
+        raise SystemExit("stale pages, run python3 docs/site/source/build.py: " + ", ".join(stale))
+
+
+if __name__ == "__main__":
+    main()
