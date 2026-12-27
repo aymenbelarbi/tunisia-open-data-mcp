@@ -1,0 +1,23 @@
+What is in docs/site, and who owns it
+
+source/, pages/, site.css, site.js, viewer.js, icon.svg, share/
+    The website. Apache License 2.0, like the rest of the repository.
+
+files/, slides/
+    Five working papers, their one-page summaries and the presentation "Decide before the shock".
+    Copyright 2026 Aymen Belarbi. All rights reserved. The Apache licence of this repository does
+    not cover them. Quote them with their author, title and date.
+
+logos/
+    Logos of the publishers whose open-data portals the program reads, taken from their own
+    websites in December 2026. They belong to their owners, who neither run nor endorse this
+    project, and are shown only to name the publisher.
+
+fonts/
+    Geist and Geist Mono: SIL Open Font License 1.1, see OFL-Geist.txt.
+    IBM Plex Sans Arabic: SIL Open Font License 1.1, see OFL-IBM-Plex.txt.
+
+icons/
+    Phosphor Icons: MIT License, see LICENSE-Phosphor.txt.
+
+The outline of Tunisia in site.js and share/map.svg comes from Natural Earth, public domain.

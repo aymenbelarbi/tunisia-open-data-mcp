@@ -1,0 +1,52 @@
+---
+layout: null
+permalink: /sitemap.xml
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/fr/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/ar/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/install/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/fr/install/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/ar/install/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/research/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/fr/research/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/ar/research/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/presentation/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/fr/presentation/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/ar/presentation/</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/cash-transfer-paper-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/cash-transfer-paper-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/cash-transfer-paper-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/cash-transfer-summary-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/cash-transfer-summary-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/cash-transfer-summary-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/energy-subsidies-paper-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/energy-subsidies-paper-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/energy-subsidies-paper-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/energy-subsidies-summary-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/energy-subsidies-summary-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/energy-subsidies-summary-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/olive-oil-paper-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/olive-oil-paper-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/olive-oil-paper-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/olive-oil-summary-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/olive-oil-summary-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/olive-oil-summary-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/presentation-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/presentation-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/presentation-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/summer-water-paper-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/summer-water-paper-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/summer-water-paper-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/summer-water-summary-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/summer-water-summary-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/summer-water-summary-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/wheat-paper-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/wheat-paper-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/wheat-paper-fr.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/wheat-summary-ar.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/wheat-summary-en.pdf</loc></url>
+<url><loc>https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/files/wheat-summary-fr.pdf</loc></url>
+</urlset>

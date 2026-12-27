@@ -1,0 +1,29 @@
+# The website at https://aymenbelarbi.github.io/tunisia-open-data-mcp/ (GitHub Pages, built from main).
+# The pages are written by docs/site/source/build.py. Everything else in the repository stays out.
+title: Tunisia Open Data MCP
+plugins: []
+exclude:
+  - "*.md"
+  - "*.toml"
+  - "*.lock"
+  - LICENSE
+  - CODEOWNERS
+  - Dockerfile
+  - Makefile
+  - crates
+  - servers
+  - scripts
+  - tests
+  - fuzz
+  - fixtures
+  - examples
+  - target
+  - docs/00-index
+  - docs/01-program
+  - docs/02-server-specs
+  - docs/04-ops-reference
+  - docs/05-architecture
+  - docs/06-runbooks
+  - docs/07-reference
+  - docs/assets
+  - docs/site/source
