@@ -29,7 +29,7 @@ use crate::CrawlError;
 /// that kept its last complete value. Returns the `(found, expected, selector)` the caller
 /// words its incomplete-refresh reason with, or `None` for any other error, which is not
 /// drift. The selector is cut to 200 characters: it can embed a page's own header cells.
-pub(crate) fn signal_shape_change(
+pub fn signal_shape_change(
     error: &CrawlError,
     page: &str,
     metrics: &tn_observability::Metrics,
@@ -59,7 +59,7 @@ pub(crate) fn signal_shape_change(
 /// `finding_a_slug` is the suggestion attached to a soft 404 — the one piece
 /// that is legitimately different per server, because it names the tool that
 /// lists valid slugs and the two servers publish different ones.
-pub(crate) fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailure {
+pub fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailure {
     // Already the answer the model should read, in this server's own words.
     if let CrawlError::NotParsed(failure) = error {
         return failure.clone();

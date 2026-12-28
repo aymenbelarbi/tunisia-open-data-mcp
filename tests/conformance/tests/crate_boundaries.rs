@@ -11,7 +11,7 @@
 //! - the whole of `tn-http`, `tn-cache`, `tn-tabular`, `tn-mcp-security` and
 //!   `tn-ckan-client` (its `mcp.rs` is a feature-gated mapping that goes through
 //!   `tn-mcp-common`, and is held to the same rule);
-//! - `tn-ins-client` except `server.rs`, which holds the tool router;
+//! - `tn-ins-client` and `tn-publications` except `server.rs`, which holds the tool router;
 //! - `tn-html-crawl` except `environnement_server.rs` and `interieur_server.rs`, which
 //!   hold the tool routers.
 //!
@@ -104,13 +104,9 @@ fn domain_modules() -> Vec<PathBuf> {
         ("tn-ins-client", &["server.rs"][..]),
         (
             "tn-html-crawl",
-            &[
-                "environnement_server.rs",
-                "interieur_server.rs",
-                // `publications/server.rs`.
-                "server.rs",
-            ][..],
+            &["environnement_server.rs", "interieur_server.rs"][..],
         ),
+        ("tn-publications", &["server.rs"][..]),
     ] {
         let src = root.join("crates").join(partly).join("src");
         let mut all = Vec::new();

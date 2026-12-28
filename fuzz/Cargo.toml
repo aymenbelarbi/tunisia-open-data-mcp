@@ -19,6 +19,7 @@ libfuzzer-sys = "0.4"
 tn-tabular = { path = "../crates/tn-tabular" }
 tn-ins-client = { path = "../crates/tn-ins-client" }
 tn-html-crawl = { path = "../crates/tn-html-crawl" }
+tn-publications = { path = "../crates/tn-publications" }
 url = "2"
 
 # Its own workspace, so the main one neither builds nor locks it.

@@ -17,11 +17,11 @@ use std::sync::Arc;
 use finances_site::{DECEMBER_2025, Site, ceiling, list, recorded, said};
 use publication_watch::{Signal, look_month};
 use rmcp::handler::server::wrapper::{Json, Parameters};
-use tn_html_crawl::publications::{
+use tn_mcp_common::{Caveat, FieldClass, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_publications::{
     HowOften, LeftOutValue, ListIssuesArgs, PublicationFetchArgs, PublicationIssues,
     PublicationSearchArgs, PublicationTable, PublicationsMcpServer, ReadTableArgs, Status,
 };
-use tn_mcp_common::{Caveat, FieldClass, ResultEnvelope, ToolErrorKind, ToolFailure};
 
 const MONTHLY: &str = "finances/monthly-budget";
 
@@ -606,7 +606,7 @@ async fn the_weekly_look_is_quiet_or_names_the_change() {
 /// Labels are ours: spelled out and translated, where the page repeats and abbreviates.
 #[test]
 fn the_labels_of_a_bulletin_are_declared_as_ours() {
-    let inventory = tn_html_crawl::publications::derived_field_inventory();
+    let inventory = tn_publications::derived_field_inventory();
     assert!(inventory.contains(&(
         "read_publication_table",
         "rows[].label",

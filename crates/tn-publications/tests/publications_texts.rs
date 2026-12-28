@@ -13,12 +13,12 @@ mod finances_site;
 use finances_site::{Site, ceiling, recorded, said};
 use lopdf::dictionary;
 use rmcp::handler::server::wrapper::{Json, Parameters};
-use tn_html_crawl::publications::{
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_publications::{
     Entry, HowOften, Kind, ListIssuesArgs, PublicationFetchArgs, PublicationIssues,
     PublicationSearchArgs, PublicationText, PublicationsMcpServer, ReadTableArgs, ReadTextArgs,
     issues_of,
 };
-use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 
 const LAWS: &str = "finances/finance-laws";
 const REPORTS: &str = "finances/budget-reports";

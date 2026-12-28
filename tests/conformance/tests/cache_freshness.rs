@@ -118,7 +118,7 @@ const CACHE_SITES: &[CacheSite] = &[
                              the generic `search` (#380)",
     },
     CacheSite {
-        file: "crates/tn-html-crawl/src/publications/server.rs",
+        file: "crates/tn-publications/src/server.rs",
         caches: "the address of each publication's file, and each parsed series",
         surfaces: "file.freshness.age()",
         reaches_the_caller: "ResultEnvelope::from_cache on read_publication_table and, through \

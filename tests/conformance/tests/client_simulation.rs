@@ -142,8 +142,7 @@ async fn clients(version: ProtocolVersion) -> Vec<(&'static str, Client)> {
         (
             "tn-publications-mcp",
             connect(
-                tn_html_crawl::publications::PublicationsMcpServer::new()
-                    .expect("publications server"),
+                tn_publications::PublicationsMcpServer::new().expect("publications server"),
                 version,
             )
             .await,
@@ -627,11 +626,8 @@ async fn an_initialize_naming_the_stateless_revision_meets_the_newest_with_a_han
         ),
         (
             "tn-publications-mcp",
-            negotiated(
-                tn_html_crawl::publications::PublicationsMcpServer::new()
-                    .expect("publications server"),
-            )
-            .await,
+            negotiated(tn_publications::PublicationsMcpServer::new().expect("publications server"))
+                .await,
         ),
     ];
     for (name, version) in answers {

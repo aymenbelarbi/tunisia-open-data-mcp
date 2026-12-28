@@ -2548,6 +2548,7 @@ dependencies = [
  "tn-mcp-common",
  "tn-mcp-remote",
  "tn-observability",
+ "tn-publications",
  "tn-tabular",
  "tokio",
  "tracing",
@@ -2581,7 +2582,6 @@ dependencies = [
 name = "tn-html-crawl"
 version = "1.6.0"
 dependencies = [
- "lopdf",
  "reqwest",
  "rmcp",
  "schemars",
@@ -2750,13 +2750,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "tn-publications"
+version = "1.6.0"
+dependencies = [
+ "lopdf",
+ "rmcp",
+ "schemars",
+ "scraper",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tn-cache",
+ "tn-html-crawl",
+ "tn-http",
+ "tn-mcp-common",
+ "tn-mcp-security",
+ "tn-observability",
+ "tn-tabular",
+ "tokio",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "tn-publications-mcp"
 version = "1.6.0"
 dependencies = [
  "anyhow",
- "tn-html-crawl",
  "tn-mcp-remote",
  "tn-observability",
+ "tn-publications",
  "tn-tabular",
  "tokio",
 ]

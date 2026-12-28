@@ -224,8 +224,7 @@ pub async fn surfaces() -> Vec<Surface> {
     let ins = tn_ins_client::InsMcpServer::new().expect("INS server");
     let env = tn_html_crawl::EnvironnementMcpServer::new().expect("environment server");
     let interieur = tn_html_crawl::InterieurMcpServer::new().expect("interior server");
-    let publications =
-        tn_html_crawl::publications::PublicationsMcpServer::new().expect("publications server");
+    let publications = tn_publications::PublicationsMcpServer::new().expect("publications server");
 
     vec![
         Surface {

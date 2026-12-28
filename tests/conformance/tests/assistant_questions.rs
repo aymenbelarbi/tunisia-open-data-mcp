@@ -5,7 +5,7 @@
 //! gate. What is tested here is what a run rests on: the tools and publications the questions
 //! name exist, and an answer with an invented figure is marked. That the expected figures are
 //! those of the workbooks is `the_assistants_questions_expect_the_files_figures` in
-//! `crates/tn-html-crawl/tests/publications_server.rs`.
+//! `crates/tn-publications/tests/publications_server.rs`.
 
 #![allow(
     clippy::expect_used,

@@ -17,11 +17,11 @@ use std::sync::Arc;
 use finances_site::{DEPENSES, RESSOURCES, SYNTHESE, Site, USER, ceiling, recorded, said};
 use publication_watch::{Signal, look, totals_off};
 use rmcp::handler::server::wrapper::{Json, Parameters};
-use tn_html_crawl::publications::{
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_publications::{
     HowOften, PublicationFetchArgs, PublicationSearchArgs, PublicationTable, PublicationsMcpServer,
     ReadTableArgs, Status,
 };
-use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 
 const PUBLICATIONS: [&str; 6] = [
     "finances/public-finance-indicators",
@@ -446,7 +446,8 @@ async fn an_unknown_layout_gives_no_figure() {
     let site = Site::start();
     let file = format!("{USER}indicateurs%20des%20fin%20pub%20LF2026.xls");
     let workbook = std::fs::read(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/inventaire-legacy.xls"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../tn-html-crawl/fixtures/inventaire-legacy.xls"),
     )
     .unwrap();
     site.put(&file, workbook);
@@ -674,7 +675,8 @@ async fn the_weekly_look_names_each_change() {
 
     // Another workbook under the same name.
     let site = Site::start();
-    let other = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/inventaire-legacy.xls");
+    let other = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../tn-html-crawl/fixtures/inventaire-legacy.xls");
     site.put(&file, std::fs::read(other).unwrap());
     let found = look(deficit, &read(&site.server(), deficit, None).await, 2026);
     assert!(

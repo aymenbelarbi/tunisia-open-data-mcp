@@ -6,8 +6,8 @@
 
 #![allow(dead_code)]
 
-use tn_html_crawl::publications::{PublicationTable, SeriesColumn, Status, TableRow};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_publications::{PublicationTable, SeriesColumn, Status, TableRow};
 
 /// One finding.
 #[derive(Debug, Clone, PartialEq, Eq)]

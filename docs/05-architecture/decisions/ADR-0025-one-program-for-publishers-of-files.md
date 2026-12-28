@@ -55,9 +55,9 @@ the issue, download it, read its table, say where the figure came from.
    opens a socket and never parses a file itself. The module moves to a crate of its own when a
    second program needs it or when it passes 4,000 lines.
 
-   It passed them on 2026-12-28 with the monthly bulletins: 5,391 lines, of which 1,453 are pinned
-   layouts. The move is a change of its own, made before the next publisher joins, so that neither
-   hides the other.
+   It passed them on 2026-12-28 with the monthly bulletins, and moved to `crates/tn-publications` the
+   same day, before the second publisher joined. The new crate depends on `tn-html-crawl` for reading
+   the links of a page and for the wording of a failure.
 3. **Six read-only tools, four of them in the first release.**
 
    | Tool | Returns |
@@ -115,7 +115,7 @@ The six questions of [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) for a new too
 ## Review this decision when
 
 - the program passes ten publishers, or its tool list passes 25,000 bytes;
-- the module passes 4,000 lines or gets a second consumer;
+- a second program needs the crate;
 - the trial of #616 shows that an assistant does not find the program.
 
 ## Related work

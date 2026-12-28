@@ -11,7 +11,7 @@ tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Layers
 
-![The crates in layers: the server binaries depend on tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote; those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Nothing points back up.](../assets/diagrams/crate-layers.svg)
+![The crates in layers: the server binaries depend on tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote; those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Nothing points back up.](../assets/diagrams/crate-layers.svg)
 
 Arrows point from dependant to dependency. Nothing points back up.
 
@@ -37,19 +37,21 @@ there are and how many tools each crate serves is in
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
 | `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
+| `tn-publications` | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server of six tools for publishers of files. From `tn-html-crawl` it takes the reading of links and the wording of failures. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; four portals share it by profile. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 
-Three crates carry tools: `tn-ckan-server`, `tn-ins-client` and `tn-html-crawl`. They sit at
-the same level, above the clients and below the binaries. `tn-ins-client` and
-`tn-html-crawl` hold their own tools, and each has exactly one consumer, so neither gains a
-one-portal server crate that would exist only for symmetry.
+Four crates carry tools: `tn-ckan-server`, `tn-ins-client`, `tn-html-crawl` and `tn-publications`.
+They sit above the clients and below the binaries. `tn-ins-client` and `tn-html-crawl` hold their own
+tools, and each server in them has exactly one consumer, so neither gains a one-portal server crate
+that would exist only for symmetry. `tn-publications` was a module of `tn-html-crawl` until it passed
+4,000 lines ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)).
 
 ## Rules
 
 1. The SDK boundary is `tn-mcp-common`. It owns and re-exports `rmcp`. The crates that
    define tools or host the transport (`tn-ckan-server`, `tn-html-crawl`, `tn-ins-client`,
-   `tn-mcp-remote`) also name `rmcp` in their own manifests, because the `#[tool]` macros
+   `tn-publications`, `tn-mcp-remote`) also name `rmcp` in their own manifests, because the `#[tool]` macros
    and the Streamable HTTP service expand against it; the clients, `tn-http`, `tn-cache` and
    the parsers do not, which `the_domain_modules_never_name_rmcp` in
    `tests/conformance/tests/crate_boundaries.rs` checks. The crate is not a leaf, since it depends on `tn-observability` and
@@ -78,9 +80,9 @@ one-portal server crate that would exist only for symmetry.
 
 ### `tn-publications-mcp`
 
-The program for publishers of files depends on `tn-html-crawl`, like `tn-interieur-mcp` and
-`tn-environnement-mcp`. It added no crate and no edge between crates. Its module moves to a crate when a second program needs it or when it passes 4,000 lines
-([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)).
+The program for publishers of files depends on `tn-publications`
+([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)). That crate is the only one that
+depends on `tn-html-crawl`. A publisher's adapter goes in `tn-publications`, never in the crawler.
 
 ## The `mcp` feature, and why it exists
 

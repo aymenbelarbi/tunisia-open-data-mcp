@@ -1,5 +1,5 @@
 // title: Five server implementations behind nine programs
-// alt: Each of the nine programs is served by one of five server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp, tn-environnement-mcp and tn-publications-mcp are served by three servers in tn-html-crawl. All five share the same dispatch, result envelope and transport entry point, and all reach a portal only through the tn-http client.
+// alt: Each of the nine programs is served by one of five server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp and tn-environnement-mcp are served by two servers in tn-html-crawl, and tn-publications-mcp by the one in tn-publications. All five share the same dispatch, result envelope and transport entry point, and all reach a portal only through the tn-http client.
 digraph server_implementations {
   // @style
   rankdir=TB;
@@ -19,7 +19,7 @@ digraph server_implementations {
     insi   [kind=step label=<<code>tn-ins-client</code><BR/>server<BR/><small>catalogue,<BR/>dimensions</small>>];
     crawli [kind=step label=<<code>tn-html-crawl</code><BR/>interior<BR/>server<BR/><small>dataset index,<BR/>page cache</small>>];
     crawle [kind=step label=<<code>tn-html-crawl</code><BR/>environment<BR/>server<BR/><small>workbook list,<BR/>parsed<BR/>workbooks</small>>];
-    crawlp [kind=step label=<<code>tn-html-crawl</code><BR/>publications<BR/>server<BR/><small>file addresses,<BR/>parsed series</small>>];
+    crawlp [kind=step label=<<code>tn-publications</code><BR/>server<BR/><small>file addresses,<BR/>parsed series</small>>];
   }
 
   subgraph cluster_shared { kind=group label="Shared by all"; margin="6";

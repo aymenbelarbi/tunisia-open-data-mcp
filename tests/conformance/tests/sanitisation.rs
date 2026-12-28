@@ -274,32 +274,32 @@ const ASSEMBLERS: &[Assembler] = &[
     Assembler {
         tool: "list_publications",
         modules: &[Module {
-            path: "crates/tn-html-crawl/src/publications/server.rs",
-            source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+            path: "crates/tn-publications/src/server.rs",
+            source: include_str!("../../../crates/tn-publications/src/server.rs"),
         }],
         portal_text: true,
     },
     Assembler {
         tool: "list_publication_issues",
         modules: &[Module {
-            path: "crates/tn-html-crawl/src/publications/server.rs",
-            source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+            path: "crates/tn-publications/src/server.rs",
+            source: include_str!("../../../crates/tn-publications/src/server.rs"),
         }],
         portal_text: true,
     },
     Assembler {
         tool: "read_publication_text",
         modules: &[Module {
-            path: "crates/tn-html-crawl/src/publications/server.rs",
-            source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+            path: "crates/tn-publications/src/server.rs",
+            source: include_str!("../../../crates/tn-publications/src/server.rs"),
         }],
         portal_text: true,
     },
     Assembler {
         tool: "read_publication_table",
         modules: &[Module {
-            path: "crates/tn-html-crawl/src/publications/server.rs",
-            source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+            path: "crates/tn-publications/src/server.rs",
+            source: include_str!("../../../crates/tn-publications/src/server.rs"),
         }],
         portal_text: true,
     },
@@ -417,8 +417,8 @@ const ASSEMBLERS: &[Assembler] = &[
                 source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
             },
             Module {
-                path: "crates/tn-html-crawl/src/publications/server.rs",
-                source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+                path: "crates/tn-publications/src/server.rs",
+                source: include_str!("../../../crates/tn-publications/src/server.rs"),
             },
             Module {
                 path: "crates/tn-ins-client/src/server.rs",
@@ -443,8 +443,8 @@ const ASSEMBLERS: &[Assembler] = &[
                 source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
             },
             Module {
-                path: "crates/tn-html-crawl/src/publications/server.rs",
-                source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+                path: "crates/tn-publications/src/server.rs",
+                source: include_str!("../../../crates/tn-publications/src/server.rs"),
             },
             Module {
                 path: "crates/tn-ins-client/src/server.rs",

@@ -7,7 +7,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
         if let Ok(grid) =
             tn_tabular::read_grid(data, tn_tabular::TabularFormat::Xls, &tn_fuzz::limits(), None)
         {
-            let _ = tn_html_crawl::publications::read_series(&grid);
+            let _ = tn_publications::read_series(&grid);
         }
     });
 });

@@ -2408,6 +2408,7 @@ dependencies = [
  "libfuzzer-sys",
  "tn-html-crawl",
  "tn-ins-client",
+ "tn-publications",
  "tn-tabular",
  "url",
 ]
@@ -2512,6 +2513,28 @@ dependencies = [
  "tn-mcp-security",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "tn-publications"
+version = "1.6.0"
+dependencies = [
+ "rmcp",
+ "schemars",
+ "scraper",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tn-cache",
+ "tn-html-crawl",
+ "tn-http",
+ "tn-mcp-common",
+ "tn-mcp-security",
+ "tn-observability",
+ "tn-tabular",
+ "tokio",
+ "tracing",
+ "url",
 ]
 
 [[package]]

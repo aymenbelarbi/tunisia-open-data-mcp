@@ -12,8 +12,7 @@ use tn_mcp_common::fold;
 use url::Url;
 
 use super::bulletin::Month;
-use crate::error::CrawlError;
-use crate::harvest::base_of;
+use tn_html_crawl::{CrawlError, base_of};
 
 /// The days a document covers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use tn_html_crawl::publications::{Gap, GapReason, Series, SeriesRow, Status, read_series};
+use tn_publications::{Gap, GapReason, Series, SeriesRow, Status, read_series};
 use tn_tabular::{Cell, IngestLimits, SheetGrid, TabularFormat, column_letters, read_grid};
 
 const FILES: [&str; 6] = [

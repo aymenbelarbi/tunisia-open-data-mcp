@@ -85,8 +85,8 @@ const MODULES: &[Module] = &[
         source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
     },
     Module {
-        path: "crates/tn-html-crawl/src/publications/server.rs",
-        source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+        path: "crates/tn-publications/src/server.rs",
+        source: include_str!("../../../crates/tn-publications/src/server.rs"),
     },
     Module {
         path: "crates/tn-ins-client/src/server.rs",
@@ -231,7 +231,7 @@ fn for_server_is_used_by_two_tools() {
         users,
         [
             "crates/tn-ckan-server/src/server.rs",
-            "crates/tn-html-crawl/src/publications/server.rs"
+            "crates/tn-publications/src/server.rs"
         ],
         "`for_server` means \"this answer has no upstream document\". Adding a \
          use of it is a claim about a tool, not a convenience."

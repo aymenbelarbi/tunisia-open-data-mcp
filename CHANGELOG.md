@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+### Changed
+
+- The code behind `tn-publications-mcp` is a crate of its own, `tn-publications`. Nothing changes for a user (#580).
+
 ## v1.6.0 — 2026-12-28
 
 Version 1.6.0 brings the state budget month by month and the text of the finance laws. `tn-publications-mcp` reads the Ministry of Finance's monthly bulletins, from 2018 to that of December 2025, the newest one there, and gives each month beside the same months of the year before and the budget law. It also returns pages of 17 finance laws, up to that of 2027, of the half-yearly budget reports and of the debt brochures, and finds words in them. No bulletin of 2026 is published yet, 15 older laws cannot be read, and no table of a law or a report is rebuilt. Every program reads a PDF better: Arabic comes in reading order, and wrong figures in some files are gone. No tool changed its name.

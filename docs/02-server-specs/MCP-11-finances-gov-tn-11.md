@@ -340,7 +340,7 @@ properties of a file, which name an employee.
 
 ## 9. Code layout
 
-The module `publications` of `crates/tn-html-crawl` holds the registry (`registry.rs`), this
+The crate `crates/tn-publications` holds the registry (`registry.rs`), this
 publisher's adapter (`finances.rs`) and the tools (`server.rs`). The adapter knows the pages, the file
 names and the rules of section 3. `issues.rs` reads the list and the titles, `bulletin.rs` a bulletin, and
 `bulletin_layouts.rs` holds what is pinned. `tn-http`

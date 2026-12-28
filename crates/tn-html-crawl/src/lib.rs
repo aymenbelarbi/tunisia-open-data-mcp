@@ -38,7 +38,6 @@ mod harvest;
 mod interieur;
 mod interieur_server;
 mod mcp;
-pub mod publications;
 
 pub use divisions::{
     CAPITALS, Capital, DELEGATIONS_COUNTED, DELEGATIONS_LISTED, Disagreement, Divisions,
@@ -56,7 +55,7 @@ pub use environnement_server::{
     EnvironnementMcpServer, InventoryTable, ReadArgs, WorkbookList, WorkbookSummary,
 };
 pub use error::CrawlError;
-pub use harvest::{Expectation, Link, harvest_files, harvest_links};
+pub use harvest::{Expectation, Link, base_of, harvest_files, harvest_links};
 pub use interieur::{
     DataFile, DataTable, DatasetDetail, DatasetSummary, EXPECTED_DATASETS,
     EXPECTED_DATASETS_COUNTED, FRENCH_PLACEHOLDER, HOST as INTERIEUR_HOST, InterieurClient,
@@ -73,3 +72,6 @@ pub use interieur_server::{
     DivisionArgs, GovernorateRow, InterieurMcpServer, InteriorDataset, InteriorDatasetDetail,
     MetadataField, PublishedFile, PublishedTable, SearchArgs, StatedFigure,
 };
+/// How a page that changed is reported, and how a failure is worded for a model. The servers here
+/// and `tn-publications` share them.
+pub use mcp::{signal_shape_change, to_failure};
