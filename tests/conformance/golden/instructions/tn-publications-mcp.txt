@@ -1,6 +1,6 @@
 Tunisia's state budget and public debt, as the Ministry of Finance publishes them: six yearly series since 1986, one workbook each, in millions of dinars.
 
-`list_publications` says what each series holds. `read_publication_table` reads one, by default its ten latest years; `first_year` goes further back. One call answers a usual question.
+`list_publications` says what each series holds. `read_publication_table` reads one, by default its five latest years; `first_year` goes further back. One call answers a usual question.
 
 A year can have up to three columns. `budget_law` is the budget as voted, `amended_budget_law` the budget as changed during the year, and `result` what was collected or spent. The ministry does not say whether the accounts behind a result are closed, so a recent one can still change. A value's cell is its column's letters and its row's number: `BL` and 8 is BL8.
 

@@ -4,7 +4,7 @@
 //! shows each finding once with a prepared page. `docs/06-runbooks/smoke-tests.md` says what to
 //! do about each.
 
-use tn_html_crawl::publications::{PublicationTable, SeriesColumn, SeriesRow, Status};
+use tn_html_crawl::publications::{PublicationTable, SeriesColumn, Status, TableRow};
 use tn_mcp_common::{ResultEnvelope, ToolErrorKind, ToolFailure};
 
 /// One finding.
@@ -90,19 +90,20 @@ pub(crate) fn look(
 pub(crate) fn totals_off(
     publication: &str,
     columns: &[SeriesColumn],
-    rows: &[SeriesRow],
+    rows: &[TableRow],
 ) -> Vec<String> {
     let mut off = Vec::new();
     if publication == "finances/public-finance-indicators" {
-        let shares: Vec<(&SeriesRow, &SeriesRow)> = rows
+        let shares: Vec<(&TableRow, &TableRow)> = rows
             .iter()
             .filter_map(|share| Some((rows.iter().find(|row| Some(row.at) == share.of)?, share)))
             .collect();
         assert_eq!(shares.len(), 2, "the deficit's share of GDP and the debt's");
-        for (n, column) in columns.iter().enumerate() {
+        for column in columns {
+            let key = column.key();
             let gdp: Vec<f64> = shares
                 .iter()
-                .filter_map(|(amount, share)| Some(amount.values[n]? / share.values[n]?))
+                .filter_map(|(amount, share)| Some(amount.values[&key]? / share.values[&key]?))
                 .collect();
             if let [first, second] = gdp[..]
                 && (first / second - 1.0).abs() > 0.04
@@ -124,9 +125,10 @@ pub(crate) fn totals_off(
             .find(|row| row.number.as_deref() == Some(number))
             .unwrap_or_else(|| panic!("{publication} has no row {number}"))
     };
-    for (n, column) in columns.iter().enumerate() {
-        let sum: f64 = parts.iter().filter_map(|part| row(part).values[n]).sum();
-        let printed = row(total).values[n];
+    for column in columns {
+        let key = column.key();
+        let sum: f64 = parts.iter().filter_map(|part| row(part).values[&key]).sum();
+        let printed = row(total).values[&key];
         if printed.is_none_or(|printed| (printed - sum).abs() > 1.0) {
             off.push(format!(
                 "{}: the total is {printed:?} and its parts add up to {sum:.1}",

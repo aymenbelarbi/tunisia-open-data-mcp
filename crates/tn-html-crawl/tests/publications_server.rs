@@ -220,13 +220,15 @@ async fn one_call_gives_the_plan_and_the_result_of_2025_and_the_plan_of_2026() {
         (deficit.at, deficit.label.as_str()),
         (8, "Déficit Budgétaire (*)")
     );
+    // Each value names its year and its status. In a bare list, an assistant that counts along it
+    // took a neighbouring year in 8 of 3,580 cells (docs/07-reference/ASSISTANT-QUESTIONS.md).
     assert_eq!(
-        deficit.values,
-        [
-            Some(-10_150.0),
-            Some(-9_249.059_999_999_99),
-            Some(-11_365.0)
-        ]
+        serde_json::to_value(deficit).unwrap()["values"],
+        serde_json::json!({
+            "2025 budget_law": -10_150.0,
+            "2025 result": -9_249.059_999_999_99,
+            "2026 budget_law": -11_365.0,
+        })
     );
     assert_eq!(deficit.unit.as_deref(), Some("million TND"));
     assert_eq!(table.file_name, "indicateurs des fin pub LF2026.xls");
@@ -289,14 +291,14 @@ async fn two_calls_at_once_cause_one_download() {
 }
 
 #[tokio::test]
-async fn ten_years_are_the_default_and_the_rest_is_announced() {
+async fn five_years_are_the_default_and_the_rest_is_announced() {
     let site = Site::start();
     let server = site.server();
     for publication in PUBLICATIONS {
         let short = read(&server, publication, None).await.expect(publication);
         assert_eq!(
             short.data.columns.first().unwrap().year,
-            2017,
+            2022,
             "{publication}"
         );
         assert_eq!(
@@ -314,6 +316,9 @@ async fn ten_years_are_the_default_and_the_rest_is_announced() {
             .expect(publication);
         assert_eq!(all.data.columns.len(), 63);
         assert!(all.data.columns_left_out.is_none());
+        for row in all.data.rows.iter().filter(|row| !row.values.is_empty()) {
+            assert_eq!(row.values.len(), 63, "{publication} row {}", row.at);
+        }
 
         // #567 allows 60,000 and 150,000 characters, what a client accepts. These are the
         // bounds that docs/05-architecture/publications-program.md states.
@@ -325,8 +330,8 @@ async fn ten_years_are_the_default_and_the_rest_is_announced() {
             size(&short),
             size(&all)
         );
-        assert!(size(&short) < 8_000, "{publication}: {}", size(&short));
-        assert!(size(&all) < 16_000, "{publication}: {}", size(&all));
+        assert!(size(&short) < 9_000, "{publication}: {}", size(&short));
+        assert!(size(&all) < 36_000, "{publication}: {}", size(&all));
     }
 }
 
@@ -472,8 +477,8 @@ async fn fetch_reads_what_search_found() {
     for expected in [
         "million TND",
         "Service de la Dette Publique",
-        "24441.5",
-        "2026 budget_law",
+        "2025 result: 24441.5",
+        "2026 budget_law: 23057",
         "Dette Intérieure: En % (fraction)",
     ] {
         assert!(
@@ -577,6 +582,64 @@ async fn an_unknown_layout_gives_no_figure() {
     assert!(told.contains(&file), "{told}");
 }
 
+/// A sheet whose cells lie too far apart to be read is refused, and none of it is served (#572).
+#[tokio::test]
+async fn a_sheet_too_large_to_read_gives_no_figure() {
+    let site = Site::start();
+    let far = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../tn-tabular/fixtures/far-cell.xls"
+    );
+    site.put(
+        &format!("{USER}indicateurs%20des%20fin%20pub%20LF2026.xls"),
+        std::fs::read(far).unwrap(),
+    );
+    let failure = read(&site.server(), "finances/public-finance-indicators", None)
+        .await
+        .unwrap_err();
+    let text = said(&failure);
+    assert!(
+        text.contains("larger grid than this server expands"),
+        "{text}"
+    );
+}
+
+/// A cell with an error of the workbook is `null`, and the answer says why when it shows the cell
+/// (#572). The deficit of 2025, BL8, is turned into `#DIV/0!`.
+#[tokio::test]
+async fn an_error_in_a_cell_is_named_when_the_cell_is_shown() {
+    let site = Site::start();
+    let mut workbook = recorded("indicateurs-2026-09-01.xls");
+    // A NUMBER record: type 0x0203, 14 bytes, row 7, column 63. A BOOLERR record is type 0x0205,
+    // and holds the error's code and a one where the number began.
+    let record = workbook
+        .windows(8)
+        .position(|bytes| bytes == [0x03, 0x02, 14, 0, 7, 0, 63, 0])
+        .unwrap();
+    workbook[record] = 0x05;
+    workbook[record + 10..record + 12].copy_from_slice(&[0x07, 1]);
+    site.put(
+        &format!("{USER}indicateurs%20des%20fin%20pub%20LF2026.xls"),
+        workbook,
+    );
+    let server = site.server();
+    let table = read(&server, "finances/public-finance-indicators", None)
+        .await
+        .unwrap()
+        .data;
+    assert_eq!(table.rows[0].values["2025 result"], None);
+    assert_eq!(table.rows[0].values["2025 budget_law"], Some(-10_150.0));
+    assert_eq!(
+        serde_json::to_value(&table.gaps).unwrap(),
+        serde_json::json!([{"at": "BL8", "reason": "source_error"}])
+    );
+    let later = read(&server, "finances/public-finance-indicators", Some(2026))
+        .await
+        .unwrap()
+        .data;
+    assert!(later.gaps.is_empty(), "{:?}", later.gaps);
+}
+
 /// One publication can be withheld alone.
 #[tokio::test]
 async fn a_withheld_publication_says_why_and_the_others_go_on() {
@@ -657,9 +720,9 @@ async fn a_known_fault_of_the_source_is_told_with_the_year_it_is_in() {
     assert_eq!(long.data.known_faults.len(), 1);
     assert!(long.data.known_faults[0].contains("AF8"));
     // What the sentence says: a deficit of 5,852 and 5.7% of GDP, with a debt of 49.1%.
-    let column = long.data.columns.iter().position(|c| c.at == "AF").unwrap();
-    let at =
-        |row: usize| long.data.rows.iter().find(|r| r.at == row).unwrap().values[column].unwrap();
+    let at = |row: usize| {
+        long.data.rows.iter().find(|r| r.at == row).unwrap().values["2014 budget_law"].unwrap()
+    };
     let by_deficit = at(8) / at(10);
     let by_debt = at(14) / at(16);
     assert!(
@@ -681,8 +744,8 @@ async fn foreign_borrowing_without_its_last_part_is_told() {
         .data;
     assert_eq!(table.known_faults.len(), 2, "{:?}", table.known_faults);
     let at = |row: usize, letters: &str| {
-        let column = table.columns.iter().position(|c| c.at == letters).unwrap();
-        table.rows.iter().find(|r| r.at == row).unwrap().values[column].unwrap()
+        let column = table.columns.iter().find(|c| c.at == letters).unwrap();
+        table.rows.iter().find(|r| r.at == row).unwrap().values[&column.key()].unwrap()
     };
     for (year, letters) in [(2014, "AF"), (2014, "AG"), (2015, "AI"), (2015, "AJ")] {
         let told = &table.known_faults[usize::from(year == 2015)];
@@ -747,7 +810,7 @@ async fn the_weekly_look_names_each_change() {
     for (publication, row) in [(deficit, 0), ("finances/tax-revenue", 0)] {
         let mut answer = read(&site.server(), publication, None).await;
         let values = &mut answer.as_mut().unwrap().data.rows[row].values;
-        let newest = values.last_mut().unwrap();
+        let newest = values.last_entry().unwrap().into_mut();
         *newest = newest.map(|value| value * 1.05);
         let found = look(publication, &answer, 2026);
         assert!(
@@ -789,4 +852,43 @@ async fn the_ministrys_totals_add_up_but_for_five_columns() {
             "finances/borrowing AJ",
         ]
     );
+}
+
+/// `tests/assistant-questions/questions.json` says what a right answer holds. Each figure is in
+/// the workbook the question names, in a column of the status it names (#616).
+#[tokio::test]
+async fn the_assistants_questions_expect_the_files_figures() {
+    let server = Site::start().server();
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/assistant-questions/questions.json");
+    let file: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let mut checked = 0;
+    for question in file["questions"].as_array().unwrap() {
+        let Some(publication) = question["publication"].as_str() else {
+            continue;
+        };
+        let table = read(&server, publication, Some(1986)).await.unwrap().data;
+        let statuses = question["status"].as_array().unwrap();
+        for (n, figure) in question["figures"].as_array().unwrap().iter().enumerate() {
+            let figure = figure.as_f64().unwrap();
+            let status = &statuses[n.min(statuses.len() - 1)];
+            let held = table.columns.iter().any(|about| {
+                serde_json::to_value(about.status).unwrap() == *status
+                    && table.rows.iter().any(|row| {
+                        row.values
+                            .get(&about.key())
+                            .copied()
+                            .flatten()
+                            .is_some_and(|value| {
+                                (value.abs() - figure).abs() < 0.05
+                                    || (row.unit.is_some()
+                                        && (value.abs() * 100.0 - figure).abs() < 0.05)
+                            })
+                    })
+            });
+            assert!(held, "{}: {figure} as {status}", question["id"]);
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 24);
 }

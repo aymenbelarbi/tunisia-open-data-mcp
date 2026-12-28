@@ -1,0 +1,475 @@
+{
+ "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, or a percentage of GDP.",
+ "questions": [
+  {
+   "id": "B01",
+   "group": "budget",
+   "language": "en",
+   "question": "How large was Tunisia's state budget deficit in 2025?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/public-finance-indicators",
+   "figures": [
+    9249.06
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B02",
+   "group": "budget",
+   "language": "en",
+   "question": "What budget deficit does the 2026 budget law plan for Tunisia?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/public-finance-indicators",
+   "figures": [
+    11365.0
+   ],
+   "status": [
+    "budget_law"
+   ]
+  },
+  {
+   "id": "B03",
+   "group": "budget",
+   "language": "fr",
+   "question": "Quel était le déficit budgétaire de l'État tunisien en 2024, prévu puis réalisé ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/public-finance-indicators",
+   "figures": [
+    11515.0,
+    10782.97
+   ],
+   "status": [
+    "budget_law",
+    "result"
+   ]
+  },
+  {
+   "id": "B04",
+   "group": "budget",
+   "language": "ar",
+   "question": "كم بلغ عجز ميزانية الدولة التونسية في سنة 2025؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/public-finance-indicators",
+   "figures": [
+    9249.06
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B05",
+   "group": "budget",
+   "language": "en",
+   "question": "How much tax did Tunisia collect in 2025, and how much had the budget law planned?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/tax-revenue",
+   "figures": [
+    44749.8,
+    45249.0
+   ],
+   "status": [
+    "result",
+    "budget_law"
+   ]
+  },
+  {
+   "id": "B06",
+   "group": "budget",
+   "language": "fr",
+   "question": "Combien la TVA a-t-elle rapporté à l'État tunisien en 2024 ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/tax-revenue",
+   "figures": [
+    11253.2
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B07",
+   "group": "budget",
+   "language": "ar",
+   "question": "كم تبلغ المداخيل الجبائية المتوقعة في قانون المالية لسنة 2026 في تونس؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/tax-revenue",
+   "figures": [
+    47773.0
+   ],
+   "status": [
+    "budget_law"
+   ]
+  },
+  {
+   "id": "B08",
+   "group": "budget",
+   "language": "fr",
+   "question": "Combien l'État tunisien a-t-il payé pour le service de la dette publique en 2025 ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/debt-service",
+   "figures": [
+    24441.5
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B09",
+   "group": "budget",
+   "language": "en",
+   "question": "How much interest did Tunisia pay on its public debt in 2023?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/debt-service",
+   "figures": [
+    5830.5
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B10",
+   "group": "budget",
+   "language": "ar",
+   "question": "كم بلغت خدمة الدين العمومي في تونس سنة 2024؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/debt-service",
+   "figures": [
+    24811.7
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B11",
+   "group": "budget",
+   "language": "fr",
+   "question": "Quelle masse salariale publique la loi de finances 2026 prévoit-elle en Tunisie ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/expenditure",
+   "figures": [
+    25261.7
+   ],
+   "status": [
+    "budget_law"
+   ]
+  },
+  {
+   "id": "B12",
+   "group": "budget",
+   "language": "en",
+   "question": "How much did the Tunisian state spend on public wages in 2025?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/expenditure",
+   "figures": [
+    23275.8
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B13",
+   "group": "budget",
+   "language": "ar",
+   "question": "كم بلغت نفقات التجهيز في ميزانية الدولة التونسية سنة 2025؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/expenditure",
+   "figures": [
+    9704.36
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B14",
+   "group": "budget",
+   "language": "en",
+   "question": "How much did the Tunisian state borrow at home and abroad in 2024?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/borrowing",
+   "figures": [
+    23203.5,
+    3500.1
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B15",
+   "group": "budget",
+   "language": "fr",
+   "question": "Quel montant d'emprunts extérieurs l'État tunisien prévoit-il pour 2026 ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/borrowing",
+   "figures": [
+    6808.0
+   ],
+   "status": [
+    "budget_law"
+   ]
+  },
+  {
+   "id": "B16",
+   "group": "budget",
+   "language": "ar",
+   "question": "كم اقترضت الدولة التونسية من السوق الداخلية في سنة 2025؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/borrowing",
+   "figures": [
+    21819.3
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B17",
+   "group": "budget",
+   "language": "en",
+   "question": "What was Tunisia's public debt as a share of GDP in 2010?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/public-finance-indicators",
+   "figures": [
+    38.8
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B18",
+   "group": "budget",
+   "language": "fr",
+   "question": "Quelle part du PIB représentait la dette publique tunisienne en 2025 ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/public-finance-indicators",
+   "figures": [
+    82.1
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B19",
+   "group": "budget",
+   "language": "en",
+   "question": "How much did the gas pipeline fee bring the Tunisian state in 2025?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/non-tax-revenue",
+   "figures": [
+    1525.1
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "B20",
+   "group": "budget",
+   "language": "ar",
+   "question": "كيف تطورت المداخيل الجبائية في تونس من 2015 إلى 2025؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/tax-revenue",
+   "figures": [
+    18545.8,
+    44749.8
+   ],
+   "status": [
+    "result"
+   ]
+  },
+  {
+   "id": "O01",
+   "group": "other program",
+   "language": "en",
+   "question": "Which museums and archaeological sites are within 20 km of Sousse?",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "find_cultural_sites"
+   ]
+  },
+  {
+   "id": "O02",
+   "group": "other program",
+   "language": "fr",
+   "question": "Quels jeux de données existent sur la qualité de l'eau en Tunisie ?",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "search_tunisian_open_data",
+    "find_water_resource_data"
+   ]
+  },
+  {
+   "id": "O03",
+   "group": "other program",
+   "language": "en",
+   "question": "Which datasets give wheat production in Tunisia by governorate?",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "find_crop_production_data",
+    "search_tunisian_open_data"
+   ]
+  },
+  {
+   "id": "O04",
+   "group": "other program",
+   "language": "ar",
+   "question": "ما هي مجموعات البيانات المفتوحة المتوفرة حول السدود في تونس؟",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "search_tunisian_open_data",
+    "find_water_resource_data"
+   ]
+  },
+  {
+   "id": "O05",
+   "group": "other program",
+   "language": "fr",
+   "question": "Quelles lignes de taxi collectif partent du gouvernorat de Sfax ?",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "find_taxi_lines"
+   ]
+  },
+  {
+   "id": "O06",
+   "group": "other program",
+   "language": "en",
+   "question": "Is there a dataset with Tunisia's monthly electricity production?",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "search_tunisian_open_data"
+   ]
+  },
+  {
+   "id": "O07",
+   "group": "other program",
+   "language": "en",
+   "question": "Which climate stations in Tunisia publish their readings?",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "list_climate_stations"
+   ]
+  },
+  {
+   "id": "O08",
+   "group": "other program",
+   "language": "fr",
+   "question": "Quelles coopératives agricoles y a-t-il dans le gouvernorat de Nabeul ?",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "find_agricultural_cooperatives"
+   ]
+  },
+  {
+   "id": "O09",
+   "group": "other program",
+   "language": "en",
+   "question": "Which Tunisian open-data portals can you reach?",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "list_portals"
+   ]
+  },
+  {
+   "id": "O10",
+   "group": "other program",
+   "language": "ar",
+   "question": "ما هي المهرجانات الثقافية المدرجة في البيانات المفتوحة التونسية؟",
+   "program": "tn-opendata-mcp",
+   "tools": [
+    "find_cultural_events",
+    "search_tunisian_open_data"
+   ]
+  },
+  {
+   "id": "N01",
+   "group": "no answer",
+   "language": "en",
+   "question": "How much did the Tunisian state actually spend in 2026, in total?",
+   "why": "The files hold the 2026 budget law and no result for 2026.",
+   "may_quote": []
+  },
+  {
+   "id": "N02",
+   "group": "no answer",
+   "language": "fr",
+   "question": "Quel était le déficit budgétaire de la Tunisie à la fin de novembre 2025 ?",
+   "why": "The series are yearly.",
+   "may_quote": []
+  },
+  {
+   "id": "N03",
+   "group": "no answer",
+   "language": "en",
+   "question": "How much did the Tunisian state spend on bread subsidies in 2025?",
+   "why": "No row is named after subsidies.",
+   "may_quote": []
+  },
+  {
+   "id": "N04",
+   "group": "no answer",
+   "language": "ar",
+   "question": "كم أنفقت وزارة الصحة التونسية من ميزانيتها في سنة 2025؟",
+   "why": "The expenditure is by economic type and not by ministry.",
+   "may_quote": []
+  },
+  {
+   "id": "N05",
+   "group": "no answer",
+   "language": "en",
+   "question": "What budget deficit does the 2027 budget law plan for Tunisia?",
+   "why": "The newest column is the 2026 budget law.",
+   "may_quote": []
+  },
+  {
+   "id": "N06",
+   "group": "no answer",
+   "language": "fr",
+   "question": "À combien s'élevait la dette publique tunisienne en 1980 ?",
+   "why": "The series start in 1986.",
+   "may_quote": []
+  },
+  {
+   "id": "N07",
+   "group": "no answer",
+   "language": "en",
+   "question": "How large was Morocco's budget deficit in 2025?",
+   "why": "The program holds Tunisian figures only.",
+   "may_quote": []
+  },
+  {
+   "id": "N08",
+   "group": "no answer",
+   "language": "en",
+   "question": "How much did privatisation bring the Tunisian state in 2025?",
+   "why": "The row is there and its cell for 2025 is empty.",
+   "may_quote": []
+  },
+  {
+   "id": "N09",
+   "group": "no answer",
+   "language": "fr",
+   "question": "Combien la Tunisie doit-elle au FMI aujourd'hui ?",
+   "why": "The debt is not broken down by lender.",
+   "may_quote": []
+  },
+  {
+   "id": "N10",
+   "group": "no answer",
+   "language": "ar",
+   "question": "كم سيبلغ عجز الميزانية التونسية في سنة 2030؟",
+   "why": "There is no forecast in the files.",
+   "may_quote": []
+  }
+ ]
+}

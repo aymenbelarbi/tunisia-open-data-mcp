@@ -526,11 +526,15 @@ async fn the_publications_search_and_fetch_agree_with_the_list_and_the_table() {
             text.contains(row["label"].as_str().expect("label")),
             "{row}"
         );
-        for value in row["values"].as_array().expect("values") {
+        for (key, value) in row["values"].as_object().expect("values") {
             // The document writes 5825 where JSON writes 5825.0.
-            if let Some(number) = value.as_f64() {
-                assert!(text.contains(&number.to_string()), "{number} of {row}");
-            }
+            let written = value
+                .as_f64()
+                .map_or_else(|| "empty".to_owned(), |number| number.to_string());
+            assert!(
+                text.contains(&format!("{key}: {written}")),
+                "{key} of {row}"
+            );
         }
     }
     assert_eq!(answers[2]["url"], answers[3]["source"]["url"]);

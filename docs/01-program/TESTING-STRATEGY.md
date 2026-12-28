@@ -180,6 +180,9 @@ looks exactly like a right one, so these tests come before a publication is offe
   the publisher's own: then the answer names it.
 - **A layout that changed.** Each adapter is tested with a moved column, a new column, a new header and
   a missing table. A new year is read; anything else is refused.
+- **A real assistant, before each release.** [Forty questions](../07-reference/ASSISTANT-QUESTIONS.md)
+  in three languages show whether it finds the right table and reads the right year. `scripts/ask-assistant.py`
+  asks them. The rules on that page are the acceptance test of a release.
 - **The live site, every Monday.** `publications_live.rs` reads each publication and checks the same
   totals ([what each finding means](../06-runbooks/smoke-tests.md#publishers-of-files)).
 - **Real files only for the readers.** The recordings are in
@@ -190,7 +193,7 @@ A milestone closes when its gate holds:
 
 | Milestone | Closes when |
 |---|---|
-| M7, evidence and design | the budget specification answers every question of a builder; the 60 questions of #616 pass |
+| M7, evidence and design | the budget specification answers every question of a builder; the [questions put to an assistant](../07-reference/ASSISTANT-QUESTIONS.md) pass |
 | M8, the yearly budget series | every cell of the six workbooks equals the second reader's |
 | M9 to M11, the PDF reports, energy, rainfall and prices | the three tests of #556 pass, or the publication is served as page text; the fuzz targets run clean |
 | Every release | the local gate, the live suite, the documents, and one question answered in a real assistant |

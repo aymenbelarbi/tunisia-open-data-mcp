@@ -114,7 +114,10 @@ as a fraction: `0.055` is 5.5%.
 
 One shape for every publication, described in
 [#567](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/567): a header per column, a
-place per row and plain lists of values. The column's letter and the row's number give the cell.
+place per row, and each value under its year and status, such as `"2025 result": -9249.05999999999`.
+The column's letter and the row's number give the cell. The values were a plain list at first, and
+an assistant counting along it took the wrong year or status in 8 of 3,580 cells
+([the measurement](../07-reference/ASSISTANT-QUESTIONS.md#why-each-value-names-its-year)).
 The number is the one stored in the workbook, not the rounded one it shows: Excel shows the deficit
 of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on this page are rounded.
 
@@ -133,7 +136,7 @@ a recent result can change.
 
 ## 5. Query patterns
 
-One call answers a usual question. Without `first_year` it returns the ten latest years.
+One call answers a usual question. Without `first_year` it returns the five latest years.
 
 | Publication | Call | Answer, 2025 law, 2025 result and 2026 law |
 |---|---|---|
@@ -210,6 +213,11 @@ makes the requests and `tn-tabular` parses the files. The program is `servers/tn
 - A page without the expected link is an error, and so is a page with two.
 - One call makes two requests, a second one none, and two at once share the download.
 - A site that stops answering, a layout that changed and a publication that is withheld.
+- A workbook cut short or with changed bytes is an error or a table. The fuzz target `finances_workbook`
+  ran for ten minutes on 2026-12-28 without a crash
+  ([record](../../fuzz/README.md#run-record)). On that day the tests ran 93% of the module's lines.
+- Forty questions to a real assistant, at each release
+  ([record](../07-reference/ASSISTANT-QUESTIONS.md)).
 - Hidden characters planted in the page, the file's name, the sheet's name and every label reach no
   answer.
 - The ministry's own totals: in 373 of 378 columns the parts add up to the total within a million

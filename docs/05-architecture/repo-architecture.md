@@ -11,7 +11,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 9 binaries, 39 tools,
-26 scripts, 8 workflows, 96 conformance suites.
+26 scripts, 8 workflows, 97 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -204,6 +204,7 @@ tests/
         ├── admission.rs
         ├── archive_readme.rs
         ├── argument_limits.rs
+        ├── assistant_questions.rs
         ├── cache_freshness.rs
         ├── cache_keys.rs
         ├── cache_policy_docs.rs

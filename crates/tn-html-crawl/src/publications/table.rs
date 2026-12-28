@@ -1,9 +1,15 @@
 //! The one shape in which every figure of a published file is returned (#567).
 //!
-//! A header per column, a place per row, and plain lists of values. The column's letters and the
-//! row's number give the cell, so a reader can open the file and check it. One object per value
-//! would say the same and take ten times the room: the six finance workbooks came to 32,000 to
-//! 169,000 characters that way.
+//! A header per column, a place per row, and each value under its year and status. The column's
+//! letters and the row's number give the cell, so a reader can open the file and check it.
+//!
+//! Inside the program a row is a plain list of values ([`SeriesRow`]). In an answer each value
+//! carries its year and status ([`TableRow`]): an assistant that had to count along a list took a
+//! neighbouring year in 8 of 3,580 cells, and in none of 3,580 when the year stood beside the
+//! value (`docs/07-reference/ASSISTANT-QUESTIONS.md`). One object per value would say the same
+//! and take several times the room.
+
+use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -50,9 +56,35 @@ pub struct SeriesColumn {
     pub at: String,
 }
 
-/// One row of figures.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+impl SeriesColumn {
+    /// The name of this column's values in an answer, such as `2025 result`.
+    #[must_use]
+    pub fn key(&self) -> String {
+        format!("{} {}", self.year, self.status)
+    }
+}
+
+/// One row of figures, as the reader finds it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SeriesRow {
+    /// The number the file gives the row, such as `1.1`.
+    pub number: Option<String>,
+    /// The row's label as the file writes it.
+    pub label: String,
+    /// The row's number in the workbook.
+    pub at: usize,
+    /// The unit, when the rows of the table do not share one.
+    pub unit: Option<String>,
+    /// The row this one is a share of, or whose share of GDP it gives.
+    pub of: Option<usize>,
+    /// One value per column, in the columns' order; `None` where the cell is empty. Empty for a
+    /// heading, which has no figures.
+    pub values: Vec<Option<f64>>,
+}
+
+/// One row of figures, as an answer gives it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct TableRow {
     /// The number the file gives the row, such as `1.1`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
@@ -66,9 +98,9 @@ pub struct SeriesRow {
     /// The row this one is a share of, or whose share of GDP it gives.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub of: Option<usize>,
-    /// One value per column, in the columns' order; `null` where the cell is empty. Empty for a
-    /// heading, which has no figures.
-    pub values: Vec<Option<f64>>,
+    /// The values by year and status, such as `2025 result`, one for each column; `null` where
+    /// the cell is empty. Empty for a heading, which has no figures.
+    pub values: BTreeMap<String, Option<f64>>,
 }
 
 /// A note the file prints under the table.
@@ -104,7 +136,7 @@ pub struct Gap {
 }
 
 /// A table of yearly figures, as read from one sheet.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Series {
     /// The sheet.
     pub sheet: String,

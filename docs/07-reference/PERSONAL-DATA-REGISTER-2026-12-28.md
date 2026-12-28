@@ -2,7 +2,8 @@
 
 This adds three sites to the [register of 2026-12-18](PERSONAL-DATA-REGISTER-2026-12-18.md), with
 the same four classes: the finance ministry, the energy ministry and the agriculture observatory
-(ONAGRI). No program reads them yet; the answer is needed before one does. Like the first
+(ONAGRI). It was made before any program read them. Since then `tn-publications-mcp` reads the six
+workbooks, and returns none of their hidden properties. Like the first
 register, it names places in files and never a person, and it draws no legal conclusion.
 
 ## What was examined
