@@ -16,6 +16,7 @@ number each one carried before.
 - The primary energy balance of that report can be read as a table: resources, demand and the deficit, with and without the royalty in gas, from January to the end of a month, beside the same months of last year, those of an earlier year and last year as a whole. `read_publication_table` takes `publication="energiemines/monthly-report"` and `table="balance"`. Each figure is checked against the totals and growth rates printed with it (#582).
 - More tables of that report: `electricity`, what was produced by producer and source and what was traded with Algeria and Libya, and `electricity-sales`, by voltage. A total that is not the sum of its parts is left out and named: what was available to the local market in 2023 stands again for 2024 and 2025 in the reports of those years and the next (#582).
 - And four on fuels: `crude-oil`, by field with the totals of condensate and LPG, `gas`, natural gas by field with the royalty and purchases, `gas-demand`, and `petroleum-products`, from LPG to petroleum coke (#582).
+- And energy exports and imports, by product: `trade-value` in million dinars, `trade-energy` in oil equivalent and `trade-tonnes` (#582).
 
 ### Changed
 

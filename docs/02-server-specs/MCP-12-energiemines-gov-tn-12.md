@@ -7,7 +7,7 @@ it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **and seven of the eight tables of the report**. **Planned: trade** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)) and the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
+| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **and the eight tables of the report that can be read cell by cell** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)). **Planned:** the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
 | Publisher | Ministère de l'Industrie, des Mines et de l'Energie, a public body. The report is written by its Observatoire National de l'Energie et des Mines |
 | Site | <https://www.energiemines.gov.tn>, TYPO3. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -114,12 +114,15 @@ ktep-pcs, so two figures compare only in one of them.
 Eight of these tables can be read cell by cell: balance, trade, crude oil, gas, products, gas demand,
 electricity and sales. That was measured on 34 reports
 ([evidence](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly)), and
-[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) allows it. They are added one by one
+[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) allows it. They were added one by one
 ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)):
 
 | `table` | Table | Unit | Issues read | Rows |
 |---|---|---|---|---|
 | `balance` | Primary energy balance | ktep-pci | all 86 | 13 |
+| `trade-value` | Energy exports and imports by product | million TND | 85. The table of April 2023 has no heading in letters | 23 to 26 |
+| `trade-energy` | The same, in oil equivalent | ktep-pci | 85 | 20 to 26 |
+| `trade-tonnes` | The same, in tonnes, without gas and without the two totals | kt | 85 | 16 to 20 |
 | `crude-oil` | Crude oil by field, and with condensate and primary LPG | kt, each total also in ktep | all 86 | 22 to 25 |
 | `gas` | Natural gas by field, royalty and purchases | ktep-pci | 84. November and December 2017 lack the name of a row | 10 to 12 |
 | `petroleum-products` | Use of each product, final consumption | ktep | 82. The four of 2017 have no such heading | 18 |
@@ -149,6 +152,9 @@ code with this one, finds every row that is given on the same page.
 | `table` | Rows given, in all reports | Figures that fail |
 |---|---|---|
 | `balance` | 1,118 | none |
+| `trade-value` | 2,090 | 21, the exports of petroleum products from June to December 2025 |
+| `trade-energy` | 1,973 | 8, the same and one total |
+| `trade-tonnes` | 1,502 | 7, the same |
 | `crude-oil` | 2,052 | none |
 | `gas` | 944 | none |
 | `petroleum-products` | 1,474 | none |
@@ -168,6 +174,8 @@ unit of the balance, is read.
   read by its rows, and a note says so.
 - November 2022 has the line of what was available twice, with two figures for 2021. That line and the three of the
   trade between them are left out.
+- From June to December 2025 the exports of kerosene are 11, in tonnes, in oil equivalent and in dinars alike, and the
+  totals do not count them.
 - From January to August 2023 the head of the demand for gas still says 2021 and 2022. The table is refused.
 - March 2024 has no line for the national production. Eight reports of 2025 and 2026 have none for the independent
   producers' gas, which was not nothing in 2015. Totals are not held against a line that is missing.
@@ -218,6 +226,7 @@ is kept for 12 hours and a text for 24.
 | Question | Call | On the page |
 |---|---|---|
 | How large is the energy deficit so far this year, compared with last year? | `read_publication_table(publication="energiemines/monthly-report", table="balance")` | page 5: −5,923 ktep from January to October 2026, against −5,283 a year earlier. With the royalty left out, −6,474 and −5,950 |
+| What does the country pay for its energy imports? | `read_publication_table(publication="energiemines/monthly-report", table="trade-value")` | page 8: 15,581 million dinars from January to October 2026, against 11,121 a year earlier |
 | How much crude oil was produced from January to October 2026? | `read_publication_table(publication="energiemines/monthly-report", table="crude-oil")` | page 17: 996 kt, against 1,005 |
 | How much electricity did independent solar producers make? | `read_publication_table(publication="energiemines/monthly-report", table="electricity")` | page 32: 523 GWh from January to October 2026, against 60 a year earlier |
 | What share of electricity came from renewables? | the same with `find="mix de la production électrique"` | page 33: 9% of national production |
@@ -283,7 +292,8 @@ In `crates/tn-publications/tests/energy_reports.rs`, against the page recorded o
 
 In `energy_tables.rs`, on the table pages of the reports of October 2026, March 2024 and September 2017:
 
-- Every figure of the seven tables of October 2026 is that typed from the image of the page.
+- Every figure of October 2026 is that typed from the image of the page, in all tables but the trade in oil equivalent
+  and in tonnes, where a few are.
 - Every row of the three reports recorded is a line that Poppler finds (`second-reader-energy.tsv`).
 - Eleven changes to the head, the unit or a row are each refused: another year, month or unit, a
   word nobody pinned, a missing row.

@@ -524,6 +524,136 @@ fn a_note_that_runs_over_two_lines_is_whole() {
     assert_eq!(notes[..2], [("(1)", whole), ("(3)", "Provisoire")]);
 }
 
+// ------------------------------------------------------------------ trade
+
+/// The right third of page 8, in million dinars.
+#[test]
+fn the_value_of_the_trade_of_october_2026_is_read() {
+    let tables = read(OCTOBER_2026);
+    let value = table(&tables, "trade-value");
+    let (exports, imports) = (Some("Exportations"), Some("Importations"));
+    let (crude, lpg, products, gas) = (
+        Some("Pétrole brut"),
+        Some("GPL des champs"),
+        Some("Produits pétroliers"),
+        Some("Gaz naturel"),
+    );
+    let typed: [(Option<&str>, &str, [i32; 2]); 23] = [
+        (None, "Exportations", [2049, 2602]),
+        (exports, "Pétrole brut", [1539, 1506]),
+        (crude, "ETAP", [997, 1142]),
+        (crude, "Partenaires", [543, 364]),
+        (exports, "GPL des champs", [21, 26]),
+        (lpg, "ETAP", [21, 26]),
+        (exports, "Produits pétroliers", [488, 1070]),
+        (products, "Fuel oil (BTS)", [239, 598]),
+        (products, "Virgin naphta", [250, 472]),
+        (products, "Pétrole", [0, 0]),
+        (exports, "Redevance en gaz exportée", [0, 0]),
+        (None, "Importations", [11121, 15581]),
+        (imports, "Pétrole brut", [1049, 1496]),
+        (imports, "Produits pétroliers", [6473, 10098]),
+        (products, "GPL", [855, 1169]),
+        (products, "Gasoil ordinaire", [2062, 3304]),
+        (products, "Gasoil sans soufre", [933, 1623]),
+        (products, "Jet", [564, 1006]),
+        (products, "Essence sans plomb", [1558, 2485]),
+        (products, "Fuel oil (HTS)", [147, 155]),
+        (products, "Coke de pétrole", [355, 356]),
+        (imports, "Gaz naturel", [3599, 3987]),
+        (gas, "Redevance totale", [0, 0]),
+    ];
+    let found = rows(value);
+    assert_eq!(found.len(), typed.len() + 1);
+    for ((of, label, values), (typed_of, typed_label, typed)) in found.iter().zip(typed) {
+        assert_eq!((*of, *label), (typed_of, typed_label));
+        assert_eq!(*values, typed.map(|v| Some(f64::from(v))), "{label}");
+    }
+    assert_eq!(found[23], (gas, "Achat", vec![Some(3599.0), Some(3987.0)]));
+    assert_eq!(value.unit.as_deref(), Some("million TND"));
+    let columns: Vec<String> = value
+        .columns
+        .iter()
+        .map(tn_publications::SeriesColumn::key)
+        .collect();
+    assert_eq!(
+        columns,
+        [
+            "January-October 2025 result",
+            "January-October 2026 provisional"
+        ]
+    );
+    assert_eq!(value.sheet, "page 8");
+    // The trade is not that of the customs, and a note under the page says so.
+    assert!(
+        value
+            .notes
+            .iter()
+            .any(|note| note.text.contains("déclarations douanières")),
+        "{:?}",
+        value.notes
+    );
+}
+
+/// The same goods in oil equivalent and in tonnes. A cell painted grey holds nothing: the partners'
+/// exports are given in value only.
+#[test]
+fn the_trade_is_read_in_its_other_units_too() {
+    let tables = read(OCTOBER_2026);
+    let energy = table(&tables, "trade-energy");
+    assert_eq!(energy.unit.as_deref(), Some("ktep-pci"));
+    let imports = row(energy, "Importations");
+    assert_eq!(imports.values, [7148.0, 7318.0].map(Some));
+    assert_eq!(
+        row(energy, "Gaz naturel").values,
+        [3056.0, 3021.0].map(Some)
+    );
+    assert_eq!(row(energy, "Achat").values, [2388.0, 2470.0].map(Some));
+    assert!(
+        !rows(energy)
+            .iter()
+            .any(|(_, label, _)| *label == "Exportations")
+    );
+    let tonnes = table(&tables, "trade-tonnes");
+    assert_eq!(tonnes.unit.as_deref(), Some("kt"));
+    assert_eq!(row(tonnes, "GPL des champs").values, [15.7, 17.6].map(Some));
+    assert_eq!(
+        row(tonnes, "Gasoil ordinaire").values,
+        [978.0, 977.0].map(Some)
+    );
+    let labels: Vec<&str> = rows(tonnes).iter().map(|(_, label, _)| *label).collect();
+    assert!(!labels.contains(&"Gaz naturel"), "{labels:?}");
+    assert!(!labels.contains(&"Partenaires"), "{labels:?}");
+}
+
+/// One unit's figures under another's heading would pass for a sum in dinars.
+#[test]
+fn trade_under_another_unit_is_refused() {
+    let tables = replace(8, "Valeur (MDT)", "Valeur (MUSD)");
+    assert!(
+        matches!(why(&tables, "trade-value"), Why::UnknownLayout(what) if what.contains("musd"))
+    );
+    assert!(tables["trade-energy"].is_ok());
+    let tables = replace(8, "Quantité (kt)", "Quantité (ktep-PCI)");
+    assert!(matches!(
+        why(&tables, "trade-tonnes"),
+        Why::UnknownLayout(_)
+    ));
+}
+
+/// In 2020 the figures of three rows stand a little under their names, with the dash of an empty
+/// growth rate beside the name.
+#[test]
+fn figures_a_little_under_their_name_are_its_own() {
+    let tables = changed(8, |piece| {
+        if piece.text.trim() == "Essence Sans Pb" {
+            piece.up += 3.0;
+        }
+    });
+    let petrol = row(table(&tables, "trade-value"), "Essence sans plomb");
+    assert_eq!(petrol.values, [1558.0, 2485.0].map(Some));
+}
+
 // ------------------------------------------------------------------ crude oil
 
 /// Every figure of page 17: last year, then January to October of last year and of this one.
@@ -861,7 +991,9 @@ fn every_row_is_a_line_the_second_reader_found() {
                 let printed: Vec<&str> = printed.split(" | ").take(count).collect();
                 let printed = compact(&printed.join("|"));
                 assert!(
-                    known.iter().any(|line| line.starts_with(&printed)),
+                    // Trade has three tables side by side on one line.
+                    known.iter().any(|line| line.starts_with(&printed)
+                        || (id.starts_with("trade") && line.contains(&printed))),
                     "{}, {}: {} {printed}",
                     report.0,
                     series.sheet,
@@ -871,7 +1003,7 @@ fn every_row_is_a_line_the_second_reader_found() {
             }
         }
     }
-    assert!(figures >= 870, "{figures}");
+    assert!(figures >= 1200, "{figures}");
 }
 
 fn compact(text: &str) -> String {
@@ -1103,6 +1235,12 @@ async fn a_search_finds_the_table_and_the_report() {
         ("production d'électricité", "electricity"),
         ("إنتاج الكهرباء", "electricity"),
         ("ventes d'électricité", "electricity-sales"),
+        (
+            "what does the country pay for energy imports",
+            "trade-value",
+        ),
+        ("واردات الطاقة", "trade-value"),
+        ("importations de gaz en ktep", "trade-energy"),
         ("crude oil production by field", "crude-oil"),
         ("إنتاج النفط الخام", "crude-oil"),
         ("natural gas production by field", "gas"),

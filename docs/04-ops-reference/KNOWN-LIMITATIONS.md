@@ -630,8 +630,8 @@ next section is about. The finance laws, the half-yearly reports and the debt br
 
 ### Monthly PDF reports: what can be read exactly
 
-Of the energy report seven tables are given: the primary energy balance, crude oil, gas, the demand for gas,
-petroleum products, the electricity produced and the electricity sold. The rest of it is text. No tool reads the
+Of the energy report ten tables are given: the primary energy balance, trade in three units, crude oil, gas, the
+demand for gas, petroleum products, the electricity produced and the electricity sold. The rest of it is text. No tool reads the
 rainfall reports yet. These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what is served.
 The layouts are added one by one ([MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#3-what-a-report-holds)
@@ -642,12 +642,13 @@ These parts cannot be read as figures:
 - **Two bulletin pages** on which the PDF parser fails, in the issues of early 2018 and September 2018.
 - **The short rainfall list of the last 24 hours.** It has the same title as the full table, and in some of
   them the station names have no readable letters.
-- **Some tables of the energy reports of 2017,** which have another form. The balance, crude oil,
-  the demand for gas and the production of electricity are read in all four reports of that year, gas in two of them. No table
+- **Some tables of the energy reports of 2017,** which have another form. The balance, trade,
+  crude oil, the demand for gas and the production of electricity are read in all four reports of that year, gas in two of them. No table
   has the heading of the sales or of the petroleum products.
 - **The demand for gas in eleven reports.** From January to August 2023 the head of that table still says 2021 and
   2022, and in January 2024 it says 2022 for 2023, so nothing tells which years the figures are. The report of
   December 2019 has a line twice, and that of March 2022 has no heading.
+- **Trade in the report of April 2023,** whose table has no heading in letters.
 - **The sales of electricity in three reports of 2020,** February, September and December, whose table has no
   heading in letters.
 - **Figures the publisher prints wrong.** In four rainfall reports of 2025 and 2026 the region averages of
@@ -655,6 +656,8 @@ These parts cannot be read as figures:
   In 36 of the 86 energy reports a figure of the electricity available to the local market is not the sum of
   its parts, and it is left out and named. The 21,809 GWh of 2023 stand again, as 21,809 or 21,810, for 2024
   in the reports of 2025 and for 2025 in those of 2026.
+  From June to December 2025 the exports of kerosene are 11 in each of the three units, which the totals beside
+  them do not count. What cannot be right together is left out and named.
 - **Lines the ministry left out.** The report of March 2024 has no line for the national production of
   electricity, and eight of 2025 and 2026 have none for the independent producers' gas. The answer lacks them too.
 
