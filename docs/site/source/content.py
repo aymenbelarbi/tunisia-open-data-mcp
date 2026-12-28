@@ -110,10 +110,10 @@ HOME = {
     "ask_cap": L("The tool call and its reply are real, recorded on 21 December 2026. Names appear as the portal writes them. The lit points are the places returned.",
                  "L'appel et la réponse sont réels, enregistrés le 21 décembre 2026. Les noms sont ceux du portail. Les points allumés sont les lieux renvoyés.",
                  "الطلب والرد حقيقيان، سُجّلا في 21 ديسمبر 2026. الأسماء كما تكتبها البوابة، والنقاط المضيئة هي الأماكن التي أعادتها الأداة."),
-    "portals_h": L("Eight public sources. One interface.", "Huit sources publiques. Une seule interface.", "ثمانية مصادر عمومية. واجهة واحدة."),
-    "portals_p": L("Seven are portals. Together they held roughly 4,800 datasets and 78 statistical cubes when counted in 2026. Some datasets are counted twice, because the national catalogue also carries what other portals publish. The eighth is the finance ministry’s own site.",
-                   "Sept sont des portails. Ensemble, ils comptaient environ 4 800 jeux de données et 78 cubes statistiques en 2026. Certains jeux sont comptés deux fois, car le catalogue national reprend aussi ce que publient d'autres portails. La huitième est le site du ministère des Finances.",
-                   "سبعة منها بوابات، كانت تضم معا نحو 4 800 مجموعة بيانات و78 مكعبا إحصائيا عند عدّها في 2026. وبعض المجموعات محسوبة مرتين، لأن الفهرس الوطني يحمل أيضا ما تنشره بوابات أخرى. والثامن هو موقع وزارة المالية."),
+    "portals_h": L("Nine public sources. One interface.", "Neuf sources publiques. Une seule interface.", "تسعة مصادر عمومية. واجهة واحدة."),
+    "portals_p": L("Seven are portals. Together they held roughly 4,800 datasets and 78 statistical cubes when counted in 2026. Some datasets are counted twice, because the national catalogue also carries what other portals publish. The other two are the finance ministry’s and the energy ministry’s own sites.",
+                   "Sept sont des portails. Ensemble, ils comptaient environ 4 800 jeux de données et 78 cubes statistiques en 2026. Certains jeux sont comptés deux fois, car le catalogue national reprend aussi ce que publient d'autres portails. Les deux autres sont les sites du ministère des Finances et du ministère chargé de l'énergie.",
+                   "سبعة منها بوابات، كانت تضم معا نحو 4 800 مجموعة بيانات و78 مكعبا إحصائيا عند عدّها في 2026. وبعض المجموعات محسوبة مرتين، لأن الفهرس الوطني يحمل أيضا ما تنشره بوابات أخرى. والمصدران الآخران هما موقع وزارة المالية وموقع الوزارة المكلفة بالطاقة."),
     "portals_foot": L("Not covered: the business register and the industry portal, which publish almost nothing or do not answer.",
                       "Non couverts : le registre des entreprises et le portail de l'industrie, qui ne publient presque rien ou ne répondent pas.",
                       "خارج التغطية: سجل المؤسسات وبوابة الصناعة، فهما لا تنشران شيئا يُذكر أو لا تجيبان."),
@@ -207,6 +207,10 @@ PORTALS = [
          name=L("State budget and debt", "Budget de l'État et dette", "ميزانية الدولة والدين العمومي"),
          what=L("Yearly figures since 1986, monthly bulletins up to December 2025, finance laws as text", "Chiffres annuels depuis 1986, bulletins mensuels jusqu'à décembre 2025, lois de finances en texte", "أرقام سنوية منذ 1986، ونشرات شهرية إلى ديسمبر 2025، ونصوص قوانين المالية"),
          n=L("6 workbooks, 143 bulletins", "6 classeurs, 143 bulletins", "6 مصنفات و143 نشرة"), d=L("28 December 2026", "28 décembre 2026", "28 ديسمبر 2026")),
+    dict(host="energiemines.gov.tn", url="https://www.energiemines.gov.tn/fr/tc/publications/", logo="energy", light=True,
+         name=L("Energy", "Énergie", "الطاقة"),
+         what=L("Energy deficit, oil, gas and electricity up to October 2026, and yearly balances since 2010", "Déficit énergétique, pétrole, gaz et électricité jusqu'à octobre 2026, et bilans annuels depuis 2010", "العجز الطاقي والنفط والغاز والكهرباء إلى أكتوبر 2026، وموازنات سنوية منذ 2010"),
+         n=L("86 monthly reports", "86 rapports mensuels", "86 تقريرا شهريا"), d=L("28 December 2026", "28 décembre 2026", "28 ديسمبر 2026")),
 ]
 LOGO_ALT = {
     "national": L("République Tunisienne, logo shown by data.gov.tn", "République Tunisienne, logo affiché par data.gov.tn", "شعار الجمهورية التونسية كما يظهر على data.gov.tn"),
@@ -217,6 +221,7 @@ LOGO_ALT = {
     "interior": L("Coat of arms shown by the Ministry of the Interior", "Armoiries affichées par le ministère de l'Intérieur", "الشعار الذي تعرضه وزارة الداخلية"),
     "environment": L("Logo of the Ministry of Environment", "Logo du ministère de l'Environnement", "شعار وزارة البيئة"),
     "finance": L("Logo of the Ministry of Finance", "Logo du ministère des Finances", "شعار وزارة المالية"),
+    "energy": L("Coat of arms shown by the Ministry of Industry, Mines and Energy", "Armoiries affichées par le ministère de l'Industrie, des Mines et de l'Énergie", "الشعار الذي تعرضه وزارة الصناعة والمناجم والطاقة"),
 }
 
 MUSEUMS = ["Musee de Carthage", "Bardo Musee National", "Musee de Sousse", "Musee du Kef (ATP)", "Musee Chimtou"]
@@ -296,6 +301,7 @@ EXAMPLES = {
                "يمكن تجربة أحد هذه الأسئلة مع المساعد. وتحت كل سؤال اسم الأداة التي تجيب عنه."),
     "asks": [
         ("read_publication_table", L("How large was the state budget deficit in 2025, and what does the 2026 budget plan?", "Quel a été le déficit du budget de l'État en 2025, et que prévoit la loi de finances 2026 ?", "كم بلغ عجز ميزانية الدولة في 2025، وكم يتوقّع قانون المالية لسنة 2026؟")),
+        ("read_publication_table", L("How large is Tunisia’s energy deficit so far this year, compared with last year?", "Quel est le déficit énergétique de la Tunisie depuis le début de l'année, par rapport à l'an dernier ?", "كم بلغ العجز الطاقي في تونس منذ بداية السنة مقارنة بالسنة الماضية؟")),
         ("read_publication_text", L("What does the 2027 finance law offer small businesses founded that year?", "Que prévoit la loi de finances 2027 pour les petites entreprises créées cette année-là ?", "ماذا يمنح قانون المالية لسنة 2027 للمؤسسات الصغرى المحدثة في تلك السنة؟")),
         ("find_cultural_sites", L("Which museums and archaeological sites are within 20 km of Sousse?", "Quels musées et sites archéologiques se trouvent à moins de 20 km de Sousse ?", "ما هي المتاحف والمواقع الأثرية الواقعة على أقل من 20 كم من سوسة؟")),
         ("read_tabular_resource", L("Find datasets about water resources, and show me the rows of one.", "Trouve des jeux de données sur les ressources en eau et montre-moi les lignes de l'un d'eux.", "ابحث عن مجموعات بيانات حول الموارد المائية واعرض صفوف واحدة منها.")),
@@ -397,7 +403,7 @@ INSTALL = {
              ("tn-ins-mcp", 6, L("National Institute of Statistics", "Institut national de la statistique", "المعهد الوطني للإحصاء")),
              ("tn-environnement-mcp", 4, L("Ministry of Environment", "Ministère de l'Environnement", "وزارة البيئة")),
              ("tn-interieur-mcp", 5, L("Ministry of the Interior", "Ministère de l'Intérieur", "وزارة الداخلية")),
-             ("tn-publications-mcp", 6, L("Ministry of Finance: state budget and public debt", "Ministère des Finances : budget de l'État et dette publique", "وزارة المالية: ميزانية الدولة والدين العمومي"))],
+             ("tn-publications-mcp", 6, L("Ministries of finance and energy: state budget, public debt and energy", "Ministères des Finances et de l'Énergie : budget de l'État, dette publique et énergie", "وزارتا المالية والطاقة: ميزانية الدولة والدين العمومي والطاقة"))],
     "prog_b": L("To add one, build it by name and give it its own entry. For the budget, in Claude Code:",
                 "Pour en ajouter un, compilez-le par son nom et donnez-lui sa propre entrée. Pour le budget, dans Claude Code :",
                 "لإضافة برنامج، يُبنى باسمه ويُعطى مدخله الخاص. ومثال الميزانية في Claude Code:"),

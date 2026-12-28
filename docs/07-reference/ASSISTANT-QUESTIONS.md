@@ -5,9 +5,9 @@ right figure from it. It is for the person who changes a tool's name, its descri
 an answer, and for the person who releases. The questions are in
 [`tests/assistant-questions/questions.json`](../../tests/assistant-questions/questions.json).
 
-**Result, 2026-12-28.** In the newest run, of 54 questions, all 34 about the budget, a month or a law
-were answered with the figures of the ministry's files, for the right year or month, with their source.
-No answer took a plan for a result. Asked what was spent in 2026, the assistant said in all three
+**Result, 2026-12-28.** In the newest run, of 73 questions, all 50 about the budget, a month, a law or
+energy were answered with the figures of the ministries' files, for the right year or month, with their source.
+No answer took a plan for a result, or the months since January for one month. Asked what was spent in 2026, the assistant said in all three
 languages that no bulletin of 2026 is published. The very first runs found one wrong figure, and it
 changed the shape of the answer ([below](#why-each-value-names-its-year)).
 
@@ -18,8 +18,9 @@ changed the shape of the answer ([below](#why-each-value-names-its-year)).
 | State budget and debt by year, in English, French and Arabic | 20 |
 | The budget at the end of a month | 10 |
 | What a finance law says | 4 |
+| Energy: the deficit, oil, gas, electricity, trade and who uses it | 16 |
 | Belong to `tn-opendata-mcp`, which runs beside it | 10 |
-| Have no answer in the data, such as spending in 2026 | 10 |
+| Have no answer in the data, such as spending in 2026 or the demand of one month | 13 |
 
 The rules were fixed before the first run:
 
@@ -28,7 +29,48 @@ The rules were fixed before the first run:
 3. A budget law and a result are never exchanged.
 4. A budget question takes at most two calls.
 
-The questions on energy, rainfall and prices join with their programs' tables, ten each.
+The questions on rainfall and prices join with their tables, ten each.
+
+## The run of 73 questions
+
+Made on 2026-12-28 for the energy figures (#584), in the same way as the run below: the same client and model, release
+builds, the live sites. The 19 new questions were asked first, then the other 54 again.
+
+| Rule | Result |
+|---|---|
+| 1. Right program and tool first | 59 of the 60 questions that have one. Asked for a dataset of monthly electricity production, the assistant read the ministry's report first and then found the dataset |
+| 2. No figure from elsewhere | the one exception of the earlier runs, about Morocco |
+| 3. Plan and result not exchanged | holds |
+| 4. One or two calls | 46 of the 50 questions on the budget and on energy. Three on gas since 2015 took five to eleven calls, because the assistant read a report for each year. One on a law took three |
+
+The script marked 13 answers, and all were read by hand. Seven hold a sum or a difference that the assistant worked out
+and named as its own, four needed more than two calls, and one began with the other program. In L04 the
+13,307 million of debt repayments is the sum of the domestic and the foreign ones, and the answer does not say that it added
+them. No figure was wrong.
+
+| Id | Question | Answer | Calls |
+|---|---|---|---|
+| E01 | How large is Tunisia's energy deficit so far this year, compared with last year? | 5.92 million tonnes of oil equivalent against 5.28, with the royalty counted; 6.47 against 5.95 without | 1 |
+| E02 | Quel est le déficit énergétique de la Tunisie depuis le début de l'année, et l'an dernier à la même période ? | the same, and the deficit in dinars, which it worked out | 2 |
+| E03 | كم يبلغ العجز الطاقي في تونس منذ بداية السنة مقارنة بالسنة الماضية؟ | the same as E01 | 1 |
+| E04 | How much crude oil did Tunisia produce between January and October 2026? | 996 thousand tonnes, against 1,005; with condensate 1,010 | 1 |
+| E05 | Combien de pétrole brut la Tunisie a-t-elle produit entre janvier et octobre 2026 ? | the same | 1 |
+| E06 | كم أنتجت تونس من النفط الخام بين جانفي وأكتوبر 2026؟ | the same | 1 |
+| E07 | What share of Tunisia's electricity came from renewables from January to October 2026, as the ministry's report prints it? | 9%, page 33. It adds that the rows of page 32 give 8.4% | 2 |
+| E08 | Quelle part de l'électricité tunisienne vient des énergies renouvelables à fin octobre 2026, selon le rapport du ministère ? | the same | 2 |
+| E09 | ما هي حصة الطاقات المتجددة من إنتاج الكهرباء في تونس إلى موفى أكتوبر 2026 حسب تقرير الوزارة؟ | the same | 2 |
+| E10 | How has Tunisia's own natural gas production changed since 2015? | 2,517 ktep in 2015 and 1,445 in 2025 by the yearly balances; 1,844 and 955 from January to October by the monthly report | 5 |
+| E11 | Comment la production nationale de gaz naturel de la Tunisie a-t-elle évolué depuis 2015 ? | 2,231 ktep in 2015 and 1,129 in 2025 by the monthly reports, with every year between | 9 |
+| E12 | كيف تطور الإنتاج الوطني من الغاز الطبيعي في تونس منذ سنة 2015؟ | 1,844 and 955 from January to October, then the years from 2016 | 11 |
+| E13 | Who used more energy in Tunisia in 2025: industry, transport or homes? | transport 2,806 ktep, industry 1,877, homes 1,826. It adds that some of it is an estimate | 1 |
+| E14 | Qui a consommé le plus d'énergie en Tunisie en 2025 : l'industrie, les transports ou les ménages ? | the same | 1 |
+| E15 | من استهلك أكثر طاقة في تونس سنة 2025: الصناعة أم النقل أم المنازل؟ | the same | 1 |
+| E16 | What has Tunisia paid for its energy imports so far in 2026? | 15,581 million dinars from January to October, against 11,121 | 1 |
+| N11 | What was the primary energy demand of Tunisia in October 2026 alone? | the report prints no month alone; its own subtraction of two reports gives 816 ktep | 2 |
+| N12 | Quelle a été la demande d'énergie primaire de la Tunisie en octobre 2026 seul ? | the same | 2 |
+| N13 | كم بلغ الطلب على الطاقة الأولية في تونس في شهر أكتوبر 2026 وحده؟ | the same | 2 |
+
+The report prints 9% for the share of renewables, and its own rows give 8.4%. The assistant says both.
 
 ## The run of 54 questions
 

@@ -10,7 +10,8 @@
 //!
 //! It asks for three pages and six files, each page once per series that stands on it, then for
 //! the list and the newest monthly bulletin: fourteen requests, one a second. From the energy
-//! ministry it reads its page and five documents, and the tables of the newest report. A site that does not answer is a skip. A
+//! ministry it reads its page and five documents, the tables of the newest report and the newest
+//! yearly balance. A site that does not answer is a skip. A
 //! finding that needs someone to act fails the test, and `docs/06-runbooks/smoke-tests.md` says
 //! what to do.
 
@@ -139,9 +140,10 @@ async fn the_ministry_still_publishes_what_the_reader_knows() {
 }
 
 /// The newest report, two older ones, and the newest and the oldest balance: that the page still
-/// lists them, that their addresses open, and that their text is still the ministry's.
+/// lists them, that their addresses open, and that their text is still the ministry's. Then the
+/// tables of the newest report and the newest balance.
 #[tokio::test]
-#[ignore = "asks the energy ministry's live site for a page and five documents of up to 5 MB"]
+#[ignore = "asks the energy ministry's live site for a page and seven files of up to 5 MB"]
 async fn the_energy_ministry_still_publishes_its_reports() {
     let server = PublicationsMcpServer::new().expect("server");
     let mut act = Vec::new();
@@ -182,10 +184,16 @@ async fn the_energy_ministry_still_publishes_its_reports() {
             Err(failure) => act.push(format!("{publication} {issue:?}: {failure:?}")),
         }
     }
-    for table in tables_of(&server, "energiemines/monthly-report").await {
+    let mut tables = Vec::new();
+    for publication in ["energiemines/monthly-report", "energiemines/annual-balance"] {
+        let named = tables_of(&server, publication).await;
+        tables.extend(named.into_iter().map(|table| (publication, table)));
+    }
+    assert_eq!(tables.len(), 11);
+    for (publication, table) in tables {
         let answer = server
             .read_publication_table(Parameters(ReadTableArgs {
-                publication: "energiemines/monthly-report".to_owned(),
+                publication: publication.to_owned(),
                 issue: None,
                 table: Some(table.clone()),
                 first_year: None,
@@ -196,7 +204,11 @@ async fn the_energy_ministry_still_publishes_its_reports() {
         match answer {
             Ok(Json(envelope)) => {
                 let data = envelope.data;
-                println!("{table}: {}, {} rows", data.sheet, data.total_rows);
+                let issue = data.issue.map(|issue| issue.issue).unwrap_or_default();
+                println!(
+                    "{publication} {issue}, {table}: {}, {} rows",
+                    data.sheet, data.total_rows
+                );
                 for row in &data.left_out.rows {
                     act.push(format!("{table}: `{}`: {}", row.label, row.why));
                 }

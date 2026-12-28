@@ -827,9 +827,8 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   refused before. Its title names energy, and `table` accepts nine more values. The list of `tn-publications-mcp` goes from 25,811 to 26,011 bytes, and its budget to 26,200.
   The other programs' lists are unchanged.
 - 2026-12-28, #583: `read_publication_table` reads `energiemines/annual-balance`, which it refused before. In that table a
-  column has a `name`, its values stand under the name, and empty cells are not listed. An answer can have a `note`. For a
-  call without `issue`, `read_publication_text` still reads the newest document, the report on the balance where there is
-  one. The list of `tn-publications-mcp` goes from 26,011 to 26,275 bytes, and its budget to 26,400. The other programs'
+  column has a `name`, its values stand under the name, and empty cells are not listed. An answer can have a `note`.
+  The list of `tn-publications-mcp` goes from 26,011 to 26,275 bytes, and its budget to 26,400. The other programs'
   lists are unchanged.
 
 ## Paging
