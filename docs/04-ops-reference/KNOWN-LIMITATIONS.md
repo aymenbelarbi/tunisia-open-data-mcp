@@ -269,6 +269,31 @@ reads. Re-measure with
 No layout or table reconstruction is attempted. A PDF table is a visual arrangement with no
 structure behind it; inferring one would produce rows nobody can check against the source.
 
+### The text of a PDF table keeps its numbers apart, and not its columns
+
+The text of a page comes in the order the file draws it, with a space where the page shows a
+gap. Two consequences for a table:
+
+- **The order can differ from the page.** The budget bulletin of December 2025 draws its columns
+  from right to left, so its text gives the last year first. No heading is tied to a figure.
+  Check a figure against the file before you rely on it.
+- **A few numbers are still joined to a neighbour or cut in two.** On 2026-12-28 the text was
+  compared with a second PDF reader, number by number, on 48 files that have a text layer:
+
+| Files | Numbers in the second reader | Found in the text | Before #615 |
+|---|---|---|---|
+| 19 rainfall and dam reports (onagri.nat.tn) | 30,295 | 30,293 | 29,288 |
+| 1 budget bulletin, December 2025 (finances.gov.tn) | 2,626 | 2,597 | 599 |
+| 4 monthly energy reports (energiemines.gov.tn) | 7,079 | 6,796 | 6,736 |
+| 24 files of the national catalogue | 12,216 | 12,083 | 12,077 |
+
+The first three groups are not served by any tool yet; they were read to prepare for it. The
+catalogue group is a random draw of 44 different files, and the 20 others are scans. In one of
+its reports 195 pieces of text that ran into their neighbour are now apart. The group gains 12
+numbers and loses six lone digits, which now belong to their word: the exponents of `km2` and
+`Nm3`, and the `3` of `3ème`, which a line break used to cut off. The second reader is Poppler's
+`pdftotext`.
+
 ### Some PDFs are refused before they are read
 
 Since 2026-12-07 `read_pdf_resource` measures a PDF before it hands it to the parser,

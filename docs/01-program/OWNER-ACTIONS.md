@@ -71,6 +71,7 @@ come back. A finished item is removed; the last section says how.
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
 | OA-45 | Ask INS about its portal, or test it from a network in Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
 | OA-46 | Decide whether the family reads the energy ministry's own publications | decision | #505 | The monthly energy reports, and the balances the national catalogue lacks |
+| OA-47 | Report the glyph-width defect to the authors of `pdf-extract` | report to a library | #615 | Removing `crates/tn-tabular/src/pdf_widths.rs` |
 
 ## Publish the release
 
@@ -323,6 +324,32 @@ Once the operator fixes the chain, the live drift run prints `chain complete: ye
 host, and the agent can remove the pin for it.
 
 From #68, item 25.
+
+### OA-47 Report the glyph-width defect to the authors of `pdf-extract`
+
+`pdf-extract` 0.12.1, and its main branch on 2026-12-28, drop the glyph widths a PDF writes as
+a range. The servers correct this themselves (`crates/tn-tabular/src/pdf_widths.rs`), so nothing
+waits on the report except removing that file. The agent does not write to outside projects.
+Open an issue at <https://github.com/jrmuizel/pdf-extract/issues> with this text, or change it:
+
+> **Glyph widths given as a range in `/W` are ignored**
+>
+> In `PdfCIDFont::new` (0.12.1, src/lib.rs), the branch for the form `c_first c_last w` reads
+> `w[i]` for all three values:
+>
+> ```rust
+> let c_first = w[i].as_i64().expect("first should be num");
+> let c_last = w[i].as_i64().expect("last should be num");
+> let c_width = as_num(&w[i]);
+> for id in c_first..c_last {
+> ```
+>
+> The range is empty, so each of its glyphs keeps the default width, and `PlainTextOutput` no
+> longer sees the gap before the next column. Expected: `w[i + 1]` for the last code, `w[i + 2]`
+> for the width, and `c_first..=c_last`, because the range includes its last code (ISO 32000-1,
+> 9.7.4.3).
+
+From #615.
 
 ## Get a qualified legal review
 

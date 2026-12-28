@@ -233,6 +233,9 @@ A PDF is modelled before lopdf or pdf-extract sees it
   default), and the window stops at the byte budget.
 - A font map whose destination for one code is over 512 bytes is refused, because a map
   multiplies each glyph drawn. A 1,151-byte file held 1.96 GB and now peaks under 300 MiB.
+- A font's width ranges are written out one code at a time before a page is read. A font whose
+  ranges span more than 65,536 codes is refused, and what is written is charged to the
+  decompression budget first.
 - The guard's own work is linear: each stream-length target is resolved once and every
   candidate is charged to the work allowance. A file with 20,000 streams naming one object
   listed 20,000 times took 85 s in a debug build and now takes about a second.

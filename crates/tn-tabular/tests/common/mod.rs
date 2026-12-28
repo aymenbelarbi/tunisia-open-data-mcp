@@ -59,6 +59,13 @@ impl Builder {
     /// A composite font whose two-byte codes map to the characters of `text` through a
     /// ToUnicode CMap. Returns the hex string that draws `text` in it.
     pub(crate) fn unicode_font(&mut self, name: &str, text: &str) -> Vec<u8> {
+        self.composite_font(name, text, dictionary! { "DW" => 500 })
+    }
+
+    /// [`Self::unicode_font`] with the glyph widths exactly as `widths` declares them: the
+    /// `/DW` and `/W` entries of its descendant font. Codes count from 1, in the order of
+    /// the characters' code points.
+    pub(crate) fn composite_font(&mut self, name: &str, text: &str, widths: Dictionary) -> Vec<u8> {
         let mut chars: Vec<char> = text.chars().collect();
         chars.sort_unstable();
         chars.dedup();
@@ -97,7 +104,7 @@ impl Builder {
             "CapHeight" => 700,
             "StemV" => 80,
         });
-        let descendant = self.doc.add_object(dictionary! {
+        let mut descendant = dictionary! {
             "Type" => "Font",
             "Subtype" => "CIDFontType2",
             "BaseFont" => "ArialUnicode",
@@ -107,8 +114,11 @@ impl Builder {
                 "Supplement" => 0,
             },
             "FontDescriptor" => descriptor,
-            "DW" => 500,
-        });
+        };
+        for (key, value) in widths {
+            descendant.set(key, value);
+        }
+        let descendant = self.doc.add_object(descendant);
         let font = self.doc.add_object(dictionary! {
             "Type" => "Font",
             "Subtype" => "Type0",
@@ -275,6 +285,37 @@ pub(crate) fn show(font: &str, text: Vec<u8>, hex: bool) -> Vec<Operation> {
         Operation::new("Tj", vec![string]),
         Operation::new("ET", vec![]),
     ]
+}
+
+/// Draw each piece at its own place, in the order given, at `size` points: what a producer
+/// writes when it lays out a table cell by cell.
+pub(crate) fn place(font: &str, size: i64, pieces: &[(i64, i64, Vec<u8>)]) -> Vec<Operation> {
+    let mut operations = vec![
+        Operation::new("BT", vec![]),
+        Operation::new("Tf", vec![font.into(), size.into()]),
+    ];
+    for (x, y, text) in pieces {
+        operations.push(Operation::new(
+            "Tm",
+            vec![
+                1.into(),
+                0.into(),
+                0.into(),
+                1.into(),
+                (*x).into(),
+                (*y).into(),
+            ],
+        ));
+        operations.push(Operation::new(
+            "Tj",
+            vec![Object::String(
+                text.clone(),
+                lopdf::StringFormat::Hexadecimal,
+            )],
+        ));
+    }
+    operations.push(Operation::new("ET", vec![]));
+    operations
 }
 
 /// French in the encoding Helvetica is declared with.

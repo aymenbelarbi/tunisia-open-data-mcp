@@ -435,6 +435,14 @@ The INS attribution sentence reads `indicator metadata last edited <ISO 8601, no
 stated>`, where it once printed the portal's `dd/mm/yyyy hh:mm:ss` unlabelled. The sentence is
 free text, so the change is a patch to its wording.
 
+### PDF text keeps the gap between two columns (#615)
+
+`pages[].text` of `read_pdf_resource`, and the text `fetch` gives for a PDF, have a space where
+the page shows a gap between two pieces of a line. Numbers that ran together, such as
+`20,864%` for `20,8` and `64%`, are now apart. Letters and digits are unchanged: on 48 files
+compared on 2026-12-28, only spaces and line breaks differ. The shape is the same, so the change
+is a patch. A client that split a joined string by its own rule reads two numbers instead.
+
 ### Covered period and declared update frequency (#165)
 
 `source.terms` has three optional fields, so adding them is a minor change: `period_start`
@@ -1590,7 +1598,7 @@ delegation of 2026-12-13; the owner can reverse it. Floors are in
 | `quick-xml` | 0.42.0 | The INS client uses 0.42, the line `calamine` 0.40 uses, so the tree holds one XML parser ([note](#the-xml-parser-one-copy)) |
 | `scraper` | 0.29.0 | Taken from 0.27; no source change was needed in the HTML crawlers, and their fixtures pass. |
 | `lopdf` | 0.42.0 | Held. `pdf-extract` 0.12.1, the latest release, takes `lopdf ^0.42`, and a loaded document is handed to it, so 0.48 cannot be used here. |
-| `pdf-extract` | 0.12.1 | The latest release. |
+| `pdf-extract` | 0.12.1 | The latest release. It ignores glyph widths written as ranges, so `crates/tn-tabular/src/pdf_widths.rs` rewrites them before a page is read. The test `pdf_extract_still_ignores_width_ranges` fails when a release reads them, and the module can go then (#615). |
 | `weezl` | 0.1.12 | Held for the same reason: `pdf_guard` models the LZW decoder `lopdf` 0.42 runs, which is `weezl` 0.1. Taking 0.2 would add a second copy and model a decoder that is not the one running. Moves with `lopdf`. |
 | `sha2` | 0.10.9 | Not a parser. A test of `tn-ckan-server` uses it to check the hash of the MCP Apps SDK file kept in `widget/`. Held on the 0.10 line, which `lopdf` 0.42 already brings, so the tree holds one copy of the digest crates; 0.11 would add six crates. Moves with `lopdf`. |
 
