@@ -37,6 +37,55 @@ pub(crate) const TABLES: &[Table] = &[
         }],
     },
     Table {
+        id: "crude-oil",
+        title: "Production des principaux champs pétroliers",
+        title_en: "Crude oil: production by field, with condensate and LPG",
+        words: "oil crude petroleum production field fields wells condensate lpg barrels \
+                borma ashtart hasdrubal adam guebiba cherouq miskar cercina gherib nawara halk \
+                manzel sidi marzoug \
+                pétrole brut production champ champs gisement concession condensat gpl \
+                إنتاج النفط الخام البترول حقول الحقول البرمة عشتار سيدي مرزوق",
+        unit: "kt",
+        layouts: &[Layout {
+            heading: "principaux champs petroliers",
+            rows: CRUDE,
+            sums: &[
+                (
+                    "oil",
+                    &[
+                        "borma",
+                        "ashtart",
+                        "hasdrubal",
+                        "adam",
+                        "mld",
+                        "guebiba",
+                        "cherouq",
+                        "miskar",
+                        "cercina",
+                        "barka",
+                        "franig",
+                        "ouedzar",
+                        "gherib",
+                        "nawara",
+                        "halk",
+                        "marzoug",
+                        "maamoura",
+                        "tartar",
+                        "others",
+                    ],
+                ),
+                ("lpg", &["lpg-fields", "lpg-gabes"]),
+                ("all", &["with-condensate", "lpg"]),
+                ("all-ktep", &["with-condensate-ktep", "lpg-ktep"]),
+            ],
+            ends: &[
+                "la production du mois",
+                "valeurs estimees",
+                "la production nationale",
+            ],
+        }],
+    },
+    Table {
         id: "gas",
         title: "Ressources en gaz naturel",
         title_en: "Natural gas: production by field, royalty and purchases",
@@ -226,6 +275,133 @@ const BALANCE: &[Row] = &[
         "Solde sans comptabilisation de la redevance / Balance, the royalty not counted",
         &["sans comptabilisation de la redevance"],
     ),
+];
+
+/// The fields, which come and go. Their order on the page is not always this one.
+const CRUDE: &[Row] = &[
+    row("borma", "El Borma / El Borma", &["el borma"])
+        .of("oil")
+        .maybe(),
+    row("ashtart", "Ashtart / Ashtart", &["ashtart"])
+        .of("oil")
+        .maybe(),
+    row("hasdrubal", "Hasdrubal / Hasdrubal", &["hasdrubal"])
+        .of("oil")
+        .maybe(),
+    row("adam", "Adam / Adam", &["adam"]).of("oil").maybe(),
+    row("mld", "M.L.D / M.L.D", &["m.l.d"]).of("oil").maybe(),
+    row(
+        "guebiba",
+        "El Hajeb et Guebiba / El Hajeb and Guebiba",
+        &["el hajeb/guebiba"],
+    )
+    .of("oil")
+    .maybe(),
+    row("cherouq", "Cherouq / Cherouq", &["cherouq"])
+        .of("oil")
+        .maybe(),
+    row("miskar", "Miskar / Miskar", &["miskar"])
+        .of("oil")
+        .maybe(),
+    row("cercina", "Cercina / Cercina", &["cercina"])
+        .of("oil")
+        .maybe(),
+    row("barka", "Barka / Barka", &["barka"]).of("oil").maybe(),
+    row(
+        "franig",
+        "Franig, Baguel et Tarfa / Franig, Baguel and Tarfa",
+        &["franig/bag/tarfa"],
+    )
+    .of("oil")
+    .maybe(),
+    row("ouedzar", "Oued Zar / Oued Zar", &["ouedzar"])
+        .of("oil")
+        .maybe(),
+    row("gherib", "Gherib / Gherib", &["gherib"])
+        .of("oil")
+        .maybe(),
+    row("nawara", "Nawara / Nawara", &["nawara"])
+        .of("oil")
+        .maybe(),
+    row(
+        "halk",
+        "Halk el Manzel / Halk el Manzel",
+        &["halk el manzel"],
+    )
+    .of("oil")
+    .maybe(),
+    row("marzoug", "Sidi Marzoug / Sidi Marzoug", &["sidi marzoug"])
+        .of("oil")
+        .maybe(),
+    row("maamoura", "Maamoura / Maamoura", &["maamoura"])
+        .of("oil")
+        .maybe(),
+    row(
+        "tartar",
+        "Bir Ben Tartar / Bir Ben Tartar",
+        &["bir ben tartar"],
+    )
+    .of("oil")
+    .maybe(),
+    row("others", "Autres / Other fields", &["autres"])
+        .of("oil")
+        .maybe(),
+    row("oil", "Total pétrole / Crude oil", &["total petrole (kt)"]),
+    row(
+        "oil-ktep",
+        "Total pétrole / Crude oil",
+        &["total petrole (ktep)"],
+    )
+    .in_ktep(),
+    row(
+        "with-condensate",
+        "Total pétrole et condensat / Crude oil and condensate",
+        &["total petrole et condensat (kt)"],
+    ),
+    row(
+        "with-condensate-ktep",
+        "Total pétrole et condensat / Crude oil and condensate",
+        &["total petrole brut et condensat (ktep)"],
+    )
+    .in_ktep(),
+    // The first two are printed apart in 2017. The report of February 2020 has the total in ktep only.
+    row(
+        "lpg-fields",
+        "GPL des champs / LPG of the fields",
+        &["gpl champs (kt)"],
+    )
+    .of("lpg")
+    .maybe(),
+    row(
+        "lpg-gabes",
+        "GPL de Gabès / LPG of Gabès",
+        &["gpl gabes (kt)"],
+    )
+    .of("lpg")
+    .maybe(),
+    row(
+        "lpg",
+        "Total GPL primaire / Primary LPG",
+        &["total gpl primaire (kt)"],
+    )
+    .at_times(),
+    row(
+        "lpg-ktep",
+        "Total GPL primaire / Primary LPG",
+        &["total gpl primaire (ktep)"],
+    )
+    .in_ktep(),
+    row(
+        "all",
+        "Total pétrole, condensat et GPL primaire / Crude oil, condensate and primary LPG",
+        &["condensat + gpl primaire (kt)"],
+    ),
+    row(
+        "all-ktep",
+        "Total pétrole, condensat et GPL primaire / Crude oil, condensate and primary LPG",
+        &["condensat + gpl primaire (ktep)"],
+    )
+    .in_ktep(),
 ];
 
 const GAS: &[Row] = &[

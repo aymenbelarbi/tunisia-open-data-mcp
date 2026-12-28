@@ -484,8 +484,8 @@ measurement.
 - On 2026-12-28, for #581: the `response_bytes` of `list_publications` rose from 13,962 to 18,240, because
   the list has two more publications, and answers over HTTP by 50 bytes, because the program's description is
   longer. The times are those measured for #578, before the change.
-- On 2026-12-28, for #582: the `response_bytes` of `list_publications` rose from 18,240 to 19,582, because it
-  names six tables of the energy report. No other count changed.
+- On 2026-12-28, for #582: the `response_bytes` of `list_publications` rose from 18,240 to 19,766, because it
+  names seven tables of the energy report. No other count changed.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -502,7 +502,7 @@ measurement.
 | `search_interior_datasets` | 2.68 / 7.76 / 21.49 | 0.21 / 0.25 / 9.62 | 1 / 0 | 51,944 | 8,738 |
 | `get_interior_dataset` | 17.46 / 25.36 / 36.86 | 7.57 / 12.78 / 19.94 | 2 / 0 | 161,970 | 119,050 |
 | `get_administrative_divisions` | 42.51 / 60.73 / 89.62 | 21.36 / 32.43 / 55.95 | 4 / 0 | 391,879 | 27,876 |
-| `list_publications` | 0.42 / 0.52 / 0.63 | 0.40 / 0.49 / 0.73 | 0 / 0 | 0 | 19,582 |
+| `list_publications` | 0.42 / 0.52 / 0.63 | 0.40 / 0.49 / 0.73 | 0 / 0 | 0 | 19,766 |
 | `list_publication_issues` | 2.51 / 2.80 / 3.14 | 0.85 / 0.99 / 1.61 | 2 / 0 | 17,569 | 10,710 |
 | `read_publication_table` | 2.74 / 3.01 / 3.45 | 0.67 / 0.77 / 1.00 | 2 / 0 | 78,924 | 16,986 |
 | `read_publication_text` | 27.43 / 28.03 / 29.66 | 0.85 / 0.94 / 1.08 | 2 / 0 | 121,463 | 30,261 |

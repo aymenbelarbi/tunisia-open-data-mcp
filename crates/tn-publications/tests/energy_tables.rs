@@ -524,6 +524,137 @@ fn a_note_that_runs_over_two_lines_is_whole() {
     assert_eq!(notes[..2], [("(1)", whole), ("(3)", "Provisoire")]);
 }
 
+// ------------------------------------------------------------------ crude oil
+
+/// Every figure of page 17: last year, then January to October of last year and of this one.
+#[test]
+fn the_crude_oil_of_october_2026_is_read() {
+    let tables = read(OCTOBER_2026);
+    let oil = table(&tables, "crude-oil");
+    let typed: [(&str, [i32; 3]); 25] = [
+        ("El Borma", [166, 138, 132]),
+        ("Ashtart", [92, 84, 76]),
+        ("Hasdrubal", [64, 55, 47]),
+        ("Adam", [89, 74, 73]),
+        ("M.L.D", [46, 39, 30]),
+        ("El Hajeb et Guebiba", [77, 64, 54]),
+        ("Cherouq", [41, 35, 29]),
+        ("Miskar", [40, 34, 34]),
+        ("Cercina", [70, 58, 61]),
+        ("Barka", [3, 3, 0]),
+        ("Franig, Baguel et Tarfa", [25, 23, 11]),
+        ("Oued Zar", [37, 31, 30]),
+        ("Gherib", [44, 38, 22]),
+        ("Nawara", [46, 37, 31]),
+        ("Halk el Manzel", [45, 38, 32]),
+        ("Sidi Marzoug", [123, 93, 212]),
+        ("Autres", [182, 159, 123]),
+        ("Total pétrole", [1191, 1005, 996]),
+        ("Total pétrole", [1219, 1029, 1021]),
+        ("Total pétrole et condensat", [1209, 1021, 1010]),
+        ("Total pétrole et condensat", [1238, 1045, 1035]),
+        ("Total GPL primaire", [120, 99, 88]),
+        ("Total GPL primaire", [131, 109, 97]),
+        (
+            "Total pétrole, condensat et GPL primaire",
+            [1328, 1120, 1098],
+        ),
+        (
+            "Total pétrole, condensat et GPL primaire",
+            [1370, 1154, 1132],
+        ),
+    ];
+    let found = rows(oil);
+    assert_eq!(found.len(), typed.len());
+    for ((of, label, values), (typed_label, typed)) in found.into_iter().zip(typed) {
+        assert_eq!(label, typed_label);
+        assert_eq!(values, typed.map(|v| Some(f64::from(v))), "{label}");
+        assert_eq!(of.is_some(), !label.starts_with("Total"), "{label}");
+    }
+    // The same oil in tonnes and in its equivalent: each row says which.
+    assert_eq!(oil.unit.as_deref(), Some("kt"));
+    let units: Vec<Option<&str>> = oil.rows[17..]
+        .iter()
+        .map(|row| row.unit.as_deref())
+        .collect();
+    assert_eq!(
+        units,
+        [
+            None,
+            Some("ktep"),
+            None,
+            Some("ktep"),
+            None,
+            Some("ktep"),
+            None,
+            Some("ktep")
+        ]
+    );
+    let columns: Vec<String> = oil
+        .columns
+        .iter()
+        .map(tn_publications::SeriesColumn::key)
+        .collect();
+    assert_eq!(
+        columns,
+        [
+            "2025 result",
+            "January-October 2025 result",
+            "January-October 2026 provisional"
+        ]
+    );
+    assert_eq!(oil.sheet, "page 17");
+}
+
+/// In nine reports the figures of a field stand a little above its name, `M.L.D` among them.
+#[test]
+fn a_name_of_single_letters_gets_its_figures() {
+    let tables = changed(17, |piece| {
+        if piece.text.trim() == "M.L.D" {
+            // Its figures stand at 566.6.
+            piece.up = 563.2;
+        }
+    });
+    let oil = table(&tables, "crude-oil");
+    assert_eq!(row(oil, "M.L.D").values[2], Some(30.0));
+    assert_eq!(row(oil, "Total pétrole").values[2], Some(996.0));
+}
+
+/// The fields come in another order in 2017, and two have closed since.
+#[test]
+fn the_fields_of_2017_are_read_whatever_their_order() {
+    let tables = read(SEPTEMBER_2017);
+    let oil = table(&tables, "crude-oil");
+    assert!(oil.left_out.rows.is_empty(), "{:?}", oil.left_out);
+    // Ashtart stands above El Borma on this page.
+    assert_eq!(row(oil, "Ashtart").values, [293.0, 232.0, 164.0].map(Some));
+    assert!(row(oil, "Ashtart").at < row(oil, "El Borma").at);
+    assert!(
+        rows(oil)
+            .iter()
+            .any(|(_, label, _)| *label == "Bir Ben Tartar")
+    );
+}
+
+/// Last year and this one change places under heads that stay: the rates give it away.
+#[test]
+fn two_exchanged_years_of_oil_are_refused() {
+    let tables = changed(17, |piece| {
+        let by = match piece.left {
+            _ if piece.up > 640.0 || piece.up < 160.0 => return,
+            left if (370.0..400.0).contains(&left) => 64.0,
+            left if (434.0..462.0).contains(&left) => -64.0,
+            _ => return,
+        };
+        piece.left += by;
+        piece.right += by;
+    });
+    let Why::FailedChecks(which) = why(&tables, "crude-oil") else {
+        panic!("{:?}", tables["crude-oil"]);
+    };
+    assert!(which[0].contains("Var (%)"), "{which:?}");
+}
+
 // ------------------------------------------------------------------ gas and petroleum products
 
 /// Page 20 gives the table twice, by the lower and by the higher heating value of gas. The first
@@ -740,7 +871,7 @@ fn every_row_is_a_line_the_second_reader_found() {
             }
         }
     }
-    assert!(figures >= 670, "{figures}");
+    assert!(figures >= 870, "{figures}");
 }
 
 fn compact(text: &str) -> String {
@@ -972,6 +1103,8 @@ async fn a_search_finds_the_table_and_the_report() {
         ("production d'électricité", "electricity"),
         ("إنتاج الكهرباء", "electricity"),
         ("ventes d'électricité", "electricity-sales"),
+        ("crude oil production by field", "crude-oil"),
+        ("إنتاج النفط الخام", "crude-oil"),
         ("natural gas production by field", "gas"),
         ("إنتاج الغاز الطبيعي", "gas"),
         ("demande de gaz naturel", "gas-demand"),
