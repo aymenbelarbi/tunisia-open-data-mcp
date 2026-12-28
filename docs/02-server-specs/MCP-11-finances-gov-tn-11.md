@@ -8,7 +8,7 @@ where it stops. It is written for the person who changes it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the six workbooks and the monthly bulletins as tables, the finance laws, half-yearly reports and debt brochures as text, served by six tools** ([#576](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/576), [#571](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/571), [#577](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/577), [#578](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/578)). The workbooks are in version 1.5.0, the rest in no release yet |
+| Status | **Built: the six workbooks and the monthly bulletins as tables, the finance laws, half-yearly reports and debt brochures as text, served by six tools** ([#576](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/576), [#571](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/571), [#577](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/577), [#578](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/578)). The workbooks are in every release from version 1.5.0, the rest from 1.6.0 |
 | Publisher | Ministère des Finances, a public body |
 | Site | <https://www.finances.gov.tn>, Drupal. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
