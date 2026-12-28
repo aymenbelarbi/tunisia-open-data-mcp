@@ -37,6 +37,36 @@ pub(crate) const TABLES: &[Table] = &[
         }],
     },
     Table {
+        id: "trade-value",
+        title: "Exportation et importation des produits énergétiques, en valeur",
+        title_en: "Energy exports and imports, in value",
+        words: "imports exports trade value cost bill pay paid price dinars million deficit commercial \
+                importations exportations valeur facture coût balance commerciale déficit dinars \
+                واردات صادرات الطاقة قيمة فاتورة الميزان التجاري الطاقي مليون دينار",
+        unit: "million TND",
+        layouts: TRADE,
+    },
+    Table {
+        id: "trade-energy",
+        title: "Exportation et importation des produits énergétiques, en équivalent pétrole",
+        title_en: "Energy exports and imports, in oil equivalent",
+        words: "imports exports trade quantity oil equivalent ktep energy \
+                importations exportations quantité équivalent pétrole ktep \
+                كمية واردات صادرات الطاقة مكافئ نفط",
+        unit: "ktep-pci",
+        layouts: TRADE,
+    },
+    Table {
+        id: "trade-tonnes",
+        title: "Exportation et importation des produits énergétiques, en tonnes",
+        title_en: "Energy exports and imports, in tonnes",
+        words: "imports exports trade quantity weight tonnes kt \
+                importations exportations quantité poids tonnes \
+                كمية واردات صادرات الطاقة طن",
+        unit: "kt",
+        layouts: TRADE,
+    },
+    Table {
         id: "crude-oil",
         title: "Production des principaux champs pétroliers",
         title_en: "Crude oil: production by field, with condensate and LPG",
@@ -275,6 +305,179 @@ const BALANCE: &[Row] = &[
         "Solde sans comptabilisation de la redevance / Balance, the royalty not counted",
         &["sans comptabilisation de la redevance"],
     ),
+];
+
+/// The page gives trade three times side by side: in tonnes, in oil equivalent and in dinars. Most
+/// rows lack one of the three, or both quantities.
+const TRADE: &[Layout] = &[Layout {
+    heading: "exportation et importation des produits energetiques",
+    rows: GOODS,
+    sums: &[
+        ("exports", &["x-crude", "x-lpg", "x-products", "x-royalty"]),
+        ("x-crude", &["x-crude-etap", "x-crude-partners"]),
+        ("x-lpg", &["x-lpg-etap", "x-lpg-partners"]),
+        ("x-products", &["x-fuel", "x-naphtha", "x-kerosene"]),
+        ("imports", &["crude", "products", "gas"]),
+        (
+            "products",
+            &[
+                "lpg",
+                "diesel",
+                "diesel-low",
+                "jet",
+                "petrol",
+                "fuel",
+                "kerosene",
+                "white-spirit",
+                "coke",
+            ],
+        ),
+        ("gas", &["royalty", "bought"]),
+    ],
+    ends: &[
+        "y compris condensats",
+        "redevance recue",
+        "les exportations des produits",
+    ],
+}];
+
+const GOODS: &[Row] = &[
+    row("exports", "Exportations / Exports", &["exportations"]).maybe(),
+    row("x-crude", "Pétrole brut / Crude oil", &["petrole brut"])
+        .of("exports")
+        .maybe(),
+    row(
+        "x-crude-etap",
+        "ETAP / ETAP, the national company",
+        &["etap"],
+    )
+    .of("x-crude")
+    .at_times(),
+    row(
+        "x-crude-partners",
+        "Partenaires / Its partners",
+        &["partenaires"],
+    )
+    .of("x-crude")
+    .at_times(),
+    row(
+        "x-lpg",
+        "GPL des champs / LPG of the fields",
+        &["gpl champs"],
+    )
+    .of("exports")
+    .maybe(),
+    row("x-lpg-etap", "ETAP / ETAP, the national company", &["etap"])
+        .of("x-lpg")
+        .at_times(),
+    row(
+        "x-lpg-partners",
+        "Partenaires / Its partners",
+        &["partenaires"],
+    )
+    .of("x-lpg")
+    .maybe(),
+    row(
+        "x-products",
+        "Produits pétroliers / Petroleum products",
+        &["produits petroliers"],
+    )
+    .of("exports"),
+    row(
+        "x-fuel",
+        "Fuel oil (BTS) / Low-sulphur fuel oil",
+        &["fuel oil (bts)"],
+    )
+    .of("x-products"),
+    row(
+        "x-naphtha",
+        "Virgin naphta / Virgin naphtha",
+        &["virgin naphta"],
+    )
+    .of("x-products"),
+    // Since 2024.
+    row("x-kerosene", "Pétrole / Kerosene", &["petrole"])
+        .unless(&["brut", "lampant"])
+        .of("x-products")
+        .maybe(),
+    row(
+        "x-royalty",
+        "Redevance en gaz exportée / Royalty in gas, exported",
+        &["redevance gaz exporte"],
+    )
+    .of("exports")
+    .maybe(),
+    row("imports", "Importations / Imports", &["importations"]).maybe(),
+    row("crude", "Pétrole brut / Crude oil", &["petrole brut"])
+        .of("imports")
+        .maybe(),
+    row(
+        "products",
+        "Produits pétroliers / Petroleum products",
+        &["produits petroliers"],
+    )
+    .of("imports"),
+    row("lpg", "GPL / LPG", &["gpl"]).of("products"),
+    row(
+        "diesel",
+        "Gasoil ordinaire / Ordinary diesel",
+        &["gasoil ordinaire"],
+    )
+    .of("products"),
+    row(
+        "diesel-low",
+        "Gasoil sans soufre / Low-sulphur diesel",
+        &["gasoil s.s."],
+    )
+    .of("products"),
+    row("jet", "Jet / Jet fuel", &["jet"]).of("products"),
+    row(
+        "petrol",
+        "Essence sans plomb / Unleaded petrol",
+        &["essence sans pb"],
+    )
+    .of("products"),
+    row(
+        "fuel",
+        "Fuel oil (HTS) / High-sulphur fuel oil",
+        &["fuel oil (hts)"],
+    )
+    .of("products"),
+    row(
+        "kerosene",
+        "Pétrole lampant / Kerosene",
+        &["petrole lampant"],
+    )
+    .of("products")
+    .maybe(),
+    row(
+        "white-spirit",
+        "White spirit / White spirit",
+        &["white spirit"],
+    )
+    .of("products")
+    .maybe(),
+    // The report of February 2020 leaves it out.
+    row(
+        "coke",
+        "Coke de pétrole / Petroleum coke",
+        &["coke de petrole"],
+    )
+    .of("products")
+    .at_times(),
+    row("gas", "Gaz naturel / Natural gas", &["gaz naturel"])
+        .of("imports")
+        .maybe(),
+    row(
+        "royalty",
+        "Redevance totale / Royalty in gas on the Algerian pipeline",
+        &["redevance totale"],
+    )
+    .of("gas")
+    .maybe(),
+    row("bought", "Achat / Bought from Algeria", &["achat"])
+        .of("gas")
+        .maybe(),
 ];
 
 /// The fields, which come and go. Their order on the page is not always this one.

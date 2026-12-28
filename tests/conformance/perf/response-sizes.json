@@ -1,5 +1,5 @@
 {
-  "commit": "adb809bc22fe9bb0484edb6a74bcaae80a9adb93",
+  "commit": "5629d53f2808f82f5da559c8b4f1355ccfd48d33",
   "date": "2026-12-28",
   "rows": [
     {
@@ -350,13 +350,13 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 9300,
+        "data": 9525,
         "other": 0,
         "source": 214,
-        "structured": 9533,
-        "text_mirror": 9533,
+        "structured": 9758,
+        "text_mirror": 9758,
         "warnings": 0,
-        "whole_result": 19766
+        "whole_result": 20240
       },
       "server_family": "publications",
       "tool": "list_publications",

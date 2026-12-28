@@ -302,8 +302,13 @@ release after 1.6.0. Ask in any language:
 
 The assistant calls `read_publication_table` for the table `balance`. In the report of October 2026 the deficit
 is 5,923 thousand tonnes of oil equivalent, against 5,283 a year earlier. For everything else in the
-report, such as imports or prices, it calls `read_publication_text` with `find` set to words of the
+report, such as refining or prices, it calls `read_publication_text` with `find` set to words of the
 report, which is in French.
+
+> What does Tunisia pay for its energy imports?
+
+The table `trade-value` has it, in million dinars: 15,581 from January to October 2026, against 11,121 a year
+earlier. The ministry adds up what the companies declare, so it is not the figure of the customs.
 
 > How much of Tunisia's electricity comes from the sun this year?
 

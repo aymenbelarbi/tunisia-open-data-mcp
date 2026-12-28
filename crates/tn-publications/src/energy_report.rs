@@ -56,6 +56,8 @@ struct Form {
     unit: Option<&'static str>,
     /// Whether the rows stand in the order of the layout.
     ordered: bool,
+    /// Which of the tables that stand side by side on the page this is.
+    beside: usize,
 }
 
 /// Most tables.
@@ -74,6 +76,7 @@ const FULL: Form = Form {
     order: &[1, 0, 2, 3],
     unit: None,
     ordered: true,
+    beside: 0,
 };
 
 /// Crude oil by field, whose totals come in tonnes and in oil equivalent.
@@ -87,7 +90,24 @@ const BY_FIELD: Form = Form {
     order: &[0, 1, 2],
     unit: Some("kt et ktep"),
     ordered: false,
+    beside: 0,
 };
+
+/// One of the three tables of trade, which share the names of the rows.
+const fn trade(beside: usize, unit: &'static str) -> Form {
+    Form {
+        amounts: &[Span::MonthsOfLastYear, Span::MonthsOfThisYear],
+        rates: &[("Var (%)", Span::MonthsOfLastYear)],
+        order: &[0, 1],
+        unit: Some(unit),
+        ordered: true,
+        beside,
+    }
+}
+
+const IN_TONNES: Form = trade(0, "kt");
+const IN_ENERGY: Form = trade(1, "ktep-pci");
+const IN_DINARS: Form = trade(2, "MDT");
 
 impl Span {
     const fn name(self) -> &'static str {
@@ -103,6 +123,9 @@ impl Span {
 fn form(table: &Table) -> &'static Form {
     match table.id {
         "crude-oil" => &BY_FIELD,
+        "trade-tonnes" => &IN_TONNES,
+        "trade-energy" => &IN_ENERGY,
+        "trade-value" => &IN_DINARS,
         _ => &FULL,
     }
 }
@@ -182,6 +205,10 @@ fn read_page(
 ) -> PageRead {
     let unknown = |what: String| (layout.rows.len(), Why::UnknownLayout(what));
     let form = form(table);
+    let says_so_above = lines.get(heading).map(text_of).unwrap_or_default();
+    let whole = lines;
+    let own = only_one(form, lines, years).map_err(unknown)?;
+    let lines = own.as_slice();
     // Where the rows have no order, any of them can be the first.
     let openings = layout
         .rows
@@ -207,15 +234,27 @@ fn read_page(
     let head = read_head(table, layout, form, head, issue).map_err(unknown)?;
 
     // The table ends at the words that stand under it, or where its first row comes again: gas is
-    // given twice, in two units, and the second is not always named.
+    // given twice, in two units, and the second is not always named. Those words run under the
+    // tables beside it too, so they are looked for on the whole page.
     let label = |line: &PageLine| plain(&beside(line, |middle| middle < head.edge));
     let opening = body.first().map(label);
-    let end = body.iter().enumerate().position(|(at, line)| {
+    let again = body
+        .iter()
+        .skip(1)
+        .find(|line| Some(label(line)) == opening);
+    let words = whole.iter().skip(years + 1).find(|line| {
         let text = text_of(line);
-        layout.ends.iter().any(|end| says(&text, end)) || (at > 0 && Some(label(line)) == opening)
+        layout.ends.iter().any(|end| says(&text, end))
     });
-    let (rows, below) = body.split_at(end.unwrap_or(body.len()));
-    let rows = without_marks(rows);
+    let end = again.into_iter().chain(words).map(|line| line.up);
+    let end = end.fold(f64::NEG_INFINITY, f64::max);
+    let rows: Vec<PageLine> = body.iter().filter(|line| line.up > end).cloned().collect();
+    let below: Vec<PageLine> = whole
+        .iter()
+        .filter(|line| line.up <= end)
+        .cloned()
+        .collect();
+    let rows = without_marks(&rows);
     let columns = Columns::of_complete_rows(
         &rows,
         (head.edge, f64::INFINITY),
@@ -233,15 +272,13 @@ fn read_page(
     let found = walk(layout, form, &rows, &columns, head.edge);
     complete(layout, &found)?;
     let wrong = wrong_rates(&found, &head).map_err(|why| (0, Why::FailedChecks(vec![why])))?;
-    let notes = notes(below);
+    let notes = notes(&below);
     let says_so = |text: &str| {
         let text = plain(text);
         text.contains("provisoire") || text.contains("estime")
     };
     let provisional = notes.iter().any(|note| says_so(&note.text))
-        || lines
-            .get(heading)
-            .is_some_and(|line| says_so(&text_of(line)))
+        || says_so(&says_so_above)
         || (SAID_IN_THE_TEXT.contains(&table.id)
             && below.iter().any(|line| says_so(&text_of(line))));
     let headings = head.headings(provisional);
@@ -371,7 +408,7 @@ fn read_head<'a>(
             // `VENTES**` under `VENTES D'ELECTRICITE` says nothing new.
         } else if let Some(named) = month_of(&text) {
             month = Some(named);
-        } else if let Some(named) = packed.strip_prefix("unite:") {
+        } else if let Some(named) = unit_of(&packed) {
             unit = Some(named.to_owned());
         } else if latin(&text) {
             return Err(format!("the heading `{}` is not known", piece.text.trim()));
@@ -426,7 +463,9 @@ fn read_head<'a>(
     if pitch <= 0.0 {
         return Err("the headings do not stand side by side".to_owned());
     }
-    if whole_year.is_none_or(|place| (place - left).abs() > pitch / 2.0) {
+    if form.amounts.contains(&Span::WholeOfLastYear)
+        && whole_year.is_none_or(|place| (place - left).abs() > pitch / 2.0)
+    {
         return Err("nothing says that the first column is a whole year".to_owned());
     }
     Ok(Head {
@@ -455,6 +494,54 @@ fn rate_of(form: &Form, packed: &str) -> Option<usize> {
         .position(|(name, _)| word(&plain(name)) == word(packed))
 }
 
+/// The unit of `unite:ktep-pci`, or of `quantite(kt)` and `valeur(mdt)` over the tables of trade.
+fn unit_of(packed: &str) -> Option<&str> {
+    let inside = |word: &str| packed.strip_prefix(word)?.strip_suffix(')');
+    packed
+        .strip_prefix("unite:")
+        .or_else(|| inside("quantite("))
+        .or_else(|| inside("valeur("))
+}
+
+/// The lines with only the table asked for and the names of the rows, where several tables stand
+/// side by side. Each has its years and its growth rate.
+fn only_one(form: &Form, lines: &[PageLine], years: usize) -> Result<Vec<PageLine>, String> {
+    let head = lines
+        .get(years)
+        .map_or(&[] as &[PlacedText], |line| &line.words);
+    let width = form.amounts.len() + form.rates.len();
+    let own = form.beside * width..(form.beside + 1) * width;
+    if form.beside == 0 && head.len() <= width {
+        return Ok(lines.to_vec());
+    }
+    let middles: Vec<f64> = head.iter().map(middle).collect();
+    let (Some(first), Some(second)) = (middles.get(own.start), middles.get(own.start + 1)) else {
+        return Err("a table that stands beside others is missing".to_owned());
+    };
+    let halfway = |left: usize| Some((middles.get(left)? + middles.get(left + 1)?) / 2.0);
+    let left = first - (second - first) / 2.0;
+    let left = own
+        .start
+        .checked_sub(1)
+        .and_then(halfway)
+        .map_or(left, |border| border.max(left));
+    let right = halfway(own.end - 1).unwrap_or(f64::INFINITY);
+    let names = middles.first().map_or(left, |first| {
+        first - (second - middles.get(own.start).unwrap_or(first)) / 2.0
+    });
+    let kept = |word: &&PlacedText| {
+        let middle = middle(word);
+        middle < names || (left <= middle && middle < right)
+    };
+    Ok(lines
+        .iter()
+        .map(|line| PageLine {
+            up: line.up,
+            words: line.words.iter().filter(kept).cloned().collect(),
+        })
+        .collect())
+}
+
 /// A year as a heading writes it, `2025`, `en 2025` or `Réalisé 2025`.
 fn year(piece: &PlacedText) -> Option<u16> {
     let text = plain(&piece.text);
@@ -481,31 +568,40 @@ fn month_of(plain: &str) -> Option<u8> {
 
 // ------------------------------------------------------------------ the rows
 
-/// Put each line of footnote marks or of bare figures with the line under it, which has the name of
-/// the row they belong to.
+/// Put each line of footnote marks or of bare figures with the line that has the name of the row
+/// they belong to: the one under it, or the one over it when that has no figure of its own.
 fn with_their_marks(lines: &[PageLine]) -> Vec<PageLine> {
+    let bare = |line: &PageLine| !text_of(line).contains(|c: char| c.is_ascii_digit());
     // `M.L.D` names a field and has no word.
     let names = |line: &PageLine| {
         let text = text_of(line);
-        latin(&text)
-            || (text.contains(char::is_alphabetic) && !text.contains(|c: char| c.is_ascii_digit()))
+        latin(&text) || (text.contains(char::is_alphabetic) && bare(line))
+    };
+    let add = |line: &mut PageLine, words: &[PlacedText]| {
+        line.words.extend(words.iter().cloned());
+        line.words.sort_by(|a, b| a.left.total_cmp(&b.left));
     };
     let mut out: Vec<PageLine> = Vec::with_capacity(lines.len());
     let mut held: Option<&PageLine> = None;
     for (index, line) in lines.iter().enumerate() {
-        let mut whole = line.clone();
         if let Some(marks) = held.take() {
-            whole.words.extend(marks.words.iter().cloned());
-            whole.words.sort_by(|a, b| a.left.total_cmp(&b.left));
-        } else if !latin(&text_of(line))
-            && lines
-                .get(index + 1)
-                .is_some_and(|next| line.up - next.up < MARK_WITHIN && names(next))
-        {
-            held = Some(line);
+            let mut whole = line.clone();
+            add(&mut whole, &marks.words);
+            out.push(whole);
             continue;
         }
-        out.push(whole);
+        if !names(line) {
+            let near = |other: &PageLine| (other.up - line.up).abs() < MARK_WITHIN && names(other);
+            if lines.get(index + 1).is_some_and(near) {
+                held = Some(line);
+                continue;
+            }
+            if let Some(over) = out.last_mut().filter(|over| near(over) && bare(over)) {
+                add(over, &line.words);
+                continue;
+            }
+        }
+        out.push(line.clone());
     }
     out
 }
@@ -555,8 +651,9 @@ fn walk(
             .cells(line)
             .map_err(|fault| fault.to_string())
             .and_then(|cells| apart(cells, form.amounts.len()));
-        if let Ok((amounts, rates)) = &cells
-            && amounts.iter().chain(rates).flatten().next().is_none()
+        // A name over other rows, or a row whose cells are painted grey, beside the dash of a rate.
+        if let Ok((amounts, _)) = &cells
+            && amounts.iter().flatten().next().is_none()
         {
             continue;
         }
@@ -675,6 +772,7 @@ fn wrong_rates(found: &Found, head: &Head) -> Result<Vec<WrongRate>, String> {
 // ------------------------------------------------------------------ the notes
 
 /// The notes under a table, each once: `(1) pétrole brut + condensat`, `** hors autoproduction`.
+/// The page of trade has two that are marked `(1)`.
 /// A line that goes on in small letters under a note that has not ended is part of it.
 fn notes(lines: &[PageLine]) -> Vec<Note> {
     let mut notes: Vec<Note> = Vec::new();
@@ -682,6 +780,10 @@ fn notes(lines: &[PageLine]) -> Vec<Note> {
     for line in lines {
         let text = text_of(line);
         let text = text.trim();
+        if text.chars().count() < 3 {
+            // The `er` of `1er janvier`, a line of its own.
+            continue;
+        }
         if std::mem::take(&mut open)
             && text.starts_with(char::is_lowercase)
             && let Some(note) = notes.last_mut()
@@ -704,12 +806,14 @@ fn notes(lines: &[PageLine]) -> Vec<Note> {
             }
             None => !mark.is_empty(),
         };
-        if !is_mark || !latin(rest) || notes.iter().any(|note| note.mark == mark) {
+        let rest = rest.split_whitespace().collect::<Vec<_>>().join(" ");
+        let known = |note: &Note| note.mark == mark && note.text.starts_with(&rest);
+        if !is_mark || !latin(&rest) || notes.iter().any(known) {
             continue;
         }
         notes.push(Note {
             mark,
-            text: rest.split_whitespace().collect::<Vec<_>>().join(" "),
+            text: rest,
             cells: Vec::new(),
         });
         open = !text.ends_with(['.', ')']);

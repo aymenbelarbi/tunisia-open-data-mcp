@@ -823,8 +823,8 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
 - 2026-12-28, #581: `tn-publications-mcp` reads the energy ministry's reports and balances. The descriptions name
   them, and two arguments accept two more values. Its list goes from 25,293 to 25,811 bytes, and its budget to
   25,900. The other programs' lists are unchanged.
-- 2026-12-28, #582: `read_publication_table` reads seven tables of `energiemines/monthly-report`, which it
-  refused before. Its title names energy, and `table` accepts six more values. The list of `tn-publications-mcp` goes from 25,811 to 25,967 bytes, and its budget to 26,200.
+- 2026-12-28, #582: `read_publication_table` reads ten tables of `energiemines/monthly-report`, which it
+  refused before. Its title names energy, and `table` accepts nine more values. The list of `tn-publications-mcp` goes from 25,811 to 26,011 bytes, and its budget to 26,200.
   The other programs' lists are unchanged.
 
 ## Paging
