@@ -8,6 +8,18 @@ use std::collections::BTreeSet;
 
 use tn_mcp_common::fold;
 
+use super::bulletin_layouts::{TABLES, Table};
+
+/// How a publication is found and read.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Source {
+    /// One workbook that the publisher replaces. Its name holds this word from one year to the
+    /// next, in lower case.
+    Workbook(&'static str),
+    /// One bulletin a month, on a list of several pages.
+    Bulletins(&'static [Table]),
+}
+
 /// One series of one publisher.
 #[derive(Debug)]
 pub(crate) struct Publication {
@@ -27,8 +39,8 @@ pub(crate) struct Publication {
     pub first_year: u16,
     /// The page that links the file, as a path of the publisher's site.
     pub page: &'static str,
-    /// What the file's name holds from one year to the next, in lower case.
-    pub file_word: &'static str,
+    /// How it is found and read.
+    pub source: Source,
     /// French, Arabic and English words a question may use, beside those of the titles.
     pub words: &'static str,
     /// What is wrong in the publisher's own figures, with the year it stands in.
@@ -40,6 +52,8 @@ pub(crate) struct Publication {
 const MINISTRY: &str = "Ministère des Finances";
 const RESOURCES: &str = "fr/les-indicateurs/ressources";
 const SPENDING: &str = "fr/les-indicateurs/depenses";
+/// The ministry's documents on resources and balances, ten a page.
+const DOCUMENTS: &str = "fr/telechargement?field_secteur_et_domaines_target_id=75";
 
 /// Every publication this program reads.
 pub(crate) const PUBLICATIONS: &[Publication] = &[
@@ -53,7 +67,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         unit: "million TND, and fraction of GDP",
         first_year: 1986,
         page: "fr/les-indicateurs/synthese-des-resultats-des-finances-publiques-budget-de-letat",
-        file_word: "indicateurs",
+        source: Source::Workbook("indicateurs"),
         words: "budget deficit surplus balance gdp ratio debt indicators \
                 déficit budgétaire solde pression fiscale encours dette publique pib indicateurs \
                 عجز الميزانية الضغط الجبائي الدين العمومي الناتج المحلي مؤشرات المالية العمومية",
@@ -76,7 +90,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         unit: "million TND",
         first_year: 1986,
         page: RESOURCES,
-        file_word: "recettes_fiscales",
+        source: Source::Workbook("recettes_fiscales"),
         words: "tax taxes revenue receipts income corporate wages customs duties vat excise \
                 recettes fiscales impôts directs indirects revenu salaires sociétés droits douanes \
                 tva consommation \
@@ -95,7 +109,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         unit: "million TND",
         first_year: 1986,
         page: RESOURCES,
-        file_word: "recettes_non_fiscales",
+        source: Source::Workbook("recettes_non_fiscales"),
         words: "non tax revenue oil petroleum gas pipeline fee dividends state companies grants \
                 privatisation privatization confiscated \
                 recettes non fiscales revenus pétroliers redevance gazoduc participations dons \
@@ -114,7 +128,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         unit: "million TND",
         first_year: 1986,
         page: RESOURCES,
-        file_word: "emprunts",
+        source: Source::Workbook("emprunts"),
         words: "borrowing borrow loans treasury bills bonds national loan foreign domestic external \
                 ressources emprunt emprunts intérieurs extérieurs bons de trésor assimilables \
                 emprunt national tirages prêts \
@@ -146,7 +160,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         unit: "million TND",
         first_year: 1986,
         page: SPENDING,
-        file_word: "depenses",
+        source: Source::Workbook("depenses"),
         words: "expenditure spending expenses wages salaries wage bill payroll public sector \
                 investment capital operating subsidies \
                 dépenses fonctionnement rémunérations masse salariale salaires publiques \
@@ -165,11 +179,29 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         unit: "million TND",
         first_year: 1986,
         page: SPENDING,
-        file_word: "dette",
+        source: Source::Workbook("dette"),
         words: "debt service repayment repay principal interest outstanding stock domestic foreign \
                 external service dette publique remboursement principal intérêts intérieure \
                 extérieure encours structure \
                 خدمة الدين العمومي تسديد أصل الدين الفوائد الدين الداخلي الخارجي",
+        known_faults: &[],
+        withheld: None,
+    },
+    Publication {
+        id: "finances/monthly-budget",
+        publisher: MINISTRY,
+        title: "State budget month by month",
+        title_fr: "Résultats Provisoires de l'Exécution du Budget de l'Etat",
+        holds: "Revenue, expenditure, borrowing and debt from January to the end of a month, \
+                beside the same months of the year before, the budget law and full earlier years. \
+                One bulletin a month, seven tables each.",
+        unit: "million TND",
+        first_year: 2018,
+        page: DOCUMENTS,
+        source: Source::Bulletins(TABLES),
+        words: "month monthly months provisional execution budget since january latest \
+                mois mensuel mensuelle provisoires exécution bulletin \
+                شهر شهري شهرية النتائج الوقتية تنفيذ ميزانية الدولة نشرية",
         known_faults: &[],
         withheld: None,
     },
@@ -185,20 +217,56 @@ pub(crate) fn ids() -> Vec<&'static str> {
     PUBLICATIONS.iter().map(|p| p.id).collect()
 }
 
-/// The publications a question is about, best first.
-///
-/// Each word of the question counts for more the fewer publications it fits, so that "debt" in
-/// "debt repayment" does not outweigh "repayment". A question none of whose words is known
-/// matches nothing, and an empty one everything, as on the other servers.
-pub(crate) fn search(query: &str) -> Vec<&'static Publication> {
-    if query.trim().is_empty() {
-        return PUBLICATIONS.iter().collect();
+impl Publication {
+    /// The tables of an issue. A workbook is one table and has no name for it.
+    pub(crate) fn tables(&self) -> &'static [Table] {
+        match self.source {
+            Source::Workbook(_) => &[],
+            Source::Bulletins(tables) => tables,
+        }
     }
-    let vocabulary: Vec<BTreeSet<String>> = PUBLICATIONS
+}
+
+/// A table that `search` finds and `fetch` reads: a publication, and which of its tables.
+pub(crate) type Document = (&'static Publication, Option<&'static Table>);
+
+/// Every table there is, publication by publication.
+pub(crate) fn documents() -> Vec<Document> {
+    PUBLICATIONS
         .iter()
-        .map(|p| words(&format!("{} {} {} {}", p.id, p.title, p.title_fr, p.words)))
+        .flat_map(|publication| {
+            let tables = publication.tables();
+            let whole = tables.is_empty().then_some((publication, None));
+            whole
+                .into_iter()
+                .chain(tables.iter().map(move |table| (publication, Some(table))))
+        })
+        .collect()
+}
+
+/// The tables a question is about, best first.
+///
+/// Each word of the question counts for more the fewer tables it fits, so that "debt" in "debt
+/// repayment" does not outweigh "repayment". A question none of whose words is known matches
+/// nothing, and an empty one everything, as on the other servers.
+pub(crate) fn search(query: &str) -> Vec<Document> {
+    let documents = documents();
+    if query.trim().is_empty() {
+        return documents;
+    }
+    let vocabulary: Vec<BTreeSet<String>> = documents
+        .iter()
+        .map(|(p, table)| {
+            let own = table.map_or_else(String::new, |t| {
+                format!("{} {} {} {}", t.id, t.title, t.title_en, t.words)
+            });
+            words(&format!(
+                "{} {} {} {} {own}",
+                p.id, p.title, p.title_fr, p.words
+            ))
+        })
         .collect();
-    let mut scores = vec![0.0_f64; PUBLICATIONS.len()];
+    let mut scores = vec![0.0_f64; documents.len()];
     for word in words(query) {
         let fits: Vec<bool> = vocabulary
             .iter()
@@ -209,17 +277,14 @@ pub(crate) fn search(query: &str) -> Vec<&'static Publication> {
             *score += 1.0 / f64::from(count);
         }
     }
-    let mut found: Vec<(f64, &'static Publication)> = scores
+    let mut found: Vec<(f64, Document)> = scores
         .into_iter()
-        .zip(PUBLICATIONS)
+        .zip(documents)
         .filter(|(score, _)| *score > 0.0)
         .collect();
     // Stable: equal scores keep the order of the list.
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
-    found
-        .into_iter()
-        .map(|(_, publication)| publication)
-        .collect()
+    found.into_iter().map(|(_, document)| document).collect()
 }
 
 /// The words of a text that can tell one publication from another.

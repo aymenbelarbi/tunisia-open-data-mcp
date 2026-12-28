@@ -1,11 +1,13 @@
 //! What a look at a publication on the ministry's live site can find (#573).
 //!
-//! `publications_live.rs` takes the look, every Monday and by hand. `publications_server.rs`
-//! shows each finding once with a prepared page. `docs/06-runbooks/smoke-tests.md` says what to
+//! `publications_live.rs` takes the look, every Monday and by hand. `publications_server.rs` and
+//! `publications_monthly.rs` show each finding once with a prepared page. `docs/06-runbooks/smoke-tests.md` says what to
 //! do about each.
 
+#![allow(dead_code)]
+
 use tn_html_crawl::publications::{PublicationTable, SeriesColumn, Status, TableRow};
-use tn_mcp_common::{ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 
 /// One finding.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,16 +56,7 @@ pub(crate) fn look(
 ) -> Vec<Signal> {
     let table = match answer {
         Ok(envelope) => &envelope.data,
-        Err(failure) => {
-            let said = failure.to_string();
-            return vec![match failure.kind() {
-                ToolErrorKind::PortalUnavailable => Signal::NoAnswer(said),
-                ToolErrorKind::UnsupportedResource | ToolErrorKind::BudgetExceeded => {
-                    Signal::NewLayout(said)
-                }
-                _ => Signal::ChangedPage(said),
-            }];
-        }
+        Err(failure) => return vec![failed(failure)],
     };
     let mut found: Vec<Signal> = totals_off(publication, &table.columns, &table.rows)
         .into_iter()
@@ -82,6 +75,47 @@ pub(crate) fn look(
         )));
     }
     found
+}
+
+/// What the look found in one table of the newest monthly bulletin. The reader checks its sums
+/// itself, so a figure it left out is the finding.
+pub(crate) fn look_month(
+    answer: &Result<ResultEnvelope<PublicationTable>, ToolFailure>,
+) -> Vec<Signal> {
+    match answer {
+        Ok(envelope) => {
+            let left_out = &envelope.data.left_out;
+            let rows = left_out
+                .rows
+                .iter()
+                .map(|row| format!("the row `{}`: {}", row.label, row.why));
+            let values = left_out.values.iter().map(|value| {
+                format!(
+                    "`{}` in {}, printed {}: {}",
+                    value.label, value.column, value.printed, value.why
+                )
+            });
+            // A bulletin the list no longer dates: the newest month read may not be the newest.
+            let undated = envelope.caveats.iter().map(Caveat::describe);
+            let undated = undated.filter(|said| said.contains("names no month"));
+            undated
+                .map(Signal::ChangedPage)
+                .chain(rows.chain(values).map(Signal::TotalOff))
+                .collect()
+        }
+        Err(failure) => vec![failed(failure)],
+    }
+}
+
+fn failed(failure: &ToolFailure) -> Signal {
+    let said = failure.to_string();
+    match failure.kind() {
+        ToolErrorKind::PortalUnavailable => Signal::NoAnswer(said),
+        ToolErrorKind::UnsupportedResource | ToolErrorKind::BudgetExceeded => {
+            Signal::NewLayout(said)
+        }
+        _ => Signal::ChangedPage(said),
+    }
 }
 
 /// Each column whose total is more than a million dinars away from the sum of its parts. For

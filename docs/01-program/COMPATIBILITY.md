@@ -787,6 +787,10 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   that.
 - 2026-12-28, #571: `tn-publications-mcp` is new, with four tools. Its list takes 14,005 bytes and
   its budget is 14,100. The other programs' lists are unchanged.
+- 2026-12-28, #577: `tn-publications-mcp` reads the monthly budget bulletin. The new tool
+  `list_publication_issues` takes 4,188 bytes, and the rest is the arguments `issue` and `table` and the
+  fields that say which bulletin, which months and which figures were left out. Its list goes from
+  14,005 to 20,016 bytes, and its budget to 20,100. The other programs' lists are unchanged.
 
 ## Paging
 

@@ -151,10 +151,16 @@ fn ceiling_test_file(server: &str) -> &'static str {
 }
 
 /// Tools whose counting test sits in a second file of the same crate.
-const ALSO_IN: &[(&str, &str)] = &[(
-    "tn-opendata-mcp",
-    "crates/tn-ckan-server/tests/request_ceilings.rs",
-)];
+const ALSO_IN: &[(&str, &str)] = &[
+    (
+        "tn-opendata-mcp",
+        "crates/tn-ckan-server/tests/request_ceilings.rs",
+    ),
+    (
+        "tn-publications-mcp",
+        "crates/tn-html-crawl/tests/publications_monthly.rs",
+    ),
+];
 
 /// Every tool of the surface is called by a test that runs a counting local server (CODE-11).
 ///

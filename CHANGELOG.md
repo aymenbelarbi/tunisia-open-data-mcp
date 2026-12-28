@@ -10,6 +10,16 @@ number each one carried before.
 
 ## Unreleased
 
+### Added
+
+- The Ministry of Finance's monthly budget bulletin can be read, from 2018 on. `read_publication_table` takes `issue`, such as `2025-11`, and `table`, and gives revenue, expenditure, borrowing or debt from January to the end of that month, beside the same months of the year before, the budget law and earlier results. Each figure is checked against the totals and growth rates printed around it, and one that does not agree is left out and named (#577).
+- `list_publication_issues` lists the bulletins the ministry has published, with the month each runs to and its file, those before 2018 included (#577).
+- `search` and `fetch` on `tn-publications-mcp` find and read the seven tables of the newest bulletin (#577).
+
+### Changed
+
+- Links on a page that names a base address (`<base href>`) are resolved against it. The energy ministry's page has one, and every link on it would have been wrong (#565).
+
 ### Fixed
 
 - `read_pdf_resource` and `fetch` read reports full of pictures. The size check counted what the pictures expand to, though no text comes from them, and refused 14 of 29 monthly energy reports. Their data is now overwritten before the file is measured or read (#558).

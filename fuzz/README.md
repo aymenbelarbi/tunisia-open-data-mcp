@@ -20,6 +20,7 @@ The targets below look for the next such inputs.
 | `ins_xml` | the INS portal's `parse_structure`, `parse_dimension_elements` (then walked and searched), `parse_series` and `parse_borders` | `fixtures/ins/`, and hostile seeds in `fuzz/seeds/ins_xml/`: a dimension, a series, a borders reply and a catalogue each nested 2,000 deep (#258), 4,000 sibling `Set` elements, a 64 KiB attribute value and a 64 KiB padded prolog comment (#260) |
 | `interieur_html` | the interior ministry's `parse_listing` and `parse_detail` | `crates/tn-html-crawl/fixtures/` |
 | `finances_workbook` | `tn_tabular::read_grid` on an XLS, then the rules that find the years, the units and the labels (#572) | `fixtures/publications/finances/` |
+| `finances_bulletin` | `read_bulletin` on the words of the recorded bulletin of December 2025, moved, changed, exchanged or removed by the input, and `read_list` when the input starts with `<` (#577) | the recorded pages of the ministry's list |
 
 ## What counts as a finding
 
@@ -110,6 +111,12 @@ A fourth run was made the same day on `pdf_table`, the target that places the te
 rows, columns and checks (#568), with the same nightly, cargo-fuzz and limits. In ten minutes it made
 8,472 runs and reached 10,531 coverage points, with a peak of 409 MB. No input crashed the reader, timed
 out or passed the memory limit.
+
+A fifth run was made the same day on `finances_bulletin`, the target that changes the words of a recorded
+bulletin before its seven tables are read (#577), with the same nightly and cargo-fuzz, `-rss_limit_mb=512`,
+`-timeout=20` and `-max_len=8192`. It started from four pages of the ministry's list and six files of
+random changes. In ten minutes it made 15,341 runs and reached 7,402 coverage points, with a peak of
+326 MB. No input crashed the reader, timed out or passed the memory limit.
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also

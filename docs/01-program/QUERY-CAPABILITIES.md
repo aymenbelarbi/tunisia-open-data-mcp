@@ -66,20 +66,21 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `get_interior_dataset` | `slug` | `table` | | | | | `limit`, `offset` | server: parsed from the dataset's page, then windowed per table | `limit` ≤ 5000 (default 1000) |
 | `get_administrative_divisions` | | `governorate` | | | `include_delegation_names` | | | server: four datasets are joined here | none |
 | `list_publications` | | | | | | | | server: its own fixed list, no request | none |
-| `read_publication_table` | `publication` | | | | | `first_year` | `limit`, `offset` | server: the workbook is downloaded and parsed, then its columns are cut at `first_year` and its rows windowed | `limit` ≤ 500 (default 50); five years of columns unless `first_year` is given |
+| `list_publication_issues` | `publication` | | | | | `year` | `limit`, `offset` | server: the publisher's list is read page by page from the newest on; `year` reads it whole | `limit` ≤ 200 (default 12); at most 30 pages of the list |
+| `read_publication_table` | `publication`, `issue`, `table` | | | | | `first_year`, for a yearly series | `limit`, `offset` | server: the file is downloaded and parsed, then the columns of a yearly series are cut at `first_year` and the rows windowed | `limit` ≤ 500 (default 50); five years of columns unless `first_year` is given |
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | | | | | | | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |
 
-## Planned for the PDF reports, and not available yet
+## The PDF reports: what is read, and what is planned
 
-`tn-publications-mcp` will read three PDF publications. No tool reads them today.
-[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) fixes what each one will give:
+`tn-publications-mcp` reads the first of three PDF publications.
+[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) fixes what each one gives:
 
-| Publication | As a table | As text only |
+| Publication | As a table | As text only, planned |
 |---|---|---|
-| Monthly budget bulletin (finance ministry) | issues from 2018 | half-yearly reports and other documents |
-| Monthly energy report (energy ministry) | eight tables, issues from March 2020 | the rest of the report, and the issues of 2017 |
-| Rainfall (agriculture observatory) | the table of stations: day, month and season | the short list of the last 24 hours |
+| Monthly budget bulletin (finance ministry), **available** | seven tables, issues from 2018, with `issue` and `table` | half-yearly reports and other documents |
+| Monthly energy report (energy ministry), planned | eight tables, issues from March 2020 | the rest of the report, and the issues of 2017 |
+| Rainfall (agriculture observatory), planned | the table of stations: day, month and season | the short list of the last 24 hours |
 
 ## Arguments that share a name but not a meaning
 

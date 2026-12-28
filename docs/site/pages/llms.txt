@@ -4,11 +4,11 @@ permalink: /llms.txt
 ---
 # Tunisia Open Data MCP
 
-> The first all-in-one MCP for Tunisia’s open data: 8 public sources, 39 read-only tools, no account and no key. Every answer names its source.
+> The first all-in-one MCP for Tunisia’s open data: 8 public sources, 40 read-only tools, no account and no key. Every answer names its source.
 
 ## Pages
 
-- [Tunisia Open Data MCP: ask an AI assistant about Tunisia’s open data](https://aymenbelarbi.github.io/tunisia-open-data-mcp/): The first all-in-one MCP for Tunisia’s open data: 8 public sources, 39 read-only tools, no account and no key. Every answer names its source.
+- [Tunisia Open Data MCP: ask an AI assistant about Tunisia’s open data](https://aymenbelarbi.github.io/tunisia-open-data-mcp/): The first all-in-one MCP for Tunisia’s open data: 8 public sources, 40 read-only tools, no account and no key. Every answer names its source.
 - [Why we built an MCP for Tunisia’s open data, and why now](https://aymenbelarbi.github.io/tunisia-open-data-mcp/why/): Bouarada published what it was owed and recovered 85,000 dinars. Tunisia’s data is open but hard to find. This is why we connected it to AI assistants.
 - [What you can do with Tunisia’s open data: questions, papers, slides](https://aymenbelarbi.github.io/tunisia-open-data-mcp/examples/): Questions to try, five working papers on energy, cash aid, wheat, water and olive oil in Tunisia, and a 91-slide presentation to browse in the page.
 - [Install Tunisia Open Data MCP in Claude, Cursor or any MCP client](https://aymenbelarbi.github.io/tunisia-open-data-mcp/install/): Build the program, add one entry to your assistant’s configuration and ask a first question. No account, no key and no port.

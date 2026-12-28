@@ -31,3 +31,4 @@ seed pdf_table "$root"/fixtures/publications/*/*.pdf "$here"/seeds/pdf_text/*
 seed ins_xml "$root"/fixtures/ins/*.xml "$here"/seeds/ins_xml/*
 seed interieur_html "$root"/crates/tn-html-crawl/fixtures/*.html
 seed finances_workbook "$root"/fixtures/publications/finances/*.xls
+seed finances_bulletin "$root"/fixtures/publications/finances/list-*.html

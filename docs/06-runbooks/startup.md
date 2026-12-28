@@ -60,7 +60,8 @@ never use:
   recorded on 2026-08-02 that ships inside it, and marks the answer as recorded.
 - `tn-environnement-mcp` scrapes its open-data page on first use.
 - `tn-interieur-mcp` crawls its index (21 pages per language) on first use.
-- `tn-publications-mcp` reads one page and one workbook the first time a series is asked for.
+- `tn-publications-mcp` reads one page and one file the first time a series or the newest bulletin is
+  asked for, and up to 20 pages of the ministry's list for an older bulletin.
 
 `tn-ins-mcp` opens its disk cache at startup when `TN_INS_CACHE_DIR` is set. It takes an
 operating-system lock on `.owner.lock` (`DiskStore::open`). A second process on the same

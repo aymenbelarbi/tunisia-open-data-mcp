@@ -11,6 +11,7 @@ use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
 use tn_tabular::{Cell, SheetGrid, column_letters};
 use url::Url;
 
+use super::issues::{ListPage, read_list};
 use super::table::{Gap, GapReason, LeftOut, Note, Series, SeriesColumn, SeriesRow, Status};
 use crate::error::CrawlError;
 use crate::harvest::{Expectation, harvest_files};
@@ -28,6 +29,17 @@ pub struct PublishedFile {
     pub name: String,
     /// Where it is.
     pub url: Url,
+}
+
+impl PublishedFile {
+    /// The file at an address, named as the address names it.
+    pub(crate) fn at(url: Url) -> Self {
+        let name = url.path_segments().and_then(Iterator::last).map(decoded);
+        Self {
+            name: name.unwrap_or_default(),
+            url,
+        }
+    }
 }
 
 /// Client for the finance ministry's site.
@@ -78,10 +90,7 @@ impl FinancesClient {
     /// [`CrawlError::Ambiguous`] when it links more than one: which of the two is right is not
     /// guessed.
     pub async fn find(&self, page: &Url, word: &'static str) -> Result<PublishedFile, CrawlError> {
-        let bytes = self.http.get_bytes(page).await?;
-        let html = String::from_utf8(bytes).map_err(|_| CrawlError::NotText {
-            host: HOST.to_owned(),
-        })?;
+        let html = self.html(page).await?;
         let base = page.clone();
         let links =
             tn_mcp_common::off_the_workers_keeping("parsing the ministry's page", move || {
@@ -124,7 +133,37 @@ impl FinancesClient {
         }
     }
 
-    /// Download a workbook.
+    /// Read one page of the ministry's list of documents, counted from 0.
+    ///
+    /// # Errors
+    ///
+    /// As [`read_list`].
+    pub async fn list(&self, first: &Url, number: usize) -> Result<ListPage, CrawlError> {
+        let mut page = first.clone();
+        if number > 0 {
+            page.query_pairs_mut()
+                .append_pair("page", &number.to_string());
+        }
+        let html = self.html(&page).await?;
+        let mut read =
+            tn_mcp_common::off_the_workers_keeping("parsing the ministry's list", move || {
+                read_list(&html, &page, number)
+            })
+            .await
+            .map_err(CrawlError::NotParsed)??;
+        // A file elsewhere is not the ministry's.
+        read.entries.retain(|entry| self.http.permits(&entry.url));
+        Ok(read)
+    }
+
+    async fn html(&self, page: &Url) -> Result<String, CrawlError> {
+        let bytes = self.http.get_bytes(page).await?;
+        String::from_utf8(bytes).map_err(|_| CrawlError::NotText {
+            host: HOST.to_owned(),
+        })
+    }
+
+    /// Download a file.
     ///
     /// # Errors
     ///
@@ -266,6 +305,7 @@ pub fn read_series(grid: &SheetGrid) -> Result<Series, LayoutError> {
             unit: None,
             of: None,
             values: Vec::new(),
+            printed: None,
         };
 
         let has_figures = columns
@@ -381,6 +421,7 @@ fn read_columns(
             SeriesColumn {
                 label: label.join(" "),
                 year,
+                months: None,
                 status,
                 at: column_letters(column),
             },

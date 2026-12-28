@@ -1032,7 +1032,7 @@ fn hostile_finances_workbook(chosen: &dyn Fn(usize, usize, &str) -> bool) -> Vec
     writer.finish().expect("finish").into_inner()
 }
 
-/// Every tool of `tn-publications-mcp`, over a site whose page and workbook are hostile.
+/// Every tool of `tn-publications-mcp`, over a site whose pages, workbook and list are hostile.
 async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
     // The one link of the page points at the `.xlsx` and carries a raw right-to-left override
     // in its file name, which every answer about the file repeats.
@@ -1044,8 +1044,29 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
         true,
         &|_, _, _| false,
     );
+    // The list of bulletins: every title is hostile, and the newest file's name too.
+    let list = poison_markup(
+        &read_fixture("fixtures/publications/finances/list-2026-12-28-page-0.html").replace(
+            "D%C3%A9cembre%202025.pdf",
+            "D%C3%A9cembre%20\u{202E}2025.pdf",
+        ),
+        true,
+        &|_, _, _| false,
+    );
+    let bulletin = std::fs::read(
+        tn_conformance::root().join("fixtures/publications/finances/bulletin-2025-12.pdf"),
+    )
+    .expect("the recorded bulletin");
     let (base, asked) = upstream(move |asked| {
-        if asked.path.ends_with(".xlsx") {
+        if asked.path.ends_with(".pdf") {
+            ("200 OK", "application/pdf", bulletin.clone())
+        } else if asked.path.contains("/telechargement") {
+            (
+                "200 OK",
+                "text/html; charset=utf-8",
+                list.clone().into_bytes(),
+            )
+        } else if asked.path.ends_with(".xlsx") {
             (
                 "200 OK",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1068,16 +1089,23 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
     let report = call_every_tool(
         server,
         &|tool, argument| match (tool, argument) {
+            ("list_publication_issues", "publication") => Some(json!("finances/monthly-budget")),
             (_, "publication") => Some(json!("finances/public-finance-indicators")),
             (_, "first_year") => Some(json!(1986)),
+            // Left out: they are for the bulletin, which `extra` reads.
+            ("read_publication_table", "issue" | "table") => Some(Value::Null),
+            (_, "year") => Some(json!(2025)),
             ("fetch", "id") => Some(json!("finances:sheet:public-finance-indicators")),
             (_, "query") => Some(json!("")),
             (_, "limit") => Some(json!(50)),
             (_, "offset") => Some(json!(0)),
             _ => None,
         },
-        Vec::new(),
-        4,
+        vec![(
+            "read_publication_table",
+            json!({ "publication": "finances/monthly-budget", "table": "tax-revenue" }),
+        )],
+        5,
         every_optional,
     )
     .await;
@@ -1104,8 +1132,12 @@ async fn no_publications_tool_returns_a_hidden_character_from_a_hostile_file() {
         assert_clean("tn-publications-mcp", &report);
         assert_eq!(
             report.carried,
-            BTreeSet::from(["fetch".to_owned(), "read_publication_table".to_owned()]),
-            "the two tools that read the file did not both carry its labels:\n\n{}",
+            BTreeSet::from([
+                "fetch".to_owned(),
+                "list_publication_issues".to_owned(),
+                "read_publication_table".to_owned()
+            ]),
+            "the three tools that read the ministry's pages did not all carry their text:\n\n{}",
             shown(&report)
         );
     }

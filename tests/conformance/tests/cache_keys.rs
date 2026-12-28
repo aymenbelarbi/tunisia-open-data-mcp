@@ -84,6 +84,13 @@ const KEY_SITES: &[KeySite] = &[
     },
     KeySite {
         file: "crates/tn-html-crawl/src/publications/server.rs",
+        source: "\"publication-list-{name}-{number}{edition}\"",
+        doc: "publication-list-{publication}-{number}-{edition}",
+        names: "one page of a publication's list of issues: its number, and after the first page a \
+                hash of the files the first page held",
+    },
+    KeySite {
+        file: "crates/tn-html-crawl/src/publications/server.rs",
         source: "\"publication-{name}-{}\"",
         doc: "publication-{publication}-{address}",
         names: "one parsed file: the publication, and a hash of the file's address",

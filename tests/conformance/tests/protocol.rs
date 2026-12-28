@@ -927,12 +927,16 @@ fn differences(
 /// (`tn-agridata-mcp`), 51,395 (`tn-datagovtn-mcp`), 61,743 (`tn-transport-mcp`) and 61,734
 /// (`tn-openculture-mcp`); their budgets rose by 93 to 116 bytes above that. The dated entry is
 /// in `docs/01-program/COMPATIBILITY.md`.
+///
+/// Raised again for #577: `tn-publications-mcp` reads the monthly budget bulletin. The tool
+/// `list_publication_issues`, the arguments `issue` and `table`, and what an answer says of a
+/// bulletin take it from 14,005 to 20,016 bytes, and its budget to 20,100.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 96_750),
     ("tn-ins-mcp", 24_250),
     ("tn-environnement-mcp", 12_350),
     ("tn-interieur-mcp", 20_500),
-    ("tn-publications-mcp", 14_100),
+    ("tn-publications-mcp", 20_100),
     ("tn-agridata-mcp", 76_050),
     ("tn-datagovtn-mcp", 51_500),
     ("tn-transport-mcp", 61_850),

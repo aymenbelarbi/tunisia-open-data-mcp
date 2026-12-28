@@ -303,7 +303,8 @@ here reads
 
 The finance ministry keeps six yearly tables on its own site, and `tn-publications-mcp` reads them:
 deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. It
-is in every release from version 1.5.0 and has its own entry. Ask in any language:
+is in every release from version 1.5.0 and has its own entry. The monthly bulletins below come after that
+version. Ask in any language:
 
 > How large was the state budget deficit in 2025, and what does the 2026 budget plan?
 
@@ -314,6 +315,15 @@ budget law of 2026.
 Ask which of the three a figure is. A budget law is a plan, an amended law changes it during the
 year, and a result is what happened. The ministry does not say when a result is final, so quote the
 date you read it.
+
+Each month the ministry also publishes a bulletin. Ask for a month:
+
+> How much tax did the state collect from January to November 2025, and how much a year earlier?
+
+The assistant calls `read_publication_table` with `issue` set to `2025-11` and `table` to `tax-revenue`.
+The figures run from January to the end of the month; the ministry does not print the month alone. They
+are provisional, and the next bulletins correct some of them. Months of 2026 were not published yet on
+2026-12-28. To see which months exist, ask for the list of bulletins.
 
 ## Citing what you found
 

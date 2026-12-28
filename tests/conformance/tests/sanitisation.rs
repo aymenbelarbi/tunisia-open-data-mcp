@@ -280,6 +280,14 @@ const ASSEMBLERS: &[Assembler] = &[
         portal_text: true,
     },
     Assembler {
+        tool: "list_publication_issues",
+        modules: &[Module {
+            path: "crates/tn-html-crawl/src/publications/server.rs",
+            source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
         tool: "read_publication_table",
         modules: &[Module {
             path: "crates/tn-html-crawl/src/publications/server.rs",

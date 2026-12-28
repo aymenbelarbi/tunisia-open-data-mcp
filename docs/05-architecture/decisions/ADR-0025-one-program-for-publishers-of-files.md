@@ -54,12 +54,16 @@ the issue, download it, read its table, say where the figure came from.
    adapters and the tools. An adapter knows its pages, its titles and its table layouts. It never
    opens a socket and never parses a file itself. The module moves to a crate of its own when a
    second program needs it or when it passes 4,000 lines.
+
+   It passed them on 2026-12-28 with the monthly bulletins: 5,391 lines, of which 1,453 are pinned
+   layouts. The move is a change of its own, made before the next publisher joins, so that neither
+   hides the other.
 3. **Six read-only tools, four of them in the first release.**
 
    | Tool | Returns |
    |---|---|
    | `list_publications` | what is published: id, publisher, what it measures, how often, first and last period, newest issue |
-   | `list_publication_issues` | the issues of one publication, newest period first; it joins with the first publication that has more than one issue |
+   | `list_publication_issues` | the issues of one publication, the latest upload first; it joins with the first publication that has more than one issue |
    | `read_publication_table` | one table of one issue, with units, periods, status and the place of each cell |
    | `search`, `fetch` | the pair a research client expects |
    | `read_publication_text` | the text of a few pages, when a table cannot be read safely; it joins with the first PDF publication |
@@ -69,8 +73,9 @@ the issue, download it, read its table, say where the figure came from.
 
    Until the server was built, this item said five tools in the first release. The six yearly
    workbooks have one issue each, so a tool that lists issues, and the arguments `issue` and `table`,
-   would have had one valid value. They are added with the monthly bulletins (#575), and adding them
-   changes nothing for a client.
+   would have had one valid value. They joined with the monthly bulletins (#577) on 2026-12-28, and
+   adding them changed nothing for a client. The issues come in the publisher's order: sorting them
+   by period would take the whole list, 19 requests at the finance ministry, for every question.
 4. **No tool per subject.** There is no `get_budget` and no `get_rainfall`.
    [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md) admits one only
    when the general tools cannot give the same answer.

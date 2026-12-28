@@ -56,10 +56,19 @@ arithmetic the publisher prints, or by two numbers falling into one column.
 
    What is left out is named in the answer, with the page and the reason. Nothing is repaired, and the
    result of a check is never served as a figure.
+
+   The monthly bulletin, the first publication read this way (#577), made three points more exact:
+   - A sum confirms the figures in it. A growth rate is not held against a confirmed figure, because
+     the ministry leaves rates of an earlier month under amounts it has corrected.
+   - A doubtful figure is left out alone, and the other figures of its row stay. One figure in ten is
+     the limit for a table, not one row in ten. A column where most sums fail ends the reading too.
+   - Two exchanged years pass every sum. A growth rate that compares a year with a later one shows
+     them, and the table is refused.
 6. **Each value keeps the text as printed** beside the number read from it, with its page.
 7. **The text of a page is built from the same separated pieces.** A table that was refused must not come
    back with its numbers glued together.
-8. **A refusal says what to do next.** It names the page and offers `read_publication_text`.
+8. **A refusal says what to do next.** It names the page and offers `read_publication_text`. Until that
+   tool exists (#578) it gives the file's address, opened on the page.
 
 ### The refusals
 
