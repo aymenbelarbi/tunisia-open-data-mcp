@@ -1,6 +1,6 @@
-Tunisia's state budget, public debt and energy, as two ministries publish them on their own sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and `finances/monthly-budget`, the bulletin of each month since 2018; and as text the finance laws since 2001, the half-yearly budget reports and the debt brochures. From the ministry of energy, as text: `energiemines/monthly-report` since 2017 and the national energy balance of each year since 2010.
+Tunisia's state budget, public debt and energy, as two ministries publish them on their own sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and `finances/monthly-budget`, the bulletin of each month since 2018; and as text the finance laws since 2001, the half-yearly budget reports and the debt brochures. From the ministry of energy: `energiemines/monthly-report` since 2017, its energy balance as a table and all of it as text, and as text the national energy balance of each year since 2010.
 
-`list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by default its five latest years, or one `table` of the bulletin of a month, by default the newest. Pass `issue` as `2025-11` for the figures to the end of November 2025. One call answers a usual question. For a full year, the yearly series are the better source.
+`list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by default its five latest years, or one `table` of the report of a month, by default the newest. Pass `issue` as `2025-11` for the figures to the end of November 2025. One call answers a usual question. For a full year, the yearly series are the better source.
 
 A year can have up to three columns. `budget_law` is the budget as voted, `amended_budget_law` the budget as changed during the year, and `result` what was collected or spent. The ministry does not say whether the accounts behind a result are closed, so a recent one can still change. `provisional` is what the ministry itself calls provisional; every figure since January is. A later bulletin often corrects it. A month's own figure is not printed: the columns run from January.
 
@@ -8,7 +8,7 @@ In a workbook a value's cell is its column's letters and its row's number: `BL` 
 
 `read_publication_text` returns pages of a law, a report, a brochure or a bulletin. Quote it with the page. The finance law of a year is voted the December before: ask for `2027`, not `2026-12`.
 
-In the energy report of a month every figure runs from January to that month, beside the same months of the year before. Pass `find` with a French word of its tables, such as `solde`, `ventes d'électricité` or `sidi marzoug`, to get the page.
+In the energy report of a month every figure runs from January to that month, beside the same months of the year before. The deficit is in its table `balance`, twice: with and without the royalty in gas. `ktep-pci` is a thousand tonnes of oil equivalent. For its other tables pass `find` with a French word, such as `ventes d'électricité` or `sidi marzoug`, to `read_publication_text`.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. Totals, shares and growth rates that the files do not name are not computed here.
 

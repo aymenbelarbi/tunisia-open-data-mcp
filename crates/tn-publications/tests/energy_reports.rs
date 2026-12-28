@@ -174,7 +174,10 @@ async fn a_page_with_too_few_reports_is_refused() {
 async fn a_report_is_read_as_text() {
     let server = Site::start().server();
     let Json(answer) = server
-        .read_publication_text(Parameters(text_of(REPORT, None)))
+        .read_publication_text(Parameters(ReadTextArgs {
+            from_page: Some(5),
+            ..text_of(REPORT, None)
+        }))
         .await
         .expect("read");
     let text = &answer.data.pages[0].text;
@@ -195,7 +198,7 @@ async fn a_report_is_read_as_text() {
 async fn a_question_about_energy_finds_the_report() {
     let server = Site::start().server();
     for query in [
-        "déficit énergétique",
+        "prix du brent",
         "crude oil production",
         "consommation d'électricité",
         "إنتاج الكهرباء",

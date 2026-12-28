@@ -4,8 +4,10 @@
 
     python3 fixtures/publications/second-reader-places.py lines > fixtures/publications/second-reader-bulletins.tsv
 
+    python3 fixtures/publications/second-reader-places.py energy > fixtures/publications/second-reader-energy.tsv
+
 The second form gives the recorded pages of two bulletins, one line of figures a line: the file, the
-page, and the numbers from left to right.
+page, and the numbers from left to right. The third does the same for three energy reports.
 
 Needs Poppler's `pdftotext` (24.02 was used), which shares no code with lopdf and pdf-extract.
 One line per number: the file, its left and right edges and its foot in points from the left and
@@ -33,6 +35,11 @@ NUMBER = re.compile(r"-?(\d+|\d{1,3}( \d{3})+)([.,]\d+)?%?")
 BULLETINS = {
     "finances/bulletin-2025-12.pdf": [5, 6, 7, 8, 9, 10, 11],
     "finances/bulletin-2019-03.pdf": [5, 7, 9],
+}
+ENERGY = {
+    "energiemines/conjoncture-2026-10.pdf": [5, 8, 17, 20, 25, 27, 32, 35],
+    "energiemines/conjoncture-2024-03.pdf": [5, 8, 17, 19, 24, 26, 31, 34],
+    "energiemines/conjoncture-2017-09.pdf": [6, 10, 17, 19, 22, 24],
 }
 
 here = pathlib.Path(__file__).parent
@@ -67,9 +74,9 @@ def pieces(name, number):
     return joined
 
 
-if sys.argv[1:] == ["lines"]:
+if sys.argv[1:] in (["lines"], ["energy"]):
     print("# file\tpage\tnumbers")
-    for name, numbers in BULLETINS.items():
+    for name, numbers in (BULLETINS if sys.argv[1] == "lines" else ENERGY).items():
         for number in numbers:
             lines = []
             for left, _, foot, text in pieces(name, number):

@@ -7,18 +7,24 @@
 mod bulletin;
 mod bulletin_layouts;
 mod energy;
+mod energy_layouts;
+mod energy_report;
 mod finances;
 mod find;
 mod issues;
+mod layouts;
 mod publisher;
 mod registry;
+mod report_table;
 mod server;
 mod table;
 
-pub use bulletin::{Month, PAGES, Refused, Why, read_bulletin};
+pub use bulletin::{PAGES, read_bulletin};
+pub use energy_report::{ENERGY_PAGES, read_energy_report};
 pub use finances::{LayoutError, read_series};
 pub use issues::{Entry, Issue, Kind, ListPage, Period, issues_of, period_of, read_list};
 pub use publisher::{PublishedFile, Publisher, PublisherClient};
+pub use report_table::{Month, Refused, Tables, Why};
 pub use server::{
     ColumnsLeftOut, HowOften, IssueSummary, ListIssuesArgs, PageText, PublicationFetchArgs,
     PublicationIssues, PublicationList, PublicationSearchArgs, PublicationSummary,

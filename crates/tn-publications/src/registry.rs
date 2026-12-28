@@ -8,9 +8,13 @@ use std::collections::BTreeSet;
 
 use tn_mcp_common::fold;
 
-use super::bulletin_layouts::{TABLES, Table};
+use super::bulletin::{PAGES, read_bulletin};
+use super::energy_report::{ENERGY_PAGES, read_energy_report};
 use super::issues::Kind;
+use super::layouts::Table;
 use super::publisher::Publisher;
+use super::report_table::{Month, Tables};
+use tn_tabular::PlacedPages;
 
 /// How a publication is found and read.
 #[derive(Debug, Clone, Copy)]
@@ -18,11 +22,42 @@ pub(crate) enum Source {
     /// One workbook that the publisher replaces. Its name holds this word from one year to the
     /// next, in lower case.
     Workbook(&'static str),
-    /// One bulletin a month, on a list of several pages.
-    Bulletins(&'static [Table]),
+    /// A report a month, whose pages hold tables.
+    Reports(&'static Reports),
     /// Documents on such a list that are read as text, page by page.
     Texts(Kind),
 }
+
+/// How the tables of a monthly report are read.
+#[derive(Debug)]
+pub(crate) struct Reports {
+    /// What an issue is.
+    pub kind: Kind,
+    /// The tables.
+    pub tables: &'static [Table],
+    /// The pages that can hold them.
+    pub pages: std::ops::RangeInclusive<u32>,
+    /// The adapter that reads those pages.
+    pub read: fn(&PlacedPages, Month) -> Tables,
+    /// Whether a report says more than its tables, so that a search offers its text too.
+    pub more_as_text: bool,
+}
+
+const BULLETINS: Reports = Reports {
+    kind: Kind::Bulletin,
+    tables: super::bulletin_layouts::TABLES,
+    pages: PAGES,
+    read: read_bulletin,
+    more_as_text: false,
+};
+
+const ENERGY_REPORTS: Reports = Reports {
+    kind: Kind::EnergyReport,
+    tables: super::energy_layouts::TABLES,
+    pages: ENERGY_PAGES,
+    read: read_energy_report,
+    more_as_text: true,
+};
 
 /// One series of one publisher.
 #[derive(Debug)]
@@ -216,7 +251,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         unit: "million TND",
         first_year: 2018,
         page: DOCUMENTS,
-        source: Source::Bulletins(TABLES),
+        source: Source::Reports(&BULLETINS),
         words: "month monthly months provisional execution budget since january latest \
                 mois mensuel mensuelle provisoires exécution bulletin \
                 شهر شهري شهرية النتائج الوقتية تنفيذ ميزانية الدولة نشرية",
@@ -303,10 +338,10 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 and gas production by field, demand by product, electricity produced and sold, \
                 energy trade in quantity and value, and the prices of Brent, fuels, gas and \
                 electricity. In French, some 39 pages.",
-        unit: "as the text states",
+        unit: "as each table states",
         first_year: 2017,
         page: ENERGY,
-        source: Source::Texts(Kind::EnergyReport),
+        source: Source::Reports(&ENERGY_REPORTS),
         words: "energy deficit oil crude petroleum gas production fields demand consumption \
                 electricity power renewable solar wind imports exports brent fuel gasoline diesel \
                 price independence monthly month \
@@ -319,8 +354,11 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         note: Some(
             "Figures run from January to the month of the report; they are not those of the month \
              alone. The deficit is printed twice: with the royalty in gas for the Algerian \
-             pipeline counted as a national resource, and without it. A row of a table is one line \
-             of text, and an empty cell leaves no trace in it, so check the column on the page. The \
+             pipeline counted as a national resource, and without it. `ktep-pci` is a thousand \
+             tonnes of oil equivalent, natural gas counted by its lower heating value. Only the \
+             tables in `tables` are read with `read_publication_table`; everything else is in the \
+             text that `read_publication_text` returns, where a row is one line and an empty cell \
+             leaves no trace, so check the column on the page. The \
              ministry's page has no report of 2018, four of 2017, one of 2019 and none of January \
              2020 (checked on 28 December 2026).",
         ),
@@ -376,7 +414,7 @@ impl Publication {
     pub(crate) fn tables(&self) -> &'static [Table] {
         match self.source {
             Source::Workbook(_) | Source::Texts(_) => &[],
-            Source::Bulletins(tables) => tables,
+            Source::Reports(reports) => reports.tables,
         }
     }
 
@@ -384,7 +422,7 @@ impl Publication {
     pub(crate) fn kind(&self) -> Option<Kind> {
         match self.source {
             Source::Workbook(_) => None,
-            Source::Bulletins(_) => Some(Kind::Bulletin),
+            Source::Reports(reports) => Some(reports.kind),
             Source::Texts(kind) => Some(kind),
         }
     }
@@ -392,6 +430,11 @@ impl Publication {
     /// Whether its figures are given as tables.
     pub(crate) fn has_tables(&self) -> bool {
         !matches!(self.source, Source::Texts(_))
+    }
+
+    /// Whether a search offers its text beside its tables.
+    pub(crate) fn has_more_as_text(&self) -> bool {
+        matches!(self.source, Source::Reports(reports) if reports.more_as_text)
     }
 
     /// Whether its files have pages, so that their text can be read.
@@ -403,16 +446,20 @@ impl Publication {
 /// What `search` finds and `fetch` reads: a publication, and which of its tables.
 pub(crate) type Document = (&'static Publication, Option<&'static Table>);
 
-/// Every table there is, publication by publication, and every publication without any.
+/// Every table there is, publication by publication, and every publication that is read whole: the
+/// workbooks and the texts, and a report whose text says more than its tables.
 pub(crate) fn documents() -> Vec<Document> {
     PUBLICATIONS
         .iter()
         .flat_map(|publication| {
             let tables = publication.tables();
-            let whole = tables.is_empty().then_some((publication, None));
-            whole
-                .into_iter()
-                .chain(tables.iter().map(move |table| (publication, Some(table))))
+            let whole = tables.is_empty() || publication.has_more_as_text();
+            let whole = whole.then_some((publication, None));
+            // A table answers a question in one call, so of equal finds it comes first.
+            tables
+                .iter()
+                .map(move |table| (publication, Some(table)))
+                .chain(whole)
         })
         .collect()
 }
@@ -433,6 +480,10 @@ pub(crate) fn search(query: &str) -> Vec<Document> {
             let own = table.map_or_else(String::new, |t| {
                 format!("{} {} {} {}", t.id, t.title, t.title_en, t.words)
             });
+            // What the publication holds is not all in this table when the rest of it is a text.
+            if table.is_some() && p.has_more_as_text() {
+                return words(&own);
+            }
             words(&format!(
                 "{} {} {} {} {own}",
                 p.id, p.title, p.title_fr, p.words

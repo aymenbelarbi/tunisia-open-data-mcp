@@ -10,7 +10,7 @@
 //!
 //! It asks for three pages and six files, each page once per series that stands on it, then for
 //! the list and the newest monthly bulletin: fourteen requests, one a second. From the energy
-//! ministry it reads its page and five documents. A site that does not answer is a skip. A
+//! ministry it reads its page and five documents, and the tables of the newest report. A site that does not answer is a skip. A
 //! finding that needs someone to act fails the test, and `docs/06-runbooks/smoke-tests.md` says
 //! what to do.
 
@@ -38,6 +38,17 @@ const PUBLICATIONS: [&str; 6] = [
     "finances/expenditure",
     "finances/debt-service",
 ];
+
+/// The tables of a publication, by the name a caller passes.
+async fn tables_of(server: &PublicationsMcpServer, publication: &str) -> Vec<String> {
+    let list = server.list_publications().await.expect("a list").0.data;
+    let found = list.publications.into_iter();
+    found
+        .filter(|p| p.publication == publication)
+        .flat_map(|p| p.tables)
+        .map(|table| table.table)
+        .collect()
+}
 
 /// The year now, from the machine's clock.
 fn this_year() -> u16 {
@@ -169,6 +180,35 @@ async fn the_energy_ministry_still_publishes_its_reports() {
                 println!("skip: {publication} {issue:?}: the site did not answer");
             }
             Err(failure) => act.push(format!("{publication} {issue:?}: {failure:?}")),
+        }
+    }
+    for table in tables_of(&server, "energiemines/monthly-report").await {
+        let answer = server
+            .read_publication_table(Parameters(ReadTableArgs {
+                publication: "energiemines/monthly-report".to_owned(),
+                issue: None,
+                table: Some(table.clone()),
+                first_year: None,
+                limit: None,
+                offset: None,
+            }))
+            .await;
+        match answer {
+            Ok(Json(envelope)) => {
+                let data = envelope.data;
+                println!("{table}: {}, {} rows", data.sheet, data.total_rows);
+                for row in &data.left_out.rows {
+                    act.push(format!("{table}: `{}`: {}", row.label, row.why));
+                }
+                // The ministry's own misprint, not a change of its layout.
+                for value in &data.left_out.values {
+                    println!("  note: {} {}: {}", value.label, value.printed, value.why);
+                }
+            }
+            Err(failure) if failure.kind() == ToolErrorKind::PortalUnavailable => {
+                println!("skip: {table}: the site did not answer");
+            }
+            Err(failure) => act.push(format!("{table}: {failure:?}")),
         }
     }
     assert!(
