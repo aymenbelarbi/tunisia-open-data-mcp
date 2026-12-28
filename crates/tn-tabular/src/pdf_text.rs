@@ -26,6 +26,14 @@ use tn_mcp_common::{facing_brackets, reading_order, signs_in_arabic};
 /// library's own threshold.
 const GAP: f64 = 0.1;
 
+/// The least width of a letter, as a share of the type size. A narrower sign without a letter is
+/// a dot or a vowel mark that the font draws by itself: 0.125 in the monthly budget bulletins,
+/// where the narrowest letter without a name has 0.189 and a thin space 0.2.
+const A_LETTER: f64 = 0.15;
+
+/// What stands for a letter that its font does not name.
+const NAMELESS: &str = "\u{FFFD}";
+
 /// How far to the right of a run its next piece may start, as a share of the type size: the
 /// space between two words of a line, also of one that is stretched to its margins.
 const WORD_SPACE: f64 = 1.0;
@@ -287,6 +295,12 @@ impl OutputDev for PageText {
                 };
             }
         }
+        // The font gives this sign no letter. Without a word about it, `البيانات` reads `بانات`.
+        let char = if char.is_empty() && width >= A_LETTER {
+            NAMELESS
+        } else {
+            char
+        };
         self.write_str(&as_drawn(char))?;
         let end = x + width * font_size * length;
         if !char.trim().is_empty() {

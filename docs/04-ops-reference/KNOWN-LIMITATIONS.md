@@ -310,10 +310,15 @@ finance ministry files) the words were compared, page by page, with those of Pop
 
 Most of the others are words that one reader splits or joins and the other does not. What stays wrong:
 
-- **Fonts that do not say which letters they draw.** Names in 6 of the 40 rainfall reports, all lists of the
+- **Fonts that do not say which letters they draw.** Names in 5 of the 40 rainfall reports, all lists of the
   last 24 hours, and parts of the budget bulletins of January-February 2018, September 2018 and March 2019 stand as
   `[unreadable]`, and the answer counts them.
-- **Fonts that say it wrongly for single letters.** In the budget reports for the end of 2022 and of 2023, `في` comes as `ي زف`.
+- **Fonts that do not name some of their letters.** About four in ten Arabic words of the half-yearly budget
+  reports of June 2022, December 2022 and June 2023 lack a letter, and some words of the same three
+  bulletins. `�` stands for each missing letter, as in `الب�انات`, and the answer counts these words. A sign
+  too narrow for a letter is taken for a dot or a vowel mark and leaves no trace.
+- **Fonts that say it wrongly for single letters.** In the half-yearly reports of December 2023, June 2024
+  and December 2024, `في` comes as `ي زف`.
   Nothing in the file tells, so nothing is marked.
 - **The order of words set far apart.** Each run of words is read from the right. Runs with a wide space between
   them, such as the cells of a table or a heading spread over the page, follow each other as the file draws them.

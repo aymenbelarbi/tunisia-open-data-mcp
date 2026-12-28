@@ -312,6 +312,8 @@ version.
   client that turned the text itself must stop. The caveat `transformed_text` names the pages.
 - A word whose font names no letters is `[unreadable]`. Before, it came as unrelated Latin letters and
   signs.
+- A letter that a font draws and does not name is `�` in its word. Before, it was left out without a
+  word about it.
 - A PDF in which no word can be read is refused. Before, its unrelated letters were an answer.
 
 ### Counts without bounds and named results in version 1.4.0 (#538 to #541)

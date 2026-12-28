@@ -239,6 +239,44 @@ fn a_name_no_one_can_read_is_marked_and_counted() {
     assert!(read(&TOWNS[1..2]).unreadable_words.is_empty());
 }
 
+/// The half-yearly budget reports of 2022: their fonts draw `ي` and `ب` inside a word and give
+/// them no letter. The font of a monthly bulletin does the same for the dots of a `ي`, which are
+/// a sign of their own beside a letter that has its name.
+#[test]
+fn a_letter_that_the_font_does_not_name_leaves_a_gap_and_a_mark_none() {
+    const LETTER: [u8; 2] = [0x0F, 0xFE];
+    const DOTS: [u8; 2] = [0x0F, 0xFF];
+    let word = "تاناالبين";
+    let mut pdf = Builder::new();
+    let title = pdf.unicode_font("F1", TITLE);
+    let widths = dictionary! {
+        "DW" => 500,
+        "W" => vec![0x0FFF.into(), lopdf::Object::Array(vec![125.into()])],
+    };
+    let codes = pdf.composite_font("F2", word, widths);
+    let code = |c: char| {
+        let at = word.chars().position(|x| x == c).unwrap() * 2;
+        codes[at..at + 2].to_vec()
+    };
+    // `البيانات` from its left edge, without its `ي`, and `بين` with the dots drawn alone.
+    let mut gap: Vec<u8> = "تانا".chars().flat_map(code).collect();
+    gap.extend(LETTER);
+    gap.extend("بلا".chars().flat_map(code));
+    let mut dots: Vec<u8> = "ني".chars().flat_map(code).collect();
+    dots.extend(DOTS);
+    dots.extend(code('ب'));
+    let mut operations = place("F1", 10, &[(72, 760, title)]);
+    operations.extend(place("F2", 10, &[(300, 700, gap), (200, 700, dots)]));
+    pdf.page(operations);
+    let text = extract_pdf_text(&pdf.bytes(), &IngestLimits::default()).expect("the page reads");
+    assert_eq!(
+        text.pages[0].trim_start_matches(TITLE).trim(),
+        "الب\u{FFFD}انات بين"
+    );
+    assert_eq!(text.words_with_gaps, [(1, 1)]);
+    assert!(text.unreadable_words.is_empty());
+}
+
 /// A document without a word that can be read is neither a text nor a scan.
 #[test]
 fn a_document_that_cannot_be_read_at_all_is_refused_for_what_it_is() {
