@@ -70,7 +70,6 @@ come back. A finished item is removed; the last section says how.
 | OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
 | OA-45 | Ask INS about its portal, or test it from a network in Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
-| OA-46 | Decide whether the family reads the energy ministry's own publications | decision | #505 | The monthly energy reports, and the balances the national catalogue lacks |
 | OA-47 | Report the glyph-width defect to the authors of `pdf-extract` | report to a library | #615 | Removing `crates/tn-tabular/src/pdf_widths.rs` |
 
 ## Publish the release
@@ -639,28 +638,6 @@ minting a release.
 
 From #55, items 2, 3, 9 and 11 of #68, and the #68 comment of 2026-12-19 from #438.
 
-### OA-46 Decide whether the family reads the energy ministry's own publications
-
-The family reads the energy series and balances that the ministry files in the national
-catalogue. It does not read `www.energiemines.gov.tn`, where the Observatoire National de
-l'Energie et des Mines publishes its monthly report (86 PDF files on 2026-12-21, the latest
-to the end of October 2026) and a balance for every year from 2010 to 2025
-([evidence](../07-reference/REVERIFY-2026-12-21.md#12-energy-figures-the-national-catalogue-and-the-ministrys-own-site)).
-[ADR-0018](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md)
-leaves that site unread until you decide.
-
-Two steps:
-
-1. Read the site's reuse terms. None were found on its publications page, and no other page
-   was read for them. If the terms are missing or unclear, ask the ministry, as for the other
-   publishers under [Write to the publishers](#write-to-the-publishers).
-2. Decide between three courses: leave the site unread; list its PDF files and read them on
-   request, as `read_pdf_resource` reads a catalogue PDF today; or build a ninth program for
-   it. The second gives a person the report's text and tables as the PDF holds them. It does
-   not give a clean monthly series: the figures sit in tables inside the reports.
-
-From #505.
-
 ## Run or allow live portal checks
 
 Each item here sends requests to live government portals. The project's tests never do that
@@ -1019,7 +996,7 @@ appear above:
 | 21, structured predicates | [ADR-0005](../05-architecture/decisions/ADR-0005-query-and-analytical-execution-model.md): the SQL refusal covers compiled SQL |
 | 22, CKAN metadata caching | The unused presets were deleted; nothing is cached |
 | 23, protocol policy | [ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md): no floor; moving a refusal between error classes is a major change |
-| 26, new sources | ADR-0001: the seven built sources are the version 1 scope |
+| 26, new sources | ADR-0001: the seven built sources are the version 1 scope. Since 2026-12-27, by your decision, any public source that passes five tests ([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)); this settled OA-46, the energy ministry's own site |
 | 27, dates in answers | Every figure and pinned map carries its date |
 | 30, other conventions | The MSRV is 1.89, pull requests are the workflow, the fuzz crate exists, and the drift footer is gone |
 | 30, the name of the repository contract | Renamed [`CLAUDE.md`](../../CLAUDE.md) on 2026-12-20, so that Claude Code loads it by itself (this was OA-17); renaming it back undoes it |

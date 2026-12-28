@@ -443,6 +443,14 @@ the page shows a gap between two pieces of a line. Numbers that ran together, su
 compared on 2026-12-28, only spaces and line breaks differ. The shape is the same, so the change
 is a patch. A client that split a joined string by its own rule reads two numbers instead.
 
+### Kind of publisher in results (#554, planned)
+
+`source.terms` will gain one field, `publisher_kind`: `public_body`, `international_body`,
+`civil_society` or `citizen_reports`
+([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). It is an
+added output field, so a minor change, and it arrives with the first source that needs it. No
+program returns it yet.
+
 ### Covered period and declared update frequency (#165)
 
 `source.terms` has three optional fields, so adding them is a minor change: `period_start`

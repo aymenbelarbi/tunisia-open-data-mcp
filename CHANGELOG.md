@@ -14,6 +14,10 @@ number each one carried before.
 
 - `docs/07-reference/RECON-2026-12-27.md` records what three publishers of files answer: the finance ministry (state budget and debt), the energy ministry (monthly report) and the agriculture observatory (rainfall and wholesale prices). No tool reads them yet. `scripts/probe-publications.sh` repeats the check from any network (#553).
 
+### Changed
+
+- Any public source about Tunisia that passes five tests can now be added, whoever publishes it (ADR-0024, #554). This settles OA-46 and supersedes ADR-0018. Publishers of files will share one program, `tn-publications-mcp`, which is not built yet (ADR-0025, #555).
+
 ### Fixed
 
 - `read_pdf_resource` and `fetch` keep the numbers of neighbouring columns apart in a PDF's text. Glyph widths that a file writes as ranges, which `pdf-extract` 0.12.1 ignores, are now read, so `20,8` then `64%` no longer comes back as `20,864%`. Columns drawn from right to left, rows turned on their side and condensed type keep their gaps too. Only spaces and line breaks in the text change (#615).

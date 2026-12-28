@@ -103,6 +103,14 @@ crate serves all four. INS and the environment ministry have a single consumer e
 their tools live in their own client crate, and no one-portal server crate exists for
 symmetry.
 
+### Planned: a program for publishers of files
+
+Not built. [ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)
+decides a program, `tn-publications-mcp`, for public bodies that put workbooks, PDF reports and
+tables on their own sites, starting with the state budget, the energy report, rainfall and
+wholesale prices. Its code goes in a module of `tn-html-crawl`, with one adapter per publisher.
+[Roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order.
+
 ## What the design excludes, and the evidence
 
 Four exclusions were written down before the code existed. They held, and three of them are
