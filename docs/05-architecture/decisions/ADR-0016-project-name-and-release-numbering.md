@@ -81,7 +81,7 @@ The project is **Tunisia Open Data MCP**. Its repository is `aymenbelarbi/tunisi
 | 1.3.0 | (new) | 2026-12-22 | `76596cec1c5c6b1dbee3831eeaab68a3da8a8bd2` |
 | 1.4.0 | (new) | 2026-12-23 | `3fb534796f9ed60a036be05d8710fa91944cb1bd` |
 | 1.5.0 | (new) | 2026-12-28 | `a95cf60a193963fe3663052edc4fbea01da0c26c` |
-| 1.6.0 | (new) | 2026-12-28 | pending |
+| 1.6.0 | (new) | 2026-12-28 | `cb58dc4bbc4cfc49136c1ed8b00a13356a223b17` |
 
 The date is the date of the version's changelog heading. The commit is the one the version was cut at; from 0.7.0 on it is also the commit `scripts/release-local.sh` built. The machine-readable copy of this table is [`release-history.txt`](../../../tests/conformance/golden/release-history.txt), and a test holds the changelog headings and this table to it.
 
