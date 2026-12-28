@@ -7,7 +7,7 @@ it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **and six of the eight tables of the report**. **Planned: crude oil and trade** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)) and the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
+| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **and seven of the eight tables of the report**. **Planned: trade** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)) and the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
 | Publisher | Ministère de l'Industrie, des Mines et de l'Energie, a public body. The report is written by its Observatoire National de l'Energie et des Mines |
 | Site | <https://www.energiemines.gov.tn>, TYPO3. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -120,6 +120,7 @@ electricity and sales. That was measured on 34 reports
 | `table` | Table | Unit | Issues read | Rows |
 |---|---|---|---|---|
 | `balance` | Primary energy balance | ktep-pci | all 86 | 13 |
+| `crude-oil` | Crude oil by field, and with condensate and primary LPG | kt, each total also in ktep | all 86 | 22 to 25 |
 | `gas` | Natural gas by field, royalty and purchases | ktep-pci | 84. November and December 2017 lack the name of a row | 10 to 12 |
 | `petroleum-products` | Use of each product, final consumption | ktep | 82. The four of 2017 have no such heading | 18 |
 | `gas-demand` | Natural gas for making electricity and for everything else, by pressure | ktep-pci | 75. Nine have years in the head that were not brought up to date, one a row twice, one no heading | 5 |
@@ -128,7 +129,7 @@ electricity and sales. That was measured on 34 reports
 
 The others stay text, and so do the charts, whose numbers stand on the page without their axis.
 
-**How a table is read.** Its head is the same in every issue: last year as a whole, then January to the month
+**How a table is read.** Its head is the same in every issue and, but for crude oil, in every table: last year as a whole, then January to the month
 of the report for a year long ago (2010 until 2024, 2015 since), for last year and for this one, then two growth
 rates. The program refuses the table, and says why, when
 
@@ -148,14 +149,17 @@ code with this one, finds every row that is given on the same page.
 | `table` | Rows given, in all reports | Figures that fail |
 |---|---|---|
 | `balance` | 1,118 | none |
+| `crude-oil` | 2,052 | none |
 | `gas` | 944 | none |
 | `petroleum-products` | 1,474 | none |
 | `gas-demand` | 375 | none |
 | `electricity` | 1,100 | 45, all in the last row, what was available to the local market |
 | `electricity-sales` | 316 | none |
 
-Gas is the sum of its fields and the royalty, and each product with kinds is the sum of them. The page gives both
-tables of gas a second time by the higher heating value; only the first, in the unit of the balance, is read.
+Crude oil and gas are the sums of their fields, gas with the royalty, and each product with kinds is the sum of them.
+The table of crude oil has no year long ago and one growth rate, and its fields come in an order that changes, so they
+are known by name. The page gives both tables of gas a second time by the higher heating value; only the first, in the
+unit of the balance, is read.
 
 **What the ministry prints wrong.** Each of these was seen on the image of the page:
 
@@ -214,7 +218,7 @@ is kept for 12 hours and a text for 24.
 | Question | Call | On the page |
 |---|---|---|
 | How large is the energy deficit so far this year, compared with last year? | `read_publication_table(publication="energiemines/monthly-report", table="balance")` | page 5: −5,923 ktep from January to October 2026, against −5,283 a year earlier. With the royalty left out, −6,474 and −5,950 |
-| How much crude oil was produced from January to October 2026? | `read_publication_text(publication="energiemines/monthly-report", find="principaux champs")` | page 17: 996 kt, against 1,005 |
+| How much crude oil was produced from January to October 2026? | `read_publication_table(publication="energiemines/monthly-report", table="crude-oil")` | page 17: 996 kt, against 1,005 |
 | How much electricity did independent solar producers make? | `read_publication_table(publication="energiemines/monthly-report", table="electricity")` | page 32: 523 GWh from January to October 2026, against 60 a year earlier |
 | What share of electricity came from renewables? | the same with `find="mix de la production électrique"` | page 33: 9% of national production |
 
@@ -279,7 +283,7 @@ In `crates/tn-publications/tests/energy_reports.rs`, against the page recorded o
 
 In `energy_tables.rs`, on the table pages of the reports of October 2026, March 2024 and September 2017:
 
-- Every figure of the six tables of October 2026 is that typed from the image of the page.
+- Every figure of the seven tables of October 2026 is that typed from the image of the page.
 - Every row of the three reports recorded is a line that Poppler finds (`second-reader-energy.tsv`).
 - Eleven changes to the head, the unit or a row are each refused: another year, month or unit, a
   word nobody pinned, a missing row.

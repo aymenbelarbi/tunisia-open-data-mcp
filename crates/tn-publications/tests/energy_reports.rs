@@ -197,7 +197,11 @@ async fn a_report_is_read_as_text() {
 #[tokio::test]
 async fn a_question_about_energy_finds_the_report() {
     let server = Site::start().server();
-    for query in ["prix du brent", "crude oil production", "أسعار البنزين"] {
+    for query in [
+        "prix du brent",
+        "price of fuel at the pump",
+        "أسعار البنزين",
+    ] {
         let hits = server
             .search(Parameters(PublicationSearchArgs {
                 query: query.to_owned(),

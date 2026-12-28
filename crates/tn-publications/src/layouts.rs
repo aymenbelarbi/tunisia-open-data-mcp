@@ -71,18 +71,21 @@ pub(crate) enum Of {
 pub(crate) enum Unit {
     /// The table's.
     Table,
+    /// Thousand tonnes of oil equivalent, in a table in tonnes.
+    Ktep,
     PercentOfGdp,
     PercentOfDebt,
 }
 
 impl Unit {
     pub(crate) const fn is_share(self) -> bool {
-        !matches!(self, Self::Table)
+        !matches!(self, Self::Table | Self::Ktep)
     }
 
     pub(crate) const fn name(self) -> Option<&'static str> {
         match self {
             Self::Table => None,
+            Self::Ktep => Some("ktep"),
             Self::PercentOfGdp => Some("% of GDP"),
             Self::PercentOfDebt => Some("% of the outstanding debt"),
         }
@@ -134,6 +137,12 @@ impl Row {
 
     pub(crate) const fn unless(mut self, words: &'static [&'static str]) -> Self {
         self.unless = words;
+        self
+    }
+
+    /// In thousand tonnes of oil equivalent, whatever the table is in.
+    pub(crate) const fn in_ktep(mut self) -> Self {
+        self.unit = Unit::Ktep;
         self
     }
 

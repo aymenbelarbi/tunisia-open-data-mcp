@@ -32,12 +32,80 @@ const MARK_WITHIN: f64 = 4.5;
 /// How far above the years the table's heading may stand, in points.
 const HEADING_WITHIN: f64 = 110.0;
 
-/// How many years in a line make it the head of a table.
-const YEARS: usize = 3;
+/// How many years in a line make it the head of a table. The first can stand a little lower.
+const YEARS: usize = 2;
 
-/// The columns of amounts, and with them the two of growth rates.
-const AMOUNTS: usize = 4;
-const RATES: [&str; 2] = ["Var (%)", "TCAM (%)"];
+/// What a column of amounts covers. The months run from January to that of the report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Span {
+    WholeOfLastYear,
+    MonthsLongAgo,
+    MonthsOfLastYear,
+    MonthsOfThisYear,
+}
+
+/// The columns of a table, from the left of the page.
+#[derive(Debug)]
+struct Form {
+    amounts: &'static [Span],
+    /// The growth rates after them, each with the amounts that this year's are compared with.
+    rates: &'static [(&'static str, Span)],
+    /// The amounts in the order of an answer, from the oldest.
+    order: &'static [usize],
+    /// How the unit is written over the table, when it is not the table's own.
+    unit: Option<&'static str>,
+    /// Whether the rows stand in the order of the layout.
+    ordered: bool,
+}
+
+/// Most tables.
+const FULL: Form = Form {
+    amounts: &[
+        Span::WholeOfLastYear,
+        Span::MonthsLongAgo,
+        Span::MonthsOfLastYear,
+        Span::MonthsOfThisYear,
+    ],
+    rates: &[
+        ("Var (%)", Span::MonthsOfLastYear),
+        ("TCAM (%)", Span::MonthsLongAgo),
+    ],
+    // The whole year stands first on the page, before the months of a year long ago.
+    order: &[1, 0, 2, 3],
+    unit: None,
+    ordered: true,
+};
+
+/// Crude oil by field, whose totals come in tonnes and in oil equivalent.
+const BY_FIELD: Form = Form {
+    amounts: &[
+        Span::WholeOfLastYear,
+        Span::MonthsOfLastYear,
+        Span::MonthsOfThisYear,
+    ],
+    rates: &[("Var (%)", Span::MonthsOfLastYear)],
+    order: &[0, 1, 2],
+    unit: Some("kt et ktep"),
+    ordered: false,
+};
+
+impl Span {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::WholeOfLastYear => "last year as a whole",
+            Self::MonthsLongAgo => "a year long ago",
+            Self::MonthsOfLastYear => "last year",
+            Self::MonthsOfThisYear => "this year",
+        }
+    }
+}
+
+fn form(table: &Table) -> &'static Form {
+    match table.id {
+        "crude-oil" => &BY_FIELD,
+        _ => &FULL,
+    }
+}
 
 /// How many complete rows show where the columns stand.
 const COMPLETE_ROWS: usize = 4;
@@ -113,13 +181,21 @@ fn read_page(
     issue: Month,
 ) -> PageRead {
     let unknown = |what: String| (layout.rows.len(), Why::UnknownLayout(what));
-    let first = layout.rows.first();
+    let form = form(table);
+    // Where the rows have no order, any of them can be the first.
+    let openings = layout
+        .rows
+        .get(..if form.ordered { 1 } else { layout.rows.len() });
+    let openings = openings.unwrap_or_default();
     let under: Vec<PageLine> = with_their_marks(lines.get(years + 1..).unwrap_or_default());
     let top = under
         .iter()
-        .position(|line| first.is_some_and(|row| row.is_named(&text_of(line))))
+        .position(|line| {
+            let text = text_of(line);
+            openings.iter().any(|row| row.is_named(&text))
+        })
         .ok_or_else(|| {
-            let label = first.map_or("", |row| row.label);
+            let label = openings.first().map_or("", |row| row.label);
             unknown(format!("no row `{label}`"))
         })?;
     let (rest_of_head, body) = under.split_at(top);
@@ -128,7 +204,7 @@ fn read_page(
         .unwrap_or_default()
         .iter()
         .chain(rest_of_head);
-    let head = read_head(table, layout, head, issue).map_err(unknown)?;
+    let head = read_head(table, layout, form, head, issue).map_err(unknown)?;
 
     // The table ends at the words that stand under it, or where its first row comes again: gas is
     // given twice, in two units, and the second is not always named.
@@ -143,7 +219,7 @@ fn read_page(
     let columns = Columns::of_complete_rows(
         &rows,
         (head.edge, f64::INFINITY),
-        AMOUNTS + RATES.len(),
+        form.amounts.len() + form.rates.len(),
         COMPLETE_ROWS,
     )
     .ok_or_else(|| unknown("the columns of figures cannot be told apart".to_owned()))?;
@@ -154,7 +230,7 @@ fn read_page(
         }
     }
 
-    let found = walk(layout, &rows, &columns, head.edge);
+    let found = walk(layout, form, &rows, &columns, head.edge);
     complete(layout, &found)?;
     let wrong = wrong_rates(&found, &head).map_err(|why| (0, Why::FailedChecks(vec![why])))?;
     let notes = notes(below);
@@ -214,11 +290,12 @@ fn read_page(
 
 /// What stands over the figures.
 struct Head {
-    /// The four years and the two headings of the growth rates, from the left.
+    form: &'static Form,
+    /// The years and the headings of the growth rates, from the left.
     pieces: Vec<PlacedText>,
-    /// The four years.
-    years: [u16; AMOUNTS],
-    /// The month the last three columns run to.
+    /// The year of each column of amounts.
+    years: Vec<u16>,
+    /// The month those that are not a whole year run to.
     month: u8,
     /// Where the labels end and the figures begin.
     edge: f64,
@@ -229,11 +306,11 @@ impl Head {
         let columns = self
             .years
             .iter()
+            .zip(self.form.amounts)
             .zip(&self.pieces)
-            .enumerate()
-            .map(|(index, (year, piece))| {
-                let period = match (index, self.month) {
-                    (0, _) => format!("Réalisé en {year}"),
+            .map(|((year, span), piece)| {
+                let period = match (span, self.month) {
+                    (Span::WholeOfLastYear, _) => format!("Réalisé en {year}"),
                     (_, 1) => format!("Janvier {year}"),
                     (_, month) => {
                         let month = MONTHS.get(usize::from(month) - 1).copied();
@@ -243,8 +320,8 @@ impl Head {
                 Heading {
                     piece: piece.clone(),
                     year: *year,
-                    through: (index > 0).then_some(self.month),
-                    status: if provisional && index + 1 == AMOUNTS {
+                    through: (*span != Span::WholeOfLastYear).then_some(self.month),
+                    status: if provisional && *span == Span::MonthsOfThisYear {
                         Status::Provisional
                     } else {
                         Status::Result
@@ -255,8 +332,7 @@ impl Head {
             .collect();
         Headings {
             columns,
-            // The whole year stands first on the page, before the months of a year long ago.
-            order: vec![1, 0, 2, 3],
+            order: self.form.order.to_vec(),
         }
     }
 }
@@ -265,11 +341,12 @@ impl Head {
 fn read_head<'a>(
     table: &Table,
     layout: &Layout,
+    form: &'static Form,
     lines: impl Iterator<Item = &'a PageLine>,
     issue: Month,
 ) -> Result<Head, String> {
     let mut years: Vec<(u16, PlacedText)> = Vec::new();
-    let mut rates: [Option<PlacedText>; 2] = [None, None];
+    let mut rates: Vec<Option<PlacedText>> = vec![None; form.rates.len()];
     let mut whole_year: Option<f64> = None;
     let mut month: Option<u8> = None;
     let mut unit: Option<String> = None;
@@ -282,10 +359,10 @@ fn read_head<'a>(
         let packed: String = text.chars().filter(|c| !c.is_whitespace()).collect();
         if let Some(year) = year(piece) {
             years.push((year, piece.clone()));
-        } else if packed == "var(%)" {
-            rates[0] = Some(piece.clone());
-        } else if packed == "tcam(%)" || packed == "tcam%)" {
-            rates[1] = Some(piece.clone());
+        } else if let Some(place) = rate_of(form, &packed).and_then(|place| rates.get_mut(place)) {
+            *place = Some(piece.clone());
+        } else if text == "champ" && !form.ordered {
+            // Over the names of the fields.
         } else if REALISED
             .iter()
             .any(|word| text == *word || text == format!("{word} en"))
@@ -302,24 +379,26 @@ fn read_head<'a>(
     }
 
     match unit {
-        Some(unit) if unit == plain(table.unit) => {}
+        Some(unit) if unit == plain(form.unit.unwrap_or(table.unit)).replace(' ', "") => {}
         Some(unit) => return Err(format!("the unit is `{unit}`, not `{}`", table.unit)),
         None => return Err("the unit is not printed".to_owned()),
     }
     years.sort_by(|a, b| a.1.left.total_cmp(&b.1.left));
     let printed: Vec<u16> = years.iter().map(|(year, _)| *year).collect();
-    let known = match printed.as_slice() {
-        [whole, long_ago, last, this] if whole == last && last + 1 == *this && long_ago < last => {
-            [*whole, *long_ago, *last, *this]
-        }
-        _ => {
-            return Err(format!(
-                "the years {printed:?} are not last year, an earlier one, last year and this one"
-            ));
-        }
+    let this = printed.last().copied().unwrap_or_default();
+    let fits = |(year, span): (&u16, &Span)| match span {
+        Span::WholeOfLastYear | Span::MonthsOfLastYear => year + 1 == this,
+        Span::MonthsLongAgo => year + 1 < this,
+        Span::MonthsOfThisYear => *year == this,
     };
+    if printed.len() != form.amounts.len() || !printed.iter().zip(form.amounts).all(fits) {
+        let spans: Vec<&str> = form.amounts.iter().map(|span| span.name()).collect();
+        return Err(format!(
+            "the years {printed:?} are not {}",
+            spans.join(", ")
+        ));
+    }
     let month = month.ok_or("nothing says to which month the figures run")?;
-    let [_, _, _, this] = known;
     if (this, month) != (issue.year, issue.month) {
         return Err(format!(
             "the figures run to {} {this}, and the report's title says {} {}",
@@ -328,11 +407,16 @@ fn read_head<'a>(
             issue.year
         ));
     }
-    let [Some(growth), Some(yearly)] = rates else {
-        return Err(format!("one of `{}` is missing", RATES.join("` and `")));
-    };
+    if let Some(at) = rates.iter().position(Option::is_none) {
+        let (name, _) = form
+            .rates
+            .get(at)
+            .copied()
+            .unwrap_or(("", Span::MonthsOfLastYear));
+        return Err(format!("`{name}` is missing"));
+    }
     let mut pieces: Vec<PlacedText> = years.into_iter().map(|(_, piece)| piece).collect();
-    pieces.extend([growth, yearly]);
+    pieces.extend(rates.into_iter().flatten());
     let middles: Vec<f64> = pieces.iter().map(middle).collect();
     let pitch = middles
         .windows(2)
@@ -346,11 +430,29 @@ fn read_head<'a>(
         return Err("nothing says that the first column is a whole year".to_owned());
     }
     Ok(Head {
+        form,
         pieces,
-        years: known,
+        years: printed,
         month,
         edge: left - pitch / 2.0,
     })
+}
+
+/// Which growth rate a heading names, without its blanks: `var(%)`, `tcam(%)` or `tcam%)`.
+fn rate_of(form: &Form, packed: &str) -> Option<usize> {
+    let word = |text: &str| {
+        text.split(['(', '%'])
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_owned()
+    };
+    if !packed.ends_with("%)") {
+        return None;
+    }
+    form.rates
+        .iter()
+        .position(|(name, _)| word(&plain(name)) == word(packed))
 }
 
 /// A year as a heading writes it, `2025`, `en 2025` or `Réalisé 2025`.
@@ -368,7 +470,7 @@ fn year(piece: &PlacedText) -> Option<u16> {
 
 /// The month of `a fin octobre`, or of `janvier` alone.
 fn month_of(plain: &str) -> Option<u8> {
-    let named = match plain.strip_prefix("a fin ") {
+    let named = match plain.strip_prefix("a fin ").or(plain.strip_prefix("fin ")) {
         Some(named) => named,
         None if plain == "janvier" => plain,
         None => return None,
@@ -379,8 +481,15 @@ fn month_of(plain: &str) -> Option<u8> {
 
 // ------------------------------------------------------------------ the rows
 
-/// Put each line of footnote marks with the line under it, whose marks and figures they are.
+/// Put each line of footnote marks or of bare figures with the line under it, which has the name of
+/// the row they belong to.
 fn with_their_marks(lines: &[PageLine]) -> Vec<PageLine> {
+    // `M.L.D` names a field and has no word.
+    let names = |line: &PageLine| {
+        let text = text_of(line);
+        latin(&text)
+            || (text.contains(char::is_alphabetic) && !text.contains(|c: char| c.is_ascii_digit()))
+    };
     let mut out: Vec<PageLine> = Vec::with_capacity(lines.len());
     let mut held: Option<&PageLine> = None;
     for (index, line) in lines.iter().enumerate() {
@@ -391,7 +500,7 @@ fn with_their_marks(lines: &[PageLine]) -> Vec<PageLine> {
         } else if !latin(&text_of(line))
             && lines
                 .get(index + 1)
-                .is_some_and(|next| line.up - next.up < MARK_WITHIN && latin(&text_of(next)))
+                .is_some_and(|next| line.up - next.up < MARK_WITHIN && names(next))
         {
             held = Some(line);
             continue;
@@ -431,7 +540,13 @@ fn without_marks(lines: &[PageLine]) -> Vec<PageLine> {
 ///
 /// The rows come in the layout's order, so `Gaz naturel` under the demand is not taken for the
 /// one under the resources.
-fn walk(layout: &'static Layout, lines: &[PageLine], columns: &Columns, edge: f64) -> Found {
+fn walk(
+    layout: &'static Layout,
+    form: &Form,
+    lines: &[PageLine],
+    columns: &Columns,
+    edge: f64,
+) -> Found {
     let mut found = Found::default();
     let mut next = 0;
     let mut place = 0;
@@ -439,7 +554,7 @@ fn walk(layout: &'static Layout, lines: &[PageLine], columns: &Columns, edge: f6
         let cells = columns
             .cells(line)
             .map_err(|fault| fault.to_string())
-            .and_then(apart);
+            .and_then(|cells| apart(cells, form.amounts.len()));
         if let Ok((amounts, rates)) = &cells
             && amounts.iter().chain(rates).flatten().next().is_none()
         {
@@ -452,9 +567,13 @@ fn walk(layout: &'static Layout, lines: &[PageLine], columns: &Columns, edge: f6
             .iter()
             .enumerate()
             .skip(next)
+            .filter(|(_, row)| form.ordered || !found.rows.contains_key(row.key))
             .find(|(_, row)| row.is_named(&label));
         let Some((position, row)) = named else {
-            let before = layout.rows.iter().take(next);
+            let before = layout
+                .rows
+                .iter()
+                .take(if form.ordered { next } else { usize::MAX });
             let again = before.filter(|row| row.is_named(&label)).find(|row| {
                 let first = found.rows.get(row.key).map(|(_, amounts)| amounts);
                 first.is_some_and(|first| cells.as_ref().is_ok_and(|(other, _)| other != first))
@@ -472,7 +591,9 @@ fn walk(layout: &'static Layout, lines: &[PageLine], columns: &Columns, edge: f6
             }
             continue;
         };
-        next = position + 1;
+        if form.ordered {
+            next = position + 1;
+        }
         match cells {
             Ok((amounts, rates)) => {
                 found.rows.insert(row.key, (place, amounts));
@@ -489,8 +610,8 @@ fn walk(layout: &'static Layout, lines: &[PageLine], columns: &Columns, edge: f6
 }
 
 /// The amounts of a row and its growth rates. A percentage is no amount, and an amount no rate.
-fn apart(mut cells: Cells) -> Result<(Cells, Cells), String> {
-    let rates = cells.split_off(AMOUNTS.min(cells.len()));
+fn apart(mut cells: Cells, amounts: usize) -> Result<(Cells, Cells), String> {
+    let rates = cells.split_off(amounts.min(cells.len()));
     if let Some(rate) = cells.iter().flatten().find(|cell| cell.percent) {
         return Err(format!(
             "`{}`, a percentage, stands in the column of a year",
@@ -514,12 +635,16 @@ fn apart(mut cells: Cells) -> Result<(Cells, Cells), String> {
 /// `Var (%)` compares this year with the last, `TCAM (%)` gives the yearly growth since the first
 /// of the three. Two years under each other's heading would still add up; their rates do not fit.
 fn wrong_rates(found: &Found, head: &Head) -> Result<Vec<WrongRate>, String> {
-    let [_, long_ago, _, this] = head.years;
+    let spans = head.form.amounts;
     let mut wrong = Vec::new();
-    for (index, (than, years)) in [(2, 1), (1, u32::from(this - long_ago))]
-        .into_iter()
-        .enumerate()
-    {
+    for (index, (heading, against)) in head.form.rates.iter().enumerate() {
+        let Some(than) = spans.iter().position(|span| span == against) else {
+            continue;
+        };
+        let years = match (head.years.get(than), head.years.last()) {
+            (Some(then), Some(this)) => u32::from(this - then),
+            _ => continue,
+        };
         let checked: Vec<(&'static str, &PrintedNumber, bool)> = found
             .rates
             .iter()
@@ -533,7 +658,6 @@ fn wrong_rates(found: &Found, head: &Head) -> Result<Vec<WrongRate>, String> {
             .collect();
         let right = checked.iter().filter(|(_, _, fits)| *fits).count();
         if checked.len() >= 3 && right * 2 < checked.len() {
-            let heading = RATES.get(index).copied().unwrap_or_default();
             return Err(format!(
                 "most of the growth rates under `{heading}` do not fit the years they compare"
             ));
@@ -541,7 +665,7 @@ fn wrong_rates(found: &Found, head: &Head) -> Result<Vec<WrongRate>, String> {
         wrong.extend(checked.iter().filter(|(_, _, fits)| !fits).map(
             |(row, rate, _)| -> WrongRate {
                 let why = format!("it does not fit the growth of {} beside it", rate.text);
-                (*row, AMOUNTS - 1, why)
+                (*row, spans.len() - 1, why)
             },
         ));
     }
