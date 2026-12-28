@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+### Added
+
+- The wholesale prices of fruit, vegetables and fish at Bir El Kassaa, the market near Tunis, for 46 months from July 2021 to July 2026: the average price, the quantity and the days a product was seen, each beside the same month of the year before. `read_publication_table` takes `publication="onagri/wholesale-prices"` and a month such as `issue="2026-07"`. The agriculture observatory publishes them as web pages. Each printed change is checked against its two values, and a file whose layout changed is refused (#569, #589).
+
 ## v1.7.0 — 2026-12-28
 
 Version 1.7.0 brings Tunisia's energy figures. `tn-publications-mcp` reads the monthly report of the energy ministry's observatory, 86 issues from September 2017 to October 2026: the energy deficit, trade, oil, gas, petroleum products and electricity as tables, and all of it as text. It also reads the energy balance of each year from 2010 to 2025, which says who used energy and in what form. A month's figures run from January, because the report prints no month alone. Nothing of 2018 is on the ministry's page, some tables of some reports are refused because their heading is missing or out of date, and a figure that does not fit the totals beside it is left out and named. No tool changed its name.

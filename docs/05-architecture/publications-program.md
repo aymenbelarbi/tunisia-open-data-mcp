@@ -1,9 +1,10 @@
 # The publications program: from a question to a cell
 
 This page is the design of `tn-publications-mcp`, the program for public bodies that publish files on
-their own sites. It is for the person who changes or reviews it. **Built so far: the finance
+their own sites. It is for the person who changes or reviews it. **It reads the finance
 ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
-brochures, **and the energy ministry**, with its monthly reports, as text and as ten tables, and its yearly balances. All six tools exist. What is planned is marked so;
+brochures, **the energy ministry**, with its monthly reports, as text and as ten tables, and its yearly balances, **and the
+agriculture observatory**, with its monthly wholesale prices. All six tools exist. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -67,13 +68,18 @@ publication's word is taken. No such link, or two of them, is an error.
 
 **A list of issues.** The bulletins, the laws and the brochures each stand on a list of several pages, the
 latest upload first. The pages are read from the first on, until the month or year asked for is found. One
-later than the newest on the first page needs no other page. One call reads at most 30 pages; the longest
+later than the newest on the first page needs no other page. The list of wholesale prices is in no order of
+time, so a list of its months is made from both its pages. One call reads at most 30 pages; the longest
 list had 19 on 2026-12-28.
 
 **The link.** A link on a page is resolved as a browser does it: against the page's `<base href>` when
 it has one, and against the page's own address otherwise. The result must be on the publisher's host.
 The energy ministry's page has such a base, and without this rule every link on it answers 404. The
 rule holds for every page this project reads links from. A link that leads to another host is left out.
+The agriculture observatory writes its own site under four names, and each of them is read under one.
+
+**A page instead of a file.** An older month of wholesale prices is listed with a page that links its file. That page
+is read when the month is asked for, and the one HTML file it links with words is taken.
 
 **The period.** It is read from the title and from nothing else.
 
@@ -102,6 +108,7 @@ Nothing is stored on disk and no history is kept
 |---|---|---|---|
 | Where a yearly publication's file is | 12 hours | 12 hours | `publication-file-{publication}` |
 | A page of a list of issues | 12 hours | 12 hours | `publication-list-{list}-{number}`, the first part a hash of the list's address, and for every page after the first a hash of the first one's files |
+| The file that the page of an older month links | 12 hours | 12 hours | `publication-page-{address}`, a hash of the page's address |
 | A parsed file | 24 hours | 24 hours | `publication-{publication}-{address}`, the last part a hash of the file's address |
 | The text of a document | 24 hours | 24 hours | `publication-text-{publication}-{address}` |
 
@@ -128,7 +135,9 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | The newest finance law | 2 | the list and the file |
 | The finance law of a named year | 2 to 12 | its list has 11 pages of ten |
 | Any energy report or yearly balance | 2 | one page lists them all |
-| The newest rainfall report or price list (planned) | 2 | the list and the file |
+| The newest month of wholesale prices | 2 | the list and the file |
+| An older month of wholesale prices | 2 to 4 | the list has two pages, and most entries lead to a page that links the file |
+| The newest rainfall report (planned) | 2 | the list and the file |
 | The rainfall of a named day (planned) | 2 | the site's search finds the day |
 | The rainfall reports of one year (planned) | 2 to 4 | the title search takes a year, 100 a page |
 

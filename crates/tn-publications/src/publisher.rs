@@ -7,6 +7,7 @@ use url::Url;
 
 use super::energy;
 use super::issues::{ListPage, read_list};
+use super::onagri;
 
 /// A public body that puts files on its own site.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,11 +16,13 @@ pub enum Publisher {
     Finances,
     /// The ministry responsible for energy and mines.
     Energy,
+    /// The national agriculture observatory.
+    Agriculture,
 }
 
 impl Publisher {
     /// Every one of them.
-    pub const ALL: [Self; 2] = [Self::Finances, Self::Energy];
+    pub const ALL: [Self; 3] = [Self::Finances, Self::Energy, Self::Agriculture];
 
     /// The host, for the allowlist and the terms register.
     #[must_use]
@@ -27,6 +30,7 @@ impl Publisher {
         match self {
             Self::Finances => "www.finances.gov.tn",
             Self::Energy => "www.energiemines.gov.tn",
+            Self::Agriculture => "www.onagri.nat.tn",
         }
     }
 
@@ -36,6 +40,7 @@ impl Publisher {
         match self {
             Self::Finances => "https://www.finances.gov.tn/",
             Self::Energy => "https://www.energiemines.gov.tn/",
+            Self::Agriculture => "https://www.onagri.nat.tn/",
         }
     }
 
@@ -46,6 +51,7 @@ impl Publisher {
         match self {
             Self::Finances => "finances",
             Self::Energy => "energiemines",
+            Self::Agriculture => "onagri",
         }
     }
 
@@ -54,6 +60,7 @@ impl Publisher {
         match self {
             Self::Finances => "the finance ministry's page",
             Self::Energy => "the energy ministry's page",
+            Self::Agriculture => "the agriculture observatory's page",
         }
     }
 }
@@ -64,6 +71,7 @@ impl std::fmt::Display for Publisher {
         f.write_str(match self {
             Self::Finances => "Ministère des Finances",
             Self::Energy => "Ministère de l'Industrie, des Mines et de l'Energie",
+            Self::Agriculture => "Observatoire National de l'Agriculture",
         })
     }
 }
@@ -202,9 +210,14 @@ impl PublisherClient {
     /// As [`read_list`]: a page that holds fewer documents than it must has changed.
     pub async fn list(&self, first: &Url, number: usize) -> Result<ListPage, CrawlError> {
         let mut page = first.clone();
-        if number > 0 {
+        // The observatory counts its pages from 1.
+        let shown = match self.publisher {
+            Publisher::Agriculture => Some(number + 1),
+            _ => Some(number).filter(|number| *number > 0),
+        };
+        if let Some(shown) = shown {
             page.query_pairs_mut()
-                .append_pair("page", &number.to_string());
+                .append_pair("page", &shown.to_string());
         }
         let html = self.html(&page).await?;
         let publisher = self.publisher;
@@ -213,6 +226,7 @@ impl PublisherClient {
                 match publisher {
                     Publisher::Finances => read_list(&html, &page, number),
                     Publisher::Energy => energy::read_page(&html, &page),
+                    Publisher::Agriculture => onagri::read_list(&html, &page, number),
                 }
             })
             .await
@@ -220,6 +234,26 @@ impl PublisherClient {
         // A file elsewhere is not the publisher's.
         read.entries.retain(|entry| self.http.permits(&entry.url));
         Ok(read)
+    }
+
+    /// The file that the page of an entry links, when the entry is a page; `None` when it links none
+    /// on the publisher's site.
+    ///
+    /// # Errors
+    ///
+    /// [`CrawlError::Ambiguous`] when it links two.
+    pub(crate) async fn linked(&self, page: &Url) -> Result<Option<PublishedFile>, CrawlError> {
+        let html = self.html(page).await?;
+        let at = page.clone();
+        let file =
+            tn_mcp_common::off_the_workers_keeping("parsing the publisher's page", move || {
+                onagri::linked_file(&html, &at)
+            })
+            .await
+            .map_err(CrawlError::NotParsed)??;
+        Ok(file
+            .filter(|url| self.http.permits(url))
+            .map(PublishedFile::at))
     }
 
     async fn html(&self, page: &Url) -> Result<String, CrawlError> {

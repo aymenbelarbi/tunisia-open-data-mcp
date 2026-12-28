@@ -5,7 +5,7 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Fetch a budget, debt or energy document"
+      "title": "Fetch a budget, debt, energy or food price document"
     },
     "description": "Read one document returned by `search`, as text: the five latest years of a yearly series, a table of the newest monthly report, or the first ten pages of the newest law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
@@ -197,7 +197,7 @@
       ],
       "type": "object"
     },
-    "title": "Fetch a budget, debt or energy document"
+    "title": "Fetch a budget, debt, energy or food price document"
   },
   {
     "annotations": {
@@ -207,7 +207,7 @@
       "readOnlyHint": true,
       "title": "List the issues of a publication"
     },
-    "description": "Lists the documents of a publication, the latest upload first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports or energy balances, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists the documents of a publication, the latest first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy balances or months of food prices, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -237,7 +237,8 @@
             "finances/budget-reports",
             "finances/debt-brochures",
             "energiemines/monthly-report",
-            "energiemines/annual-balance"
+            "energiemines/annual-balance",
+            "onagri/wholesale-prices"
           ],
           "type": "string"
         },
@@ -550,9 +551,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "List budget, debt and energy publications"
+      "title": "List budget, debt, energy and food price publications"
     },
-    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the monthly budget bulletin since 2018, the main tables of the monthly energy report and yearly energy balances. As text: finance laws, half-yearly budget reports, debt brochures and the whole energy report. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list asks the ministries nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy and of its agriculture observatory. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the monthly budget bulletin since 2018, the main tables of the monthly energy report, yearly energy balances and monthly wholesale food prices. As text: finance laws, half-yearly budget reports, debt brochures and the whole energy report. Each entry gives what it holds, the tool that reads it, the unit, the first year and the publisher's page. The list asks the publishers nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -866,7 +867,7 @@
       ],
       "type": "object"
     },
-    "title": "List budget, debt and energy publications"
+    "title": "List budget, debt, energy and food price publications"
   },
   {
     "annotations": {
@@ -874,9 +875,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Read a budget, debt or energy table"
+      "title": "Read a budget, debt, energy or food price table"
     },
-    "description": "Returns one budget, debt or energy table as the ministry publishes it, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. `energiemines/annual-balance` is the year `issue` names, with a column for each form of energy. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns one budget, debt, energy or food price table as it is published, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. `energiemines/annual-balance` is the year `issue` names, with a column for each form of energy, and `onagri/wholesale-prices` the month it names. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -891,7 +892,7 @@
           ]
         },
         "issue": {
-          "description": "The month a report runs to, as `2025-11`: its figures are those from January. For a yearly\nenergy balance, its year. Omitted, the newest is read.",
+          "description": "The month a report runs to, as `2025-11`: its figures are those from January. For a yearly\nenergy balance, its year; for food prices, the month they are of. Omitted, the newest is read.",
           "maxLength": 256,
           "type": [
             "string",
@@ -926,12 +927,13 @@
             "finances/debt-service",
             "finances/monthly-budget",
             "energiemines/monthly-report",
-            "energiemines/annual-balance"
+            "energiemines/annual-balance",
+            "onagri/wholesale-prices"
           ],
           "type": "string"
         },
         "table": {
-          "description": "Which table of a monthly publication. Omitted, `balance`: the totals, and the deficit of the\nbudget or of energy. The only one of a yearly energy balance.",
+          "description": "Which table of a monthly report. Omitted, `balance`: the totals, and the deficit of the\nbudget or of energy. A yearly energy balance and a month of food prices have one table.",
           "enum": [
             "balance",
             "tax-revenue",
@@ -948,7 +950,8 @@
             "petroleum-products",
             "gas-demand",
             "electricity",
-            "electricity-sales"
+            "electricity-sales",
+            "prices"
           ],
           "type": [
             "string",
@@ -1513,7 +1516,7 @@
       ],
       "type": "object"
     },
-    "title": "Read a budget, debt or energy table"
+    "title": "Read a budget, debt, energy or food price table"
   },
   {
     "annotations": {
@@ -1908,9 +1911,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Search budget, debt and energy publications"
+      "title": "Search budget, debt, energy and food price publications"
     },
-    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series, laws and energy reports of two Tunisian ministries by words in French, Arabic or English. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series, laws, energy reports and food prices of three Tunisian public bodies by words in French, Arabic or English. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2150,6 +2153,6 @@
       ],
       "type": "object"
     },
-    "title": "Search budget, debt and energy publications"
+    "title": "Search budget, debt, energy and food price publications"
   }
 ]

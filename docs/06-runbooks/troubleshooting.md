@@ -438,6 +438,16 @@ ministry renamed or moved it. The address of the page is in the message.
 | "names no month", in a caveat | The title of a bulletin in the list is written in a new way, so its month cannot be read. It may be the newest | Open the address in the caveat. Then teach `period_of` in `issues.rs` the new wording and add the title to its test |
 | An old month takes half a minute | The program reads the ministry's list page by page, one request a second | Ask again. The pages are kept for 12 hours and the bulletin for 24 |
 
+### A month of food prices is refused or missing
+
+| The answer | Why | What to do |
+|---|---|---|
+| "has pictures or a PDF file", for a month before July 2021 | The observatory published no table then | Open the page that `list_publication_issues` gives for the month |
+| "links no file that can be opened from outside", for August 2024 | The page links an address of the observatory's own network | Ask for August 2025: its file also has the figures of a year before |
+| "not found", with the months of that year | No file was published. January to March 2022 and September 2022 to July 2023 are missing | Ask for the same month a year later |
+| "does not have the layout this server reads" | The report program of the observatory changed: a heading, a unit or the place of a column | Open the address in the message, compare it with [the rules](../02-server-specs/MCP-13-onagri-nat-tn-13.md#3-what-a-price-file-holds), record the file, add its form to `market_prices.rs` and its test |
+| The list is refused, with a number found and one expected | A page of the list shows fewer titles than it counts | Open the page, record it again and correct `onagri.rs` |
+
 ### One column containing whole lines
 
 A known upstream defect. Transport's `taxis-collectifs` table consumed its header row as a

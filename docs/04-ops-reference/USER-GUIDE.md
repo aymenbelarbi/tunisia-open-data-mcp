@@ -332,6 +332,28 @@ passes `publication="energiemines/annual-balance"` and the year as `issue`.
 - **Do not set it beside the monthly report.** The two count the gas of the Algerian pipeline differently.
 - **Older copies exist.** Those of 2015 and 2016 in the national catalogue were corrected since.
 
+## Food prices at the wholesale market
+
+`tn-publications-mcp` reads what the agriculture observatory publishes each month about the market of Bir El Kassaa, near
+Tunis: the average price and the quantity of fruit, vegetables and fish. It is in every release from
+version 1.8.0. Ask in any language:
+
+> What did peaches cost at the wholesale market last summer, compared with the year before?
+
+The assistant passes `publication="onagri/wholesale-prices"` and the month as `issue`. In July 2026 peaches (`خوخ`) cost
+4,235 millimes a kilogram, against 2,967 a year before, and 469 tonnes came to the market, against 845. A
+thousand millimes are a dinar.
+
+> Which vegetables became cheaper?
+
+The same answer has every product of the month. Tomatoes (`طماطم`) went from 880 millimes to 682 in July 2026.
+
+- **These are not shop prices.** A shop asks more.
+- **Look at the month.** The newest file on 2026-12-28 was that of July 2026.
+- **The file names products in Arabic only.** The assistant translates them. Ask it for the Arabic name if a figure matters.
+- **Do not put two files side by side.** Each gives a month and the same month a year before; the observatory often
+  changes the older figure. Compare the two years of one file.
+
 ## Budget figures
 
 The finance ministry keeps six yearly tables on its own site, and `tn-publications-mcp` reads them:

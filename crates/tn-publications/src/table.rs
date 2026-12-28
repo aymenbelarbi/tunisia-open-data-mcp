@@ -62,7 +62,7 @@ pub struct SeriesColumn {
     pub months: Option<String>,
     /// Plan or result.
     pub status: Status,
-    /// The column's letters in the workbook, such as `BL`. In a PDF, its place among the columns
+    /// The column's letters in the workbook, such as `BL`. Elsewhere its place among the columns
     /// of figures, counted from the left.
     pub at: String,
 }
@@ -214,7 +214,7 @@ pub struct LeftOut {
     /// Single cells with a number that no label explains.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cells: Vec<String>,
-    /// Rows of a PDF table that are printed and not given, each with the reason.
+    /// Rows that are printed and not given, each with the reason.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rows: Vec<LeftOutRow>,
     /// Single figures of a PDF table that do not agree with what is printed around them.

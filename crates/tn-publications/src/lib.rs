@@ -14,6 +14,8 @@ mod finances;
 mod find;
 mod issues;
 mod layouts;
+mod market_prices;
+mod onagri;
 mod publisher;
 mod registry;
 mod report_table;
@@ -25,6 +27,7 @@ pub use energy_balance::{BALANCE_PAGES, read_energy_balance};
 pub use energy_report::{ENERGY_PAGES, read_energy_report};
 pub use finances::{LayoutError, read_series};
 pub use issues::{Entry, Issue, Kind, ListPage, Period, issues_of, period_of, read_list};
+pub use market_prices::read_market_prices;
 pub use publisher::{PublishedFile, Publisher, PublisherClient};
 pub use report_table::{Month, Refused, Tables, Why};
 pub use server::{

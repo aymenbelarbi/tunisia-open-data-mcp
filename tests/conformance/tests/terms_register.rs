@@ -33,6 +33,7 @@ fn served_sources() -> BTreeSet<String> {
             "environnement",
             "finances",
             "energiemines",
+            "onagri",
         ]
         .map(str::to_owned),
     );

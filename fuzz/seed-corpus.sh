@@ -32,3 +32,4 @@ seed ins_xml "$root"/fixtures/ins/*.xml "$here"/seeds/ins_xml/*
 seed interieur_html "$root"/crates/tn-html-crawl/fixtures/*.html
 seed finances_workbook "$root"/fixtures/publications/finances/*.xls
 seed finances_bulletin "$root"/fixtures/publications/finances/list-*.html
+seed html_table "$root"/fixtures/publications/onagri/*.html "$here"/seeds/html_table/*

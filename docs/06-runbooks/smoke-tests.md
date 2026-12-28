@@ -136,7 +136,7 @@ finding about the portal and not a regression: run again before filing it.
 
 ### Publishers of files
 
-The files of the finance and energy ministries can change in ways a portal does not. Two commands look for
+The files of the three publishers can change in ways a portal does not. Two commands look for
 such changes, and the weekly workflow runs both:
 
 ```sh
@@ -146,7 +146,8 @@ cargo test --locked -p tn-publications --features live-tests --test publications
 
 The first reads the six workbooks and the seven tables of the newest bulletin: 14 requests, one a second, in
 22 seconds on 2026-12-28. It then opens five documents of the energy ministry, which is slow on some days,
-and reads the tables of its newest report and its newest yearly balance: eight requests. The second makes three.
+and reads the tables of its newest report and its newest yearly balance: eight requests. Last it reads three months of the
+agriculture observatory's wholesale prices: seven requests, in 7 seconds on 2026-12-28. The second makes three.
 
 | It prints | It means | Do this |
 |---|---|---|

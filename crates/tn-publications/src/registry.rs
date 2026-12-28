@@ -13,6 +13,7 @@ use super::energy_balance::{BALANCE_PAGES, read_energy_balance};
 use super::energy_report::{ENERGY_PAGES, read_energy_report};
 use super::issues::Kind;
 use super::layouts::Table;
+use super::market_prices::{PRICES, read_market_prices};
 use super::publisher::Publisher;
 use super::report_table::{Month, Tables};
 use tn_tabular::PlacedPages;
@@ -36,36 +37,50 @@ pub(crate) struct Reports {
     pub kind: Kind,
     /// The tables.
     pub tables: &'static [Table],
-    /// The pages that can hold them.
-    pub pages: std::ops::RangeInclusive<u32>,
-    /// The adapter that reads those pages.
-    pub read: fn(&PlacedPages, Month) -> Tables,
+    /// The adapter that reads them.
+    pub read: Reader,
     /// Whether a report says more than its tables, so that a search offers its text too.
     pub more_as_text: bool,
+}
+
+/// What a file is, and the adapter that finds its tables.
+#[derive(Debug)]
+pub(crate) enum Reader {
+    /// A PDF, of which these pages can hold them.
+    Pdf(
+        std::ops::RangeInclusive<u32>,
+        fn(&PlacedPages, Month) -> Tables,
+    ),
+    /// A web page.
+    Html(fn(&str, Month) -> Tables),
 }
 
 const BULLETINS: Reports = Reports {
     kind: Kind::Bulletin,
     tables: super::bulletin_layouts::TABLES,
-    pages: PAGES,
-    read: read_bulletin,
+    read: Reader::Pdf(PAGES, read_bulletin),
     more_as_text: false,
 };
 
 const ENERGY_REPORTS: Reports = Reports {
     kind: Kind::EnergyReport,
     tables: super::energy_layouts::TABLES,
-    pages: ENERGY_PAGES,
-    read: read_energy_report,
+    read: Reader::Pdf(ENERGY_PAGES, read_energy_report),
     more_as_text: true,
 };
 
 const ENERGY_BALANCES: Reports = Reports {
     kind: Kind::EnergyBalance,
     tables: super::energy_layouts::BALANCES,
-    pages: BALANCE_PAGES,
-    read: read_energy_balance,
+    read: Reader::Pdf(BALANCE_PAGES, read_energy_balance),
     more_as_text: true,
+};
+
+const MARKET_PRICES: Reports = Reports {
+    kind: Kind::MarketPrices,
+    tables: &[PRICES],
+    read: Reader::Html(read_market_prices),
+    more_as_text: false,
 };
 
 /// One series of one publisher.
@@ -110,6 +125,9 @@ const LAWS: &str = "fr/telechargement?field_secteur_et_domaines_target_id=80";
 
 /// The energy ministry's page of publications.
 const ENERGY: &str = "fr/tc/publications/";
+
+/// The observatory's list of the market's documents, a hundred a page.
+const MARKET: &str = "Marche-de-gros-bir-el-kasaa/fr/62?limit=100";
 
 /// Every publication this program reads.
 pub(crate) const PUBLICATIONS: &[Publication] = &[
@@ -400,6 +418,31 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         ),
         withheld: None,
     },
+    Publication {
+        id: "onagri/wholesale-prices",
+        publisher: Publisher::Agriculture,
+        title: "Wholesale prices of fruit, vegetables and fish",
+        title_fr: "Mercuriale Bir El Kassaa",
+        holds: "Average price and quantity of each product at the wholesale market of Bir El Kassaa, \
+                near Tunis, in one month and in the same month of the year before.",
+        unit: "millimes per kilogram, and tonnes in the month",
+        first_year: 2021,
+        page: MARKET,
+        source: Source::Reports(&MARKET_PRICES),
+        words: "wholesale market price prices food fruit fruits vegetable vegetables fish cost \
+                quantity supply monthly month agriculture \
+                marché gros mercuriale prix légumes fruits poisson poissons quantité \
+                approvisionnement mensuel mois agriculture bir el kassaa \
+                سوق الجملة أسعار سعر الأسعار الخضر الغلال الأسماك السمك التزويد الكميات بئر القصعة",
+        known_faults: &[],
+        note: Some(
+            "Wholesale, one market, one month at a time. Files that are read go from July 2021 to \
+             July 2026, without January to March 2022 and September 2022 to July 2023; that of \
+             August 2024 cannot be opened from outside the observatory. Each file also has the \
+             same month of the year before (checked on 28 December 2026).",
+        ),
+        withheld: None,
+    },
 ];
 
 /// The publication with this id.
@@ -447,7 +490,11 @@ impl Publication {
 
     /// Whether its files have pages, so that their text can be read.
     pub(crate) fn has_pages(&self) -> bool {
-        self.kind().is_some()
+        match self.source {
+            Source::Workbook(_) => false,
+            Source::Reports(reports) => matches!(reports.read, Reader::Pdf(..)),
+            Source::Texts(_) => true,
+        }
     }
 }
 

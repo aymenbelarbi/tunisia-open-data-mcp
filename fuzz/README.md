@@ -21,6 +21,7 @@ The targets below look for the next such inputs.
 | `interieur_html` | the interior ministry's `parse_listing` and `parse_detail` | `crates/tn-html-crawl/fixtures/` |
 | `finances_workbook` | `tn_tabular::read_grid` on an XLS, then the rules that find the years, the units and the labels (#572) | `fixtures/publications/finances/` |
 | `finances_bulletin` | `read_bulletin` on the words of the recorded bulletin of December 2025, moved, changed, exchanged or removed by the input, and `read_list` when the input starts with `<` (#577) | the recorded pages of the ministry's list |
+| `html_table` | `tn_html_crawl::read_tables` on every table of a page, then that no two cells of a row share a column (#569), and the wholesale prices of July 2026 (#589) | the recorded price files, lists and pages of the observatory, and in `fuzz/seeds/html_table/` a small table with every kind of span |
 
 ## What counts as a finding
 
@@ -123,6 +124,11 @@ read and to mark words without letters (#570), with the same nightly, cargo-fuzz
 the seeds and the three rainfall lists in `fixtures/publications/onagri`. In ten minutes it made 7,112 runs
 and reached 11,936 coverage points, with a peak of 413 MB. No input crashed the reader, timed out or passed
 the memory limit.
+
+A seventh run was made the same day on `html_table`, the target that gives each cell of an HTML table its column
+and reads the wholesale prices (#569, #589), with the same nightly and cargo-fuzz, `-rss_limit_mb=512`,
+`-timeout=20` and `-max_len=131072`. In seven minutes it made 6,376 runs and reached 5,199 coverage points,
+with a peak of 266 MB. No input crashed the reader, timed out or passed the memory limit.
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also

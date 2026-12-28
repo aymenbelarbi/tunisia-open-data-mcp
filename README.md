@@ -221,7 +221,7 @@ are in [`examples/prompts/flagship-path.md`](examples/prompts/flagship-path.md).
 
 There are nine programs. The first five are the servers; between them they list **forty-one tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
 
-![Which program reads which portal: tn-opendata-mcp reads the national catalog and the agriculture, transport and culture portals; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site and the monthly report on the energy ministry's. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
+![Which program reads which portal: tn-opendata-mcp reads the national catalog and the agriculture, transport and culture portals; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site, the monthly report on the energy ministry's and the wholesale food prices on the agriculture observatory's. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
 
 | Program | Portals it reads | Tools | Install it when |
 |---|---|---|---|
@@ -229,7 +229,7 @@ There are nine programs. The first five are the servers; between them they list 
 | `tn-ins-mcp` | National Institute of Statistics (INS) | 6 | you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
-| `tn-publications-mcp` | Ministry of Finance and energy ministry, their own sites | 6 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, the text of a finance law, or the energy deficit, trade and use. From version 1.5.0; the months and the texts from 1.6.0, energy from 1.7.0 |
+| `tn-publications-mcp` | Ministry of Finance, energy ministry and agriculture observatory, their own sites | 6 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, the text of a finance law, the energy deficit, trade and use, or wholesale food prices. From version 1.5.0; the months and the texts from 1.6.0, energy from 1.7.0, food prices from 1.8.0 |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |
@@ -254,6 +254,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-12-21 | HTTPS |
 | [www.finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources), the ministry's site, not a portal | State budget and public debt, by year since 1986 and in monthly bulletins from 2018 to December 2025 (none of 2026 is published yet); finance laws, as text (17 of the 32 can be read) | 6 workbooks, 143 bulletins, 32 laws | 2026-12-28 | HTTPS |
 | [www.energiemines.gov.tn](https://www.energiemines.gov.tn/fr/tc/publications/), the ministry's site, not a portal | The monthly energy report, from September 2017 to October 2026 with none for 2018 and one for 2019, its balance, trade, oil, gas, petroleum products and electricity as tables and all of it as text; and the energy balance of each year from 2010 to 2025, by use and form of energy | 86 reports, 22 files on yearly balances | 2026-12-28 | HTTPS; slow on some days |
+| [www.onagri.nat.tn](https://www.onagri.nat.tn/Marche-de-gros-bir-el-kasaa/fr/62), the agriculture observatory's site, not a portal | The wholesale prices and quantities of fruit, vegetables and fish at the market of Bir El Kassaa, month by month from July 2021 to July 2026, with some months missing | 46 monthly files | 2026-12-28 | HTTPS; no month after July 2026 |
 
 - `list_portals` returns the first four counts with their dates. The interior server quotes its total as counted on 2026-12-21; the portal had held the same 210 on 2026-08-17. The measurements behind every row are in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md) and, on the day of this release, [`REVERIFY-2026-12-21.md`](docs/07-reference/REVERIFY-2026-12-21.md).
 - The dataset counts add up to about 4,800, and some datasets are counted twice: the national catalog also carries what the sector portals publish. A keyword count in 2026-08 found 232 culture, 148 transport and 43 agriculture datasets there, which is an upper bound ([`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md)).
@@ -425,7 +426,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Threat model](docs/01-program/THREAT-MODEL.md) | The threats considered. Written 2026-12-19 and awaiting sign-off |
 | | [Personal-data register](docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) and its [addition of 2026-12-28](docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-28.md), [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) | Portal columns that may hold person-level data, surveyed 2026-12-18; what each publisher states about reuse |
 | **Know a portal and its data** | [Portal matrix](docs/04-ops-reference/PORTAL-MATRIX.md), [endpoint reference](docs/04-ops-reference/ENDPOINT-REFERENCE.md) | Every portal compared, and the endpoints the servers call |
-| | [Server specifications](docs/02-server-specs/) | One per portal, MCP-01 to MCP-12 |
+| | [Server specifications](docs/02-server-specs/) | One per portal, MCP-01 to MCP-13 |
 | | [Data model](docs/04-ops-reference/DATA-MODEL-REFERENCE.md), [value conventions](docs/07-reference/value-conventions.md), [value states](docs/07-reference/value-states.md) | The shapes results use, and what is done with numbers, nulls and dates |
 | | [Glossary](docs/07-reference/glossary.md), [gazetteer](docs/07-reference/gazetteer.md), [crosswalk](docs/07-reference/crosswalk.md), [fold rules](docs/07-reference/fold-rules.md) | The words results use, the governorate codes, how two institutions' terms relate, how names are compared |
 | | Portal evidence: [RECON-2026-08](docs/07-reference/RECON-2026-08.md), [REVERIFY-2026-08-17](docs/07-reference/REVERIFY-2026-08-17.md), [REVERIFY-2026-12-11](docs/07-reference/REVERIFY-2026-12-11.md), [REVERIFY-2026-12-21](docs/07-reference/REVERIFY-2026-12-21.md), [RECON-2026-12-27](docs/07-reference/RECON-2026-12-27.md) | The dated measurements behind every portal fact; the last is the newest |
@@ -482,9 +483,7 @@ It is not legal advice and no qualified lawyer has reviewed it.
 | `ins` | not established: the institute's [conditions of use](https://www.ins.tn/conditions-utilisation) were not read, and whether they cover the data portal is unknown | none | none | [conditions of use](https://www.ins.tn/conditions-utilisation) |
 | `finances` | not stated: no licence and no terms page was found | the ministry's site; `/fr/mentions-legales` answers 404 | 2026-12-27 | none |
 | `energiemines` | not stated: no licence and no terms page was found | the ministry's site | 2026-12-27 | none |
+| `onagri` | not stated: no licence and no terms page was found | the observatory's site | 2026-12-27 | none |
 
-One sample record per CKAN portal was checked, so the spread of licences across a portal's datasets is not established. The tools
-return what each source states, in `source.terms`: the record's own licence on the four CKAN portals, the footer's licence title and
-link for Interior, `stated: false` for Environment (its footer is a copyright notice naming no licence) and a `null` licence for INS,
-Finance and energy. The [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records where and when each was
-read; every entry in it is still unreviewed.
+One sample record per CKAN portal was checked, so the spread of licences across a portal's datasets is not established. The tools return what each source states, in `source.terms`: the record's own licence on the four CKAN portals, the footer's licence title and link for Interior, `stated: false` for Environment (its footer is a copyright notice naming no licence) and a `null` licence for INS, the two ministries and the agriculture observatory.
+The [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records where and when each was read; every entry in it is still unreviewed.

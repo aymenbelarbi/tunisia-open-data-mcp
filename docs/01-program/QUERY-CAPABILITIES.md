@@ -72,16 +72,17 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | | | | | | | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |
 
-## The PDF reports: what is read, and what is planned
+## The monthly and yearly reports: what is read, and what is planned
 
-`tn-publications-mcp` gives the tables of the first of three PDF publications, and one table and the text of the second.
-[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) fixes what each one gives:
+`tn-publications-mcp` reads reports in PDF and prices in web pages.
+[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) fixes what each PDF gives:
 
 | Publication | As a table | As text only |
 |---|---|---|
 | Monthly budget bulletin (finance ministry), **available** | seven tables, issues from 2018, with `issue` and `table` | the bulletins before 2018, with `read_publication_text` |
 | Monthly energy report (energy ministry), **available** | ten tables: the energy balance, trade, oil, gas, petroleum products and electricity, with `issue` and `table` | everything, every issue since September 2017, with `read_publication_text` |
 | Yearly energy balance (energy ministry), **available** | the whole balance, 2010 to 2025, with `issue` | the ministry's reports on it, with `read_publication_text` |
+| Wholesale food prices (agriculture observatory), **available** | the whole file of a month, for 46 months since July 2021, with `issue` | none: the files have no pages of text |
 | Rainfall (agriculture observatory), planned | the table of stations: day, month and season | planned: the short list of the last 24 hours |
 
 The finance laws, the half-yearly budget reports and the debt brochures of the finance ministry are read as text.
