@@ -12,12 +12,15 @@ number each one carried before.
 
 ### Added
 
+- A seventh caveat, `transformed_text`, says that text in the answer is not letter for letter what the file holds. `read_pdf_resource` uses it to name the pages whose Arabic was put in reading order (#570).
 - The Ministry of Finance's monthly budget bulletin can be read, from 2018 on. `read_publication_table` takes `issue`, such as `2025-11`, and `table`, and gives revenue, expenditure, borrowing or debt from January to the end of that month, beside the same months of the year before, the budget law and earlier results. Each figure is checked against the totals and growth rates printed around it, and one that does not agree is left out and named (#577).
 - `list_publication_issues` lists the bulletins the ministry has published, with the month each runs to and its file, those before 2018 included (#577).
 - `search` and `fetch` on `tn-publications-mcp` find and read the seven tables of the newest bulletin (#577).
 
 ### Changed
 
+- `read_pdf_resource` and `fetch` give the Arabic of a PDF in the order it is read. It used to come with its letters in reverse. On 85 reports in Arabic, 149,880 of 159,420 words are now those of a second reader, against 799 before (#570).
+- A word whose font does not say which letters it draws stands as `[unreadable]`, and the answer counts these words. A document with no other text is refused with that reason (#570).
 - Links on a page that names a base address (`<base href>`) are resolved against it. The energy ministry's page has one, and every link on it would have been wrong (#565).
 
 ### Fixed

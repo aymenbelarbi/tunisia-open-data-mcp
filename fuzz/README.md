@@ -118,6 +118,12 @@ bulletin before its seven tables are read (#577), with the same nightly and carg
 random changes. In ten minutes it made 15,341 runs and reached 7,402 coverage points, with a peak of
 326 MB. No input crashed the reader, timed out or passed the memory limit.
 
+A sixth run was made the same day on `pdf_text`, after the reader began to put Arabic in the order it is
+read and to mark words without letters (#570), with the same nightly, cargo-fuzz and limits. It started from
+the seeds and the three rainfall lists in `fixtures/publications/onagri`. In ten minutes it made 7,112 runs
+and reached 11,936 coverage points, with a peak of 413 MB. No input crashed the reader, timed out or passed
+the memory limit.
+
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also
 replays the INS seeds on stable (`crates/tn-ins-client/tests/seed_replay.rs`), which runs

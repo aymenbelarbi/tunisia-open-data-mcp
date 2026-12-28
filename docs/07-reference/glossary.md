@@ -31,6 +31,7 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `uncertain_header` | `caveat` | The header row of a spreadsheet could not be identified with confidence. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `partial_coverage` | `caveat` | Something is missing from the answer; the caveat's `detail` says what. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `plaintext_transport` | `caveat` | The host serves no HTTPS, so the content was not authenticated in transit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `transformed_text` | `caveat` | Text in the answer is not letter for letter what the file holds; the caveat's `detail` says what was done. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-28 |
 | `portal_sourced_text` | `caveat` | The answer carries free text the portal wrote. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `source` | `class` | A field value the portal published, passed through. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `transformed` | `class` | A field value read from the portal's text by this product, the text kept beside it. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |

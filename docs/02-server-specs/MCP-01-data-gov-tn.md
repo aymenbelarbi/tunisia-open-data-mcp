@@ -59,7 +59,7 @@ The spec did not name these tools, and `tn-datagovtn-mcp` serves them as well:
 
 | Tool | What it does |
 |---|---|
-| `read_pdf_resource` | Text of a PDF resource, ten pages unasked, page by page; a scanned PDF is refused with the reason |
+| `read_pdf_resource` | Text of a PDF resource, ten pages unasked, page by page, with Arabic in the order it is read; a scanned PDF is refused with the reason |
 | `search` | One-argument search for clients that can call only `search` and `fetch`; a failed or timed-out portal is named in `source_status` and `caveats`, and an answer from no portal is a retryable error |
 | `fetch` | Reads one document by an `id` from `search`: a dataset, or a resource as rows or PDF pages |
 

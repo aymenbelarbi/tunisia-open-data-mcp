@@ -18,11 +18,14 @@ use serde::{Deserialize, Serialize};
 use crate::limits::IngestLimits;
 use crate::pdf::{Loaded, PdfError, check, load, parser_failed, refused};
 use crate::pdf_blocks::{self, Unplaced};
+use crate::pdf_text::as_drawn;
 
 /// A run of characters drawn without a jump.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlacedText {
-    /// The characters, in the order the file draws them, without the blanks around them.
+    /// The characters as they stand, from left to right, without the blanks around them. Arabic
+    /// is put in the order it is read by [`tn_mcp_common::reading_order`], once the pieces of a
+    /// label are joined.
     pub text: String,
     /// The left edge of the first visible character, in points from the left of the page.
     pub left: f64,
@@ -271,14 +274,14 @@ impl OutputDev for Pieces {
                 if visible && run.text.trim().is_empty() {
                     run.left = x;
                 }
-                run.text.push_str(char);
+                run.text.push_str(&as_drawn(char));
                 if visible {
                     run.right = end;
                 }
                 run.pen = end;
             }
             None => self.done.push(Run {
-                text: char.to_owned(),
+                text: as_drawn(char).into_owned(),
                 left: x,
                 right: end,
                 up,

@@ -79,9 +79,11 @@ pub mod value_state;
 mod envelope;
 mod governorates;
 mod identity;
+mod reading_order;
 mod server_name;
 mod subscription;
 mod text;
+mod unreadable;
 mod window;
 
 pub use blocking::{off_the_workers, off_the_workers_keeping};
@@ -109,6 +111,7 @@ pub use instrument::{
     dispatch_paced, dispatch_within,
 };
 pub use portable::portable;
+pub use reading_order::{facing_brackets, reading_order, signs_in_arabic};
 pub use server_name::{HasMeta, SERVER_INFO_META_KEY, named};
 pub use subscription::{NOTHING_TO_SEND, announce_end};
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
@@ -117,6 +120,7 @@ pub use text::{
     lacks_arabic_letters, no_arabic_letters_caveat, no_match_caveat, no_match_hint, script_label,
     text_caveats,
 };
+pub use unreadable::{UNREADABLE, without_unreadable};
 pub use window::{
     PastTheEnd, Window, cell_rows, check_offset, documented, next_offset, slice_page,
 };

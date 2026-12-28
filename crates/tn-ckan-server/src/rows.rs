@@ -1189,6 +1189,39 @@ fn pdf_window(
         });
     }
     let skipped = [skipped, failed].concat();
+    let turned: Vec<u32> = text
+        .turned_pages
+        .iter()
+        .copied()
+        .filter(|n| window.contains(&(*n as usize)))
+        .collect();
+    if !turned.is_empty() {
+        caveats.push(Caveat::TransformedText {
+            detail: format!(
+                "the Arabic of page(s) {} was put in the order it is read. The file holds it in \
+                 the order it is drawn. Compare a quotation with the page itself",
+                page_list(&turned)
+            ),
+        });
+    }
+    let unreadable: Vec<(u32, usize)> = text
+        .unreadable_words
+        .iter()
+        .copied()
+        .filter(|(n, _)| window.contains(&(*n as usize)))
+        .collect();
+    if !unreadable.is_empty() {
+        let pages: Vec<u32> = unreadable.iter().map(|(n, _)| *n).collect();
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} word(s) on page(s) {} are in a font that does not say which letters it \
+                 draws. They stand here as `{}`; the page itself shows them",
+                unreadable.iter().map(|(_, words)| words).sum::<usize>(),
+                page_list(&pages),
+                tn_mcp_common::UNREADABLE
+            ),
+        });
+    }
     // Pages in this window with no text to speak of. Whether a document is a scan is
     // decided from the window and the first pages, not page by page, so a report with a
     // scanned annex passes and `from_page` into the annex would come back as pages of
@@ -1947,6 +1980,8 @@ mod tests {
             truncated: first + count <= total,
             skipped_pages: Vec::new(),
             failed_pages: Vec::new(),
+            turned_pages: Vec::new(),
+            unreadable_words: Vec::new(),
             page_limit_bytes: 64 << 20,
             pages_parsed: count,
         }
@@ -1960,6 +1995,44 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    /// #570: a page of the window whose Arabic was turned is named, and one outside it is not.
+    #[test]
+    fn a_page_put_in_reading_order_is_named() {
+        let mut text = window(4, 3, 9, &[]);
+        text.turned_pages = vec![1, 5];
+        let (caveats, _) = pdf_window(&text, 4, 3).expect("a window");
+        let said: Vec<String> = caveats
+            .iter()
+            .filter(|c| matches!(c, Caveat::TransformedText { .. }))
+            .map(Caveat::describe)
+            .collect();
+        assert_eq!(said.len(), 1, "{caveats:?}");
+        assert!(said[0].contains("page(s) 5 was put"), "{said:?}");
+        text.turned_pages = vec![1];
+        let (caveats, _) = pdf_window(&text, 4, 3).expect("a window");
+        assert!(
+            !caveats
+                .iter()
+                .any(|c| matches!(c, Caveat::TransformedText { .. })),
+            "{caveats:?}"
+        );
+    }
+
+    /// #570: words that cannot be read are counted over the pages of the window alone.
+    #[test]
+    fn words_that_cannot_be_read_are_counted() {
+        let mut text = window(4, 3, 9, &[]);
+        text.unreadable_words = vec![(1, 40), (4, 2), (6, 5)];
+        let (caveats, _) = pdf_window(&text, 4, 3).expect("a window");
+        let said = details(&caveats);
+        assert_eq!(said.len(), 1, "{caveats:?}");
+        assert!(
+            said[0].starts_with("7 word(s) on page(s) 4, 6 "),
+            "{said:?}"
+        );
+        assert!(said[0].contains("`[unreadable]`"), "{said:?}");
     }
 
     /// #157: paging a PDF within the freshness window downloads the file once.

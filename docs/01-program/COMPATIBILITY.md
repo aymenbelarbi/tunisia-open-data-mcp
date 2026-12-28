@@ -302,6 +302,18 @@ the old behaviour. That is the same ground on which the tightening of the schema
 accepted (see [Errors](#errors)). Once a version is published, a change like either of these
 takes a major version and a migration note, as the table says.
 
+### Arabic from a PDF in the order it is read (#570)
+
+No call that worked is refused, with one exception, and no field is removed or retyped. It is a minor
+version.
+
+- `pages[].text` of `read_pdf_resource`, and the text `fetch` gives for a PDF, hold Arabic in the order
+  it is read, with plain letters. Before, most of it had its letters in reverse, as the file holds it. A
+  client that turned the text itself must stop. The caveat `transformed_text` names the pages.
+- A word whose font names no letters is `[unreadable]`. Before, it came as unrelated Latin letters and
+  signs.
+- A PDF in which no word can be read is refused. Before, its unrelated letters were an answer.
+
 ### Counts without bounds and named results in version 1.4.0 (#538 to #541)
 
 No call that worked is refused, and no tool, argument or result field is removed or retyped. It
@@ -737,7 +749,7 @@ the [tool reference](../04-ops-reference/TOOL-REFERENCE.md#what-every-result-car
 each answer's `warnings`. Removing prose changes no shape.
 
 Collapsing the caveat union does loosen one thing. A caveat item is advertised as
-`{caveat: <one of six tags>}`, and the fields only some caveats carry (`returned`, `limit`,
+`{caveat: <one of seven tags>}`, and the fields only some caveats carry (`returned`, `limit`,
 `attempts`, …) are no longer in the schema. The new schema admits everything the old one did,
 so a client validating `structuredContent` against it accepts every answer it accepted before;
 a client that generated types from the old union loses the per-variant fields. No release
@@ -791,6 +803,11 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   `list_publication_issues` takes 4,188 bytes, and the rest is the arguments `issue` and `table` and the
   fields that say which bulletin, which months and which figures were left out. Its list goes from
   14,005 to 20,016 bytes, and its budget to 20,100. The other programs' lists are unchanged.
+- 2026-12-28, #570: every output schema lists a seventh caveat tag, `transformed_text` (19 bytes a
+  tool), and `read_pdf_resource` says that Arabic is in the order it is read. That takes
+  `tn-opendata-mcp` to 97,100, `tn-environnement-mcp` to 12,356, `tn-agridata-mcp` to 76,337,
+  `tn-datagovtn-mcp` to 51,680, `tn-transport-mcp` to 62,066 and `tn-openculture-mcp` to 62,057
+  bytes; their budgets rose by 94 to 120 bytes above that.
 
 ## Paging
 

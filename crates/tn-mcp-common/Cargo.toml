@@ -29,6 +29,9 @@ thiserror.workspace = true
 tn-mcp-security.workspace = true
 tn-observability.workspace = true
 tracing.workspace = true
+# For `reading_order`.
+unicode-bidi.workspace = true
+unicode-normalization.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }

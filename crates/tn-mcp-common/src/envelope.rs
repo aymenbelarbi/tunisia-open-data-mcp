@@ -70,6 +70,15 @@ pub enum Caveat {
         host: String,
     },
 
+    /// Text in this result is not letter for letter what the file holds.
+    ///
+    /// A PDF holds an Arabic line in the order it is drawn, from the left. The reader puts it in
+    /// the order it is read ([`crate::reading_order`]), and whoever quotes the text should know.
+    TransformedText {
+        /// Which text, and what was done to it.
+        detail: String,
+    },
+
     /// Free text in this result was written by the portal, not by this server.
     ///
     /// Dataset titles and descriptions are attacker-influencable in the general
@@ -105,6 +114,9 @@ impl Caveat {
                 detail: scrub(detail),
             },
             Self::PlaintextTransport { host } => Self::PlaintextTransport { host: scrub(host) },
+            Self::TransformedText { detail } => Self::TransformedText {
+                detail: scrub(detail),
+            },
             other @ (Self::Stale { .. } | Self::Truncated { .. } | Self::PortalSourcedText) => {
                 other
             }
@@ -126,6 +138,9 @@ impl Caveat {
             }
             Self::PartialCoverage { detail } => {
                 format!("Coverage is incomplete: {}.", detail.trim_end_matches('.'))
+            }
+            Self::TransformedText { detail } => {
+                format!("Text was changed: {}.", detail.trim_end_matches('.'))
             }
             Self::PlaintextTransport { host } => format!(
                 "Fetched from {host} over plain HTTP; that portal serves no HTTPS, so the content was not authenticated in transit."

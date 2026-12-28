@@ -1190,7 +1190,9 @@ fn a_type1_program_nested_past_any_real_one_is_refused() {
 #[test]
 fn a_font_with_an_ordinary_character_map_still_reads() {
     let mut pdf = Builder::new();
-    let drawn = pdf.unicode_font("F1", "وزارة الفلاحة والموارد المائية والصيد البحري");
+    // As a producer draws it, from the left edge of the line.
+    let line = "وزارة الفلاحة والموارد المائية والصيد البحري";
+    let drawn = pdf.unicode_font("F1", &line.chars().rev().collect::<String>());
     pdf.page(show("F1", drawn, true));
 
     let read = extract_pdf_text(&pdf.bytes(), &small_object_budget()).expect("it reads");

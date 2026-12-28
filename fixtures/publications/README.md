@@ -24,6 +24,8 @@ the file the publisher serves, not of the recording, because each recording was 
   after them are cut. Page 2, which names a contact, is a blank one.
 - **The four pages of the ministry's list of documents** and the energy ministry's page are cut to their
   title, their documents and their links.
+- **The three rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
+  their properties, which name an employee. The text and the place of each word are the same.
 - `bir-el-kassaa-2026-07.html` is unchanged.
 
 | File | Part | SHA-256 of what the publisher serves | Published at |
@@ -47,6 +49,9 @@ the file the publisher serves, not of the recording, because each recording was 
 | `energiemines/page-publications-2026-12-28.html` | its links | `5eb1695137412c0027ca306a99f925b27d37cd2993080dfcf5c703efa187626e` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fr/tc/publications/) |
 | `energiemines/conjoncture-2026-10-page-5.pdf` | page 5 | `d0ea92e864cf97b55617fe94b5f95e9e989fadc61ac1d3fe3b5d75cdd0cd4a09` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf) |
 | `onagri/pluviometrie-2026-12-25.pdf` | whole | `a5f92adb61fe5761cf07298ad58b9a84b01f6f98ff3c60f9cdb8317620c3477c` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798188576_733c65d2679804b41327.pdf) |
+| `onagri/pluies-24h-2026-06-25.pdf` | whole | `c72bb48bb07c7098d3696f564f35e1cb19a314c606ba790dbbf2acaa769d2772` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1782382299_ef9bf1d4a7b4718ff637.pdf) |
+| `onagri/pluies-24h-2026-10-23.pdf` | whole | `fbbc20c57db93ab2f14610017547090f04105a33eb54d126d6a79df1e8aa2ff4` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1792742769_6c158f89bdb16ce7361c.pdf) |
+| `onagri/pluies-24h-2026-11-06.pdf` | whole | `730891a7bdd73ea8568b8350673860bdae65183ae346e9accd18c2c82b364580` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1793957042_59e157a193dd461f4bbf.pdf) |
 | `onagri/bir-el-kassaa-2026-07.html` | whole | `ba395bbad6d26326bc4a50b24367cb8e2208137cab00d34ac1f8461d5583167d` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1785832234_ae8a0db03f6b114c96cc.html) |
 
 **The second reader.** `second-reader.tsv` holds the 6,112 numbers of the six workbooks as `xlrd`
