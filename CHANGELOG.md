@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.6.0 — 2026-12-28
+
+Version 1.6.0 brings the state budget month by month and the text of the finance laws. `tn-publications-mcp` reads the Ministry of Finance's monthly bulletins, from 2018 to that of December 2025, the newest one there, and gives each month beside the same months of the year before and the budget law. It also returns pages of 17 finance laws, up to that of 2027, of the half-yearly budget reports and of the debt brochures, and finds words in them. No bulletin of 2026 is published yet, 15 older laws cannot be read, and no table of a law or a report is rebuilt. Every program reads a PDF better: Arabic comes in reading order, and wrong figures in some files are gone. No tool changed its name.
+
 ### Added
 
 - A seventh caveat, `transformed_text`, says that text in the answer is not letter for letter what the file holds. `read_pdf_resource` uses it to name the pages whose Arabic was put in reading order (#570).
@@ -928,6 +932,7 @@ Until 2026-12-21 the number 1.5.0 named the version now numbered 0.12.0.
 
 | Version | Numbered until 2026-12-21 | Date |
 |---|---|---|
+| 1.6.0 | (new) | 2026-12-28 |
 | 1.5.0 | (new) | 2026-12-28 |
 | 1.4.0 | (new) | 2026-12-23 |
 | 1.3.0 | (new) | 2026-12-22 |

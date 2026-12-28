@@ -303,8 +303,8 @@ here reads
 
 The finance ministry keeps six yearly tables on its own site, and `tn-publications-mcp` reads them:
 deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. It
-is in every release from version 1.5.0 and has its own entry. The monthly bulletins below come after that
-version, and so do the texts of the laws. Ask in any language:
+is in every release from version 1.5.0 and has its own entry. The monthly bulletins and the texts of the laws
+below are in every release from 1.6.0. Ask in any language:
 
 > How large was the state budget deficit in 2025, and what does the 2026 budget plan?
 

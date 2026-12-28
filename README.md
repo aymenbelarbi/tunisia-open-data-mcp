@@ -34,10 +34,10 @@ Questions you can ask:
 - "What was Tunisia's population each year from 2000 to 2014?"
 - "How large was the state budget deficit in 2025, and what does the 2026 budget plan?"
 - "How many delegations does each governorate have?"
-- "What does this PDF report on the agriculture portal say?"
+- "How much customs duty had come in by the end of December 2025, and how much a year before?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.5.0, dated 2026-12-28, is the latest release; 1.0.0, dated
+**Release status.** Version 1.6.0, dated 2026-12-28, is the latest release; 1.0.0, dated
 2026-12-21, was the first made for the public, and 0.1.0 to 0.17.0 were never published.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
@@ -72,7 +72,7 @@ are under [Which program to install](#which-program-to-install). New to MCP?
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.5.0, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.6.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -88,7 +88,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tunisia-open-data-mcp-1.5.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
+A=tunisia-open-data-mcp-1.6.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -229,7 +229,7 @@ There are nine programs. The first five are the servers; between them they list 
 | `tn-ins-mcp` | National Institute of Statistics (INS) | 6 | you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
-| `tn-publications-mcp` | Ministry of Finance's own site | 6 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, or the text of a finance law. From version 1.5.0, the months and the texts after it |
+| `tn-publications-mcp` | Ministry of Finance's own site | 6 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, or the text of a finance law. From version 1.5.0; the months and the texts from 1.6.0 |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |
@@ -252,7 +252,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 | [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only; **answered `IncorrectRequest` to every request from the development network on 2026-12-11 and 2026-12-21, and to GitHub's runners on 2026-12-21**; `tn-ins-mcp` then lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-03-ins--refused-every-request-from-the-development-network-on-2026-12-11)) |
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-12-21 | HTTPS |
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-12-21 | HTTPS |
-| [www.finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources), the ministry's site, not a portal | State budget and public debt, year by year since 1986, and monthly bulletins | 6 workbooks, 143 bulletins | 2026-12-28 | HTTPS |
+| [www.finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources), the ministry's site, not a portal | State budget and public debt, by year since 1986 and in monthly bulletins from 2018 to December 2025 (none of 2026 is published yet); finance laws, as text (17 of the 32 can be read) | 6 workbooks, 143 bulletins, 32 laws | 2026-12-28 | HTTPS |
 
 - `list_portals` returns the first four counts with their dates. The interior server quotes its total as counted on 2026-12-21; the portal had held the same 210 on 2026-08-17. The measurements behind every row are in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md) and, on the day of this release, [`REVERIFY-2026-12-21.md`](docs/07-reference/REVERIFY-2026-12-21.md).
 - The dataset counts add up to about 4,800, and some datasets are counted twice: the national catalog also carries what the sector portals publish. A keyword count in 2026-08 found 232 culture, 148 transport and 43 agriculture datasets there, which is an upper bound ([`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md)).

@@ -205,7 +205,7 @@ PORTALS = [
          n=L("7 workbooks", "7 classeurs", "7 مصنفات"), d=L("21 December 2026", "21 décembre 2026", "21 ديسمبر 2026")),
     dict(host="finances.gov.tn", url="https://www.finances.gov.tn/fr/les-indicateurs/ressources", logo="finance", light=True,
          name=L("State budget and debt", "Budget de l'État et dette", "ميزانية الدولة والدين العمومي"),
-         what=L("Deficit, taxes, spending, borrowing and debt: each year since 1986, and monthly bulletins since 2018", "Déficit, impôts, dépenses, emprunts et dette : chaque année depuis 1986, et bulletins mensuels depuis 2018", "العجز والجباية والنفقات والاقتراض والدين: سنة بسنة منذ 1986، ونشرات شهرية منذ 2018"),
+         what=L("Yearly figures since 1986, monthly bulletins up to December 2025, finance laws as text", "Chiffres annuels depuis 1986, bulletins mensuels jusqu'à décembre 2025, lois de finances en texte", "أرقام سنوية منذ 1986، ونشرات شهرية إلى ديسمبر 2025، ونصوص قوانين المالية"),
          n=L("6 workbooks, 143 bulletins", "6 classeurs, 143 bulletins", "6 مصنفات و143 نشرة"), d=L("28 December 2026", "28 décembre 2026", "28 ديسمبر 2026")),
 ]
 LOGO_ALT = {
@@ -296,6 +296,7 @@ EXAMPLES = {
                "يمكن تجربة أحد هذه الأسئلة مع المساعد. وتحت كل سؤال اسم الأداة التي تجيب عنه."),
     "asks": [
         ("read_publication_table", L("How large was the state budget deficit in 2025, and what does the 2026 budget plan?", "Quel a été le déficit du budget de l'État en 2025, et que prévoit la loi de finances 2026 ?", "كم بلغ عجز ميزانية الدولة في 2025، وكم يتوقّع قانون المالية لسنة 2026؟")),
+        ("read_publication_text", L("What does the 2027 finance law offer small businesses founded that year?", "Que prévoit la loi de finances 2027 pour les petites entreprises créées cette année-là ?", "ماذا يمنح قانون المالية لسنة 2027 للمؤسسات الصغرى المحدثة في تلك السنة؟")),
         ("find_cultural_sites", L("Which museums and archaeological sites are within 20 km of Sousse?", "Quels musées et sites archéologiques se trouvent à moins de 20 km de Sousse ?", "ما هي المتاحف والمواقع الأثرية الواقعة على أقل من 20 كم من سوسة؟")),
         ("read_tabular_resource", L("Find datasets about water resources, and show me the rows of one.", "Trouve des jeux de données sur les ressources en eau et montre-moi les lignes de l'un d'eux.", "ابحث عن مجموعات بيانات حول الموارد المائية واعرض صفوف واحدة منها.")),
         ("get_administrative_divisions", L("How many delegations does each governorate have?", "Combien de délégations compte chaque gouvernorat ?", "كم معتمدية في كل ولاية؟")),
