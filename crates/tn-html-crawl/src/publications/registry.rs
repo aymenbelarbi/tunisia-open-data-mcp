@@ -119,7 +119,20 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 ressources emprunt emprunts intérieurs extérieurs bons de trésor assimilables \
                 emprunt national tirages prêts \
                 القروض الداخلية الخارجية الاقتراض رقاع الخزينة القرض الرقاعي الوطني",
-        known_faults: &[],
+        known_faults: &[
+            (
+                2014,
+                "In the 2014 budget law and its amendment the ministry's `Emprunts Extérieurs` \
+                 (cells AF22 and AG22) leaves out the line `Autres` below it (AF30 and AG30), \
+                 which the total counts.",
+            ),
+            (
+                2015,
+                "In the 2015 budget law and its amendment the ministry's `Emprunts Extérieurs` \
+                 (cells AI22 and AJ22) leaves out the line `Autres` below it (AI30 and AJ30), \
+                 which the total counts.",
+            ),
+        ],
         withheld: None,
     },
     Publication {

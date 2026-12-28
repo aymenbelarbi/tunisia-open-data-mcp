@@ -13,6 +13,7 @@ number each one carried before.
 ### Added
 
 - `tn-publications-mcp`, a ninth program, reads the state budget and the public debt from the Ministry of Finance's own site: six yearly series since 1986, for deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. `read_publication_table` gives, for each year, the budget as voted, the amended budget where there is one, and the result, each with its unit and its cell in the ministry's workbook. `list_publications`, `search` and `fetch` complete it. Every number was compared with a second reader's (#571, #576, #566, #567).
+- A weekly look at the finance ministry's live site notices a renamed file, a new layout, a total that does not add up and a certificate with less than two weeks left (#573).
 - `docs/07-reference/RECON-2026-12-27.md` records what three publishers of files answer: the finance ministry (state budget and debt), the energy ministry (monthly report) and the agriculture observatory (rainfall and wholesale prices). `scripts/probe-publications.sh` repeats the check from any network (#553).
 - The shared client may reach three publishers of files, `www.finances.gov.tn`, `www.energiemines.gov.tn` and `www.onagri.nat.tn`, on a list of their own that only `tn-publications-mcp` uses: over HTTPS only, by exact name, at one request a second (#564).
 

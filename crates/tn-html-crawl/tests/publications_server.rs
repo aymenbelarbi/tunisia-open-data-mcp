@@ -8,11 +8,14 @@
     clippy::float_cmp
 )]
 
+mod publication_watch;
+
 use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use publication_watch::{Signal, look, totals_off};
 use rmcp::handler::server::wrapper::{Json, Parameters};
 use tn_html_crawl::publications::{
     FinancesClient, PublicationFetchArgs, PublicationSearchArgs, PublicationTable,
@@ -662,5 +665,128 @@ async fn a_known_fault_of_the_source_is_told_with_the_year_it_is_in() {
     assert!(
         (by_deficit / by_debt - 1.0).abs() > 0.2,
         "{by_deficit} {by_debt}"
+    );
+}
+
+/// In four budget laws the ministry's line for foreign borrowing leaves out a part that its total
+/// counts. The answer says so when one of those years is shown (#573).
+#[tokio::test]
+async fn foreign_borrowing_without_its_last_part_is_told() {
+    let server = Site::start().server();
+    let recent = read(&server, "finances/borrowing", None).await.unwrap();
+    assert!(recent.data.known_faults.is_empty());
+    let table = read(&server, "finances/borrowing", Some(2014))
+        .await
+        .unwrap()
+        .data;
+    assert_eq!(table.known_faults.len(), 2, "{:?}", table.known_faults);
+    let at = |row: usize, letters: &str| {
+        let column = table.columns.iter().position(|c| c.at == letters).unwrap();
+        table.rows.iter().find(|r| r.at == row).unwrap().values[column].unwrap()
+    };
+    for (year, letters) in [(2014, "AF"), (2014, "AG"), (2015, "AI"), (2015, "AJ")] {
+        let told = &table.known_faults[usize::from(year == 2015)];
+        assert!(told.contains(&format!("{letters}22")), "{letters}: {told}");
+        // Domestic, foreign and the last part make the total; the first two alone do not.
+        assert_eq!(
+            at(6, letters) + at(22, letters) + at(30, letters),
+            at(32, letters)
+        );
+        assert!(at(30, letters) > 100.0);
+    }
+}
+
+/// #573: the weekly look finds nothing on the ministry's site as it was recorded.
+#[tokio::test]
+async fn the_weekly_look_is_quiet_when_nothing_changed() {
+    let site = Site::start();
+    let server = site.server();
+    for publication in PUBLICATIONS {
+        let answer = read(&server, publication, None).await;
+        assert_eq!(look(publication, &answer, 2026), [], "{publication}");
+    }
+}
+
+/// #573: each thing the weekly look is for, shown once.
+#[tokio::test]
+async fn the_weekly_look_names_each_change() {
+    let deficit = "finances/public-finance-indicators";
+    let file = format!("{USER}indicateurs%20des%20fin%20pub%20LF2026.xls");
+
+    // The page links the file no more.
+    let site = Site::start();
+    let page = String::from_utf8(recorded("page-synthese-2026-12-28.html")).unwrap();
+    site.put(SYNTHESE, page.replace("indicateurs", "x").into_bytes());
+    let found = look(deficit, &read(&site.server(), deficit, None).await, 2026);
+    assert!(
+        matches!(&found[..], [Signal::ChangedPage(_)]) && found[0].needs_action(),
+        "{found:?}"
+    );
+
+    // The page links it, and it is gone.
+    let site = Site::start();
+    site.files.lock().unwrap().remove(&file);
+    let found = look(deficit, &read(&site.server(), deficit, None).await, 2026);
+    assert!(
+        matches!(&found[..], [Signal::NoAnswer(_)]) && !found[0].needs_action(),
+        "this site answers 503 for a missing file: {found:?}"
+    );
+
+    // Another workbook under the same name.
+    let site = Site::start();
+    let other = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/inventaire-legacy.xls");
+    site.put(&file, std::fs::read(other).unwrap());
+    let found = look(deficit, &read(&site.server(), deficit, None).await, 2026);
+    assert!(
+        matches!(&found[..], [Signal::NewLayout(_)]) && found[0].needs_action(),
+        "{found:?}"
+    );
+
+    // One figure read wrong, in the newest column.
+    let site = Site::start();
+    for (publication, row) in [(deficit, 0), ("finances/tax-revenue", 0)] {
+        let mut answer = read(&site.server(), publication, None).await;
+        let values = &mut answer.as_mut().unwrap().data.rows[row].values;
+        let newest = values.last_mut().unwrap();
+        *newest = newest.map(|value| value * 1.05);
+        let found = look(publication, &answer, 2026);
+        assert!(
+            matches!(&found[..], [Signal::TotalOff(what)] if what.starts_with("BM:"))
+                && found[0].needs_action(),
+            "{publication}: {found:?}"
+        );
+    }
+
+    // January, and no budget law for the new year yet.
+    let found = look(deficit, &read(&site.server(), deficit, None).await, 2027);
+    assert!(
+        matches!(&found[..], [Signal::Late(_)]) && !found[0].needs_action(),
+        "{found:?}"
+    );
+}
+
+/// The ministry's own totals, over every year. They are the publisher's check on our reading:
+/// 373 of 378 columns hold, and the other five are named in MCP-11 § 12.
+#[tokio::test]
+async fn the_ministrys_totals_add_up_but_for_five_columns() {
+    let site = Site::start();
+    let server = site.server();
+    let mut off = Vec::new();
+    for publication in PUBLICATIONS {
+        let table = read(&server, publication, Some(1986)).await.unwrap().data;
+        assert_eq!(table.columns.len(), 63);
+        for what in totals_off(publication, &table.columns, &table.rows) {
+            off.push(format!("{publication} {}", what.split(':').next().unwrap()));
+        }
+    }
+    assert_eq!(
+        off,
+        [
+            "finances/public-finance-indicators AF",
+            "finances/borrowing AF",
+            "finances/borrowing AG",
+            "finances/borrowing AI",
+            "finances/borrowing AJ",
+        ]
     );
 }

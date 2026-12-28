@@ -11,7 +11,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 9 binaries, 39 tools,
-25 scripts, 8 workflows, 95 conformance suites.
+26 scripts, 8 workflows, 96 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -253,6 +253,7 @@ tests/
         ├── portal_places.rs
         ├── protocol.rs
         ├── provenance.rs
+        ├── publisher_certificates.rs
         ├── query_capabilities.rs
         ├── quoted_figures.rs
         ├── read_only.rs
@@ -353,6 +354,7 @@ nothing to record. The endpoint works upstream as of 2026-08-17; the refusal is 
 | `check-docs.sh` | Validate the documentation tree. |
 | `check-no-insecure-curl.sh` | Fail when a shell script or a workflow calls curl with certificate |
 | `check-pinned-intermediate.sh` | Is each pinned intermediate still one a browser would accept? (SEC-29) |
+| `check-publisher-certificates.sh` | Does the certificate of a publisher of files run out within two weeks? (#573) |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `check-runbook-trust-anchors.sh` | Fail when a runbook fetches a certificate over plain HTTP or keeps a CA |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |

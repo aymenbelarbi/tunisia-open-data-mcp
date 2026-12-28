@@ -176,9 +176,12 @@ looks exactly like a right one, so these tests come before a publication is offe
   independent program, and every number has to agree. A hand-made sample proves less: 200 cells
   without an error still allow, at 95% confidence, one wrong cell in 67.
 - **The publisher's own arithmetic.** Where a table prints totals, the parts have to add up to them
-  within the rounding of the printed figures. A table that fails is not served.
+  within the rounding of the printed figures. A table that fails is not served, unless the fault is
+  the publisher's own: then the answer names it.
 - **A layout that changed.** Each adapter is tested with a moved column, a new column, a new header and
   a missing table. A new year is read; anything else is refused.
+- **The live site, every Monday.** `publications_live.rs` reads each publication and checks the same
+  totals ([what each finding means](../06-runbooks/smoke-tests.md#publishers-of-files)).
 - **Real files only for the readers.** The recordings are in
   [`fixtures/publications/`](../../fixtures/publications/README.md), with the hash of what the publisher
   serves and without the names of the employees who made them.

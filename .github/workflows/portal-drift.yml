@@ -162,7 +162,7 @@ jobs:
                        resource_host_survey_live format_case_live; do
             run_suite tn-ckan-server "$suite"
           done
-          for suite in environnement_live interieur_live; do
+          for suite in environnement_live interieur_live publications_live; do
             run_suite tn-html-crawl "$suite"
           done
           run_suite tn-ins-client observations_live
@@ -199,6 +199,21 @@ jobs:
               *) echo "chain complete: unknown — $host (curl exit $status)" ;;
             esac
           done | tee -a drift.log
+
+      # The three publishers of files (#573). A certificate that runs out within two weeks, or
+      # is refused, fails the job through the same line a failed suite writes. Exit 2 is a host
+      # that did not answer, which is no verdict on its certificate.
+      - name: Does a publisher's certificate run out soon?
+        if: always()
+        run: |
+          started=$SECONDS
+          set +e
+          ./scripts/check-publisher-certificates.sh 2>&1 | tee -a drift.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -eq 2 ]; then status=0; fi
+          echo "suite publisher_certificates finished in $((SECONDS - started))s (exit $status)" \
+            | tee -a drift.log
 
       - name: Keep the log
         if: always()
