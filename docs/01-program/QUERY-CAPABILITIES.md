@@ -68,7 +68,7 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `list_publications` | | | | | | | | server: its own fixed list, no request | none |
 | `list_publication_issues` | `publication` | | | | | `year` | `limit`, `offset` | server: the publisher's list is read page by page from the newest on; `year` reads it whole | `limit` ≤ 200 (default 12); at most 30 pages of the list |
 | `read_publication_table` | `publication`, `issue`, `table` | | | | | `first_year`, for a yearly series | `limit`, `offset` | server: the file is downloaded and parsed, then the columns of a yearly series are cut at `first_year` and the rows windowed | `limit` ≤ 500 (default 50); five years of columns unless `first_year` is given |
-| `read_publication_text` | `publication`, `issue` | | | | | | `from_page`, `pages` | server: the document is found in the publisher's list, downloaded and its text extracted, then windowed by page | `pages` ≤ 10 (default 3) |
+| `read_publication_text` | `publication`, `issue` | | `find` | | | | `from_page`, `pages` | server: the document is found in the publisher's list, downloaded and its text extracted; the pages that have the words are kept, then windowed | `pages` ≤ 10 (default 3) |
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | | | | | | | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |
 

@@ -1503,6 +1503,14 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "find": {
+          "description": "Words to look for, in the language of the document (most laws are in Arabic): a subject, or\n`الفصل` and the number of an article. Only pages that have them are returned.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "from_page": {
           "description": "First page to read, counted from 1. Defaults to 1.",
           "maximum": 4294967295,
@@ -1573,6 +1581,16 @@
         },
         "data": {
           "properties": {
+            "found_on": {
+              "items": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
             "issue": {
               "properties": {
                 "also_at": {

@@ -224,6 +224,11 @@ number keeps its columns apart. There is no OCR. What cannot be read is refused 
 
 **The page.** `from_page` counts the pages of the file. The source address opens the PDF on it.
 
+**The words.** With `find`, only the pages that have the words are returned. The words and the page are
+compared without accents, vowel signs and spaces, because these files break some words in two. A number
+is compared whole, so `الفصل 18` is not found in `2018`. When no page has the words side by side, the pages
+that have each of them are taken.
+
 ## 4. Data model
 
 One shape for every publication, described in
@@ -285,7 +290,7 @@ newest costs two requests, an older month one more for each page of the list bef
 other tables of a bulletin already read cost none.
 
 **A law.** `read_publication_text(publication="finances/finance-laws", issue="2027")` gives its first three
-pages in two requests. An older law costs one more for each page of the list before it, up to 12. The next
+pages in two requests, and with `find="الفصل 18"` the pages that name article 18. An older law costs one more for each page of the list before it, up to 12. The next
 pages of the same law cost none.
 
 ## 6. Tools
@@ -399,7 +404,6 @@ other programs. No setting is needed.
 **In this specification.**
 
 - **The laws that cannot be read**: 15 of 32. Reading them needs OCR, which this project does not do.
-- **Finding an article**: the tools have no search inside a text. The assistant reads the pages.
 - **The bulletins before 2018**: they are read as text, and the layouts of their tables have not been looked at.
 - **`Act`**, the second header of 2012 in the indicators file: the file does not explain it. The debt
   under it, 31,420.3 million dinars, is the result of 2012 in the debt file, so it probably marks a

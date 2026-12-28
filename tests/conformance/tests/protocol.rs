@@ -941,14 +941,15 @@ fn differences(
 /// `docs/01-program/COMPATIBILITY.md`.
 ///
 /// Raised again for #578: `tn-publications-mcp` reads finance laws, half-yearly reports and debt
-/// brochures as text. 24,980 bytes, of which the tool `read_publication_text` is 4,548. The
-/// design allows this program 25,000 (`docs/05-architecture/publications-program.md`).
+/// brochures as text. 24,980 bytes, of which the tool `read_publication_text` is 4,548. And for
+/// #579: its argument `find` and the pages that have the words, 25,293 bytes. The design allows
+/// this program 30,000 with its three publishers (`docs/05-architecture/publications-program.md`).
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 97_200),
     ("tn-ins-mcp", 24_250),
     ("tn-environnement-mcp", 12_450),
     ("tn-interieur-mcp", 20_500),
-    ("tn-publications-mcp", 25_000),
+    ("tn-publications-mcp", 25_400),
     ("tn-agridata-mcp", 76_450),
     ("tn-datagovtn-mcp", 51_800),
     ("tn-transport-mcp", 62_160),

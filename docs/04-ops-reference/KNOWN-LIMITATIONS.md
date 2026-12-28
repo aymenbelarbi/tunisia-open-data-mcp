@@ -618,8 +618,9 @@ next section is about. The finance laws, the half-yearly reports and the debt br
   They are listed with their address, so that a person can read them. All were tried on 2026-12-28.
 - **Three publications are found by title.** The drafts, presentations and annexes of a law are on
   the ministry's page and are not offered. The results of bond auctions are not either.
-- **There is no search inside a text.** `search` looks in what the publications are about. To find an
-  article of a law, the assistant reads its pages, at most ten a call.
+- **Words are found in one document at a time.** `find` looks for the words as they are written, in the
+  language of the document: no translation, no synonyms, no plural for a singular. `search` looks in what
+  the publications are about, not in their texts.
 - **The half-yearly report of June 2021 is a scan.** In those of June 2022 to June 2023 some letters have
   no name (`�`), and in those of December 2023 to December 2024 `في` stands as `ي زف`. The figures of
   the pages compared are right.
