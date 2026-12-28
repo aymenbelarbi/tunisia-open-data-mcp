@@ -32,6 +32,7 @@ use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::error::TabularError;
 use crate::limits::IngestLimits;
+use crate::pdf::PdfText;
 use crate::table::{Cell, HeaderConfidence, TabularTable, TextRead};
 
 impl From<TabularError> for ToolFailure {
@@ -327,6 +328,153 @@ pub fn other_sheets(read: Option<&str>, sheets: &[String], asked: bool) -> Optio
     })
 }
 
+/// What these pages of a PDF owe the caller: the ones that were not read, the Arabic that was
+/// turned, the words that cannot be read, and the pages without text.
+///
+/// `shown` holds the numbers of the pages in the answer, counted from 1. A fault of a page that
+/// is not in the answer is not told.
+#[must_use]
+pub fn pdf_page_caveats(text: &PdfText, shown: &[u32]) -> Vec<Caveat> {
+    let mut caveats = Vec::new();
+    // A page whose content is too large to parse comes back empty, in its place. Said
+    // here, or an empty page 7 reads as a blank page 7. Only the pages in this window.
+    let skipped: Vec<u32> = text
+        .skipped_pages
+        .iter()
+        .copied()
+        .filter(|n| shown.contains(n))
+        .collect();
+    if !skipped.is_empty() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "page(s) {} were not read: each would take more than {} bytes of memory to \
+                 parse, which this server does not spend on one page. Such pages are usually \
+                 maps or drawings; the file itself has them.",
+                page_list(&skipped),
+                text.page_limit_bytes
+            ),
+        });
+    }
+    // A page the parser failed on, said for the same reason.
+    let failed: Vec<u32> = text
+        .failed_pages
+        .iter()
+        .copied()
+        .filter(|n| shown.contains(n))
+        .collect();
+    if !failed.is_empty() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "page(s) {} could not be read: the PDF parser of this server fails on them. \
+                 The file itself has them.",
+                page_list(&failed)
+            ),
+        });
+    }
+    let skipped = [skipped, failed].concat();
+    let turned: Vec<u32> = text
+        .turned_pages
+        .iter()
+        .copied()
+        .filter(|n| shown.contains(n))
+        .collect();
+    if !turned.is_empty() {
+        caveats.push(Caveat::TransformedText {
+            detail: format!(
+                "the Arabic of page(s) {} was put in the order it is read. The file holds it in \
+                 the order it is drawn. Compare a quotation with the page itself",
+                page_list(&turned)
+            ),
+        });
+    }
+    if let Some((words, pages)) = counted(&text.unreadable_words, shown) {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{words} word(s) on page(s) {pages} are in a font that does not say which letters \
+                 it draws. They stand here as `{}`; the page itself shows them",
+                tn_mcp_common::UNREADABLE
+            ),
+        });
+    }
+    if let Some((words, pages)) = counted(&text.words_with_gaps, shown) {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{words} word(s) on page(s) {pages} lack a letter that their font draws and does \
+                 not name. `{}` stands for each such letter; the page itself shows it",
+                tn_mcp_common::MISSING_LETTER
+            ),
+        });
+    }
+    // Pages in this window with no text to speak of. Whether a document is a scan is
+    // decided from the window and the first pages, not page by page, so a report with a
+    // scanned annex passes and `from_page` into the annex would come back as pages of
+    // nothing, presented as a success — the empty answer this tool exists to prevent
+    // (review CORR-11).
+    let textless: Vec<u32> = shown
+        .iter()
+        .copied()
+        .filter(|n| !skipped.contains(n))
+        .filter(|n| {
+            (*n as usize)
+                .checked_sub(text.first_page)
+                .and_then(|i| text.pages.get(i))
+                .is_none_or(|page| !crate::pdf::reads_as_text(page))
+        })
+        .collect();
+    if !textless.is_empty() {
+        let which = if textless.len() + skipped.len() == shown.len() {
+            "every page in this window has".to_owned()
+        } else {
+            format!("page(s) {} have", page_list(&textless))
+        };
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{which} no text: a scanned image, a drawing or a blank page. A scan needs \
+                 OCR, which this server does not do; the file itself has the image"
+            ),
+        });
+    }
+    caveats
+}
+
+/// How many words the pages shown have of those counted by page, and which pages; `None` when
+/// they have none.
+fn counted(words: &[(u32, usize)], shown: &[u32]) -> Option<(usize, String)> {
+    let (pages, words): (Vec<u32>, Vec<usize>) = words
+        .iter()
+        .copied()
+        .filter(|(page, _)| shown.contains(page))
+        .unzip();
+    (!pages.is_empty()).then(|| (words.iter().sum(), page_list(&pages)))
+}
+
+/// Page numbers as `3, 4, 5, 9`, or `3-5, 9` once a run is three long.
+#[must_use]
+pub fn page_list(numbers: &[u32]) -> String {
+    let mut parts = Vec::new();
+    let mut run: Option<(u32, u32)> = None;
+    for &n in numbers {
+        run = match run {
+            Some((first, last)) if n == last + 1 => Some((first, n)),
+            Some(done) => {
+                parts.push(done);
+                Some((n, n))
+            }
+            None => Some((n, n)),
+        };
+    }
+    parts.extend(run);
+    parts
+        .into_iter()
+        .map(|(first, last)| match last - first {
+            0 => first.to_string(),
+            1 => format!("{first}, {last}"),
+            _ => format!("{first}-{last}"),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
@@ -588,5 +736,13 @@ mod tests {
                 "{said:?}"
             );
         }
+    }
+
+    #[test]
+    fn page_lists_collapse_runs_of_three() {
+        assert_eq!(page_list(&[3, 4, 5, 9]), "3-5, 9");
+        assert_eq!(page_list(&[1, 2]), "1, 2");
+        assert_eq!(page_list(&[7]), "7");
+        assert_eq!(page_list(&[]), "");
     }
 }

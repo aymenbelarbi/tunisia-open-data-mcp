@@ -25,6 +25,7 @@ number each one carried before.
 
 ### Fixed
 
+- `read_pdf_resource` and `fetch` no longer leave out a letter that its font draws and does not name. `�` stands in its place, and the answer counts the words that lack one. In three half-yearly budget reports these are four Arabic words in ten: `البيانات` read `بانات`, and nothing told (#570).
 - `read_pdf_resource` and `fetch` read reports full of pictures. The size check counted what the pictures expand to, though no text comes from them, and refused 14 of 29 monthly energy reports. Their data is now overwritten before the file is measured or read (#558).
 - A PDF page the parser fails on is named, and the other pages are read. One such page used to refuse the file, or hide every page after it (#558).
 

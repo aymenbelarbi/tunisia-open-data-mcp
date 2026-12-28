@@ -1152,133 +1152,16 @@ fn pdf_window(
             limit: pages,
         });
     }
-    let window = text.first_page..text.first_page + text.pages.len();
-    // A page whose content is too large to parse comes back empty, in its place. Said
-    // here, or an empty page 7 reads as a blank page 7. Only the pages in this window.
-    let skipped: Vec<u32> = text
-        .skipped_pages
-        .iter()
-        .copied()
-        .filter(|n| window.contains(&(*n as usize)))
+    let end = text.first_page + text.pages.len();
+    let shown: Vec<u32> = (text.first_page..end)
+        .filter_map(|n| u32::try_from(n).ok())
         .collect();
-    if !skipped.is_empty() {
-        caveats.push(Caveat::PartialCoverage {
-            detail: format!(
-                "page(s) {} were not read: each would take more than {} bytes of memory to \
-                 parse, which this server does not spend on one page. Such pages are usually \
-                 maps or drawings; the file itself has them.",
-                page_list(&skipped),
-                text.page_limit_bytes
-            ),
-        });
-    }
-    // A page the parser failed on, said for the same reason.
-    let failed: Vec<u32> = text
-        .failed_pages
-        .iter()
-        .copied()
-        .filter(|n| window.contains(&(*n as usize)))
-        .collect();
-    if !failed.is_empty() {
-        caveats.push(Caveat::PartialCoverage {
-            detail: format!(
-                "page(s) {} could not be read: the PDF parser of this server fails on them. \
-                 The file itself has them.",
-                page_list(&failed)
-            ),
-        });
-    }
-    let skipped = [skipped, failed].concat();
-    let turned: Vec<u32> = text
-        .turned_pages
-        .iter()
-        .copied()
-        .filter(|n| window.contains(&(*n as usize)))
-        .collect();
-    if !turned.is_empty() {
-        caveats.push(Caveat::TransformedText {
-            detail: format!(
-                "the Arabic of page(s) {} was put in the order it is read. The file holds it in \
-                 the order it is drawn. Compare a quotation with the page itself",
-                page_list(&turned)
-            ),
-        });
-    }
-    let unreadable: Vec<(u32, usize)> = text
-        .unreadable_words
-        .iter()
-        .copied()
-        .filter(|(n, _)| window.contains(&(*n as usize)))
-        .collect();
-    if !unreadable.is_empty() {
-        let pages: Vec<u32> = unreadable.iter().map(|(n, _)| *n).collect();
-        caveats.push(Caveat::PartialCoverage {
-            detail: format!(
-                "{} word(s) on page(s) {} are in a font that does not say which letters it \
-                 draws. They stand here as `{}`; the page itself shows them",
-                unreadable.iter().map(|(_, words)| words).sum::<usize>(),
-                page_list(&pages),
-                tn_mcp_common::UNREADABLE
-            ),
-        });
-    }
-    // Pages in this window with no text to speak of. Whether a document is a scan is
-    // decided from the window and the first pages, not page by page, so a report with a
-    // scanned annex passes and `from_page` into the annex would come back as pages of
-    // nothing, presented as a success — the empty answer this tool exists to prevent
-    // (review CORR-11).
-    let textless: Vec<u32> = text
-        .pages
-        .iter()
-        .enumerate()
-        .filter(|(_, page)| !tn_tabular::pdf_page_reads_as_text(page))
-        .filter_map(|(i, _)| u32::try_from(text.first_page + i).ok())
-        .filter(|n| !skipped.contains(n))
-        .collect();
-    if !textless.is_empty() {
-        let which = if textless.len() + skipped.len() == text.pages.len() {
-            "every page in this window has".to_owned()
-        } else {
-            format!("page(s) {} have", page_list(&textless))
-        };
-        caveats.push(Caveat::PartialCoverage {
-            detail: format!(
-                "{which} no text: a scanned image, a drawing or a blank page. A scan needs \
-                 OCR, which this server does not do; the file itself has the image"
-            ),
-        });
-    }
+    caveats.extend(tn_tabular::mcp::pdf_page_caveats(text, &shown));
 
     let next_page = text
         .truncated
-        .then(|| u32::try_from(window.end).unwrap_or(u32::MAX));
+        .then(|| u32::try_from(end).unwrap_or(u32::MAX));
     Ok((caveats, next_page))
-}
-
-/// Page numbers as `3, 4, 5, 9`, or `3-5, 9` once a run is three long.
-fn page_list(numbers: &[u32]) -> String {
-    let mut parts = Vec::new();
-    let mut run: Option<(u32, u32)> = None;
-    for &n in numbers {
-        run = match run {
-            Some((first, last)) if n == last + 1 => Some((first, n)),
-            Some(done) => {
-                parts.push(done);
-                Some((n, n))
-            }
-            None => Some((n, n)),
-        };
-    }
-    parts.extend(run);
-    parts
-        .into_iter()
-        .map(|(first, last)| match last - first {
-            0 => first.to_string(),
-            1 => format!("{first}, {last}"),
-            _ => format!("{first}-{last}"),
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
 }
 
 /// Whether a failed file read will fail the same way on the next call, so the cache may
@@ -1982,6 +1865,7 @@ mod tests {
             failed_pages: Vec::new(),
             turned_pages: Vec::new(),
             unreadable_words: Vec::new(),
+            words_with_gaps: Vec::new(),
             page_limit_bytes: 64 << 20,
             pages_parsed: count,
         }
@@ -2033,6 +1917,21 @@ mod tests {
             "{said:?}"
         );
         assert!(said[0].contains("`[unreadable]`"), "{said:?}");
+    }
+
+    /// Words that lack a letter are counted the same way, and the sign of a gap is explained.
+    #[test]
+    fn words_that_lack_a_letter_are_counted() {
+        let mut text = window(4, 3, 9, &[]);
+        text.words_with_gaps = vec![(1, 40), (4, 2), (6, 5)];
+        let (caveats, _) = pdf_window(&text, 4, 3).expect("a window");
+        let said = details(&caveats);
+        assert_eq!(said.len(), 1, "{caveats:?}");
+        assert!(
+            said[0].starts_with("7 word(s) on page(s) 4, 6 lack a letter"),
+            "{said:?}"
+        );
+        assert!(said[0].contains("`\u{FFFD}`"), "{said:?}");
     }
 
     /// #157: paging a PDF within the freshness window downloads the file once.
@@ -2158,14 +2057,6 @@ mod tests {
             details(&caveats).is_empty(),
             "a page of prose was called textless"
         );
-    }
-
-    #[test]
-    fn page_lists_collapse_runs_of_three() {
-        assert_eq!(page_list(&[3, 4, 5, 9]), "3-5, 9");
-        assert_eq!(page_list(&[1, 2]), "1, 2");
-        assert_eq!(page_list(&[7]), "7");
-        assert_eq!(page_list(&[]), "");
     }
 
     /// TOOL-12: a model sends a year as a number, and the portal compares text.

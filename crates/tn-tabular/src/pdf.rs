@@ -146,6 +146,9 @@ pub struct PdfText {
     /// Pages with words that no one can read, and how many. In [`Self::pages`] these words are
     /// [`tn_mcp_common::UNREADABLE`].
     pub unreadable_words: Vec<(u32, usize)>,
+    /// Pages with words that lack a letter, because their font does not name it, and how many.
+    /// In [`Self::pages`] each gap is [`tn_mcp_common::MISSING_LETTER`].
+    pub words_with_gaps: Vec<(u32, usize)>,
     /// What reading one page may hold, in bytes.
     pub page_limit_bytes: u64,
     /// Pages whose text was extracted: the window asked for, and the first few pages read
@@ -154,6 +157,15 @@ pub struct PdfText {
     /// Never more than the window plus that sample, however long the document is: a page
     /// outside both costs a count in [`Self::total_pages`] and nothing else.
     pub pages_parsed: usize,
+}
+
+impl PdfText {
+    /// What holding this costs, for the byte budget of a cache: its text. The lists of pages
+    /// are a few bytes each.
+    #[must_use]
+    pub fn approximate_bytes(&self) -> usize {
+        self.pages.iter().map(String::len).sum()
+    }
 }
 
 /// A page with fewer than this many non-whitespace characters is not text.
@@ -286,6 +298,7 @@ pub fn extract_pages(
         failed_pages: read.failed,
         turned_pages: read.turned,
         unreadable_words: read.unreadable,
+        words_with_gaps: read.with_gaps,
         page_limit_bytes: plan.page_budget,
         pages_parsed: read.parsed,
     })
@@ -372,6 +385,7 @@ struct Read {
     /// As in [`PdfText`].
     turned: Vec<u32>,
     unreadable: Vec<(u32, usize)>,
+    with_gaps: Vec<(u32, usize)>,
 }
 
 /// A page as the caller reads it: trimmed, and cut at the cell cap with a marker.
@@ -417,6 +431,7 @@ fn read_pages(checked: Checked<'_>, window: &Window) -> Result<(Read, PagePlan),
         failed: Vec::new(),
         turned: Vec::new(),
         unreadable: Vec::new(),
+        with_gaps: Vec::new(),
     };
     let mut kept: usize = 0;
     for number in 1..=total_pages {
@@ -459,11 +474,14 @@ fn read_pages(checked: Checked<'_>, window: &Window) -> Result<(Read, PagePlan),
         if page.turned {
             read.turned.push(page_num);
         }
-        let (text, words) = tn_mcp_common::without_unreadable(&page.text);
-        let text = text.into_owned();
-        if words > 0 {
-            read.unreadable.push((page_num, words));
+        let readable = tn_mcp_common::readable(&page.text);
+        if readable.unreadable > 0 {
+            read.unreadable.push((page_num, readable.unreadable));
         }
+        if readable.with_gaps > 0 {
+            read.with_gaps.push((page_num, readable.with_gaps));
+        }
+        let text = readable.text.into_owned();
         if in_window {
             kept = kept.saturating_add(text.len().min(window.page_cap));
         }
