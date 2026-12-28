@@ -34,8 +34,8 @@ specification's text left four statements where a server has a choice.
 ADR-0021, ADR-0022 and ADR-0023 were written and decided the same day, to meet the statements
 that comparison still listed: OAuth, sessions over HTTP, and the edges of a stdio session and
 of a result.
-ADR-0024 was decided by the owner on 2026-12-27, and ADR-0025 by the agent the day after, on the
-owner's instruction to go ahead with the plan for publishers of files.
+ADR-0024 was decided by the owner on 2026-12-27, and ADR-0025 and ADR-0026 by the agent the day after,
+on the owner's instruction to go ahead with the plan for publishers of files.
 
 Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
 states what was taken, option by option. Three statuses are in use:
@@ -88,6 +88,7 @@ overlaps, so that a decision is taken once and recorded in both places.
 | [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) | Stdio edges, result metadata and the end of a subscription | ACCEPTED | Technical Lead | None from the audit | [#535](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/535) to [#541](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/541) |
 | [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) | Which public sources are admitted | ACCEPTED | Product Owner | None from the audit | [#554](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/554) |
 | [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md) | One program for publishers of files | ACCEPTED | Technical Lead | None from the audit | [#555](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/555) |
+| [ADR-0026](ADR-0026-tables-in-pdf-reports.md) | Tables in PDF reports | ACCEPTED | Technical Lead | None from the audit | [#557](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/557) |
 
 Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
 `unknown` when it cannot be established) and its `Decision owner` role.
@@ -117,7 +118,7 @@ Some decisions come before others:
 - The rate limit over HTTP is [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md)'s; [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) adds the one over stdio and leaves the first as it is.
 - [ADR-0021](ADR-0021-oauth-resource-server-mode.md) adds a second way to name a caller beside the tokens of [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md), and the session of [ADR-0022](ADR-0022-sessions-for-earlier-revisions.md) belongs to the caller either of them names.
 - [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) replaces decisions 2 and 3 of [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) and amends its decision 1.
-- [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) amends decision 5 of [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) and supersedes [ADR-0018](ADR-0018-energy-figures-from-the-national-catalogue.md). [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md) says where the sources it admits are built.
+- [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) amends decision 5 of [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) and supersedes [ADR-0018](ADR-0018-energy-figures-from-the-national-catalogue.md). [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md) says where the sources it admits are built, and [ADR-0026](ADR-0026-tables-in-pdf-reports.md) how their PDF tables are read.
 
 ## Where else the repository records decisions
 

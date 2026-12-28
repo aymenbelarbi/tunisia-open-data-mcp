@@ -529,8 +529,8 @@ a child past the limit, add a `query` below the same parent.
 
 `tn-publications-mcp` reads six workbooks of the finance ministry and nothing else on that site. The
 monthly bulletins, the finance laws and the debt brochures are PDF files, and no tool reads them
-yet ([#557](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/557)). A question about a
-month, or about the text of a law, has no answer here.
+yet. A question about a month, or about the text of a law, has no answer here. What will be read, and
+what will not, is in the next section.
 
 - **A result can still change.** The workbooks do not say whether the accounts behind a result are
   closed. The server tells the assistant so when it connects.
@@ -545,6 +545,24 @@ month, or about the text of a law, has no answer here.
   them all).
 - **A new layout stops the answer.** If the ministry moves a header or a unit, the tool refuses the
   file and gives its address. No figure is guessed.
+
+### Monthly PDF reports: what can be read exactly, once a tool reads them
+
+No tool reads the budget bulletins, the energy reports or the rainfall reports yet. Their tables were
+measured on 2026-12-28 on 102 files, and
+[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what will be served.
+These parts cannot be read as figures:
+
+- **Issues that are pictures.** 27 of the 30 pages of the budget bulletin of July 2021.
+- **Two bulletin pages** on which the PDF parser fails, in the issues of early 2018 and September 2018.
+- **The short rainfall list of the last 24 hours.** It has the same title as the full table, and in some of
+  them the station names have no readable letters.
+- **The energy reports of 2017,** where some of the tables have another form.
+- **Figures the publisher prints wrong.** In four rainfall reports of 2025 and 2026 the region averages of
+  last season do not match the stations, and many are zero. They will be left out and named.
+
+The counts are in
+[the evidence](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly).
 
 ### Three CKAN versions, two of which do not report their version
 
