@@ -3,7 +3,7 @@
 Files that three publishers put on their own sites, for the offline tests of the publications
 module ([#553](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/553)). Each was
 downloaded on 2026-12-27 and again on 2026-12-28, with the same bytes both times, except the pages
-with a date in their name, which were saved on 2026-12-28 only. The evidence
+with a date in their name and the other files named below, which were saved on 2026-12-28 only. The evidence
 is in [`RECON-2026-12-27.md`](../../docs/07-reference/RECON-2026-12-27.md).
 
 "Whole" means the complete file, "page" one page cut from a longer report. The hash is that of
@@ -34,7 +34,11 @@ the file the publisher serves, not of the recording, because each recording was 
   of the file's properties.
 - **The three rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
   their properties, which name an employee. The text and the place of each word are the same.
-- `bir-el-kassaa-2026-07.html` is unchanged.
+- **The four files of wholesale prices** lost one line each, a comment with an address inside the observatory's own
+  network. That of July 2026 was downloaded twice, the three others once, on 2026-12-28.
+- **The two pages of the list of prices and three pages of a month** are cut to their titles, links and count. The page of
+  August 2024 links an address inside the observatory's network: the recording has `192.0.2.1` in its place, an
+  address reserved for examples.
 
 | File | Part | SHA-256 of what the publisher serves | Published at |
 |---|---|---|---|
@@ -72,7 +76,15 @@ the file the publisher serves, not of the recording, because each recording was 
 | `onagri/pluies-24h-2026-06-25.pdf` | whole | `c72bb48bb07c7098d3696f564f35e1cb19a314c606ba790dbbf2acaa769d2772` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1782382299_ef9bf1d4a7b4718ff637.pdf) |
 | `onagri/pluies-24h-2026-10-23.pdf` | whole | `fbbc20c57db93ab2f14610017547090f04105a33eb54d126d6a79df1e8aa2ff4` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1792742769_6c158f89bdb16ce7361c.pdf) |
 | `onagri/pluies-24h-2026-11-06.pdf` | whole | `730891a7bdd73ea8568b8350673860bdae65183ae346e9accd18c2c82b364580` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1793957042_59e157a193dd461f4bbf.pdf) |
-| `onagri/bir-el-kassaa-2026-07.html` | whole | `ba395bbad6d26326bc4a50b24367cb8e2208137cab00d34ac1f8461d5583167d` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1785832234_ae8a0db03f6b114c96cc.html) |
+| `onagri/bir-el-kassaa-2026-07.html` | whole but one line | `ba395bbad6d26326bc4a50b24367cb8e2208137cab00d34ac1f8461d5583167d` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1785832234_ae8a0db03f6b114c96cc.html) |
+| `onagri/bir-el-kassaa-2026-04.html` | whole but one line | `a68787273a1b7241682bfd24adddf1a36bd8f7d689e893a682053e2f9d0e0d8b` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1778077656_897100c251a169fa05be.html) |
+| `onagri/bir-el-kassaa-2024-10.html` | whole but one line | `82c7c0f14ef4b219c79ed4ee8eb45115bc57c781ca6b127ac332cbeab99a7659` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/mercurial/rapp_10_2024.html) |
+| `onagri/bir-el-kassaa-2024-02.html` | whole but one line | `07d54b5de65c7853746897bdaa6c587b756552cdb6a34aee46064459fcbd7dde` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/mercurial/rapport-02_2024.html) |
+| `onagri/prix-2026-12-28-page-1.html` | its documents | `99d8a0719080c4c12c666ce3621c9d0143bc7721fc383e3cca3939f500378a37` | [onagri.nat.tn](https://www.onagri.nat.tn/Marche-de-gros-bir-el-kasaa/fr/62?limit=100&page=1) |
+| `onagri/prix-2026-12-28-page-2.html` | its documents | `5aade319e35693025aeb5ad1cc1613c1a9040165261029dc9476eff4b5acd2bc` | the same, `&page=2`, the last |
+| `onagri/prix-page-2024-10.html` | its links | `4a9c49a00932749bf5752f33177ce3ab4b2ca0221f5307d6b82ea0b6c96364c5` | [onagri.nat.tn](https://www.onagri.nat.tn/post/fr/54816) |
+| `onagri/prix-page-2025-07.html` | its links | `6113c20dae5976b2aa430b2c27f78c61ee7a066af4e6fe1214f7e377168deb55` | [onagri.nat.tn](https://www.onagri.nat.tn/post/fr/54807) |
+| `onagri/prix-page-2024-08.html` | its links | `62f693b64b4759fe70d0eeb0dc5b6376f41296a6636f13bcd3956d668c16a33f` | [onagri.nat.tn](https://www.onagri.nat.tn/post/fr/54818) |
 
 **The second reader.** `second-reader.tsv` holds the 6,112 numbers of the six workbooks as `xlrd`
 2.0.2 reads them, a Python program that shares no code with this project's reader.
@@ -83,6 +95,8 @@ places, as Poppler 24.02 reads them, written by `second-reader-places.py`.
 `lines`, `second-reader-energy.tsv` those of the three energy reports with `energy`, `second-reader-balances.tsv` those of the three yearly balances with `balances`, and `second-reader-titles.tsv` the 183 different titles of the ministry's whole list, each with the
 period a Python program reads in it. `second-reader-documents.tsv` does so for the 261 titles of the laws,
 the half-yearly reports and the debt brochures, 135 of which name a document that is offered.
+`second-reader-prices.tsv` holds the 144 rows of the four files of wholesale prices, as Python's own HTML parser
+reads them, written by `second-reader-prices.py`.
 
 The date in the name of a finance workbook is the day the server says it last changed. The
 publishers state no terms of reuse for these files.

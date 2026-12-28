@@ -229,3 +229,46 @@ async fn the_energy_ministry_still_publishes_its_reports() {
         act.join("\n")
     );
 }
+
+/// The newest month, one that is linked from a page of its own, and the oldest that is read: that
+/// the list still names them, that their files open, and that the files still have their layout.
+#[tokio::test]
+#[ignore = "asks the agriculture observatory's live site for six pages of up to 184 kB"]
+async fn the_observatory_still_publishes_its_prices() {
+    let server = PublicationsMcpServer::new().expect("server");
+    let mut act = Vec::new();
+    for issue in [None, Some("2025-07"), Some("2021-07")] {
+        let answer = server
+            .read_publication_table(Parameters(ReadTableArgs {
+                publication: "onagri/wholesale-prices".to_owned(),
+                issue: issue.map(str::to_owned),
+                table: None,
+                first_year: None,
+                limit: None,
+                offset: None,
+            }))
+            .await;
+        match answer {
+            Ok(Json(envelope)) => {
+                let data = envelope.data;
+                let of = data.issue.map(|issue| issue.issue).unwrap_or_default();
+                println!("prices of {of}: {} rows", data.total_rows);
+                for row in &data.left_out.rows {
+                    act.push(format!("{of}: `{}`: {}", row.label, row.why));
+                }
+                if data.total_rows < 30 {
+                    act.push(format!("{of}: {} rows only", data.total_rows));
+                }
+            }
+            Err(failure) if failure.kind() == ToolErrorKind::PortalUnavailable => {
+                println!("skip: prices {issue:?}: the site did not answer");
+            }
+            Err(failure) => act.push(format!("prices {issue:?}: {failure:?}")),
+        }
+    }
+    assert!(
+        act.is_empty(),
+        "the observatory changed something:\n{}",
+        act.join("\n")
+    );
+}

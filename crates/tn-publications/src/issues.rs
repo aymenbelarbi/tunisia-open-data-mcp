@@ -11,6 +11,7 @@ use tn_mcp_common::date::days_in_month;
 use tn_mcp_common::fold;
 use url::Url;
 
+use super::onagri::is_of_some_days;
 use super::report_table::Month;
 use tn_html_crawl::{CrawlError, base_of};
 
@@ -46,7 +47,8 @@ fn date(month: Month, day: u8) -> String {
 
 /// Read the period a title names, or nothing when it names none.
 ///
-/// French and Tunisian Arabic months are read, whatever the accents and capitals. `à fin` counts
+/// French and Tunisian Arabic months are read, whatever the accents and capitals, and
+/// `لشهرأفريل`, "for the month of April", though it is written as one word. `à fin` counts
 /// from January. Of two dates joined by `et` the later closes the period.
 #[must_use]
 pub fn period_of(title: &str) -> Option<Period> {
@@ -56,7 +58,10 @@ pub fn period_of(title: &str) -> Option<Period> {
     let before = words.get(..at)?;
     let through = before.iter().any(|word| is_to_the_end_of(word));
 
-    let Some(month) = before.last().and_then(|word| month_of(word)) else {
+    let Some(month) = before.last().and_then(|word| {
+        let word = word.strip_prefix(fold("لشهر").as_str()).unwrap_or(word);
+        month_of(word)
+    }) else {
         // `à fin 2019`: the whole year. A year that nothing introduces is not a period.
         let whole = before.last().is_some_and(|word| is_to_the_end_of(word));
         let of = |month| Month { year, month };
@@ -103,13 +108,13 @@ fn is_to_the_end_of(word: &str) -> bool {
     word == "fin" || word == "afin" || word == fold("موفى")
 }
 
-fn year(word: &str) -> Option<u16> {
+pub(super) fn year(word: &str) -> Option<u16> {
     let year = word.parse().ok().filter(|_| word.len() == 4)?;
     (1990..2100).contains(&year).then_some(year)
 }
 
-/// The month a word names in French or in Tunisian Arabic.
-fn month_of(word: &str) -> Option<u8> {
+/// The month a word, folded, names in French or in Tunisian Arabic.
+pub(super) fn month_of(word: &str) -> Option<u8> {
     const MONTHS: [[&str; 2]; 12] = [
         ["janvier", "جانفي"],
         ["fevrier", "فيفري"],
@@ -244,6 +249,8 @@ pub enum Kind {
     /// The national energy balance of a year, the ministry's report on it, or its review of
     /// several years.
     EnergyBalance,
+    /// The prices of a month at the wholesale market of Bir El Kassaa.
+    MarketPrices,
 }
 
 impl Kind {
@@ -271,6 +278,13 @@ impl Kind {
                 let title = fold(title);
                 (title.contains("bilan national") || title.contains("bilan energetique"))
                     && words(&title).iter().any(|word| year(word).is_some())
+            }
+            // Half a month and a week are parts of a month that has a file of its own. Some have
+            // no year.
+            Self::MarketPrices => {
+                let folded = fold(title);
+                (folded.contains("mercuriale") || folded.contains(&fold("تطور التزويد")))
+                    && !is_of_some_days(title)
             }
         }
     }
@@ -314,7 +328,7 @@ impl Kind {
                 let id = format!("{first}{}", if report { "-report" } else { "" });
                 Some((id, months(first, 1, 12)))
             }
-            Self::Bulletin | Self::HalfYearReport | Self::DebtBrochure => {
+            Self::Bulletin | Self::HalfYearReport | Self::DebtBrochure | Self::MarketPrices => {
                 let period = period_of(title).or_else(|| half_year(title))?;
                 Some((month_id(period.last), period))
             }
@@ -322,9 +336,18 @@ impl Kind {
     }
 
     /// Whether an issue holds the table, and not only text. A report on a balance stands beside
-    /// it, and so does the review of ten years.
+    /// it, and so does the review of ten years. Prices before July 2021 are pictures and PDF files.
     pub(crate) fn has_table(self, id: &str) -> bool {
-        self != Self::EnergyBalance || !id.contains('-')
+        match self {
+            Self::EnergyBalance => !id.contains('-'),
+            Self::MarketPrices => id >= "2021-07",
+            _ => true,
+        }
+    }
+
+    /// Whether the publisher's list runs from the latest upload to the first.
+    pub(crate) fn is_listed_in_order(self) -> bool {
+        self != Self::MarketPrices
     }
 
     /// Whether there is one for each year.
@@ -341,6 +364,7 @@ impl Kind {
             Self::DebtBrochure => "debt brochure",
             Self::EnergyReport => "monthly energy report",
             Self::EnergyBalance => "yearly energy balance",
+            Self::MarketPrices => "monthly file of wholesale prices",
         }
     }
 }

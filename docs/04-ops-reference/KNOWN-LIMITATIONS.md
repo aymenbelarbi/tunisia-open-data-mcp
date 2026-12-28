@@ -609,6 +609,23 @@ next section is about. The finance laws, the half-yearly reports and the debt br
 - **An older month takes longer the first time.** The program reads the ministry's list from the newest page
   on, one request a second, and up to 19 pages for the oldest.
 
+### Wholesale food prices: one market, and months that are missing
+
+`read_publication_table` reads the monthly file of the wholesale market of Bir El Kassaa. All 46 that open were
+read on 2026-12-28, 1,611 rows.
+
+- **They are not shop prices.** They are what traders pay, on average over the month, at one market near Tunis.
+- **The newest file was five months old** on 2026-12-28: that of July 2026.
+- **Months that are missing:** January to March 2022, and September 2022 to July 2023. The page of August 2024 links a
+  file inside the observatory's own network. For most of them the file of a year later has the figures.
+- **Before July 2021** the site has PDF files and pictures. The answer gives the page, for a person to open.
+- **Two files are not comparable.** A file gives its month and the same month a year before, and for that month a
+  year before it mostly has another figure than the file of that year: 1,520 of 1,639 figures differ, by 4% in the
+  median. The observatory does not say why. Changes are right within one file.
+- **Products are named in Arabic only,** as the file spells them. The program does not translate them; the assistant
+  can, and can be wrong.
+- **One month a call.** A price over five years takes a call for each month.
+
 ### Finance laws, half-yearly reports and debt brochures: text only
 
 `read_publication_text` returns the pages of these PDF files. No table in them is rebuilt.

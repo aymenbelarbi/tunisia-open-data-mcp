@@ -39,6 +39,16 @@ pub const BALANCE_2021: &str =
     "/fileadmin/docs-u1/Bilan_National_de_l_Energie_2021___V_10-2023_.pdf";
 pub const BALANCE_2010: &str = "/fileadmin/docs-u1/Bilan_National_de_2010.pdf";
 
+/// A page of the observatory's list of wholesale prices, counted from 1 as the site does.
+pub fn prices_list(number: usize) -> String {
+    format!("/Marche-de-gros-bir-el-kasaa/fr/62?limit=100&page={number}")
+}
+
+/// Its newest file, and two that a page links.
+pub const JULY_2026: &str = "/uploads/1785832234_ae8a0db03f6b114c96cc.html";
+pub const JULY_2025: &str = "/uploads/rapp-7_2025.html";
+pub const OCTOBER_2024: &str = "/uploads/mercurial/rapp_10_2024.html";
+
 /// A recording of the finance ministry.
 pub fn recorded(name: &str) -> Vec<u8> {
     recorded_of("finances", name)
@@ -109,6 +119,19 @@ impl Site {
             (BALANCE_2010, "bilan-2010.pdf"),
         ] {
             files.insert(path.to_owned(), recorded_of("energiemines", name));
+        }
+        for (path, name) in [
+            (prices_list(1).as_str(), "prix-2026-12-28-page-1.html"),
+            (prices_list(2).as_str(), "prix-2026-12-28-page-2.html"),
+            ("/post/fr/54816", "prix-page-2024-10.html"),
+            ("/post/fr/54807", "prix-page-2025-07.html"),
+            ("/post/fr/54818", "prix-page-2024-08.html"),
+            (JULY_2026, "bir-el-kassaa-2026-07.html"),
+            (OCTOBER_2024, "bir-el-kassaa-2024-10.html"),
+            // Another month than its page says, on purpose.
+            (JULY_2025, "bir-el-kassaa-2026-04.html"),
+        ] {
+            files.insert(path.to_owned(), recorded_of("onagri", name));
         }
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let site = Self {

@@ -830,6 +830,10 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   column has a `name`, its values stand under the name, and empty cells are not listed. An answer can have a `note`.
   The list of `tn-publications-mcp` goes from 26,011 to 26,275 bytes, and its budget to 26,400. The other programs'
   lists are unchanged.
+- 2026-12-28, #589: `tn-publications-mcp` reads the wholesale food prices of the agriculture observatory. The titles and
+  descriptions name them, and three arguments accept `onagri/wholesale-prices`; `read_publication_text` does not, since
+  those files have no pages. The list of `tn-publications-mcp` goes from 26,275 to 26,646 bytes, and its budget to
+  26,800. The other programs' lists are unchanged.
 
 ## Paging
 

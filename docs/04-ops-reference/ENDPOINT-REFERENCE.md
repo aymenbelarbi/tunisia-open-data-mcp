@@ -252,9 +252,9 @@ Custom CakePHP, no API. Named-parameter routes:
 
 ### Publishers of files: finance, energy, agriculture observatory
 
-`tn-publications-mcp` reads the first two sites: a workbook linked from each of the first three pages, the
-documents listed on the fourth, and the reports and balances linked from the energy page. No program reads the
-third site yet. All answered 200 on 2026-12-28
+`tn-publications-mcp` reads the first two sites whole: a workbook linked from each of the first three pages, the
+documents listed on the fourth, and the reports and balances linked from the energy page. On the third site it reads
+the wholesale prices; no program reads the rainfall yet. All answered 200 on 2026-12-28
 ([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
 
 ```
@@ -268,7 +268,8 @@ https://www.onagri.nat.tn/Marche-de-gros-bir-el-kasaa/fr/62?limit=100&page=<n>  
 ```
 
 On ONAGRI use `titre=`, not `annee=`, which is ignored for the current year. A page number past
-the end returns the last page again.
+the end returns no entry on the list of prices, and returned the last page again on that of rainfall.
+An entry of the prices links its file, or a page `/post/fr/<number>` that links it.
 
 The shared client may reach these three hosts since #564, over HTTPS only and at one request a
 second: the finance ministry through the TunTrust anchor, the two others through the ordinary store.

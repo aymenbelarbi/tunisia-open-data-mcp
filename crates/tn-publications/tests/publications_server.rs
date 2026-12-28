@@ -259,7 +259,8 @@ async fn the_list_asks_the_site_nothing() {
             "finances/budget-reports",
             "finances/debt-brochures",
             "energiemines/monthly-report",
-            "energiemines/annual-balance"
+            "energiemines/annual-balance",
+            "onagri/wholesale-prices"
         ]
     );
     assert_eq!(site.asked(), 0);

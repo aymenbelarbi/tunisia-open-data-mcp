@@ -1,4 +1,4 @@
-Tunisia's state budget, public debt and energy, as two ministries publish them on their own sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and `finances/monthly-budget`, the bulletin of each month since 2018; and as text the finance laws since 2001, the half-yearly budget reports and the debt brochures. From the ministry of energy: `energiemines/monthly-report` since 2017, its main tables and all of it as text, and `energiemines/annual-balance`, the energy balance of each year since 2010.
+Tunisia's state budget, public debt, energy and wholesale food prices, as three public bodies publish them on their own sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and `finances/monthly-budget`, the bulletin of each month since 2018; and as text the finance laws since 2001, the half-yearly budget reports and the debt brochures. From the ministry of energy: `energiemines/monthly-report` since 2017, its main tables and all of it as text, and `energiemines/annual-balance`, the energy balance of each year since 2010. From the agriculture observatory: `onagri/wholesale-prices`, the price of fruit, vegetables and fish in a month at the wholesale market near Tunis, for most months since July 2021.
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by default its five latest years, or one `table` of the report of a month, by default the newest. Pass `issue` as `2025-11` for the figures to the end of November 2025. One call answers a usual question. For a full year, the yearly series are the better source.
 
@@ -12,6 +12,8 @@ In the energy report of a month every figure runs from January to that month, be
 
 Who used energy in a year, by sector and form of energy, is in `energiemines/annual-balance`: pass the year as `issue`, such as `2025`. A row names its use and a value its form of energy, in `ktep`. An empty cell is not listed.
 
+Products of `onagri/wholesale-prices` are named in Arabic, as the file spells them: peaches are `خوخ`. Prices are in millimes per kilogram, a thousand to the dinar, and are what traders pay at one market, not what a shop asks. Say which month they are for: the newest can be some months old. A month and the same month a year before can be compared within a file, not between files: the observatory changes the older figure.
+
 A search in English, French or Arabic finds a table, so there is nothing to translate first. Totals, shares and growth rates that the files do not name are not computed here.
 
-Current view only: these tools read what the ministry publishes now. They keep no earlier versions, and there are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.
+Current view only: these tools read what a publisher has on its site now. They keep no earlier versions, and there are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.

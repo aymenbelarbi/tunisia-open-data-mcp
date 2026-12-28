@@ -91,6 +91,13 @@ const KEY_SITES: &[KeySite] = &[
     },
     KeySite {
         file: "crates/tn-publications/src/server.rs",
+        source: "\"publication-page-{}\"",
+        doc: "publication-page-{address}",
+        names: "the address of the file that the page of an older month links: a hash of the \
+                page's address",
+    },
+    KeySite {
+        file: "crates/tn-publications/src/server.rs",
         source: "\"publication-text-{}-{}\"",
         doc: "publication-text-{publication}-{address}",
         names: "the text of one document: the publication, and a hash of the file's address",

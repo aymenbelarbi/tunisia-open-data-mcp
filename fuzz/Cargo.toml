@@ -109,3 +109,10 @@ path = "fuzz_targets/finances_bulletin.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "html_table"
+path = "fuzz_targets/html_table.rs"
+test = false
+doc = false
+bench = false
