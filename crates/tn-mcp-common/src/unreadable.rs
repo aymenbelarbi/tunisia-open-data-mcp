@@ -97,27 +97,28 @@ pub fn readable(page: &str) -> Readable<'_> {
     }
 }
 
-/// Arabic words of two letters or more on a page, and how many of them have `ة` or `ى` before
-/// another letter.
+/// Arabic words of two letters or more on a page, and how many of them hold a sign where Arabic
+/// never puts it: `ة` or `ى` before another letter, or a digit of `٠` to `٩` in the word.
 ///
-/// Both only end a word. A few words have one inside because the producer ran two words together.
-/// Many have when the font's map gives other letters than it draws, and then its figures can be
-/// wrong as well: the finance law of 2019 has `10 702 000 000` on the page and `111 111 219 01` in
-/// its text.
+/// A few words have an ending inside because the producer ran two words together. Many have when
+/// the font's map gives other letters than it draws, and then its figures can be wrong as well:
+/// the finance law of 2019 has `10 702 000 000` on the page and `111 111 219 01` in its text.
 #[must_use]
-pub fn misplaced_endings(page: &str) -> (usize, usize) {
-    let letter = |c: char| matches!(c, '\u{0621}'..='\u{063A}' | '\u{0641}'..='\u{064A}');
-    let (mut words, mut misplaced) = (0, 0);
-    for word in page.split(|c: char| !letter(c)) {
-        let mut letters = word.chars();
-        if word.chars().count() < 2 {
+pub fn letters_out_of_place(page: &str) -> (usize, usize) {
+    let letter = |c: char| matches!(c, '\u{0621}'..='\u{063A}' | '\u{0640}'..='\u{064A}');
+    let mark = |c: char| matches!(c, '\u{064B}'..='\u{065F}' | '\u{0670}');
+    let digit = |c: char| matches!(c, '\u{0660}'..='\u{0669}');
+    let (mut words, mut wrong) = (0, 0);
+    for word in page.split(|c: char| !letter(c) && !mark(c) && !digit(c)) {
+        let letters: Vec<char> = word.chars().filter(|c| letter(*c)).collect();
+        let Some((_, inside)) = letters.split_last().filter(|_| letters.len() > 1) else {
             continue;
-        }
+        };
         words += 1;
-        letters.next_back();
-        misplaced += usize::from(letters.any(|c| matches!(c, 'ة' | 'ى')));
+        let ending = inside.iter().any(|c| matches!(c, 'ة' | 'ى'));
+        wrong += usize::from(ending || word.contains(digit));
     }
-    (words, misplaced)
+    (words, wrong)
 }
 
 /// A sign that its font gives no letter: as such a font has it, or as this project marks it.
@@ -250,7 +251,7 @@ fn is_stray_sign(c: char) -> bool {
 mod tests {
     use std::borrow::Cow;
 
-    use super::{Readable, misplaced_endings, readable};
+    use super::{Readable, letters_out_of_place, readable};
 
     fn read(page: &str) -> (String, usize) {
         let read = readable(page);
@@ -273,13 +274,20 @@ mod tests {
     }
 
     #[test]
-    fn a_letter_that_ends_words_is_counted_where_it_does_not() {
-        assert_eq!(misplaced_endings("موارد ميزانية الدولة على مستوى"), (5, 0));
-        assert_eq!(misplaced_endings("ةلمتعلق بقانون ةلمـالية"), (4, 2));
+    fn a_sign_where_arabic_never_puts_it_is_counted() {
+        assert_eq!(
+            letters_out_of_place("موارد ميزانية الدولة على مستوى"),
+            (5, 0)
+        );
+        assert_eq!(letters_out_of_place("ةلمتعلق بقانون ةلمـالية"), (3, 2));
         // One letter alone, a vowel mark after the ending, and the lines of a page.
-        assert_eq!(misplaced_endings("ة ى سنةٍ\nسنة\nكما"), (3, 0));
-        assert_eq!(misplaced_endings("ميزانية2027الدولة loi"), (2, 0));
-        assert_eq!(misplaced_endings("مصطفىالطيب"), (1, 1));
+        assert_eq!(letters_out_of_place("ة ى سنةٍ\nسنة\nكما"), (3, 0));
+        assert_eq!(letters_out_of_place("ميزانية2027الدولة loi"), (2, 0));
+        assert_eq!(letters_out_of_place("مصطفىالطيب"), (1, 1));
+        // The finance law of 2016: `المالية لسنة 2016 أحكام الميزانية`.
+        assert_eq!(letters_out_of_place("اٌّب١ٌخ ٌغٕخ 2016 أزىبَ ا١ٌّضا١ٔخ"), (4, 3));
+        // A figure of its own beside a word is none.
+        assert_eq!(letters_out_of_place("سنة ٢٠١٦ (٣) مليون"), (2, 0));
     }
 
     /// A name of several words is one gap. The next line is another.
