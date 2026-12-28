@@ -239,11 +239,16 @@ pub enum Kind {
     HalfYearReport,
     /// The brochure on the State's debt.
     DebtBrochure,
+    /// The energy ministry's monthly report, `Conjoncture énergétique`.
+    EnergyReport,
+    /// The national energy balance of a year, the ministry's report on it, or its review of
+    /// several years.
+    EnergyBalance,
 }
 
 impl Kind {
     /// Whether a document is one of these, by its title.
-    fn names(self, title: &str) -> bool {
+    pub(crate) fn names(self, title: &str) -> bool {
         match self {
             Self::Bulletin => {
                 let title = fold(title);
@@ -260,22 +265,60 @@ impl Kind {
             }
             Self::HalfYearReport => fold(title).contains("rapport semestriel"),
             Self::DebtBrochure => words(title).iter().any(|word| word == "brochure"),
+            Self::EnergyReport => fold(title).starts_with("conjoncture energetique"),
+            // The note on the ministry's method names the balance too, and no year.
+            Self::EnergyBalance => {
+                let title = fold(title);
+                (title.contains("bilan national") || title.contains("bilan energetique"))
+                    && words(&title).iter().any(|word| year(word).is_some())
+            }
         }
     }
 
     /// The issue a title names and what it covers.
     fn read(self, title: &str) -> Option<(String, Period)> {
-        if self == Self::FinanceLaw {
-            let words = words(title);
-            let year = words.iter().rev().find_map(|word| year(word))?;
-            let amends = words
-                .iter()
-                .any(|word| word == "complementaire" || word == "rectificative");
-            let id = format!("{year}{}", if amends { "-amending" } else { "" });
-            return Some((id, months(year, 1, 12)));
+        match self {
+            Self::FinanceLaw => {
+                let words = words(title);
+                let year = words.iter().rev().find_map(|word| year(word))?;
+                let amends = words
+                    .iter()
+                    .any(|word| word == "complementaire" || word == "rectificative");
+                let id = format!("{year}{}", if amends { "-amending" } else { "" });
+                Some((id, months(year, 1, 12)))
+            }
+            // Its figures run from January, whether the title says so or names the month alone. A
+            // bare year is that of December.
+            Self::EnergyReport => {
+                let last = period_of(title).map(|period| period.last).or_else(|| {
+                    let year = words(title).iter().rev().find_map(|word| year(word))?;
+                    Some(Month { year, month: 12 })
+                })?;
+                Some((month_id(last), months(last.year, 1, last.month)))
+            }
+            Self::EnergyBalance => {
+                let words = words(title);
+                let mut years = words.iter().filter_map(|word| year(word));
+                let first = years.next()?;
+                if let Some(last) = years.next_back() {
+                    let period = Period {
+                        first: Month {
+                            year: first,
+                            month: 1,
+                        },
+                        ..months(last, 1, 12)
+                    };
+                    return Some((format!("{first}-{last}"), period));
+                }
+                let report = words.first().is_some_and(|word| word == "rapport");
+                let id = format!("{first}{}", if report { "-report" } else { "" });
+                Some((id, months(first, 1, 12)))
+            }
+            Self::Bulletin | Self::HalfYearReport | Self::DebtBrochure => {
+                let period = period_of(title).or_else(|| half_year(title))?;
+                Some((month_id(period.last), period))
+            }
         }
-        let period = period_of(title).or_else(|| half_year(title))?;
-        Some((month_id(period.last), period))
     }
 
     /// One of them, in an answer.
@@ -285,6 +328,8 @@ impl Kind {
             Self::FinanceLaw => "finance law",
             Self::HalfYearReport => "half-yearly report",
             Self::DebtBrochure => "debt brochure",
+            Self::EnergyReport => "monthly energy report",
+            Self::EnergyBalance => "yearly energy balance",
         }
     }
 }

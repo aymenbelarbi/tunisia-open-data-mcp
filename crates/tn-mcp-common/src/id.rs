@@ -24,6 +24,7 @@
 //! id     = portal ":" kind ":" key
 //! portal = "data-gov-tn" / "agridata" / "transport" / "openculture"
 //!        / "environnement" / "interieur" / "ins" / "finances"
+//!        / "energiemines"
 //! kind   = "dataset" / "resource" / "sheet" / "cube"
 //! key    = 1*( ALPHA / DIGIT / "-" / "_" )      ; never ":", "/", "%" or space
 //! ```

@@ -5,7 +5,7 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Fetch a budget or debt document"
+      "title": "Fetch a budget, debt or energy document"
     },
     "description": "Read one document returned by `search`, as text: the five latest years of a yearly series, the newest month of the bulletin, or the first ten pages of the newest law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
@@ -197,7 +197,7 @@
       ],
       "type": "object"
     },
-    "title": "Fetch a budget or debt document"
+    "title": "Fetch a budget, debt or energy document"
   },
   {
     "annotations": {
@@ -207,7 +207,7 @@
       "readOnlyHint": true,
       "title": "List the issues of a publication"
     },
-    "description": "Lists the documents of a publication, the latest upload first: monthly bulletins, finance laws, half-yearly reports or debt brochures, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists the documents of a publication, the latest upload first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports or energy balances, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -235,7 +235,9 @@
             "finances/monthly-budget",
             "finances/finance-laws",
             "finances/budget-reports",
-            "finances/debt-brochures"
+            "finances/debt-brochures",
+            "energiemines/monthly-report",
+            "energiemines/annual-balance"
           ],
           "type": "string"
         },
@@ -548,9 +550,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "List budget and debt publications"
+      "title": "List budget, debt and energy publications"
     },
-    "description": "Lists what this server reads from Tunisia's Ministry of Finance. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As text: finance laws, half-yearly budget reports and debt brochures. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list is this server's own and asks the ministry nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As text: finance laws, half-yearly budget reports, debt brochures, the monthly energy report and yearly energy balances. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list is this server's own and asks the ministries nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -864,7 +866,7 @@
       ],
       "type": "object"
     },
-    "title": "List budget and debt publications"
+    "title": "List budget, debt and energy publications"
   },
   {
     "annotations": {
@@ -1496,9 +1498,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Read a finance law, report or brochure"
+      "title": "Read a law, report or brochure"
     },
-    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure or a monthly bulletin, page by page as the file has it. Give `issue`, such as `2027` for the finance law of 2027; without it the newest document is read. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget bulletin, a monthly energy report or a yearly energy balance, page by page as the file has it. Give `issue`, such as `2027` for the finance law of 2027 or `2026-10` for energy to the end of October 2026; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1521,7 +1523,7 @@
           ]
         },
         "issue": {
-          "description": "Which document: a year such as `2027` for a finance law, or `2021-amending` for the law\nthat amended it; a month such as `2024-12` for the others. Omitted, the newest is read.",
+          "description": "Which document: a year such as `2027` for a finance law, `2021-amending` for the law that\namended it, `2025` for an energy balance and `2025-report` for the report on it; a month\nsuch as `2024-12` for the others. Omitted, the newest is read.",
           "maxLength": 256,
           "type": [
             "string",
@@ -1542,7 +1544,9 @@
             "finances/monthly-budget",
             "finances/finance-laws",
             "finances/budget-reports",
-            "finances/debt-brochures"
+            "finances/debt-brochures",
+            "energiemines/monthly-report",
+            "energiemines/annual-balance"
           ],
           "type": "string"
         }
@@ -1873,7 +1877,7 @@
       ],
       "type": "object"
     },
-    "title": "Read a finance law, report or brochure"
+    "title": "Read a law, report or brochure"
   },
   {
     "annotations": {
@@ -1881,9 +1885,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Search budget and debt publications"
+      "title": "Search budget, debt and energy publications"
     },
-    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series, laws and reports of Tunisia's Ministry of Finance by words in French, Arabic or English. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series, laws and energy reports of two Tunisian ministries by words in French, Arabic or English. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2123,6 +2127,6 @@
       ],
       "type": "object"
     },
-    "title": "Search budget and debt publications"
+    "title": "Search budget, debt and energy publications"
   }
 ]

@@ -820,6 +820,9 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
 - 2026-12-28, #579: `read_publication_text` takes `find` and names the pages that have the words. The list
   of `tn-publications-mcp` goes to 25,293 bytes, and its budget to 25,400. The other programs' lists are
   unchanged.
+- 2026-12-28, #581: `tn-publications-mcp` reads the energy ministry's reports and balances. The descriptions name
+  them, and two arguments accept two more values. Its list goes from 25,293 to 25,811 bytes, and its budget to
+  25,900. The other programs' lists are unchanged.
 
 ## Paging
 

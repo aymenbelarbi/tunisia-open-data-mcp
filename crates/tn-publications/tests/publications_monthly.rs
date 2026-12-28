@@ -9,18 +9,19 @@
     clippy::float_cmp
 )]
 
-mod finances_site;
 mod publication_watch;
+mod publisher_sites;
 
 use std::sync::Arc;
 
-use finances_site::{DECEMBER_2025, Site, ceiling, list, recorded, said};
 use publication_watch::{Signal, look_month};
+use publisher_sites::{DECEMBER_2025, Site, ceiling, list, recorded, said};
 use rmcp::handler::server::wrapper::{Json, Parameters};
 use tn_mcp_common::{Caveat, FieldClass, ResultEnvelope, ToolErrorKind, ToolFailure};
 use tn_publications::{
     HowOften, LeftOutValue, ListIssuesArgs, PublicationFetchArgs, PublicationIssues,
-    PublicationSearchArgs, PublicationTable, PublicationsMcpServer, ReadTableArgs, Status,
+    PublicationSearchArgs, PublicationTable, PublicationsMcpServer, Publisher, ReadTableArgs,
+    Status,
 };
 
 const MONTHLY: &str = "finances/monthly-budget";
@@ -311,7 +312,8 @@ async fn the_issues_of_a_year_or_the_newest_are_listed() {
 async fn a_new_upload_makes_the_later_pages_new_too() {
     let site = Site::start();
     let clock = Arc::new(tn_cache::ManualClock::new(1_798_000_000));
-    let server = PublicationsMcpServer::over_with_clock(site.client(), clock.clone());
+    let server =
+        PublicationsMcpServer::over_with_clock([site.client(Publisher::Finances)], clock.clone());
     issues(&server, None, Some(1), None).await.expect("listed");
     assert_eq!(site.asked(), 1);
     // The second page is read ten hours after the first, so its copy outlives the first one's.
@@ -544,7 +546,8 @@ async fn search_finds_a_table_of_the_month_and_fetch_reads_it() {
 async fn with_the_site_down_the_last_bulletin_is_served_with_its_age() {
     let site = Site::start();
     let clock = Arc::new(tn_cache::ManualClock::new(1_798_000_000));
-    let server = PublicationsMcpServer::over_with_clock(site.client(), clock.clone());
+    let server =
+        PublicationsMcpServer::over_with_clock([site.client(Publisher::Finances)], clock.clone());
     read(&server, asking(None, None)).await.expect("fresh");
     site.go_dark();
     clock.advance_secs(20 * 3600);

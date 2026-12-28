@@ -8,10 +8,10 @@
     clippy::indexing_slicing
 )]
 
-mod finances_site;
+mod publisher_sites;
 
-use finances_site::{Site, ceiling, recorded, said};
 use lopdf::dictionary;
+use publisher_sites::{Site, ceiling, recorded, said};
 use rmcp::handler::server::wrapper::{Json, Parameters};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 use tn_publications::{
@@ -23,6 +23,7 @@ use tn_publications::{
 const LAWS: &str = "finances/finance-laws";
 const REPORTS: &str = "finances/budget-reports";
 const BROCHURES: &str = "finances/debt-brochures";
+const ENERGY: [&str; 2] = ["energiemines/monthly-report", "energiemines/annual-balance"];
 const LAW_2027: &str = "/sites/default/files/2026-12/LF2027_compressed.pdf";
 
 /// A page of one of the ministry's lists, counted from 0.
@@ -499,7 +500,8 @@ async fn each_tool_sends_to_the_one_that_reads_the_publication() {
 
     let list = server.list_publications().await.unwrap().0.data;
     for publication in &list.publications {
-        let texts = [LAWS, REPORTS, BROCHURES].contains(&publication.publication.as_str());
+        let texts = [LAWS, REPORTS, BROCHURES, ENERGY[0], ENERGY[1]]
+            .contains(&publication.publication.as_str());
         let tool = if texts {
             "read_publication_text"
         } else {

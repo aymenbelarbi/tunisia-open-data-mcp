@@ -3,7 +3,7 @@
 This page is the design of `tn-publications-mcp`, the program for public bodies that publish files on
 their own sites. It is for the person who changes or reviews it. **Built so far: the finance
 ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
-brochures. All six tools exist. What is planned is marked so;
+brochures, **and the energy ministry**, with the text of its monthly reports and yearly balances. All six tools exist. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -36,7 +36,7 @@ Each requirement has a way to check it. The tests named without a folder are in
 | **Current.** Every answer gives its newest column and the time the file was read | `the_last_copy_is_served_with_its_age_and_then_no_more` in `publications_server.rs`. `one_call_gives_the_newest_month_beside_the_year_before` in `publications_monthly.rs` |
 | **Reversible.** One publication can be withheld without touching the others | `a_withheld_publication_says_why_and_the_others_go_on` in `publications_server.rs` |
 | **Safe.** The files are untrusted: limits on size, time and memory, a separate process, no other host | The limits of [`parser-worker.md`](parser-worker.md), the tests of the allowlist, and a hostile site in `tests/conformance/tests/sanitisation_behaviour_others.rs` |
-| **Small.** The tool list stays under 30,000 bytes with all three publishers | The budget in `tests/conformance/tests/protocol.rs`: 25,293 bytes on 2026-12-28, with one |
+| **Small.** The tool list stays under 30,000 bytes with all three publishers | The budget in `tests/conformance/tests/protocol.rs`: 25,811 bytes on 2026-12-28, with two |
 
 The first answer about a file waits for the publisher. On 2026-12-28 a page and its workbook took
 about four seconds, and the energy page and one report about the same. The energy site is not always
@@ -101,11 +101,11 @@ Nothing is stored on disk and no history is kept
 | Kept in memory | Fresh for | Then served as stale for | Key |
 |---|---|---|---|
 | Where a yearly publication's file is | 12 hours | 12 hours | `publication-file-{publication}` |
-| A page of a list of issues | 12 hours | 12 hours | `publication-list-{publication}-{number}`, and for every page after the first a hash of the first one's files |
+| A page of a list of issues | 12 hours | 12 hours | `publication-list-{list}-{number}`, the first part a hash of the list's address, and for every page after the first a hash of the first one's files |
 | A parsed file | 24 hours | 24 hours | `publication-{publication}-{address}`, the last part a hash of the file's address |
 | The text of a document | 24 hours | 24 hours | `publication-text-{publication}-{address}` |
 
-Each publication has its own entry, so one page that fails stops one publication. The file's address
+Each page has its own entry, so one that fails stops only what is listed on it. The file's address
 is read from the page first, so a copy is never served longer than the page's answer allows: 24
 hours. When a document is added, the ones below it move down a page; the hash makes the later pages new
 with the first. A file changed under the same address is read again after 24 hours. The `ETag` and
@@ -127,7 +127,8 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | The bulletins of one year | 19 | the whole list. It is not in the order of the months everywhere |
 | The newest finance law | 2 | the list and the file |
 | The finance law of a named year | 2 to 12 | its list has 11 pages of ten |
-| The newest energy report, rainfall report or price list (planned) | 2 | the list and the file |
+| Any energy report or yearly balance | 2 | one page lists them all |
+| The newest rainfall report or price list (planned) | 2 | the list and the file |
 | The rainfall of a named day (planned) | 2 | the site's search finds the day |
 | The rainfall reports of one year (planned) | 2 to 4 | the title search takes a year, 100 a page |
 

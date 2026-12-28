@@ -485,12 +485,13 @@ async fn the_publications_search_and_fetch_agree_with_the_list_and_the_table() {
             "application/vnd.ms-excel",
         ),
     ]);
-    let client = tn_publications::FinancesClient::over(
+    let client = tn_publications::PublisherClient::over(
+        tn_publications::Publisher::Finances,
         loopback_http(&address),
         url::Url::parse(&format!("http://{address}/")).expect("url"),
     );
     let answers = call(
-        tn_publications::PublicationsMcpServer::over(client),
+        tn_publications::PublicationsMcpServer::over([client]),
         vec![
             ("search", json!({ "query": "" })),
             ("list_publications", json!({})),

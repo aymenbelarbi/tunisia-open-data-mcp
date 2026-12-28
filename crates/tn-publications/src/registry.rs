@@ -10,6 +10,7 @@ use tn_mcp_common::fold;
 
 use super::bulletin_layouts::{TABLES, Table};
 use super::issues::Kind;
+use super::publisher::Publisher;
 
 /// How a publication is found and read.
 #[derive(Debug, Clone, Copy)]
@@ -29,7 +30,7 @@ pub(crate) struct Publication {
     /// `publisher/series`: what a caller passes.
     pub id: &'static str,
     /// Who publishes it.
-    pub publisher: &'static str,
+    pub publisher: Publisher,
     /// What it is, in English.
     pub title: &'static str,
     /// The publisher's own title, as it stands on the page.
@@ -54,7 +55,6 @@ pub(crate) struct Publication {
     pub withheld: Option<&'static str>,
 }
 
-const MINISTRY: &str = "Ministère des Finances";
 const RESOURCES: &str = "fr/les-indicateurs/ressources";
 const SPENDING: &str = "fr/les-indicateurs/depenses";
 /// The ministry's documents on resources and balances, ten a page.
@@ -64,11 +64,14 @@ const DEBT: &str = "fr/telechargement?field_secteur_et_domaines_target_id=76";
 /// Its finance laws, with their drafts and annexes.
 const LAWS: &str = "fr/telechargement?field_secteur_et_domaines_target_id=80";
 
+/// The energy ministry's page of publications.
+const ENERGY: &str = "fr/tc/publications/";
+
 /// Every publication this program reads.
 pub(crate) const PUBLICATIONS: &[Publication] = &[
     Publication {
         id: "finances/public-finance-indicators",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "Budget deficit, tax burden and public debt",
         title_fr: "Synthèse des Résultats des Finances Publiques (Budget de l'Etat)",
         holds: "The budget deficit, the tax burden (`Pression Fiscale`) and the outstanding \
@@ -91,7 +94,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/tax-revenue",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "Tax revenue by tax",
         title_fr: "Recettes Fiscales",
         holds: "Direct taxes (wages, other income, oil companies, other companies), indirect \
@@ -112,7 +115,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/non-tax-revenue",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "Non-tax revenue",
         title_fr: "Recettes Non Fiscales (*)",
         holds: "Oil revenue, the gas pipeline fee, income from state holdings, foreign grants, \
@@ -132,7 +135,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/borrowing",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "State borrowing at home and abroad",
         title_fr: "Ressources d'emprunt",
         holds: "Domestic borrowing (Treasury bills and bonds, the national loan, others), foreign \
@@ -164,7 +167,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/expenditure",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "State expenditure by economic type",
         title_fr: "Répartition Economique des Dépenses",
         holds: "Operating expenditure (public wages, running costs of services, `Interventions \
@@ -185,7 +188,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/debt-service",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "Public debt service and outstanding debt",
         title_fr: "Service de la Dette Publique",
         holds: "Debt service, split into principal and interest and into domestic and foreign \
@@ -204,7 +207,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/monthly-budget",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "State budget month by month",
         title_fr: "Résultats Provisoires de l'Exécution du Budget de l'Etat",
         holds: "Revenue, expenditure, borrowing and debt from January to the end of a month, \
@@ -223,7 +226,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/finance-laws",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "Finance laws",
         title_fr: "Loi de finances",
         holds: "The text of the finance law of each year, which sets the budget and changes the \
@@ -248,7 +251,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/budget-reports",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "Half-yearly reports on the budget",
         title_fr: "Rapport semestriel de l'exécution du budget de l'Etat",
         holds: "The ministry's own account of how the budget went, twice a year: revenue, \
@@ -270,7 +273,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     },
     Publication {
         id: "finances/debt-brochures",
-        publisher: MINISTRY,
+        publisher: Publisher::Finances,
         title: "Brochures on the State's debt",
         title_fr: "Brochure mensuelle de la dette de l'Etat",
         holds: "Outstanding debt by lender, currency, instrument and rate, and its service, at \
@@ -288,6 +291,66 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
             "The ministry has put no brochure on its list since the one for December 2021 \
              (checked on 28 December 2026). For later years, read `finances/debt-service` and the \
              table `public-debt` of `finances/monthly-budget`.",
+        ),
+        withheld: None,
+    },
+    Publication {
+        id: "energiemines/monthly-report",
+        publisher: Publisher::Energy,
+        title: "Energy balance, production, demand and trade month by month",
+        title_fr: "Conjoncture énergétique",
+        holds: "The energy observatory's report: the primary energy balance and the deficit, oil \
+                and gas production by field, demand by product, electricity produced and sold, \
+                energy trade in quantity and value, and the prices of Brent, fuels, gas and \
+                electricity. In French, some 39 pages.",
+        unit: "as the text states",
+        first_year: 2017,
+        page: ENERGY,
+        source: Source::Texts(Kind::EnergyReport),
+        words: "energy deficit oil crude petroleum gas production fields demand consumption \
+                electricity power renewable solar wind imports exports brent fuel gasoline diesel \
+                price independence monthly month \
+                énergie énergétique déficit bilan pétrole brut gaz naturel redevance champs \
+                demande consommation électricité renouvelables solaire éolien importations \
+                exportations carburants essence gasoil gpl prix mensuel mois \
+                الطاقة العجز الطاقي الميزان النفط الخام الغاز الطبيعي إنتاج الحقول الطلب استهلاك \
+                الكهرباء الطاقات المتجددة واردات صادرات المحروقات البنزين أسعار",
+        known_faults: &[],
+        note: Some(
+            "Figures run from January to the month of the report; they are not those of the month \
+             alone. The deficit is printed twice: with the royalty in gas for the Algerian \
+             pipeline counted as a national resource, and without it. A row of a table is one line \
+             of text, and an empty cell leaves no trace in it, so check the column on the page. The \
+             ministry's page has no report of 2018, four of 2017, one of 2019 and none of January \
+             2020 (checked on 28 December 2026).",
+        ),
+        withheld: None,
+    },
+    Publication {
+        id: "energiemines/annual-balance",
+        publisher: Publisher::Energy,
+        title: "National energy balance of a year",
+        title_fr: "Bilan National de l'Energie",
+        holds: "Where each form of energy comes from and who uses it, for one year: production, \
+                trade, transformation and final use by sector. For some years also the ministry's \
+                report on the balance.",
+        unit: "as the text states",
+        first_year: 2010,
+        page: ENERGY,
+        source: Source::Texts(Kind::EnergyBalance),
+        words: "energy balance annual yearly final consumption sector industry transport \
+                residential transformation \
+                énergie bilan national annuel année consommation finale secteur industrie transport \
+                résidentiel transformation \
+                الميزان الطاقي الوطني السنوي الاستهلاك النهائي القطاع الصناعة النقل السكني",
+        known_faults: &[],
+        note: Some(
+            "The balance of a year is `2025`, the ministry's report on it `2025-report` (2020 to \
+             2023 and 2025), and its review of ten years `2010-2019`. A balance is one wide table \
+             with many empty cells, which leave no trace in the text: a number's column can only be \
+             seen on the page. The national catalogue has \
+             the balances of 2010 to 2013, 2015 and 2016 as spreadsheets, which \
+             `tn-opendata-mcp` reads.",
         ),
         withheld: None,
     },

@@ -299,7 +299,7 @@ pages of the same law cost none.
 and `fetch`, all read-only, defined in
 [ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) and
 described in the
-[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-and-public-debt-6-tools).
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools).
 There is no tool for this ministry alone. The six yearly publications are one file each, which the
 ministry replaces, so they have no issue to choose. `list_publication_issues` lists the documents of the
 others, with the bulletins before 2018.

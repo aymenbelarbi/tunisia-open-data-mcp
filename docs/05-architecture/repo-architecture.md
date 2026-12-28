@@ -143,7 +143,7 @@ their own binary because they share no client with the CKAN four: `tn-ins-mcp`
 (`dataportal.ins.tn`), `tn-environnement-mcp` (`www.environnement.gov.tn`) and
 `tn-interieur-mcp` (`opendata.interieur.gov.tn`). `tn-publications-mcp` is the one binary for
 public bodies that put files on their own sites, whoever they are; it reads
-`www.finances.gov.tn` so far.
+`www.finances.gov.tn` and `www.energiemines.gov.tn` so far.
 
 The bundle does more than save an install. The national catalogue harvests the sector
 portals, so when one portal is down its error can name the national catalogue as a place to

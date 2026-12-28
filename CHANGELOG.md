@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+### Added
+
+- The energy ministry's monthly report can be read as text: 86 reports, from September 2017 to October 2026, with the energy balance, production, demand, trade and prices from January to the month of the report. Its yearly energy balances from 2010 to 2025 can be read too (#581).
+
 ### Changed
 
 - The code behind `tn-publications-mcp` is a crate of its own, `tn-publications`. Nothing changes for a user (#580).

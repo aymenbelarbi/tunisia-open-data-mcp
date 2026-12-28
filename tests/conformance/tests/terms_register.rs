@@ -26,7 +26,16 @@ fn served_sources() -> BTreeSet<String> {
         .iter()
         .map(|p| p.as_str().to_owned())
         .collect();
-    ids.extend(["ins", "interieur", "environnement", "finances"].map(str::to_owned));
+    ids.extend(
+        [
+            "ins",
+            "interieur",
+            "environnement",
+            "finances",
+            "energiemines",
+        ]
+        .map(str::to_owned),
+    );
     ids
 }
 

@@ -397,7 +397,7 @@ INSTALL = {
              ("tn-ins-mcp", 6, L("National Institute of Statistics", "Institut national de la statistique", "المعهد الوطني للإحصاء")),
              ("tn-environnement-mcp", 4, L("Ministry of Environment", "Ministère de l'Environnement", "وزارة البيئة")),
              ("tn-interieur-mcp", 5, L("Ministry of the Interior", "Ministère de l'Intérieur", "وزارة الداخلية")),
-             ("tn-publications-mcp", 5, L("Ministry of Finance: state budget and public debt", "Ministère des Finances : budget de l'État et dette publique", "وزارة المالية: ميزانية الدولة والدين العمومي"))],
+             ("tn-publications-mcp", 6, L("Ministry of Finance: state budget and public debt", "Ministère des Finances : budget de l'État et dette publique", "وزارة المالية: ميزانية الدولة والدين العمومي"))],
     "prog_b": L("To add one, build it by name and give it its own entry. For the budget, in Claude Code:",
                 "Pour en ajouter un, compilez-le par son nom et donnez-lui sa propre entrée. Pour le budget, dans Claude Code :",
                 "لإضافة برنامج، يُبنى باسمه ويُعطى مدخله الخاص. ومثال الميزانية في Claude Code:"),

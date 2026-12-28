@@ -35,6 +35,7 @@ The repository must contain these spec files in `docs/02-server-specs/`:
 - `MCP-09-registre-data-gov-tn-9.md`
 - `MCP-10-openbaladiati-10.md`
 - `MCP-11-finances-gov-tn-11.md`
+- `MCP-12-energiemines-gov-tn-12.md`
 
 ## Shared Rust architecture rules
 All MCP implementations are Rust binaries in `servers/`, with shared crates in `crates/`. Every crate and binary is prefixed `tn-`.

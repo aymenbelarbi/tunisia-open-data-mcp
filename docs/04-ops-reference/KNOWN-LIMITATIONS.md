@@ -630,8 +630,8 @@ next section is about. The finance laws, the half-yearly reports and the debt br
 
 ### Monthly PDF reports: what can be read exactly
 
-No tool reads the energy reports or the rainfall reports yet. Their tables, and those of the bulletins, were
-measured on 2026-12-28 on 102 files, and
+No tool gives the tables of the energy reports or of the rainfall reports yet; the energy reports are read as
+text. These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what is served.
 The layouts of the reports are added one by one, and the bulletins were the first.
 These parts cannot be read as figures:
@@ -789,9 +789,9 @@ program is **parked**. The datasets are served through the national catalog:
 
 The ministry's energy series are among them: electricity, gas, oil, primary energy, and the
 national energy balances for 2010 to 2013, 2015 and 2016. The energy observatory's monthly
-reports and its later balances are on `www.energiemines.gov.tn` only, which no program reads
-([ADR-0018](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md),
-measured 2026-12-21).
+reports and its later balances are on `www.energiemines.gov.tn` only, and
+`tn-publications-mcp` reads them there
+([MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md)).
 
 Corrected 2026-08-17: `/robots.txt` and `/sitemap.xml` return the same 503 as every other
 path, so nothing supports a claim that the web server is up and only the database is down.

@@ -42,7 +42,7 @@ tool list for five minutes.
 - [`tn-ins-mcp` (6 tools)](#tn-ins-mcp--national-statistics-6-tools)
 - [`tn-environnement-mcp` (4 tools)](#tn-environnement-mcp--environment-ministry-4-tools)
 - [`tn-interieur-mcp` (5 tools)](#tn-interieur-mcp--interior-ministry-5-tools)
-- [`tn-publications-mcp` (6 tools)](#tn-publications-mcp--state-budget-and-public-debt-6-tools)
+- [`tn-publications-mcp` (6 tools)](#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools)
 - [The single-portal programs](#the-single-portal-programs)
 
 ## Which question, which tool
@@ -1338,14 +1338,14 @@ Four facts about the portal shape these tools.
 - A wrong address looks like a page. The portal answers HTTP 200 with its home page for any
   address it does not recognise. That is detected on every response and refused.
 
-## `tn-publications-mcp` — state budget and public debt (6 tools)
+## `tn-publications-mcp` — state budget, public debt and energy (6 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_publications` | What this server reads from the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service) the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. Each with what it holds, the tool that reads it, its first year and the ministry's page. | none |
-| `list_publication_issues` | The bulletins, laws, reports or brochures, latest upload first: the period each covers, its title, its file and whether its tables are read. With `year`, those of one year. | **`publication`**, `year`, `limit` (1–200, default 12), `offset` |
+| `list_publications` | What this server reads. From the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service), the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. From the energy ministry, as text: the monthly energy report and the yearly energy balances. Each with what it holds, the tool that reads it, its first year and the ministry's page. | none |
+| `list_publication_issues` | The bulletins, laws, reports, balances or brochures, latest upload first: the period each covers, its title, its file and whether its tables are read. With `year`, those of one year. | **`publication`**, `year`, `limit` (1–200, default 12), `offset` |
 | `read_publication_table` | Reads one table. A yearly series has for each year the budget as voted, the amended budget where there is one, and the result, with the unit and the cell of every value; the five latest years unless `first_year` asks for more, from 1986. A bulletin has the figures from January to the end of a month beside the same months of the year before, the budget law and earlier results. Each value stands under its year and status, such as `2025 result` or `January-November 2025 provisional`. | **`publication`** (for example `finances/tax-revenue`), `issue` (a month such as `2025-11`), `table`, `first_year`, `limit` (1–500, default 50), `offset` |
-| `read_publication_text` | A few pages of a finance law, a half-yearly report, a debt brochure or a monthly bulletin, as text. Without `issue` it reads the newest. | **`publication`** (for example `finances/finance-laws`), `issue` (`2027`, `2021-amending`, or a month such as `2024-12`), `find` (`الفصل 18`), `from_page`, `pages` (1–10, default 3) |
+| `read_publication_text` | A few pages of a finance law, a half-yearly report, a debt brochure, a monthly bulletin, a monthly energy report or a yearly energy balance, as text. Without `issue` it reads the newest. | **`publication`** (for example `finances/finance-laws`), `issue` (`2027`, `2021-amending`, or a month such as `2024-12`), `find` (`الفصل 18`), `from_page`, `pages` (1–10, default 3) |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -1385,10 +1385,13 @@ In a text (`read_publication_text`):
   PDF there.
 - **Quote the page itself** when the exact words of a law matter. The text can lack a vowel sign or
   a space, and the ministry's file is what counts.
-- **`note`** says which documents of the publication cannot be read here.
+- **`note`** says which documents of the publication cannot be read here, and how its figures are to be read.
+- **An energy report** (`energiemines/monthly-report`) counts from January to its month, so `issue` set to
+  `2026-10` gives ten months. It prints the deficit twice, with and without the royalty in gas.
 
 A workbook or a page that does not fit the rules is refused with its address. The rules are in
-[MCP-11](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read).
+[MCP-11](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read) for the finance ministry and
+[MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#2-the-page-and-its-files) for the energy ministry.
 
 ## The single-portal programs
 

@@ -74,17 +74,17 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 
 ## The PDF reports: what is read, and what is planned
 
-`tn-publications-mcp` reads the first of three PDF publications.
+`tn-publications-mcp` gives the tables of the first of three PDF publications, and the text of the second.
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) fixes what each one gives:
 
 | Publication | As a table | As text only |
 |---|---|---|
 | Monthly budget bulletin (finance ministry), **available** | seven tables, issues from 2018, with `issue` and `table` | the bulletins before 2018, with `read_publication_text` |
-| Monthly energy report (energy ministry), planned | eight tables, issues from March 2020 | planned: the rest of the report, and the issues of 2017 |
+| Monthly energy report (energy ministry), **available as text** | planned: eight tables, issues from March 2020 | every issue since September 2017, with `read_publication_text` |
 | Rainfall (agriculture observatory), planned | the table of stations: day, month and season | planned: the short list of the last 24 hours |
 
-Three more publications of the finance ministry are read as text: the finance laws, the half-yearly
-budget reports and the debt brochures.
+Four more publications are read as text: the finance laws, the half-yearly budget reports and the debt
+brochures of the finance ministry, and the yearly balances of the energy ministry.
 
 ## Arguments that share a name but not a meaning
 
