@@ -113,22 +113,36 @@ pub(super) fn year(word: &str) -> Option<u16> {
     (1990..2100).contains(&year).then_some(year)
 }
 
+/// The names of the months: French without accents, Tunisian Arabic, and the English ones that
+/// titles have.
+const MONTHS: [&[&str]; 12] = [
+    &["janvier", "جانفي"],
+    &["fevrier", "فيفري"],
+    &["mars", "مارس"],
+    &["avril", "أفريل"],
+    &["mai", "ماي"],
+    &["juin", "جوان"],
+    &["juillet", "جويلية"],
+    &["aout", "أوت"],
+    &["septembre", "سبتمبر", "september"],
+    &["octobre", "أكتوبر"],
+    &["novembre", "نوفمبر"],
+    &["decembre", "ديسمبر"],
+];
+
+/// The names a month has in titles with Latin letters, the usual one first: `decembre`.
+pub(super) fn latin_names(month: u8) -> impl Iterator<Item = &'static str> {
+    let names = usize::from(month)
+        .checked_sub(1)
+        .and_then(|index| MONTHS.get(index));
+    names
+        .into_iter()
+        .flat_map(|names| names.iter().copied())
+        .filter(|name| name.is_ascii())
+}
+
 /// The month a word, folded, names in French or in Tunisian Arabic.
 pub(super) fn month_of(word: &str) -> Option<u8> {
-    const MONTHS: [[&str; 2]; 12] = [
-        ["janvier", "جانفي"],
-        ["fevrier", "فيفري"],
-        ["mars", "مارس"],
-        ["avril", "أفريل"],
-        ["mai", "ماي"],
-        ["juin", "جوان"],
-        ["juillet", "جويلية"],
-        ["aout", "أوت"],
-        ["septembre", "سبتمبر"],
-        ["octobre", "أكتوبر"],
-        ["novembre", "نوفمبر"],
-        ["decembre", "ديسمبر"],
-    ];
     let index = MONTHS
         .iter()
         .position(|names| names.iter().any(|name| fold(name) == word))?;
@@ -219,7 +233,8 @@ fn said(element: ElementRef<'_>) -> String {
 /// One issue of a publication.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Issue {
-    /// What a caller passes: `2025-11`, or for a finance law `2027` or `2021-amending`.
+    /// What a caller passes: `2025-11`, `2026-12-25` for a daily report, or for a finance law
+    /// `2027` or `2021-amending`.
     pub id: String,
     /// The title, as the page gives it.
     pub title: String,
@@ -251,6 +266,8 @@ pub enum Kind {
     EnergyBalance,
     /// The prices of a month at the wholesale market of Bir El Kassaa.
     MarketPrices,
+    /// The rain of a day, and of the season to that day.
+    DailyRainfall,
 }
 
 impl Kind {
@@ -286,6 +303,8 @@ impl Kind {
                 (folded.contains("mercuriale") || folded.contains(&fold("تطور التزويد")))
                     && !is_of_some_days(title)
             }
+            // `Pluviométrie`, and once `Pluviométire`.
+            Self::DailyRainfall => fold(title).starts_with("pluviomet"),
         }
     }
 
@@ -332,6 +351,10 @@ impl Kind {
                 let period = period_of(title).or_else(|| half_year(title))?;
                 Some((month_id(period.last), period))
             }
+            Self::DailyRainfall => {
+                let period = period_of(title)?;
+                Some((day_id(period.last, period.day?), period))
+            }
         }
     }
 
@@ -347,7 +370,12 @@ impl Kind {
 
     /// Whether the publisher's list runs from the latest upload to the first.
     pub(crate) fn is_listed_in_order(self) -> bool {
-        self != Self::MarketPrices
+        !matches!(self, Self::MarketPrices | Self::DailyRainfall)
+    }
+
+    /// Whether there is one for most days, so that one is found by a search and not by the list.
+    pub(crate) fn is_daily(self) -> bool {
+        self == Self::DailyRainfall
     }
 
     /// Whether there is one for each year.
@@ -365,6 +393,7 @@ impl Kind {
             Self::EnergyReport => "monthly energy report",
             Self::EnergyBalance => "yearly energy balance",
             Self::MarketPrices => "monthly file of wholesale prices",
+            Self::DailyRainfall => "daily rainfall report",
         }
     }
 }
@@ -372,6 +401,11 @@ impl Kind {
 /// A month as an issue: `2025-11`.
 pub(super) fn month_id(Month { year, month }: Month) -> String {
     format!("{year:04}-{month:02}")
+}
+
+/// A day as an issue: `2026-12-25`.
+pub(super) fn day_id(month: Month, day: u8) -> String {
+    format!("{}-{day:02}", month_id(month))
 }
 
 fn months(year: u16, first: u8, last: u8) -> Period {
@@ -406,7 +440,8 @@ pub(super) fn undated(kind: Kind, entries: &[Entry]) -> Vec<&Entry> {
 
 /// The issues of one kind among the documents of a list, in the list's order.
 ///
-/// A document that stands on two pages, because one was added while they were read, counts once.
+/// A document that stands on two pages, because one was added while they were read, counts once. A
+/// file that the list has under two periods is an issue of each.
 /// A second bulletin for a month is an issue that a later one replaced, since the ministry
 /// corrects them. Of any other document, a second upload with the same title is another address
 /// of the same issue.
@@ -418,7 +453,7 @@ pub fn issues_of(kind: Kind, entries: &[Entry]) -> Vec<Issue> {
         let Some((id, period)) = kind.read(&entry.title) else {
             continue;
         };
-        if !files.insert(entry.url.clone()) {
+        if !files.insert((entry.url.clone(), id.clone())) {
             continue;
         }
         let same = issues

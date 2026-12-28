@@ -32,8 +32,10 @@ the file the publisher serves, not of the recording, because each recording was 
   title, their documents and their links.
 - **The finance law of 2027 and the brochure of December 2021** hold the pages named in the table and none
   of the file's properties.
-- **The three rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
+- **The five rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
   their properties, which name an employee. The text and the place of each word are the same.
+- **The nine pages of the list of rainfall and of its search** are cut to their titles, links and count and to the words that were searched.
+  The script that draws the picture of a file is kept for the first row alone. That of June 2014 is a search that found nothing.
 - **The four files of wholesale prices** lost one line each, a comment with an address inside the observatory's own
   network. That of July 2026 was downloaded twice, the three others once, on 2026-12-28.
 - **The two pages of the list of prices and three pages of a month** are cut to their titles, links and count. The page of
@@ -76,6 +78,17 @@ the file the publisher serves, not of the recording, because each recording was 
 | `onagri/pluies-24h-2026-06-25.pdf` | whole | `c72bb48bb07c7098d3696f564f35e1cb19a314c606ba790dbbf2acaa769d2772` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1782382299_ef9bf1d4a7b4718ff637.pdf) |
 | `onagri/pluies-24h-2026-10-23.pdf` | whole | `fbbc20c57db93ab2f14610017547090f04105a33eb54d126d6a79df1e8aa2ff4` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1792742769_6c158f89bdb16ce7361c.pdf) |
 | `onagri/pluies-24h-2026-11-06.pdf` | whole | `730891a7bdd73ea8568b8350673860bdae65183ae346e9accd18c2c82b364580` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1793957042_59e157a193dd461f4bbf.pdf) |
+| `onagri/pluies-24h-2026-12-28.pdf` | whole | `ce557b20f4f99485d7a0765817a2784fa3f500dce7ef8cb1df86ca10cf2c5274` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798446506_6af3e3468e02d182abfe.pdf) |
+| `onagri/pluies-24h-2026-12-08.pdf` | whole | `0fd3021f1a6e7dbae5c3f0371a279e56d32dd4347847a72d5ab45cc93ce53a58` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1796803548_f4894425b5e8214a40d2.pdf) |
+| `onagri/pluie-2026-12-28-page-1.html` | its documents | `15642f82fa50439072d87be227bee2ac78f0a6625f12ec129ed61e977dcad7ad` | [onagri.nat.tn](https://www.onagri.nat.tn/Pluviometrie-journaliere/fr/181?limit=100&page=1) |
+| `onagri/pluie-recherche-2026-page-1.html` | its documents | `1a5ab6ef8a34f8addea7d65cfdfff110b443a8d5d517392e1c4191e31bc62494` | [onagri.nat.tn](https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=2026&page=1) |
+| `onagri/pluie-recherche-2026-page-2.html` | its documents | `fe9a8d968f9cccfdfc1e76ed6f69e996da554d8c05d125fdc2f81753f3fbd675` | [onagri.nat.tn](https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=2026&page=2) |
+| `onagri/pluie-recherche-2026-12.html` | its documents | `244bff1c1d23b3157cece8aa7f82dfa272f6625740b48ec1ac6580dad9e7808d` | [onagri.nat.tn](https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=decembre+2026&page=1) |
+| `onagri/pluie-recherche-2026-11.html` | its documents | `ab3053cd520dcdca09f82aa72e853dfe52223ef4e2af16f6ecd65f6acb6bf605` | [onagri.nat.tn](https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=novembre+2026&page=1) |
+| `onagri/pluie-recherche-2025-09.html` | its documents | `193ebde1beb5effd5b75d28ec83918190e2cc093cf0fa7d59d50db609a342da4` | [onagri.nat.tn](https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=septembre+2025&page=1) |
+| `onagri/pluie-recherche-2025-09-september.html` | its documents | `963f89d6d6b2b389da5d964fa64cfa0a8f4778376833f7cbc8d25433b2f56eae` | [onagri.nat.tn](https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=september+2025&page=1) |
+| `onagri/pluie-recherche-2014-11.html` | its documents | `bab6d0fd1967bb7a911c0bdbc12b6002630ab44b8e837363c911643dbcfae80d` | [onagri.nat.tn](https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=novembre+2014&page=1) |
+| `onagri/pluie-recherche-2014-06.html` | its documents | `0f370afa3cf0fec07b3f40f1f85c51f1cd656deeb96db0a2e945e8b6db7a76ff` | [onagri.nat.tn](https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=juin+2014&page=1) |
 | `onagri/bir-el-kassaa-2026-07.html` | whole but one line | `ba395bbad6d26326bc4a50b24367cb8e2208137cab00d34ac1f8461d5583167d` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1785832234_ae8a0db03f6b114c96cc.html) |
 | `onagri/bir-el-kassaa-2026-04.html` | whole but one line | `a68787273a1b7241682bfd24adddf1a36bd8f7d689e893a682053e2f9d0e0d8b` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1778077656_897100c251a169fa05be.html) |
 | `onagri/bir-el-kassaa-2024-10.html` | whole but one line | `82c7c0f14ef4b219c79ed4ee8eb45115bc57c781ca6b127ac332cbeab99a7659` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/mercurial/rapp_10_2024.html) |

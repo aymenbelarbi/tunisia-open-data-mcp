@@ -236,6 +236,16 @@ impl PublisherClient {
         Ok(read)
     }
 
+    /// The first page of the observatory's search for the reports whose title has these words. No
+    /// other publisher has one.
+    ///
+    /// # Errors
+    ///
+    /// [`CrawlError::Url`] when the words do not make an address.
+    pub(crate) fn search(&self, words: &str) -> Result<Url, CrawlError> {
+        onagri::search_of(&self.site, words)
+    }
+
     /// The file that the page of an entry links, when the entry is a page; `None` when it links none
     /// on the publisher's site.
     ///

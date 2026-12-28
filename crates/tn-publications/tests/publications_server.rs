@@ -260,7 +260,8 @@ async fn the_list_asks_the_site_nothing() {
             "finances/debt-brochures",
             "energiemines/monthly-report",
             "energiemines/annual-balance",
-            "onagri/wholesale-prices"
+            "onagri/wholesale-prices",
+            "onagri/daily-rainfall"
         ]
     );
     assert_eq!(site.asked(), 0);
@@ -333,7 +334,7 @@ async fn search_understands_the_three_languages() {
     }
     let nothing = server
         .search(Parameters(PublicationSearchArgs {
-            query: "rainfall in Bizerte".to_owned(),
+            query: "train tickets to Bizerte".to_owned(),
         }))
         .await
         .unwrap()

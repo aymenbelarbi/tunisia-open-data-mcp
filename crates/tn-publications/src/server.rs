@@ -20,7 +20,7 @@ use tn_tabular::{IngestLimits, PdfText, TabularFormat};
 
 use super::finances::{LayoutError, read_series};
 use super::find::{in_arabic, pages_with};
-use super::issues::{self, Entry, Issue, Kind, ListPage, month_id};
+use super::issues::{self, Entry, Issue, Kind, ListPage, Period, month_id};
 use super::layouts::Table;
 use super::publisher::{PublishedFile, Publisher, PublisherClient};
 use super::registry::{self, Document, PUBLICATIONS, Publication, Reader, Reports, Source};
@@ -34,14 +34,15 @@ use tn_html_crawl::CrawlError;
 const SERVER: &str = "tn-publications-mcp";
 
 const INSTRUCTIONS: &str = "\
-Tunisia's state budget, public debt, energy and wholesale food prices, as three public bodies \
-publish them on their own sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and \
+Tunisia's state budget, public debt, energy, wholesale food prices and rainfall, as three public \
+bodies publish them on their own sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and \
 `finances/monthly-budget`, the bulletin of each month since 2018; and as text the finance laws \
 since 2001, the half-yearly budget reports and the debt brochures. From the ministry of energy: \
 `energiemines/monthly-report` since 2017, its main tables and all of it as text, and \
 `energiemines/annual-balance`, the energy balance of each year since 2010. From the agriculture \
 observatory: `onagri/wholesale-prices`, the price of fruit, vegetables and fish in a month at the \
-wholesale market near Tunis, for most months since July 2021.
+wholesale market near Tunis, for most months since July 2021, and `onagri/daily-rainfall`, the rain \
+of a day at each station, as text, for most days since July 2014.
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by \
 default its five latest years, or one `table` of the report of a month, by default the newest. \
@@ -78,6 +79,12 @@ Prices are in millimes per kilogram, a thousand to the dinar, and are what trade
 not what a shop asks. Say which month they are for: the newest can be some months old. A month and \
 the same month a year before can be compared within a file, not between files: the observatory \
 changes the older figure.
+
+A report of `onagri/daily-rainfall` is named by its day, `issue` as `2026-12-25`, and counts the rain \
+to 7 that morning: for the rain of 24 December ask for the 25th, and say which day the report itself \
+prints. A full report also has the rain of the month and the season so far beside the usual value. Most \
+reports of 2026 are only a list of the last 24 hours, and many of those cannot be read: then try the \
+days around it.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. \
 Totals, shares and growth rates that the files do not name are not computed here.
@@ -159,6 +166,8 @@ pub enum HowOften {
     HalfYearly,
     /// One file a month.
     Monthly,
+    /// One file for most days.
+    Daily,
 }
 
 /// One issue of a publication.
@@ -658,9 +667,9 @@ impl PublicationsMcpServer {
     /// List the publications.
     #[tool(
         name = "list_publications",
-        title = "List budget, debt, energy and food price publications",
+        title = "List budget, debt, energy, food price and rainfall publications",
         annotations(
-            title = "List budget, debt, energy and food price publications",
+            title = "List budget, debt, energy, food price and rainfall publications",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -671,7 +680,7 @@ impl PublicationsMcpServer {
             ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the \
             monthly budget bulletin since 2018, the main tables of the monthly energy report, \
             yearly energy balances and monthly wholesale food prices. As text: finance laws, half-yearly budget \
-            reports, debt brochures and the whole energy report. Each entry gives what it holds, the tool that reads it, the \
+            reports, debt brochures, the whole energy report and daily rainfall. Each entry gives what it holds, the tool that reads it, the \
             unit, the first year and the publisher's page. The list asks the publishers nothing."
     )]
     pub async fn list_publications(
@@ -701,6 +710,7 @@ impl PublicationsMcpServer {
                         | Kind::DebtBrochure
                         | Kind::EnergyReport
                         | Kind::MarketPrices => HowOften::Monthly,
+                        Kind::DailyRainfall => HowOften::Daily,
                     },
                 },
                 first_year: p.first_year,
@@ -740,9 +750,10 @@ impl PublicationsMcpServer {
         ),
         description = "Lists the documents of a publication, the latest first: monthly \
             bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy \
-            balances or months of food prices, each with its period, its title and its file. To read one you can name, call \
-            the reading tool with `issue` at once. The finance ministry has no search, so `year` \
-            reads its whole list, which can take half a minute the first time."
+            balances, months of food prices or days of rainfall, each with its period, its title and \
+            its file. To read one you can name, call the reading tool with `issue` at once. The \
+            finance ministry has no search, so `year` reads its whole list, which can take half a \
+            minute the first time. Rainfall is listed one year at a time."
     )]
     pub async fn list_publication_issues(
         &self,
@@ -758,19 +769,23 @@ impl PublicationsMcpServer {
         };
         let offset = args.offset.unwrap_or(0) as usize;
         let limit = ISSUES.resolve_usize(args.limit);
-        let of_the_year =
-            |issue: &&Issue| args.year.is_none_or(|year| issue.period.last.year == year);
         let in_order = kind.is_listed_in_order();
-        let Listed {
-            mut issues,
-            undated,
-            whole,
-            age,
-        } = self
-            .issues(publication, kind, |issues| {
-                in_order && args.year.is_none() && issues.len() > offset + limit
-            })
-            .await?;
+        let (
+            Listed {
+                mut issues,
+                undated,
+                whole,
+                age,
+            },
+            year,
+        ) = if kind.is_daily() {
+            self.reports_of_a_year(publication, kind, args.year).await?
+        } else {
+            let enough =
+                |issues: &[Issue]| in_order && args.year.is_none() && issues.len() > offset + limit;
+            (self.issues(publication, kind, enough).await?, args.year)
+        };
+        let of_the_year = |issue: &&Issue| year.is_none_or(|year| issue.period.last.year == year);
         if !in_order {
             issues.sort_by_key(|issue| std::cmp::Reverse(issue.period));
         }
@@ -800,6 +815,14 @@ impl PublicationsMcpServer {
             )
             .with_caveats(text_caveats(&clean))
             .with_caveats(undated)
+            .with_caveats(year.filter(|_| args.year.is_none()).map(|year| {
+                Caveat::PartialCoverage {
+                    detail: format!(
+                        "only the reports of {year} are listed, the year of the newest; pass \
+                         `year` for those of another"
+                    ),
+                }
+            }))
             .with_field_classes(ISSUE_FIELD_CLASSES),
         ))
     }
@@ -887,19 +910,19 @@ impl PublicationsMcpServer {
     /// Read some pages of a document.
     #[tool(
         name = "read_publication_text",
-        title = "Read a law, report or brochure",
+        title = "Read a law, report, brochure or rainfall bulletin",
         annotations(
-            title = "Read a law, report or brochure",
+            title = "Read a law, report, brochure or rainfall bulletin",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
             open_world_hint = true
         ),
         description = "Returns the text of a few pages of a finance law, a half-yearly budget \
-            report, a debt brochure, a monthly budget or energy report or a yearly energy balance, \
-            page by page as the file has it. Give `issue`, such as `2027` for the finance law of \
-            2027 or `2026-10` for energy to the end of October 2026; without it the newest \
-            document is read. `find` returns only the pages with your words. For figures, \
+            report, a debt brochure, a monthly budget or energy report, a yearly energy balance or \
+            a daily rainfall report, page by page as the file has it. Give `issue`, such as `2027` for \
+            the finance law of 2027, `2026-10` for energy to the end of October 2026 or `2026-12-25` \
+            for the rain reported that day; without it the newest document is read. `find` returns only the pages with your words. For figures, \
             prefer `read_publication_table` where a table has them. A document that is only \
             pictures is refused: this server does no OCR."
     )]
@@ -922,6 +945,9 @@ impl PublicationsMcpServer {
             .transpose()?;
         let (issue, undated, list_age) = self.issue(publication, kind, asked, false).await?;
         let (text, age) = self.text(publication, &issue).await?;
+        if kind.is_daily() && !text.unreadable_words.is_empty() {
+            return Err(no_stations(&issue));
+        }
         let from = args.from_page.unwrap_or(1).max(1);
         let words = args
             .find
@@ -995,9 +1021,9 @@ impl PublicationsMcpServer {
     /// Search the publications.
     #[tool(
         name = "search",
-        title = "Search budget, debt, energy and food price publications",
+        title = "Search budget, debt, energy, food price and rainfall publications",
         annotations(
-            title = "Search budget, debt, energy and food price publications",
+            title = "Search budget, debt, energy, food price and rainfall publications",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1005,7 +1031,7 @@ impl PublicationsMcpServer {
         ),
         description = "Use this one-argument search only if your client can call just `search` and \
             `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and \
-            debt series, laws, energy reports and food prices of three Tunisian public bodies by \
+            debt series, laws, energy reports, food prices and rainfall of three Tunisian public bodies by \
             words in French, Arabic or English. It looks in what they are about, not in their text. \
             Returns documents with ids that `fetch` reads."
     )]
@@ -1075,9 +1101,9 @@ impl PublicationsMcpServer {
     /// Read one publication named by a `search` id.
     #[tool(
         name = "fetch",
-        title = "Fetch a budget, debt, energy or food price document",
+        title = "Fetch a budget, debt, energy, food price or rainfall document",
         annotations(
-            title = "Fetch a budget, debt, energy or food price document",
+            title = "Fetch a budget, debt, energy, food price or rainfall document",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1223,8 +1249,19 @@ impl PublicationsMcpServer {
         kind: Kind,
         enough: impl Fn(&[Issue]) -> bool,
     ) -> Result<Listed, ToolFailure> {
-        self.not_withheld(publication)?;
         let page = self.page(publication)?;
+        self.issues_on(publication, kind, page, enough).await
+    }
+
+    /// As [`issues`](Self::issues), on another list of the publisher's: that of a search.
+    async fn issues_on(
+        &self,
+        publication: &'static Publication,
+        kind: Kind,
+        page: url::Url,
+        enough: impl Fn(&[Issue]) -> bool,
+    ) -> Result<Listed, ToolFailure> {
+        self.not_withheld(publication)?;
         // Publications that stand on one page share it.
         let list = tn_tabular::sheet_key(page.as_str());
         let mut entries: Vec<Entry> = Vec::new();
@@ -1270,6 +1307,91 @@ impl PublicationsMcpServer {
         }
     }
 
+    /// The reports whose titles have these words. The site searches titles, whatever the accents.
+    async fn found(
+        &self,
+        publication: &'static Publication,
+        kind: Kind,
+        words: &str,
+    ) -> Result<Listed, ToolFailure> {
+        let page = self.client(publication)?.search(words);
+        let page = page.map_err(|e| failure(&e))?;
+        self.issues_on(publication, kind, page, |_| false).await
+    }
+
+    /// The daily reports of a year, and the year: that of the newest when none is given. The
+    /// whole list has some 4,000, on 41 pages in no order of time.
+    async fn reports_of_a_year(
+        &self,
+        publication: &'static Publication,
+        kind: Kind,
+        year: Option<u16>,
+    ) -> Result<(Listed, Option<u16>), ToolFailure> {
+        if year.is_some() {
+            let year = year.map(|year| year.to_string()).unwrap_or_default();
+            let found = self.found(publication, kind, &year).await?;
+            return Ok((found, year.parse().ok()));
+        }
+        let first = self
+            .issues(publication, kind, |issues| !issues.is_empty())
+            .await?;
+        let Some(year) = newest(&first.issues).map(|issue| issue.period.last.year) else {
+            return Ok((first, None));
+        };
+        let mut found = self.found(publication, kind, &year.to_string()).await?;
+        found.age = found.age.older(first.age);
+        Ok((found, Some(year)))
+    }
+
+    /// The report of a day. When its month has none, the months beside it are searched for the
+    /// nearest, so that a refusal says which days there are.
+    async fn report_of_a_day(
+        &self,
+        publication: &'static Publication,
+        kind: Kind,
+        asked: &Asked,
+    ) -> Result<(Issue, Option<Caveat>, CacheAge), ToolFailure> {
+        let wanted = asked.period();
+        if asked.last.year < publication.first_year {
+            return Err(no_report(kind, asked, None, None, (asked.last, asked.last)));
+        }
+        let mut near: Vec<Period> = Vec::new();
+        let mut age: Option<CacheAge> = None;
+        for name in issues::latin_names(asked.last.month) {
+            let words = format!("{name} {}", asked.last.year);
+            let listed = self.found(publication, kind, &words).await?;
+            let age = *age.insert(age.map_or(listed.age, |age| age.older(listed.age)));
+            if let Some(issue) = listed.issues.iter().find(|issue| issue.id == asked.id) {
+                return Ok((issue.clone(), None, age));
+            }
+            near.extend(listed.issues.iter().map(|issue| issue.period));
+        }
+        let (mut from, mut to) = (asked.last, asked.last);
+        for (is_missing, beside, end) in [
+            (
+                near.iter().all(|day| *day > wanted),
+                asked.last.before(),
+                &mut from,
+            ),
+            (
+                near.iter().all(|day| *day < wanted),
+                asked.last.after(),
+                &mut to,
+            ),
+        ] {
+            let name = issues::latin_names(beside.month).next();
+            if let Some(name) = name.filter(|_| is_missing) {
+                let words = format!("{name} {}", beside.year);
+                let listed = self.found(publication, kind, &words).await?;
+                near.extend(listed.issues.iter().map(|issue| issue.period));
+                *end = beside;
+            }
+        }
+        let before = near.iter().filter(|day| **day < wanted).max().copied();
+        let after = near.iter().filter(|day| **day > wanted).min().copied();
+        Err(no_report(kind, asked, before, after, (from, to)))
+    }
+
     /// The issue asked for, or the newest, with what is wrong with the list and its age. With
     /// `as_table`, the newest that holds one.
     async fn issue(
@@ -1279,6 +1401,9 @@ impl PublicationsMcpServer {
         asked: Option<Asked>,
         as_table: bool,
     ) -> Result<(Issue, Option<Caveat>, CacheAge), ToolFailure> {
+        if let Some(asked) = asked.as_ref().filter(|_| kind.is_daily()) {
+            return self.report_of_a_day(publication, kind, asked).await;
+        }
         let Listed {
             mut issues,
             undated,
@@ -1777,11 +1902,22 @@ struct Asked {
     id: String,
     /// The last month it covers.
     last: Month,
+    /// The day, for a daily report.
+    day: Option<u8>,
 }
 
 impl Asked {
-    /// Read `issue`. Of a monthly document a year is its December and a day its month; a finance
-    /// law and an energy balance are named by their years alone.
+    /// The days it covers, for a daily report.
+    fn period(&self) -> Period {
+        Period {
+            last: self.last,
+            first: self.last,
+            day: self.day,
+        }
+    }
+
+    /// Read `issue`. Of a monthly document a year is its December and a day its month; a daily
+    /// report is named by its day alone, and a finance law and an energy balance by their years.
     fn read(kind: Kind, issue: &str) -> Result<Self, ToolFailure> {
         let issue = issue.trim();
         let wrong = || {
@@ -1801,6 +1937,11 @@ impl Asked {
                 | Kind::MarketPrices => {
                     format!("`issue` is a month such as `2025-11`, not `{issue}`.")
                 }
+                Kind::DailyRainfall => format!(
+                    "`issue` is a day such as `2026-12-25`, not `{issue}`. \
+                     `list_publication_issues` with `year` lists the days of a year that have a \
+                     report."
+                ),
             })
         };
         let year = |text: &str| {
@@ -1833,12 +1974,30 @@ impl Asked {
                 return Ok(Self {
                     id: month_id(last),
                     last,
+                    day: None,
+                });
+            }
+            Kind::DailyRainfall => {
+                let read = tn_mcp_common::date::read_date(issue).map_err(|_| wrong())?;
+                if read.precision != tn_mcp_common::date::Precision::Day {
+                    return Err(wrong());
+                }
+                let end = read.end();
+                let last = Month {
+                    year: end.year,
+                    month: end.month,
+                };
+                return Ok(Self {
+                    id: issues::day_id(last, end.day),
+                    last,
+                    day: Some(end.day),
                 });
             }
         };
         Ok(Self {
             id: issue.to_owned(),
             last: last.ok_or_else(wrong)?,
+            day: None,
         })
     }
 }
@@ -1940,6 +2099,66 @@ fn no_issue(
     })
 }
 
+/// No report of a day, and the nearest days that have one. `looked_in` are the first and the last
+/// month that were searched.
+fn no_report(
+    kind: Kind,
+    asked: &Asked,
+    before: Option<Period>,
+    after: Option<Period>,
+    looked_in: (Month, Month),
+) -> ToolFailure {
+    let whole = |month: Month| Period {
+        last: month,
+        first: month,
+        day: None,
+    };
+    let (from, to) = (whole(looked_in.0).start(), whole(looked_in.1).end());
+    let begins = format!(" The list begins on {}.", super::onagri::FIRST_REPORT);
+    let near = match (before, after) {
+        (Some(before), Some(after)) => format!(
+            "The nearest day before it is {}, and the nearest after it {}.",
+            before.end(),
+            after.end()
+        ),
+        (Some(before), None) => format!(
+            "The nearest day before it is {}. There is none after it up to {to}.",
+            before.end()
+        ),
+        (None, Some(after)) => format!(
+            "The nearest day after it is {}. There is none before it from {from} on.{begins}",
+            after.end()
+        ),
+        (None, None) => format!("It has none from {from} to {to}.{begins}"),
+    };
+    ToolFailure::new(
+        ToolErrorKind::NotFound,
+        format!(
+            "the publisher's list has no {} for {}",
+            kind.noun(),
+            asked.id
+        ),
+    )
+    .suggesting(near)
+}
+
+/// A list of stations whose names cannot be read (#588).
+fn no_stations(issue: &Issue) -> ToolFailure {
+    ToolFailure::new(
+        ToolErrorKind::UnsupportedResource,
+        format!(
+            "the report of {} is a list of the last 24 hours whose font does not say which letters \
+             it draws, so the names of the stations cannot be read",
+            issue.id
+        ),
+    )
+    .suggesting(format!(
+        "No amount is returned, because it would stand without its station. A person can read the \
+         file: {}. The reports of the days around it may be readable.",
+        tn_mcp_security::redact_url(&issue.url)
+    ))
+}
+
 /// The documents of a list whose title names no period, as a caveat; `None` when every one does.
 fn undated(kind: Kind, entries: &[Entry]) -> Option<Caveat> {
     let named: Vec<String> = issues::undated(kind, entries)
@@ -1951,7 +2170,13 @@ fn undated(kind: Kind, entries: &[Entry]) -> Option<Caveat> {
             format!("`{title}` ({})", tn_mcp_security::redact_url(&entry.url))
         })
         .collect();
-    let period = if kind.is_yearly() { "year" } else { "month" };
+    let period = if kind.is_yearly() {
+        "year"
+    } else if kind.is_daily() {
+        "day"
+    } else {
+        "month"
+    };
     (!named.is_empty()).then(|| Caveat::PartialCoverage {
         detail: format!(
             "the title of a {} in the publisher's list names no {period}, so it is not offered: {}",
@@ -2242,8 +2467,8 @@ impl ServerHandler for PublicationsMcpServer {
 
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(SERVER, env!("CARGO_PKG_VERSION"))
-            .with_title("Tunisia budget, debt, energy and food price publications")
-            .with_description("Read-only access to the budget and public debt tables and finance laws of the Tunisian Ministry of Finance, to the energy reports and balances of the ministry of energy, and to the wholesale food prices of the agriculture observatory.")
+            .with_title("Tunisia budget, debt, energy, food price and rainfall publications")
+            .with_description("Read-only access to the budget and public debt tables and finance laws of the Tunisian Ministry of Finance, to the energy reports and balances of the ministry of energy, and to the wholesale food prices and daily rainfall of the agriculture observatory.")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }

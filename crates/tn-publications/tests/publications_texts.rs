@@ -499,7 +499,8 @@ async fn each_tool_sends_to_the_one_that_reads_the_publication() {
 
     let list = server.list_publications().await.unwrap().0.data;
     for publication in &list.publications {
-        let texts = [LAWS, REPORTS, BROCHURES].contains(&publication.publication.as_str());
+        let texts = [LAWS, REPORTS, BROCHURES, "onagri/daily-rainfall"]
+            .contains(&publication.publication.as_str());
         let tool = if texts {
             "read_publication_text"
         } else {

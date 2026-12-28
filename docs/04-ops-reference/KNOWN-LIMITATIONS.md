@@ -650,8 +650,9 @@ read on 2026-12-28, 1,611 rows.
 Of the energy report ten tables are given: the primary energy balance, trade in three units, crude oil, gas, the
 demand for gas, petroleum products, the electricity produced and the electricity sold. The rest of it is text. The
 [yearly energy balances](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#the-yearly-balance) from 2010 to 2025 are read
-whole; the ministry's reports on them are text. No tool reads the
-rainfall reports yet. These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
+whole; the ministry's reports on them are text. The
+rainfall reports are read as text, and their table is next
+([#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587)). These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what is served.
 The layouts are added one by one ([MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#3-what-a-report-holds)
 lists those of the energy report).
@@ -659,8 +660,14 @@ These parts cannot be read as figures:
 
 - **Issues that are pictures.** 27 of the 30 pages of the budget bulletin of July 2021.
 - **Two bulletin pages** on which the PDF parser fails, in the issues of early 2018 and September 2018.
-- **The short rainfall list of the last 24 hours.** It has the same title as the full table, and in some of
-  them the station names have no readable letters.
+- **The short rainfall list of the last 24 hours.** It has the same title as the full report. Of the 151 entries of
+  2026, all opened on 2026-12-28, 125 are such lists and 26 are full reports. In 94 of the 125 the font does not say
+  which letters it draws, so the names of the stations cannot be read. Such a list is refused with its address,
+  because an amount without its station is no answer. The other 31 are given as text.
+- **The day of a rainfall report.** Its title names it, and the list has titles that are wrong: six days of
+  November 2014 stand on it a second time with a report of December, 17 December 2014 has a report of July, and `10 Mai 202` lacks a digit, so
+  10 May 2020 is not found. In 8 of the 26 full reports of 2026 the title has the last day the report covers and not its
+  own. The report prints both days, and the text begins with them.
 - **Some tables of the energy reports of 2017,** which have another form. The balance, trade,
   crude oil, the demand for gas and the production of electricity are read in all four reports of that year, gas in two of them. No table
   has the heading of the sales or of the petroleum products.

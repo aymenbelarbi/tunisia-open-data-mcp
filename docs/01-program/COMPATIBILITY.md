@@ -834,6 +834,9 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   descriptions name them, and three arguments accept `onagri/wholesale-prices`; `read_publication_text` does not, since
   those files have no pages. The list of `tn-publications-mcp` goes from 26,275 to 26,646 bytes, and its budget to
   26,800. The other programs' lists are unchanged.
+- 2026-12-28, #586: `tn-publications-mcp` reads the daily rainfall reports of the agriculture observatory as text. The titles and
+  descriptions name them, two arguments accept `onagri/daily-rainfall`, its `issue` is a day, and `how_often` can be `daily`.
+  The list of `tn-publications-mcp` goes from 26,646 to 26,953 bytes, and its budget to 27,100. The other programs' lists are unchanged.
 
 ## Paging
 

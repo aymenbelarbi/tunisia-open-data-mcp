@@ -58,6 +58,7 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `not_stated` | `status` | The file marks the column in a way it does not explain. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
 | `yearly` | `how_often` | A publication that is one file with a column for each year, which the ministry replaces, or one with a file for each year, such as the finance laws. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
 | `monthly` | `how_often` | A publication with one file for each month. `list_publication_issues` lists them. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
+| `daily` | `how_often` | A publication with one file for most days, such as the rainfall reports. `list_publication_issues` lists those of one year at a time. | `docs/02-server-specs/MCP-13-onagri-nat-tn-13.md` | this project | 2026-12-28 |
 | `half_yearly` | `how_often` | A publication with one file for June and one for December. `list_publication_issues` lists them. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
 | `source_error` | `reason` | A cell of a yearly series that holds a spreadsheet error, such as `#DIV/0!`. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
 | `unreadable` | `reason` | A cell of a yearly series that holds text where a number should be. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |

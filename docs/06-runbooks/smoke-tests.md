@@ -147,7 +147,9 @@ cargo test --locked -p tn-publications --features live-tests --test publications
 The first reads the six workbooks and the seven tables of the newest bulletin: 14 requests, one a second, in
 22 seconds on 2026-12-28. It then opens five documents of the energy ministry, which is slow on some days,
 and reads the tables of its newest report and its newest yearly balance: eight requests. Last it reads three months of the
-agriculture observatory's wholesale prices: seven requests, in 7 seconds on 2026-12-28. The second makes three.
+agriculture observatory's wholesale prices: seven requests, in 7 seconds on 2026-12-28; and four of its rainfall
+reports, found by their day: eight requests, in
+9 seconds on 2026-12-28. The second makes three.
 
 | It prints | It means | Do this |
 |---|---|---|

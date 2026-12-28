@@ -4,7 +4,7 @@ This page is the design of `tn-publications-mcp`, the program for public bodies 
 their own sites. It is for the person who changes or reviews it. **It reads the finance
 ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
 brochures, **the energy ministry**, with its monthly reports, as text and as ten tables, and its yearly balances, **and the
-agriculture observatory**, with its monthly wholesale prices. All six tools exist. What is planned is marked so;
+agriculture observatory**, with its monthly wholesale prices and, as text, its daily rainfall reports. All six tools exist. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -72,6 +72,12 @@ later than the newest on the first page needs no other page. The list of wholesa
 time, so a list of its months is made from both its pages. One call reads at most 30 pages; the longest
 list had 19 on 2026-12-28.
 
+**A search.** The rainfall reports are some 4,050, one for most days, on 41 pages in no order of time. They are the only
+ones the publisher's own search can find: it looks in the titles, whatever the accents. A day is looked for among
+the reports of its month, one request. When the month has no such day, the months beside it are searched, so that the
+refusal names the nearest day before and after. The newest report stands on the first page of the list. A year is
+one search of two to four pages, and without a year the list is that of the newest report's year.
+
 **The link.** A link on a page is resolved as a browser does it: against the page's `<base href>` when
 it has one, and against the page's own address otherwise. The result must be on the publisher's host.
 The energy ministry's page has such a base, and without this rule every link on it answers 404. The
@@ -137,9 +143,10 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | Any energy report or yearly balance | 2 | one page lists them all |
 | The newest month of wholesale prices | 2 | the list and the file |
 | An older month of wholesale prices | 2 to 4 | the list has two pages, and most entries lead to a page that links the file |
-| The newest rainfall report (planned) | 2 | the list and the file |
-| The rainfall of a named day (planned) | 2 | the site's search finds the day |
-| The rainfall reports of one year (planned) | 2 to 4 | the title search takes a year, 100 a page |
+| The newest rainfall report | 2 | the list and the file |
+| The rainfall report of a named day | 2, in September up to 3 | a search for its month, and the file. Three titles of September 2025 have the English name of the month |
+| A day without a report | 1 to 3 | the month, and the months beside it when the nearest day is not in it |
+| The rainfall reports of one year | 2 to 4 | the search takes a year, a hundred reports a page |
 
 ## When something goes wrong
 

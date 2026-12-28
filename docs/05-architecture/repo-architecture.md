@@ -327,7 +327,7 @@ fixtures/
 ├── offline/  4 files
 ├── pdf/      1 file
 ├── portals/  3 files
-├── publications/ 55 files
+├── publications/ 67 files
 ├── tls/      12 files
 ├── tsv/      1 file
 └── xlsx/     2 files

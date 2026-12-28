@@ -13,7 +13,7 @@ register, it names places in files and never a person, and it draws no legal con
 |---|---|---|
 | `www.finances.gov.tn` | every cell and the hidden properties of the six workbooks; the text and properties of the bulletin of December 2025 | the 185 other bulletins, the debt brochures, the laws |
 | `www.energiemines.gov.tn` | the text and properties of the report of October 2026 | the 85 other reports, the 41 other files |
-| `www.onagri.nat.tn` | the text and properties of the rainfall report of 25 December 2026; the price file of July 2026 | the other days and months, the dam files |
+| `www.onagri.nat.tn` | the text and properties of the rainfall report of 25 December 2026, and those of five lists of the last 24 hours; the price file of July 2026 | the other days and months, the dam files |
 
 The text was searched for titles of address, e-mail signs and words such as "director", "contact"
 and "prepared by", in French, and every match was read. Arabic text was not searched apart from
