@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.7.0 — 2026-12-28
+
+Version 1.7.0 brings Tunisia's energy figures. `tn-publications-mcp` reads the monthly report of the energy ministry's observatory, 86 issues from September 2017 to October 2026: the energy deficit, trade, oil, gas, petroleum products and electricity as tables, and all of it as text. It also reads the energy balance of each year from 2010 to 2025, which says who used energy and in what form. A month's figures run from January, because the report prints no month alone. Nothing of 2018 is on the ministry's page, some tables of some reports are refused because their heading is missing or out of date, and a figure that does not fit the totals beside it is left out and named. No tool changed its name.
+
 ### Added
 
 - The energy ministry's monthly report can be read as text: 86 reports, from September 2017 to October 2026, with the energy balance, production, demand, trade and prices from January to the month of the report. The ministry's reports on its yearly energy balances can be read in the same way (#581).
@@ -942,10 +946,13 @@ Version 1.4.0 was cut on 2026-12-23 and never carried another number.
 Until 2026-12-21 the number 1.4.0 named the version now numbered 0.11.0.
 Version 1.5.0 was cut on 2026-12-28 and never carried another number.
 Until 2026-12-21 the number 1.5.0 named the version now numbered 0.12.0.
+Versions 1.6.0 and 1.7.0 were cut the same day and never carried another number.
+Until 2026-12-21 the numbers 1.6.0 and 1.7.0 named the versions now numbered 0.13.0 and 0.14.0.
 
 | Version | Numbered until 2026-12-21 | Date |
 |---|---|---|
 | 1.6.0 | (new) | 2026-12-28 |
+| 1.7.0 | (new) | 2026-12-28 |
 | 1.5.0 | (new) | 2026-12-28 |
 | 1.4.0 | (new) | 2026-12-23 |
 | 1.3.0 | (new) | 2026-12-22 |

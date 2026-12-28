@@ -7,7 +7,7 @@ it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **the eight tables of the report that can be read cell by cell** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)), **and the figures of the yearly balances** ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
+| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **the eight tables of the report that can be read cell by cell** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)), **and the figures of the yearly balances** ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)). All of it is in every release from version 1.7.0 |
 | Publisher | Ministère de l'Industrie, des Mines et de l'Energie, a public body. The report is written by its Observatoire National de l'Energie et des Mines |
 | Site | <https://www.energiemines.gov.tn>, TYPO3. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
