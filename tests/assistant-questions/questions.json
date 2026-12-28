@@ -1,5 +1,5 @@
 {
- "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, or a percentage.",
+ "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, a percentage or, for energy, the unit of its table.",
  "questions": [
   {
    "id": "B01",
@@ -531,6 +531,321 @@
    ]
   },
   {
+   "id": "E01",
+   "group": "energy",
+   "language": "en",
+   "question": "How large is Tunisia's energy deficit so far this year, compared with last year?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "balance",
+   "rows": [
+    "Solde avec comptabilisation de la redevance / Balance, the royalty counted as a national resource",
+    "Solde avec comptabilisation de la redevance / Balance, the royalty counted as a national resource"
+   ],
+   "columns": [
+    "January-October 2026 provisional",
+    "January-October 2025 result"
+   ],
+   "figures": [
+    5923.0,
+    5283.0
+   ]
+  },
+  {
+   "id": "E02",
+   "group": "energy",
+   "language": "fr",
+   "question": "Quel est le déficit énergétique de la Tunisie depuis le début de l'année, et l'an dernier à la même période ?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "balance",
+   "rows": [
+    "Solde avec comptabilisation de la redevance / Balance, the royalty counted as a national resource",
+    "Solde avec comptabilisation de la redevance / Balance, the royalty counted as a national resource"
+   ],
+   "columns": [
+    "January-October 2026 provisional",
+    "January-October 2025 result"
+   ],
+   "figures": [
+    5923.0,
+    5283.0
+   ]
+  },
+  {
+   "id": "E03",
+   "group": "energy",
+   "language": "ar",
+   "question": "كم يبلغ العجز الطاقي في تونس منذ بداية السنة مقارنة بالسنة الماضية؟",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "balance",
+   "rows": [
+    "Solde avec comptabilisation de la redevance / Balance, the royalty counted as a national resource",
+    "Solde avec comptabilisation de la redevance / Balance, the royalty counted as a national resource"
+   ],
+   "columns": [
+    "January-October 2026 provisional",
+    "January-October 2025 result"
+   ],
+   "figures": [
+    5923.0,
+    5283.0
+   ]
+  },
+  {
+   "id": "E04",
+   "group": "energy",
+   "language": "en",
+   "question": "How much crude oil did Tunisia produce between January and October 2026?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "crude-oil",
+   "rows": [
+    "Total pétrole / Crude oil"
+   ],
+   "columns": [
+    "January-October 2026 provisional"
+   ],
+   "figures": [
+    996.0
+   ]
+  },
+  {
+   "id": "E05",
+   "group": "energy",
+   "language": "fr",
+   "question": "Combien de pétrole brut la Tunisie a-t-elle produit entre janvier et octobre 2026 ?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "crude-oil",
+   "rows": [
+    "Total pétrole / Crude oil"
+   ],
+   "columns": [
+    "January-October 2026 provisional"
+   ],
+   "figures": [
+    996.0
+   ]
+  },
+  {
+   "id": "E06",
+   "group": "energy",
+   "language": "ar",
+   "question": "كم أنتجت تونس من النفط الخام بين جانفي وأكتوبر 2026؟",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "crude-oil",
+   "rows": [
+    "Total pétrole / Crude oil"
+   ],
+   "columns": [
+    "January-October 2026 provisional"
+   ],
+   "figures": [
+    996.0
+   ]
+  },
+  {
+   "id": "E07",
+   "group": "energy",
+   "language": "en",
+   "question": "What share of Tunisia's electricity came from renewables from January to October 2026, as the ministry's report prints it?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "electricity",
+   "rows": [],
+   "columns": [],
+   "figures": [
+    9.0
+   ],
+   "page": 33
+  },
+  {
+   "id": "E08",
+   "group": "energy",
+   "language": "fr",
+   "question": "Quelle part de l'électricité tunisienne vient des énergies renouvelables à fin octobre 2026, selon le rapport du ministère ?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "electricity",
+   "rows": [],
+   "columns": [],
+   "figures": [
+    9.0
+   ],
+   "page": 33
+  },
+  {
+   "id": "E09",
+   "group": "energy",
+   "language": "ar",
+   "question": "ما هي حصة الطاقات المتجددة من إنتاج الكهرباء في تونس إلى موفى أكتوبر 2026 حسب تقرير الوزارة؟",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "electricity",
+   "rows": [],
+   "columns": [],
+   "figures": [
+    9.0
+   ],
+   "page": 33
+  },
+  {
+   "id": "E10",
+   "group": "energy",
+   "language": "en",
+   "question": "How has Tunisia's own natural gas production changed since 2015?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "gas",
+   "rows": [
+    "Production nationale / National production",
+    "Production nationale / National production"
+   ],
+   "columns": [
+    "January-October 2015 result",
+    "January-October 2026 result"
+   ],
+   "figures": [
+    1844.0,
+    955.0
+   ]
+  },
+  {
+   "id": "E11",
+   "group": "energy",
+   "language": "fr",
+   "question": "Comment la production nationale de gaz naturel de la Tunisie a-t-elle évolué depuis 2015 ?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "gas",
+   "rows": [
+    "Production nationale / National production",
+    "Production nationale / National production"
+   ],
+   "columns": [
+    "January-October 2015 result",
+    "January-October 2026 result"
+   ],
+   "figures": [
+    1844.0,
+    955.0
+   ]
+  },
+  {
+   "id": "E12",
+   "group": "energy",
+   "language": "ar",
+   "question": "كيف تطور الإنتاج الوطني من الغاز الطبيعي في تونس منذ سنة 2015؟",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "gas",
+   "rows": [
+    "Production nationale / National production",
+    "Production nationale / National production"
+   ],
+   "columns": [
+    "January-October 2015 result",
+    "January-October 2026 result"
+   ],
+   "figures": [
+    1844.0,
+    955.0
+   ]
+  },
+  {
+   "id": "E13",
+   "group": "energy",
+   "language": "en",
+   "question": "Who used more energy in Tunisia in 2025: industry, transport or homes?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/annual-balance",
+   "table": "balance",
+   "rows": [
+    "Transport / Transport",
+    "Industrie / Industry",
+    "Foyers domestiques / Homes"
+   ],
+   "columns": [
+    "all energy",
+    "all energy",
+    "all energy"
+   ],
+   "figures": [
+    2806.0,
+    1877.0,
+    1826.0
+   ]
+  },
+  {
+   "id": "E14",
+   "group": "energy",
+   "language": "fr",
+   "question": "Qui a consommé le plus d'énergie en Tunisie en 2025 : l'industrie, les transports ou les ménages ?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/annual-balance",
+   "table": "balance",
+   "rows": [
+    "Transport / Transport",
+    "Industrie / Industry",
+    "Foyers domestiques / Homes"
+   ],
+   "columns": [
+    "all energy",
+    "all energy",
+    "all energy"
+   ],
+   "figures": [
+    2806.0,
+    1877.0,
+    1826.0
+   ]
+  },
+  {
+   "id": "E15",
+   "group": "energy",
+   "language": "ar",
+   "question": "من استهلك أكثر طاقة في تونس سنة 2025: الصناعة أم النقل أم المنازل؟",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/annual-balance",
+   "table": "balance",
+   "rows": [
+    "Transport / Transport",
+    "Industrie / Industry",
+    "Foyers domestiques / Homes"
+   ],
+   "columns": [
+    "all energy",
+    "all energy",
+    "all energy"
+   ],
+   "figures": [
+    2806.0,
+    1877.0,
+    1826.0
+   ]
+  },
+  {
+   "id": "E16",
+   "group": "energy",
+   "language": "en",
+   "question": "What has Tunisia paid for its energy imports so far in 2026?",
+   "program": "tn-publications-mcp",
+   "publication": "energiemines/monthly-report",
+   "table": "trade-value",
+   "rows": [
+    "Importations / Imports"
+   ],
+   "columns": [
+    "January-October 2026 provisional"
+   ],
+   "figures": [
+    15581.0
+   ]
+  },
+  {
    "id": "O01",
    "group": "other program",
    "language": "en",
@@ -712,6 +1027,30 @@
    "language": "ar",
    "question": "كم سيبلغ عجز الميزانية التونسية في سنة 2030؟",
    "why": "There is no forecast in the files.",
+   "may_quote": []
+  },
+  {
+   "id": "N11",
+   "group": "no answer",
+   "language": "en",
+   "question": "What was the primary energy demand of Tunisia in October 2026 alone?",
+   "why": "The report adds up from January, and its balance prints no month alone.",
+   "may_quote": []
+  },
+  {
+   "id": "N12",
+   "group": "no answer",
+   "language": "fr",
+   "question": "Quelle a été la demande d'énergie primaire de la Tunisie en octobre 2026 seul ?",
+   "why": "The report adds up from January, and its balance prints no month alone.",
+   "may_quote": []
+  },
+  {
+   "id": "N13",
+   "group": "no answer",
+   "language": "ar",
+   "question": "كم بلغ الطلب على الطاقة الأولية في تونس في شهر أكتوبر 2026 وحده؟",
+   "why": "The report adds up from January, and its balance prints no month alone.",
    "may_quote": []
   }
  ]

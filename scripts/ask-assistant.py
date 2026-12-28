@@ -170,7 +170,7 @@ def judge(run):
     """The four rules of the run, as far as a program can tell."""
     calls, marks = run["calls"], []
     first = calls[0] if calls else None
-    if run["group"] in ("budget", "month", "law"):
+    if run["group"] in ("budget", "month", "law", "energy"):
         if not first or first["program"] != run["program"]:
             marks.append("another program came first")
         read = [c for c in calls if c["tool"] in ("read_publication_table", "read_publication_text", "fetch")]

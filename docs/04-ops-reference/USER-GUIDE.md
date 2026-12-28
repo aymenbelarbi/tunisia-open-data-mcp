@@ -294,8 +294,8 @@ and primary energy demand and resources.
 
 For this year and last year, `tn-publications-mcp` reads the monthly report of the Observatoire National de
 l'Energie et des Mines, "Conjoncture énergétique", on the ministry's own
-[publications page](https://www.energiemines.gov.tn/fr/tc/publications/). It comes with the
-release after 1.6.0. Ask in any language:
+[publications page](https://www.energiemines.gov.tn/fr/tc/publications/). It is in
+every release from 1.7.0. Ask in any language:
 
 > How large is Tunisia's energy deficit so far this year, compared with last year?
 

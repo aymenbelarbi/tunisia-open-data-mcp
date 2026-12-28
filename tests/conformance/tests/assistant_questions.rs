@@ -33,7 +33,14 @@ fn the_questions_name_tools_that_exist() {
     let questions = questions();
     let ids: BTreeSet<_> = questions.iter().map(|q| q["id"].to_string()).collect();
     assert_eq!(ids.len(), questions.len(), "an id is used twice");
-    for group in ["budget", "month", "law", "other program", "no answer"] {
+    for group in [
+        "budget",
+        "month",
+        "law",
+        "energy",
+        "other program",
+        "no answer",
+    ] {
         for language in ["en", "fr", "ar"] {
             assert!(
                 questions

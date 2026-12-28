@@ -1266,3 +1266,44 @@ async fn a_search_finds_the_table_and_the_report() {
         document.text
     );
 }
+
+/// The figures that `tests/assistant-questions/questions.json` expects of an energy question are
+/// those of the recorded report and the recorded balance (#584).
+#[tokio::test]
+async fn the_questions_about_energy_expect_the_ministrys_figures() {
+    let server = Site::start().server();
+    let file = recorded_of("../../tests/assistant-questions", "questions.json");
+    let file: serde_json::Value = serde_json::from_slice(&file).expect("json");
+    let mut checked = 0;
+    for question in file["questions"].as_array().expect("questions") {
+        if question["group"] != "energy" {
+            continue;
+        }
+        let id = &question["id"];
+        let text = |of: &serde_json::Value| of.as_str().expect("a text").to_owned();
+        let asked = ReadTableArgs {
+            publication: text(&question["publication"]),
+            ..asked(question["table"].as_str(), None)
+        };
+        let Json(answer) = server
+            .read_publication_table(Parameters(asked))
+            .await
+            .expect("read");
+        let list = |name: &str| question[name].as_array().expect("a list").clone();
+        for ((row, column), figure) in list("rows")
+            .iter()
+            .zip(&list("columns"))
+            .zip(&list("figures"))
+        {
+            let found = answer.data.rows.iter().find(|held| held.label == text(row));
+            let value = found.unwrap_or_else(|| panic!("{id}: no row {row}"));
+            let value = value
+                .values
+                .get(&text(column))
+                .unwrap_or_else(|| panic!("{id}: no {column} in {:?}", value.values));
+            assert_eq!(value.map(f64::abs), figure.as_f64(), "{id}: {row}");
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 25);
+}
