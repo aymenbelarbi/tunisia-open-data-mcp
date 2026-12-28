@@ -524,6 +524,182 @@ fn a_note_that_runs_over_two_lines_is_whole() {
     assert_eq!(notes[..2], [("(1)", whole), ("(3)", "Provisoire")]);
 }
 
+// ------------------------------------------------------------------ gas and petroleum products
+
+/// Page 20 gives the table twice, by the lower and by the higher heating value of gas. The first
+/// is read, in the unit of the primary energy balance.
+#[test]
+fn the_gas_of_october_2026_is_read() {
+    let tables = read(OCTOBER_2026);
+    let gas = table(&tables, "gas");
+    let (total, national) = (
+        Some("Production nationale et forfait fiscal"),
+        Some("Production nationale"),
+    );
+    let wells = "Franig B. T., Sabria, Ghrib et Sidi Marzoug";
+    same_as_typed(
+        gas,
+        &[
+            (
+                None,
+                "Production nationale et forfait fiscal",
+                [1926.0, 2109.0, 1615.0, 1505.0],
+            ),
+            (
+                total,
+                "Production nationale",
+                [1133.0, 1844.0, 948.0, 955.0],
+            ),
+            (national, "Miskar", [294.0, 586.0, 251.0, 256.0]),
+            (
+                national,
+                "Gaz commercial du Sud",
+                [184.0, 268.0, 151.0, 160.0],
+            ),
+            (national, "Gaz Chergui", [111.0, 197.0, 90.0, 94.0]),
+            (national, "Hasdrubal", [144.0, 590.0, 121.0, 107.0]),
+            (national, "Maamoura et Baraka", [8.0, 84.0, 8.0, 0.0]),
+            (national, wells, [123.0, 118.0, 100.0, 144.0]),
+            (national, "Chalbia et Benefsej", [35.0, 0.0, 35.0, 21.0]),
+            (national, "Nawara", [234.0, 0.0, 191.0, 173.0]),
+            (
+                total,
+                "Redevance totale (forfait fiscal)",
+                [793.0, 265.0, 668.0, 551.0],
+            ),
+            (None, "Achats", [2824.0, 1862.0, 2388.0, 2470.0]),
+        ],
+    );
+    assert_eq!(gas.unit.as_deref(), Some("ktep-pci"));
+    assert_eq!(gas.sheet, "page 20");
+    assert_eq!(gas.notes.len(), 6, "{:?}", gas.notes);
+}
+
+/// Page 27, given twice in the same way.
+#[test]
+fn the_demand_for_gas_of_october_2026_is_read() {
+    let tables = read(OCTOBER_2026);
+    let gas = table(&tables, "gas-demand");
+    let (demand, other) = (Some("Demande"), Some("Hors production d'électricité"));
+    same_as_typed(
+        gas,
+        &[
+            (None, "Demande", [4842.0, 3906.0, 4144.0, 4307.0]),
+            (
+                demand,
+                "Production d'électricité",
+                [3542.0, 2883.0, 3055.0, 3212.0],
+            ),
+            (
+                demand,
+                "Hors production d'électricité",
+                [1300.0, 1023.0, 1089.0, 1094.0],
+            ),
+            (other, "Haute pression", [339.0, 233.0, 283.0, 286.0]),
+            (
+                other,
+                "Moyenne et basse pression",
+                [961.0, 790.0, 806.0, 808.0],
+            ),
+        ],
+    );
+    assert_eq!(gas.unit.as_deref(), Some("ktep-pci"));
+    assert_eq!(gas.sheet, "page 27");
+}
+
+/// Nine reports do not print the unit of the second table. It begins where the first row comes again.
+#[test]
+fn the_second_table_of_gas_is_not_read_into_the_first() {
+    let tables = replace(27, "Unité: ktep-pcs", " ");
+    let demand = row(table(&tables, "gas-demand"), "Demande");
+    assert_eq!(demand.values[3], Some(4307.0));
+    // Without the unit of the first, nothing says which of the two it is.
+    let tables = replace(27, "Unité : ktep-pci", " ");
+    assert!(
+        matches!(why(&tables, "gas-demand"), Why::UnknownLayout(what) if what.contains("unit"))
+    );
+}
+
+/// From January to August 2023 the head of the demand for gas still says 2021 and 2022.
+#[test]
+fn years_that_were_not_brought_up_to_date_are_refused() {
+    for (page, id) in [(20, "gas"), (25, "petroleum-products"), (27, "gas-demand")] {
+        let tables = changed(page, |piece| match piece.text.trim() {
+            "2025" => piece.text = "2024".to_owned(),
+            "2026" => piece.text = "2025".to_owned(),
+            _ => {}
+        });
+        assert!(
+            matches!(why(&tables, id), Why::UnknownLayout(_)),
+            "{id}: {:?}",
+            tables[id]
+        );
+    }
+}
+
+/// Two reports break the word `Réalisation` over two lines.
+#[test]
+fn a_word_broken_in_the_head_is_known() {
+    let mut placed = placed(OCTOBER_2026.0);
+    placed.pages.retain(|page| !page.pieces.is_empty());
+    let page = placed.pages.iter_mut().find(|p| p.number == 25).unwrap();
+    for piece in &mut page.pieces {
+        match piece.text.trim() {
+            "Réalisation" => piece.text = "Réalisatio".to_owned(),
+            "en 2025" => piece.text = "n en 2025".to_owned(),
+            _ => {}
+        }
+    }
+    let tables = read_energy_report(&placed, OCTOBER_2026.1);
+    assert_eq!(rows(table(&tables, "petroleum-products")).len(), 18);
+}
+
+/// Page 25, whose note calls the last month an estimate.
+#[test]
+fn the_petroleum_products_of_october_2026_are_read() {
+    let tables = read(OCTOBER_2026);
+    let products = table(&tables, "petroleum-products");
+    let (total, petrol, diesel, fuel) = (
+        Some("Total"),
+        Some("Essences"),
+        Some("Gasoil"),
+        Some("Fuel"),
+    );
+    same_as_typed(
+        products,
+        &[
+            (total, "GPL", [753.0, 482.0, 609.0, 598.0]),
+            (total, "Essences", [942.0, 523.0, 787.0, 927.0]),
+            (petrol, "Essence super", [0.0, 0.0, 0.0, 0.0]),
+            (petrol, "Essence sans plomb", [930.0, 523.0, 777.0, 912.0]),
+            (petrol, "Essence premium", [13.0, 0.0, 11.0, 15.0]),
+            (total, "Pétrole lampant", [10.0, 42.0, 8.0, 9.0]),
+            (total, "Gasoil", [2090.0, 1665.0, 1729.0, 1897.0]),
+            (diesel, "Gasoil ordinaire", [1555.0, 1431.0, 1287.0, 1388.0]),
+            (diesel, "Gasoil sans soufre", [527.0, 233.0, 435.0, 500.0]),
+            (diesel, "Gasoil premium", [8.0, 0.0, 7.0, 9.0]),
+            (total, "Fuel", [143.0, 251.0, 126.0, 119.0]),
+            (fuel, "STEG et STIR", [23.0, 44.0, 17.0, 26.0]),
+            (fuel, "Hors STEG et STIR", [120.0, 208.0, 108.0, 93.0]),
+            (total, "Fuel gaz (STIR)", [0.0, 0.0, 0.0, 0.0]),
+            (total, "Jet", [293.0, 187.0, 259.0, 292.0]),
+            (total, "Coke de pétrole", [470.0, 518.0, 391.0, 411.0]),
+            (None, "Total", [4702.0, 3667.0, 3908.0, 4254.0]),
+            (
+                None,
+                "Consommation finale (hors STEG et STIR)",
+                [4679.0, 3624.0, 3891.0, 4228.0],
+            ),
+        ],
+    );
+    assert_eq!(products.unit.as_deref(), Some("ktep"));
+    assert_eq!(products.sheet, "page 25");
+    assert_eq!(
+        products.columns[3].status,
+        tn_publications::Status::Provisional
+    );
+}
+
 // ------------------------------------------------------------------ against the second reader
 
 #[test]
@@ -540,8 +716,8 @@ fn every_row_is_a_line_the_second_reader_found() {
     let mut figures = 0;
     for report in [OCTOBER_2026, MARCH_2024, SEPTEMBER_2017] {
         for (id, series) in read(report) {
-            // The report of 2017 has no table of sales.
-            if (report.1.year, id) == (2017, "electricity-sales") {
+            // The report of 2017 has no table of sales and none of products.
+            if report.1.year == 2017 && ["electricity-sales", "petroleum-products"].contains(&id) {
                 assert!(series.is_err());
                 continue;
             }
@@ -564,7 +740,7 @@ fn every_row_is_a_line_the_second_reader_found() {
             }
         }
     }
-    assert!(figures >= 330, "{figures}");
+    assert!(figures >= 670, "{figures}");
 }
 
 fn compact(text: &str) -> String {
@@ -796,6 +972,11 @@ async fn a_search_finds_the_table_and_the_report() {
         ("production d'électricité", "electricity"),
         ("إنتاج الكهرباء", "electricity"),
         ("ventes d'électricité", "electricity-sales"),
+        ("natural gas production by field", "gas"),
+        ("إنتاج الغاز الطبيعي", "gas"),
+        ("demande de gaz naturel", "gas-demand"),
+        ("consumption of petrol and diesel", "petroleum-products"),
+        ("استهلاك المواد البترولية", "petroleum-products"),
     ] {
         let ids = found(query).await;
         let wanted = format!("energiemines:sheet:monthly-report_{table}");

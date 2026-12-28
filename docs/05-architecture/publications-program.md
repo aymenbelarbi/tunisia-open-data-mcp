@@ -3,7 +3,7 @@
 This page is the design of `tn-publications-mcp`, the program for public bodies that publish files on
 their own sites. It is for the person who changes or reviews it. **Built so far: the finance
 ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
-brochures, **and the energy ministry**, with the text of its monthly reports and yearly balances and three tables of the reports. All six tools exist. What is planned is marked so;
+brochures, **and the energy ministry**, with the text of its monthly reports and yearly balances and six tables of the reports. All six tools exist. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in

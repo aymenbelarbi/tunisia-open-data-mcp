@@ -7,7 +7,7 @@ it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **and three of the eight tables of the report**. **Planned: the other five tables** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)) and the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
+| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **and six of the eight tables of the report**. **Planned: crude oil and trade** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)) and the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
 | Publisher | Ministère de l'Industrie, des Mines et de l'Energie, a public body. The report is written by its Observatoire National de l'Energie et des Mines |
 | Site | <https://www.energiemines.gov.tn>, TYPO3. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -120,6 +120,9 @@ electricity and sales. That was measured on 34 reports
 | `table` | Table | Unit | Issues read | Rows |
 |---|---|---|---|---|
 | `balance` | Primary energy balance | ktep-pci | all 86 | 13 |
+| `gas` | Natural gas by field, royalty and purchases | ktep-pci | 84. November and December 2017 lack the name of a row | 10 to 12 |
+| `petroleum-products` | Use of each product, final consumption | ktep | 82. The four of 2017 have no such heading | 18 |
+| `gas-demand` | Natural gas for making electricity and for everything else, by pressure | ktep-pci | 75. Nine have years in the head that were not brought up to date, one a row twice, one no heading | 5 |
 | `electricity` | Production by producer and source, trade with Algeria and Libya, what was available to the local market | GWh | all 86 | 8 in 2017, up to 15 since December 2023 |
 | `electricity-sales` | Sales at high, medium and low voltage | GWh | 79. Seven have no such heading: the four of 2017, and February, September and December 2020 | 4 |
 
@@ -145,8 +148,14 @@ code with this one, finds every row that is given on the same page.
 | `table` | Rows given, in all reports | Figures that fail |
 |---|---|---|
 | `balance` | 1,118 | none |
+| `gas` | 944 | none |
+| `petroleum-products` | 1,474 | none |
+| `gas-demand` | 375 | none |
 | `electricity` | 1,100 | 45, all in the last row, what was available to the local market |
 | `electricity-sales` | 316 | none |
+
+Gas is the sum of its fields and the royalty, and each product with kinds is the sum of them. The page gives both
+tables of gas a second time by the higher heating value; only the first, in the unit of the balance, is read.
 
 **What the ministry prints wrong.** Each of these was seen on the image of the page:
 
@@ -155,6 +164,7 @@ code with this one, finds every row that is given on the same page.
   read by its rows, and a note says so.
 - November 2022 has the line of what was available twice, with two figures for 2021. That line and the three of the
   trade between them are left out.
+- From January to August 2023 the head of the demand for gas still says 2021 and 2022. The table is refused.
 - March 2024 has no line for the national production. Eight reports of 2025 and 2026 have none for the independent
   producers' gas, which was not nothing in 2015. Totals are not held against a line that is missing.
 
@@ -269,7 +279,7 @@ In `crates/tn-publications/tests/energy_reports.rs`, against the page recorded o
 
 In `energy_tables.rs`, on the table pages of the reports of October 2026, March 2024 and September 2017:
 
-- Every figure of the three tables of October 2026 is that typed from the image of the page.
+- Every figure of the six tables of October 2026 is that typed from the image of the page.
 - Every row of the three reports recorded is a line that Poppler finds (`second-reader-energy.tsv`).
 - Eleven changes to the head, the unit or a row are each refused: another year, month or unit, a
   word nobody pinned, a missing row.

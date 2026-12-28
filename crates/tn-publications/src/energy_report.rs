@@ -50,6 +50,10 @@ const SAID_IN_THE_TEXT: [&str; 1] = ["electricity-sales"];
 const OWN_USE: &str = "the ministry counts what producers make for their own use in the national \
                        production from January 2024 on, and leaves it out of the totals before";
 
+/// How a heading says that a column is a whole year. Two reports break the long word before its
+/// last letter.
+const REALISED: [&str; 3] = ["realise", "realisation", "realisatio"];
+
 /// The months as a heading names them, without accents.
 const MONTHS: [&str; 12] = [
     "janvier",
@@ -126,9 +130,13 @@ fn read_page(
         .chain(rest_of_head);
     let head = read_head(table, layout, head, issue).map_err(unknown)?;
 
-    let end = body.iter().position(|line| {
+    // The table ends at the words that stand under it, or where its first row comes again: gas is
+    // given twice, in two units, and the second is not always named.
+    let label = |line: &PageLine| plain(&beside(line, |middle| middle < head.edge));
+    let opening = body.first().map(label);
+    let end = body.iter().enumerate().position(|(at, line)| {
         let text = text_of(line);
-        layout.ends.iter().any(|end| says(&text, end))
+        layout.ends.iter().any(|end| says(&text, end)) || (at > 0 && Some(label(line)) == opening)
     });
     let (rows, below) = body.split_at(end.unwrap_or(body.len()));
     let rows = without_marks(rows);
@@ -155,6 +163,9 @@ fn read_page(
         text.contains("provisoire") || text.contains("estime")
     };
     let provisional = notes.iter().any(|note| says_so(&note.text))
+        || lines
+            .get(heading)
+            .is_some_and(|line| says_so(&text_of(line)))
         || (SAID_IN_THE_TEXT.contains(&table.id)
             && below.iter().any(|line| says_so(&text_of(line))));
     let headings = head.headings(provisional);
@@ -265,7 +276,7 @@ fn read_head<'a>(
     for piece in lines.flat_map(|line| &line.words) {
         let text = plain(&piece.text);
         // `Réalisé 2023`, in one piece in some reports, says both.
-        if text.starts_with("realise") {
+        if REALISED.iter().any(|word| text.starts_with(word)) {
             whole_year = Some(middle(piece));
         }
         let packed: String = text.chars().filter(|c| !c.is_whitespace()).collect();
@@ -275,7 +286,9 @@ fn read_head<'a>(
             rates[0] = Some(piece.clone());
         } else if packed == "tcam(%)" || packed == "tcam%)" {
             rates[1] = Some(piece.clone());
-        } else if ["realise en", "realise"].contains(&text.as_str())
+        } else if REALISED
+            .iter()
+            .any(|word| text == *word || text == format!("{word} en"))
             || layout.heading.split(' ').next() == Some(text.trim_end_matches('*'))
         {
             // `VENTES**` under `VENTES D'ELECTRICITE` says nothing new.
@@ -343,7 +356,11 @@ fn read_head<'a>(
 /// A year as a heading writes it, `2025`, `en 2025` or `Réalisé 2025`.
 fn year(piece: &PlacedText) -> Option<u16> {
     let text = plain(&piece.text);
-    let text = text.strip_prefix("realise ").unwrap_or(&text);
+    let text = REALISED
+        .iter()
+        .find_map(|word| text.strip_prefix(word))
+        .unwrap_or_else(|| text.strip_prefix("n ").unwrap_or(&text))
+        .trim();
     let text = text.strip_prefix("en ").unwrap_or(text);
     let year = text.parse::<u16>().ok().filter(|_| text.len() == 4)?;
     (1990..2100).contains(&year).then_some(year)
@@ -546,6 +563,7 @@ fn notes(lines: &[PageLine]) -> Vec<Note> {
             && let Some(note) = notes.last_mut()
         {
             note.text = format!("{} {text}", note.text);
+            open = !text.ends_with(['.', ')']);
             continue;
         }
         let inside = text.strip_prefix('(').and_then(|text| text.split_once(')'));

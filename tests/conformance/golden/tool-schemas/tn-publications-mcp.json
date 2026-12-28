@@ -939,6 +939,9 @@
             "treasury-operations",
             "borrowing",
             "public-debt",
+            "gas",
+            "petroleum-products",
+            "gas-demand",
             "electricity",
             "electricity-sales"
           ],

@@ -14,7 +14,8 @@ number each one carried before.
 
 - The energy ministry's monthly report can be read as text: 86 reports, from September 2017 to October 2026, with the energy balance, production, demand, trade and prices from January to the month of the report. Its yearly energy balances from 2010 to 2025 can be read too (#581).
 - The primary energy balance of that report can be read as a table: resources, demand and the deficit, with and without the royalty in gas, from January to the end of a month, beside the same months of last year, those of an earlier year and last year as a whole. `read_publication_table` takes `publication="energiemines/monthly-report"` and `table="balance"`. Each figure is checked against the totals and growth rates printed with it (#582).
-- Two more tables of that report: `electricity`, what was produced by producer and source and what was traded with Algeria and Libya, and `electricity-sales`, by voltage. A total that is not the sum of its parts is left out and named: what was available to the local market in 2023 stands again for 2024 and 2025 in the reports of those years and the next (#582).
+- More tables of that report: `electricity`, what was produced by producer and source and what was traded with Algeria and Libya, and `electricity-sales`, by voltage. A total that is not the sum of its parts is left out and named: what was available to the local market in 2023 stands again for 2024 and 2025 in the reports of those years and the next (#582).
+- And three on fuels: `gas`, natural gas by field with the royalty and purchases, `gas-demand`, and `petroleum-products`, from LPG to petroleum coke (#582).
 
 ### Changed
 
