@@ -1044,7 +1044,8 @@ Arabic in reading order is left alone.
 A word whose font does not say which letters it draws stands as `[unreadable]`, and a
 `partial_coverage` caveat counts these words. A document with no other text is refused. Where a font
 names most of its letters and not all, `�` stands in the word for each one that is missing, and
-another `partial_coverage` caveat counts those words.
+another `partial_coverage` caveat counts those words. A document is refused when most of its words
+lack letters, or when its fonts name other letters than they draw: its figures could be wrong too.
 
 The pieces of a page come in the order the file draws them, which is not always the order they are
 read in: a producer may write the columns of a table from right to left. Read a table's figures beside its
