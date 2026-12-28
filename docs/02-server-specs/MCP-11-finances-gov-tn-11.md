@@ -114,7 +114,10 @@ as a fraction: `0.055` is 5.5%.
 
 One shape for every publication, described in
 [#567](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/567): a header per column, a
-place per row and plain lists of values. The column's letter and the row's number give the cell.
+place per row, and each value under its year and status, such as `"2025 result": -9249.05999999999`.
+The column's letter and the row's number give the cell. The values were a plain list at first, and
+an assistant counting along it took the wrong year or status in 8 of 3,580 cells
+([the measurement](../07-reference/ASSISTANT-QUESTIONS.md#why-each-value-names-its-year)).
 The number is the one stored in the workbook, not the rounded one it shows: Excel shows the deficit
 of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on this page are rounded.
 
@@ -133,7 +136,7 @@ a recent result can change.
 
 ## 5. Query patterns
 
-One call answers a usual question. Without `first_year` it returns the ten latest years.
+One call answers a usual question. Without `first_year` it returns the five latest years.
 
 | Publication | Call | Answer, 2025 law, 2025 result and 2026 law |
 |---|---|---|
@@ -210,11 +213,18 @@ makes the requests and `tn-tabular` parses the files. The program is `servers/tn
 - A page without the expected link is an error, and so is a page with two.
 - One call makes two requests, a second one none, and two at once share the download.
 - A site that stops answering, a layout that changed and a publication that is withheld.
+- A workbook cut short or with changed bytes is an error or a table. The fuzz target `finances_workbook`
+  ran for ten minutes on 2026-12-28 without a crash
+  ([record](../../fuzz/README.md#run-record)). On that day the tests ran 93% of the module's lines.
+- Forty questions to a real assistant, at each release
+  ([record](../07-reference/ASSISTANT-QUESTIONS.md)).
 - Hidden characters planted in the page, the file's name, the sheet's name and every label reach no
   answer.
-- **Not written yet:** the live test that reads all six and compares the columns with the recording
-  ([#573](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/573)). The built program was
-  asked by hand on 2026-12-28 and gave the recorded figures.
+- The ministry's own totals: in 373 of 378 columns the parts add up to the total within a million
+  dinars, or the two ratios imply the same GDP within 4%. Section 12 has the other five.
+- **Live**, every Monday and by hand: `publications_live.rs` reads all six from the site and checks
+  the same totals. On 2026-12-28 it found nothing in 12 requests and 12 seconds.
+  [What to do about a finding](../06-runbooks/smoke-tests.md#publishers-of-files).
 
 ## 11. Deployment
 
@@ -228,6 +238,11 @@ other programs. No setting is needed.
 - The 2014 budget law, column AF of the indicators file, contradicts itself. Its deficit is
   5,851.98 million dinars and its deficit ratio 5.7% of GDP, but the debt and the debt ratio of the
   same column imply a GDP that makes the deficit 6.9%. The answer says so when 2014 is shown.
+- In the budget laws of 2014 and 2015 and their amendments, foreign borrowing (row 22, columns AF,
+  AG, AI and AJ of the borrowing file) leaves out the line `Autres` below it, 200 to 825 million
+  dinars, which the total counts. The answer says so when one of those years is shown.
+- In the results of 2002 to 2004 the deficit's share of GDP and the debt's imply GDPs 2.1% to 3.2%
+  apart. In every other year but 2014 they are within 1.4%. The tools do not point it out.
 - The tax burden of the results from 2010 to 2018 is a share of a smaller GDP than the deficit and
   the debt are: 105,618 against 112,985 million dinars in 2018. The file does not say why, and the
   tools do not point it out.
@@ -237,6 +252,8 @@ other programs. No setting is needed.
 - **The PDF files**: 186 monthly bulletins, the finance laws, and debt brochures that stop at
   December 2021. Whether their tables are returned as figures or as page text is decided in
   [#557](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/557), after a measurement.
-- **`Act`** in the indicators file: its meaning is unknown, and the ministry has not been asked.
+- **`Act`**, the second header of 2012 in the indicators file: the file does not explain it. The debt
+  under it, 31,420.3 million dinars, is the result of 2012 in the debt file, so it probably marks a
+  result. The answer keeps `not_stated`, and the ministry has not been asked.
 - **The rhythm of the workbooks**: on 2026-12-28 they had last changed between 2026-07-31 and
   2026-09-01. How often they change is not known.

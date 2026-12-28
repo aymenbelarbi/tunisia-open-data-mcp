@@ -785,7 +785,7 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   24,155, `tn-agridata-mcp` to 75,957, `tn-datagovtn-mcp` to 51,395, `tn-transport-mcp` to
   61,743 and `tn-openculture-mcp` to 61,734 bytes; their budgets rose by 93 to 116 bytes above
   that.
-- 2026-12-28, #571: `tn-publications-mcp` is new, with four tools. Its list takes 13,986 bytes and
+- 2026-12-28, #571: `tn-publications-mcp` is new, with four tools. Its list takes 14,005 bytes and
   its budget is 14,100. The other programs' lists are unchanged.
 
 ## Paging

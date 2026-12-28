@@ -1,5 +1,5 @@
 {
-  "commit": "ede2d1958150b53668fbb3cadcbf1ba236a27b93",
+  "commit": "94c5a066bdde4b678be09f045e30dd73e16d36ee",
   "date": "2026-12-28",
   "rows": [
     {
@@ -365,13 +365,13 @@
     {
       "bytes": {
         "caveats": 34,
-        "data": 1592,
+        "data": 1916,
         "other": 224,
         "source": 456,
-        "structured": 2470,
-        "text_mirror": 2470,
+        "structured": 2794,
+        "text_mirror": 2794,
         "warnings": 105,
-        "whole_result": 5358
+        "whole_result": 6042
       },
       "server_family": "publications",
       "tool": "read_publication_table",
@@ -380,13 +380,13 @@
     {
       "bytes": {
         "caveats": 34,
-        "data": 6935,
+        "data": 16295,
         "other": 224,
         "source": 456,
-        "structured": 7813,
-        "text_mirror": 7813,
+        "structured": 17173,
+        "text_mirror": 17173,
         "warnings": 105,
-        "whole_result": 16422
+        "whole_result": 36150
       },
       "server_family": "publications",
       "tool": "read_publication_table",
@@ -395,13 +395,13 @@
     {
       "bytes": {
         "caveats": 34,
-        "data": 14257,
+        "data": 33229,
         "other": 224,
         "source": 456,
-        "structured": 15135,
-        "text_mirror": 15135,
+        "structured": 34107,
+        "text_mirror": 34107,
         "warnings": 105,
-        "whole_result": 31550
+        "whole_result": 71762
       },
       "server_family": "publications",
       "tool": "read_publication_table",

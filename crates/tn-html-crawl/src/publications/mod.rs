@@ -14,4 +14,4 @@ pub use server::{
     PublicationSummary, PublicationTable, PublicationsMcpServer, ReadTableArgs,
     derived_field_inventory,
 };
-pub use table::{Gap, GapReason, LeftOut, Note, Series, SeriesColumn, SeriesRow, Status};
+pub use table::{Gap, GapReason, LeftOut, Note, Series, SeriesColumn, SeriesRow, Status, TableRow};

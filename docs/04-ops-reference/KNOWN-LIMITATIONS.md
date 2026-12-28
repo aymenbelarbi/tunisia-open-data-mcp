@@ -531,10 +531,11 @@ month, or about the text of a law, has no answer here.
   compare with the year before, and 344 of them with something else. The answer gives the rows
   under `left_out`.
 - **The figures are the ministry's, with their contradictions.** The deficit of the 2014 budget law
-  does not match its own ratio, and the answer says so. The tax burden of the results from 2010 to
+  does not match its own ratio, and foreign borrowing in the budget laws of 2014 and 2015 leaves
+  out a part. The answer says so for both. The tax burden of the results from 2010 to
   2018 uses a smaller GDP than the other ratios, and the answer does not say so
   ([the specification](../02-server-specs/MCP-11-finances-gov-tn-11.md#12-what-is-still-open) has
-  both).
+  them all).
 - **A new layout stops the answer.** If the ministry moves a header or a unit, the tool refuses the
   file and gives its address. No figure is guessed.
 

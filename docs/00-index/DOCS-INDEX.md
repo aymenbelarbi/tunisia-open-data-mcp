@@ -96,8 +96,9 @@ the current facts.
 | [`REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) | Which dead, empty or no-API claims of the reconnaissance held when re-tested on 2026-08-17. |
 | [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) | The portal facts re-measured on 2026-12-11, and the weekly drift runs tabulated. |
 | [`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) | What every portal answered on 2026-12-21, the date of version 1.0.0: counts, publisher update dates, licence tallies, and the two portals that did not answer. |
-| [`RECON-2026-12-27.md`](../07-reference/RECON-2026-12-27.md) | What three publishers of files answered on 2026-12-27 and after: the finance ministry, the energy ministry and the agriculture observatory. No program reads them yet. |
+| [`RECON-2026-12-27.md`](../07-reference/RECON-2026-12-27.md) | What three publishers of files answered on 2026-12-27 and after: the finance ministry, the energy ministry and the agriculture observatory. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
+| [`ASSISTANT-QUESTIONS.md`](../07-reference/ASSISTANT-QUESTIONS.md) | Forty questions put to a real assistant: whether it found the right table and gave the right figure, and what changed as a result. |
 | [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
 | [`OFFICIAL-CONFORMANCE-RUN.md`](../07-reference/OFFICIAL-CONFORMANCE-RUN.md) | The protocol's official conformance suite and the MCP Inspector run against the built programs: the counts, the baseline, what was found and fixed, and how to repeat it. |
 | [`SPECIFICATION-COMPARISON.md`](../07-reference/SPECIFICATION-COMPARISON.md) | The servers read against the normative text of the MCP specification on 2026-12-22, statement by statement: what is met, what does not apply, and the 34 statements met in part or not met, each with what would close it. |

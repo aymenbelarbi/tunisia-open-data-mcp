@@ -435,7 +435,7 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Seven later changes replaced counts in that file and in the debug baseline, and an eighth added
+Eight later changes replaced counts in that file and in the debug baseline, and one added
 rows. Every time, CPU and memory figure of the rows that were there is still the 2026-12-19
 measurement.
 
@@ -465,6 +465,9 @@ measurement.
 - On 2026-12-28, for #571: the rows of `tn-publications-mcp` were added, measured that day on the
   4-core Intel Xeon machine type the table below gives, with the same command. No count of another
   program changed.
+- On 2026-12-28, for #616: the `response_bytes` of `read_publication_table` rose by 1,790 for the
+  five years it shows by default, because each value now carries its year and status. Its times are
+  those measured for #571, before the change.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -482,7 +485,7 @@ measurement.
 | `get_interior_dataset` | 17.46 / 25.36 / 36.86 | 7.57 / 12.78 / 19.94 | 2 / 0 | 161,970 | 119,050 |
 | `get_administrative_divisions` | 42.51 / 60.73 / 89.62 | 21.36 / 32.43 / 55.95 | 4 / 0 | 391,879 | 27,876 |
 | `list_publications` | 0.34 / 0.44 / 0.57 | 0.28 / 0.46 / 0.56 | 0 / 0 | 0 | 6,272 |
-| `read_publication_table` | 2.75 / 3.11 / 4.33 | 0.67 / 0.82 / 1.04 | 2 / 0 | 78,924 | 15,196 |
+| `read_publication_table` | 2.75 / 3.11 / 4.33 | 0.67 / 0.82 / 1.04 | 2 / 0 | 78,924 | 16,986 |
 
 The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment,
 interior and publications tools answer a repeat from the cache with no request, except `get_ins_observations`,

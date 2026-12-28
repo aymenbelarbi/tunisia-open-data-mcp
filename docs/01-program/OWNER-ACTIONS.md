@@ -925,9 +925,10 @@ From #68 (comment of 2026-12-19, from #369).
 
 ### OA-37 Run a nightly fuzzing session
 
-Run the fuzz targets with a nightly Rust toolchain for longer than the one run on record; the
-commands are in [`fuzz/README.md`](../../fuzz/README.md). That run, on 2026-12-20, gave each of
-the nine targets 120 seconds on a busy machine and found no crash. Every gate replays the seed
+Run the fuzz targets with a nightly Rust toolchain for longer than the two runs on record; the
+commands are in [`fuzz/README.md`](../../fuzz/README.md). The first, on 2026-12-20,
+gave nine targets 120 seconds each on a busy machine; the second, on 2026-12-28, gave the workbook, XLS
+and PDF targets ten minutes each. Neither found a crash. Every gate replays the seed
 corpus on the stable toolchain, which is not fuzzing.
 
 Once run, add the duration and any crash found to the run record in `fuzz/README.md`.

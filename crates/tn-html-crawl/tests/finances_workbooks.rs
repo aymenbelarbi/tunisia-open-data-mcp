@@ -377,3 +377,31 @@ fn a_cell_that_is_not_a_number_is_a_gap_and_not_a_zero() {
         ]
     );
 }
+
+/// #572: a file cut short, or with bytes changed on the way, is an error or a table. It never
+/// stops the program. `fuzz/fuzz_targets/finances_workbook.rs` looks further.
+#[test]
+fn a_damaged_workbook_is_an_error_or_a_table() {
+    let (mut read, mut refused) = (0, 0);
+    for file in FILES {
+        let whole = std::fs::read(fixtures().join("finances").join(file)).expect(file);
+        let step = whole.len() / 24;
+        for n in 0..24 {
+            let cut = whole[..n * step].to_vec();
+            let mut changed = whole.clone();
+            for byte in changed.iter_mut().skip(n * step).take(16) {
+                *byte = !*byte;
+            }
+            for bytes in [cut, changed] {
+                match read_grid(&bytes, TabularFormat::Xls, &IngestLimits::default(), None)
+                    .map(|grid| read_series(&grid).is_ok())
+                {
+                    Ok(true) => read += 1,
+                    _ => refused += 1,
+                }
+            }
+        }
+    }
+    assert_eq!(read + refused, 6 * 24 * 2);
+    assert!(refused > 100, "{refused} of 288 were refused");
+}

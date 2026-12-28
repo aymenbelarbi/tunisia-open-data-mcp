@@ -7,7 +7,7 @@
       "readOnlyHint": true,
       "title": "Fetch a budget or debt table"
     },
-    "description": "Read one publication returned by `search`, as text with its ten latest years. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Read one publication returned by `search`, as text with its five latest years. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -493,13 +493,13 @@
       "readOnlyHint": true,
       "title": "Read a budget or debt table"
     },
-    "description": "Returns one of the ministry's yearly budget or debt tables, as published: for each year the budget law, the amended law where there is one, and the result, with the unit and the cell of every value. Shows the ten latest years unless `first_year` is given. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns one of the ministry's yearly budget or debt tables, as published: for each year the budget law, the amended law where there is one, and the result, with the unit and the cell of every value. Shows the five latest years unless `first_year` is given. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "first_year": {
-          "description": "The first year to show. Omitted, the ten latest years are shown.",
+          "description": "The first year to show. Omitted, the five latest years are shown.",
           "maximum": 2100,
           "minimum": 1950,
           "type": [
@@ -745,13 +745,13 @@
                     ]
                   },
                   "values": {
-                    "items": {
+                    "additionalProperties": {
                       "type": [
                         "number",
                         "null"
                       ]
                     },
-                    "type": "array"
+                    "type": "object"
                   }
                 },
                 "required": [

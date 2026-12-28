@@ -134,6 +134,31 @@ The other suites are in `crates/tn-ckan-server/tests/`, `crates/tn-html-crawl/te
 `.github/workflows/portal-drift.yml`. A failure from a portal that is down or flaky is a
 finding about the portal and not a regression: run again before filing it.
 
+### Publishers of files
+
+The finance ministry's workbooks can change in ways a portal does not. Two commands look for them,
+and the weekly workflow runs both:
+
+```sh
+cargo test --locked -p tn-html-crawl --features live-tests --test publications_live -- --ignored --nocapture
+./scripts/check-publisher-certificates.sh
+```
+
+The first makes twelve requests, one a second, and took 12 seconds on 2026-12-28. The second makes
+three.
+
+| It prints | It means | Do this |
+|---|---|---|
+| `ChangedPage` | The page no longer links the file, or links two that fit | Open the page. If the file was renamed, correct the word its name is found by, in `crates/tn-html-crawl/src/publications/registry.rs` |
+| `NewLayout` | The file is there, and a header, a unit or its length is new | Withhold the publication, record the new file, then correct the rule and its test ([the rules](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read)) |
+| `TotalOff` | A total is not the sum of its parts, or the two ratios to GDP disagree | Open the file at the column named. If the program misread it, withhold the publication. If the ministry's own figures disagree, add the year to `known_faults` in the registry, so that the answer says so |
+| `information` | No budget law for this year yet | Nothing. It is the ministry's calendar |
+| `skip` | The site did not answer | Run again later. The workflow counts the weeks |
+| `runs out within 14 days`, or `refused` | The programs will refuse the site, or do already | Write to the publisher. Never turn the certificate check off |
+
+To withhold a publication, set `withheld` to the reason in the registry, and release. Its tools then
+give the reason and the ministry's page, and the other publications still answer.
+
 ## MCP-level smoke test
 
 Run this for each stdio binary, with the MCP inspector or an `examples/` client config. The

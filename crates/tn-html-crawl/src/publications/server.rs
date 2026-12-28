@@ -20,7 +20,7 @@ use tn_tabular::{IngestLimits, TabularFormat};
 
 use super::finances::{FinancesClient, LayoutError, PublishedFile, SITE, read_series};
 use super::registry::{self, PUBLICATIONS, Publication};
-use super::table::{Gap, LeftOut, Note, Series, SeriesColumn, SeriesRow};
+use super::table::{Gap, LeftOut, Note, Series, SeriesColumn, TableRow};
 use crate::error::CrawlError;
 
 /// The program's name.
@@ -34,7 +34,7 @@ Tunisia's state budget and public debt, as the Ministry of Finance publishes the
 series since 1986, one workbook each, in millions of dinars.
 
 `list_publications` says what each series holds. `read_publication_table` reads one, by default \
-its ten latest years; `first_year` goes further back. One call answers a usual question.
+its five latest years; `first_year` goes further back. One call answers a usual question.
 
 A year can have up to three columns. `budget_law` is the budget as voted, `amended_budget_law` \
 the budget as changed during the year, and `result` what was collected or spent. The ministry \
@@ -50,7 +50,7 @@ versions, and there are no revision, validity-period or as-known-at queries; kee
 envelope if you need to reproduce a result.";
 
 /// How many years are shown when the caller does not say.
-const DEFAULT_YEARS: u16 = 10;
+const DEFAULT_YEARS: u16 = 5;
 
 /// The row window. The longest of the six series has 27 rows.
 const ROWS: Window = Window::new(50, 500);
@@ -115,8 +115,8 @@ pub struct PublicationTable {
     pub unit: Option<String>,
     /// The columns shown, oldest first.
     pub columns: Vec<SeriesColumn>,
-    /// The rows, each with one value per column.
-    pub rows: Vec<SeriesRow>,
+    /// The rows, each with one value per column, under the column's year and status.
+    pub rows: Vec<TableRow>,
     /// The notes the file prints under its table.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<Note>,
@@ -146,7 +146,7 @@ pub struct ReadTableArgs {
     /// Which publication, as `list_publications` names it.
     #[schemars(transform = publication_ids)]
     pub publication: String,
-    /// The first year to show. Omitted, the ten latest years are shown.
+    /// The first year to show. Omitted, the five latest years are shown.
     #[serde(default)]
     #[schemars(range(min = 1950, max = 2100))]
     pub first_year: Option<u16>,
@@ -355,7 +355,7 @@ impl PublicationsMcpServer {
         ),
         description = "Returns one of the ministry's yearly budget or debt tables, as published: \
             for each year the budget law, the amended law where there is one, and the result, with \
-            the unit and the cell of every value. Shows the ten latest years unless `first_year` \
+            the unit and the cell of every value. Shows the five latest years unless `first_year` \
             is given. A table whose layout is not known is refused with its file's address, not \
             guessed."
     )]
@@ -439,7 +439,7 @@ impl PublicationsMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Read one publication returned by `search`, as text with its ten latest \
+        description = "Read one publication returned by `search`, as text with its five latest \
             years. Takes an `id` from a `search` result, copied exactly. An id that was guessed \
             is refused."
     )]
@@ -592,14 +592,21 @@ impl PublicationsMcpServer {
                 ..column.clone()
             })
             .collect();
-        let rows: Vec<SeriesRow> =
+        let keys: Vec<String> = columns.iter().map(SeriesColumn::key).collect();
+        let rows: Vec<TableRow> =
             tn_mcp_common::slice_page(&series.rows, offset, ROWS.resolve_usize(limit))?
                 .iter()
-                .map(|row| SeriesRow {
+                .map(|row| TableRow {
                     number: clean.optional(row.number.as_deref()),
                     label: clean.text(&row.label),
-                    values: row.values.iter().skip(first).copied().collect(),
-                    ..row.clone()
+                    at: row.at,
+                    unit: row.unit.clone(),
+                    of: row.of,
+                    values: keys
+                        .iter()
+                        .cloned()
+                        .zip(row.values.iter().skip(first).copied())
+                        .collect(),
                 })
                 .collect();
         let shown = |cell: &str| {
@@ -700,10 +707,7 @@ fn document(
         text.push_str(", in ");
         text.push_str(unit);
     }
-    text.push_str("\n\nrow | label");
-    for column in &data.columns {
-        text.push_str(&format!(" | {} {}", column.year, column.status));
-    }
+    text.push_str("\n\nrow | label | values by year and status");
     for row in &data.rows {
         let about = row
             .of
@@ -717,11 +721,9 @@ fn document(
         if let Some(unit) = &row.unit {
             text.push_str(&format!(" ({unit})"));
         }
-        for value in &row.values {
-            text.push_str(" | ");
-            if let Some(value) = value {
-                text.push_str(&value.to_string());
-            }
+        for (key, value) in &row.values {
+            let value = value.map_or_else(|| "empty".to_owned(), |value| value.to_string());
+            text.push_str(&format!(" | {key}: {value}"));
         }
     }
     for note in &data.notes {

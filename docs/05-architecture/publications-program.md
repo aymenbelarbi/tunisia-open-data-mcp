@@ -31,7 +31,7 @@ Each requirement has a way to check it. The tests named without a folder are in
 | **Traceable.** Every value has an address, a place in the file and the time it was read | `one_call_gives_the_plan_and_the_result_of_2025_and_the_plan_of_2026` in `publications_server.rs` |
 | **Quick.** Under one second from the cache | The performance harness ([`PERFORMANCE.md`](../04-ops-reference/PERFORMANCE.md)) |
 | **Gentle.** One request a second to one site, and no more requests than the table below | `no_tool_causes_more_requests_than_its_ceiling` and `two_calls_at_once_cause_one_download` in `publications_server.rs` |
-| **Short.** A default answer under 60,000 characters, any answer under 150,000 | `ten_years_are_the_default_and_the_rest_is_announced` in `publications_server.rs`: under 8,000 characters by default and under 16,000 for every year |
+| **Short.** A default answer under 60,000 characters, any answer under 150,000 | `five_years_are_the_default_and_the_rest_is_announced` in `publications_server.rs`: under 9,000 characters by default and under 36,000 for every year |
 | **Current.** Every answer gives its newest column and the time the file was read | `the_last_copy_is_served_with_its_age_and_then_no_more` in `publications_server.rs`. The newest issue of a monthly publication is planned |
 | **Reversible.** One publication can be withheld without touching the others | `a_withheld_publication_says_why_and_the_others_go_on` in `publications_server.rs` |
 | **Safe.** The files are untrusted: limits on size, time and memory, a separate process, no other host | The limits of [`parser-worker.md`](parser-worker.md), the tests of the allowlist, and a hostile site in `tests/conformance/tests/sanitisation_behaviour_others.rs` |
