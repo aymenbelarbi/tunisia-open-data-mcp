@@ -38,6 +38,7 @@ mod harvest;
 mod interieur;
 mod interieur_server;
 mod mcp;
+pub mod publications;
 
 pub use divisions::{
     CAPITALS, Capital, DELEGATIONS_COUNTED, DELEGATIONS_LISTED, Disagreement, Divisions,
