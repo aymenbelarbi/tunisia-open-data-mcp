@@ -389,6 +389,8 @@ const PARSERS: &[&str] = &[
     "tn_tabular::isolation::parse_sheet_isolated(",
     "tn_tabular::isolation::read_grid_isolated(",
     "tn_tabular::isolation::extract_pdf_pages_isolated(",
+    "tn_tabular::extract_placed_text(",
+    "tn_tabular::isolation::extract_placed_text_isolated(",
     "parse_listing(",
     "parse_detail_in(",
     "harvest_files(",

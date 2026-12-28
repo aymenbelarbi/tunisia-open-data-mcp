@@ -16,6 +16,7 @@ The targets below look for the next such inputs.
 | `tabular_delimited` | the separator and character-set detection and the delimited reader: the same bytes read as CSV and as TSV (#382) | `fixtures/csv/`, `fixtures/tsv/`, and semicolon, tab, pipe, Windows-1256 and IBM850 input in `fuzz/seeds/tabular_delimited/` |
 | `tabular_sheet` | `tn_tabular::parse_sheet` on an XLSX, asking for a named sheet (the first byte picks the name) | `fixtures/xlsx/` |
 | `pdf_text` | `tn_tabular::extract_pdf_text`: the `pdf_guard` scan, lopdf and pdf-extract | `fuzz/seeds/pdf_text/`: a French and Arabic text PDF, the panic, a 16 MiB flate bomb, a form that draws itself, two pages with pictures of which one is a picture in name only (#558) |
+| `pdf_table` | `tn_tabular::extract_placed_text`, then the lines, columns and checks of `pdf_table` (#568) | as `pdf_text`, and the recorded pages of the three publishers of files in `fixtures/publications/` |
 | `ins_xml` | the INS portal's `parse_structure`, `parse_dimension_elements` (then walked and searched), `parse_series` and `parse_borders` | `fixtures/ins/`, and hostile seeds in `fuzz/seeds/ins_xml/`: a dimension, a series, a borders reply and a catalogue each nested 2,000 deep (#258), 4,000 sibling `Set` elements, a 64 KiB attribute value and a 64 KiB padded prolog comment (#260) |
 | `interieur_html` | the interior ministry's `parse_listing` and `parse_detail` | `crates/tn-html-crawl/fixtures/` |
 | `finances_workbook` | `tn_tabular::read_grid` on an XLS, then the rules that find the years, the units and the labels (#572) | `fixtures/publications/finances/` |
@@ -104,6 +105,11 @@ on `pdf_text` alone, with the same nightly, cargo-fuzz and limits. It started fr
 the new `pictures.pdf`, and from one rainfall and one energy report. In ten minutes it made 6,136 runs and
 reached 10,696 coverage points, with a peak of 496 MB, about half of it the inputs it had kept in
 memory. No input crashed the reader, timed out or passed the memory limit.
+
+A fourth run was made the same day on `pdf_table`, the target that places the text of a page and reads its
+rows, columns and checks (#568), with the same nightly, cargo-fuzz and limits. In ten minutes it made
+8,472 runs and reached 10,531 coverage points, with a peak of 409 MB. No input crashed the reader, timed
+out or passed the memory limit.
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also

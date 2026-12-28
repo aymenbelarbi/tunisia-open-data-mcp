@@ -13,8 +13,8 @@
 //! binaries call [`run_worker_if_requested`] before anything else; in worker mode the process
 //! reads one request from standard input (a length-prefixed JSON header, then the file's
 //! bytes), parses, writes one JSON answer to standard output and exits. The parent
-//! ([`parse_sheet_isolated`], [`extract_pdf_pages_isolated`]) feeds the child, collects its
-//! answer and kills it when
+//! ([`parse_sheet_isolated`], [`extract_pdf_pages_isolated`], [`extract_placed_text_isolated`])
+//! feeds the child, collects its answer and kills it when
 //!
 //! - it runs past [`RUN_LIMIT`], two seconds inside the 30-second run limit of
 //!   `tn_mcp_common::blocking`, so the kill, not the abandoned thread, ends the parse and the
@@ -57,6 +57,7 @@ use crate::error::TabularError;
 use crate::format::TabularFormat;
 use crate::limits::IngestLimits;
 use crate::pdf::{PdfError, PdfText};
+use crate::pdf_placed::PlacedPages;
 use crate::table::{SheetGrid, TabularTable};
 
 /// The hidden first argument that turns a server executable into a parse worker.
@@ -132,6 +133,8 @@ enum Job {
     },
     /// A PDF, as text from `first_page`.
     Pdf { first_page: usize },
+    /// Pages of a PDF, as pieces of text with their place.
+    Placed { pages: Vec<u32> },
 }
 
 /// What the worker answers.
@@ -140,6 +143,7 @@ enum Answer {
     Table(Box<TabularTable>),
     Grid(Box<SheetGrid>),
     Pdf(PdfText),
+    Placed(PlacedPages),
     /// A property of the file, already put in the words the model reads.
     Refused {
         /// A budget refusal rather than an unreadable file.
@@ -201,6 +205,10 @@ fn answer(input: &[u8]) -> Answer {
             suggestion: None,
         };
     };
+    perform(request, payload)
+}
+
+fn perform(request: Request, payload: &[u8]) -> Answer {
     // A parser that panics on a hostile file is a property of the file, as in
     // `tn_mcp_common::blocking`.
     catch_unwind(AssertUnwindSafe(|| match request.job {
@@ -219,6 +227,12 @@ fn answer(input: &[u8]) -> Answer {
         Job::Pdf { first_page } => {
             match crate::pdf::extract_pages(payload, &request.limits, first_page) {
                 Ok(text) => Answer::Pdf(text),
+                Err(error) => pdf_refusal(&error),
+            }
+        }
+        Job::Placed { pages } => {
+            match crate::extract_placed_text(payload, &request.limits, &pages) {
+                Ok(placed) => Answer::Placed(placed),
                 Err(error) => pdf_refusal(&error),
             }
         }
@@ -343,35 +357,64 @@ pub fn extract_pdf_pages_isolated(
     first_page: usize,
     file_at: &str,
 ) -> Result<PdfText, ToolFailure> {
-    let hint = format!("The file itself is at {file_at}.");
-    let Some((exe, supervision)) = WORKER.get() else {
-        return crate::pdf::extract_pages(bytes, limits, first_page).map_err(|error| {
-            let Answer::Refused {
-                budget, message, ..
-            } = pdf_refusal(&error)
-            else {
-                return ToolFailure::internal("a PDF refusal was not a refusal");
-            };
-            refusal_failure(budget, message, Some(hint))
-        });
-    };
-    let answered = ask(
-        exe,
-        supervision,
-        Job::Pdf { first_page },
-        limits,
-        bytes,
-        "reading the PDF",
-    );
-    match answered {
-        Ok(Answer::Pdf(text)) => Ok(text),
-        Ok(other) => Err(unexpected(&other)),
-        Err(failure) if failure.suggestion().is_none() => {
-            let kind = failure.kind();
-            Err(ToolFailure::new(kind, failure.message()).suggesting(hint))
-        }
-        Err(failure) => Err(failure),
+    match ask_about_pdf(Job::Pdf { first_page }, bytes, limits, file_at)? {
+        Answer::Pdf(text) => Ok(text),
+        other => Err(unexpected(&other)),
     }
+}
+
+/// Read pages of a PDF as [`crate::extract_placed_text`] does, in a worker when isolation is on.
+///
+/// Blocking, and `file_at` as for [`extract_pdf_pages_isolated`].
+///
+/// # Errors
+///
+/// As [`parse_sheet_isolated`].
+pub fn extract_placed_text_isolated(
+    bytes: &[u8],
+    limits: &IngestLimits,
+    pages: &[u32],
+    file_at: &str,
+) -> Result<PlacedPages, ToolFailure> {
+    let job = Job::Placed {
+        pages: pages.to_vec(),
+    };
+    match ask_about_pdf(job, bytes, limits, file_at)? {
+        Answer::Placed(placed) => Ok(placed),
+        other => Err(unexpected(&other)),
+    }
+}
+
+/// The answer to a PDF job, from a worker or, without isolation, from this process. A failure
+/// says where the file is.
+fn ask_about_pdf(
+    job: Job,
+    bytes: &[u8],
+    limits: &IngestLimits,
+    file_at: &str,
+) -> Result<Answer, ToolFailure> {
+    let answered = match WORKER.get() {
+        Some((exe, supervision)) => ask(exe, supervision, job, limits, bytes, "reading the PDF"),
+        None => {
+            let request = Request {
+                job,
+                limits: limits.clone(),
+            };
+            match perform(request, bytes) {
+                Answer::Refused {
+                    budget,
+                    message,
+                    suggestion,
+                } => Err(refusal_failure(budget, message, suggestion)),
+                answer => Ok(answer),
+            }
+        }
+    };
+    answered.map_err(|failure| match failure.suggestion() {
+        Some(_) => failure,
+        None => ToolFailure::new(failure.kind(), failure.message())
+            .suggesting(format!("The file itself is at {file_at}.")),
+    })
 }
 
 fn unexpected(_: &Answer) -> ToolFailure {

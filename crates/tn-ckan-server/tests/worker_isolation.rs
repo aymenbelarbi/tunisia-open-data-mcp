@@ -63,6 +63,10 @@ fn main() {
             a_pdf_in_a_worker_reads_as_it_does_in_process,
         ),
         (
+            "a_page_with_places_reads_in_a_worker_as_it_does_in_process",
+            a_page_with_places_reads_in_a_worker_as_it_does_in_process,
+        ),
+        (
             "a_refusal_keeps_its_kind_and_its_words",
             a_refusal_keeps_its_kind_and_its_words,
         ),
@@ -227,6 +231,39 @@ fn a_pdf_in_a_worker_reads_as_it_does_in_process() {
             .unwrap();
     assert_eq!(in_process, in_worker);
     assert!(!in_worker.pages.is_empty());
+}
+
+fn a_page_with_places_reads_in_a_worker_as_it_does_in_process() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/publications/finances/bulletin-2025-12-page-6.pdf"
+    );
+    let bytes = std::fs::read(path).unwrap();
+    let limits = IngestLimits::default();
+    let in_process = tn_tabular::extract_placed_text(&bytes, &limits, &[1]).unwrap();
+    let in_worker = isolation::extract_placed_text_isolated(
+        &bytes,
+        &limits,
+        &[1],
+        "https://example.test/f.pdf",
+    )
+    .unwrap();
+    assert_eq!(in_process, in_worker);
+    assert!(in_worker.pages[0].pieces.len() > 200);
+
+    let failure = isolation::extract_placed_text_isolated(
+        b"this is not a PDF",
+        &limits,
+        &[1],
+        "https://example.test/f.pdf",
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource);
+    assert!(
+        failure
+            .suggestion()
+            .is_some_and(|s| s.contains("https://example.test/f.pdf"))
+    );
 }
 
 /// A file the guards refuse is refused with the same kind and the same words whether it was
