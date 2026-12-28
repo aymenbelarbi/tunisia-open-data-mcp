@@ -30,7 +30,8 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 ## Three publishers of files, not read yet
 
 No program reads these sites. They were examined on 2026-12-27 and 2026-12-28 to prepare for it
-([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
+([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)), and the shared client may reach them
+(#564).
 
 | Site | Source type | Reachable | Files | Newest | Main risk |
 |---|---|---|---|---|---|

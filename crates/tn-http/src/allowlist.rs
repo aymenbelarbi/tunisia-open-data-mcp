@@ -100,6 +100,27 @@ pub(crate) const RESOURCE_HOSTS: &[&str] = &[
     "www.marchespublics.gov.tn",
 ];
 
+/// Public bodies that publish files on their own sites, read by `tn-publications-mcp` alone.
+///
+/// Kept apart from the two lists above so that adding one changes nothing for the other
+/// programs: a resource address in a portal's metadata still cannot send them here, and
+/// [`HostAllowlist::publishers`] cannot reach a portal. Each was measured in
+/// `docs/07-reference/RECON-2026-12-27.md` and admitted by ADR-0024.
+pub(crate) const PUBLISHER_HOSTS: &[&str] = &[
+    "www.finances.gov.tn",
+    "www.energiemines.gov.tn",
+    "www.onagri.nat.tn",
+];
+
+/// Every host any program of this project may contact.
+pub(crate) fn every_host() -> impl Iterator<Item = &'static str> {
+    API_HOSTS
+        .iter()
+        .chain(RESOURCE_HOSTS)
+        .chain(PUBLISHER_HOSTS)
+        .copied()
+}
+
 /// Every host that serves a portal API.
 ///
 /// The lists above are `pub(crate)` so nothing outside can mutate the policy, but they
@@ -127,6 +148,15 @@ pub fn api_hosts() -> &'static [&'static str] {
 #[must_use]
 pub fn resource_hosts() -> &'static [&'static str] {
     RESOURCE_HOSTS
+}
+
+/// Every public body whose own site is read for the files it publishes.
+///
+/// Separate from [`api_hosts`] and [`resource_hosts`]: only [`HostAllowlist::publishers`]
+/// permits these.
+#[must_use]
+pub fn publisher_hosts() -> &'static [&'static str] {
+    PUBLISHER_HOSTS
 }
 
 /// Hosts that are never permitted, with the reason recorded.
@@ -187,6 +217,18 @@ impl HostAllowlist {
                 .chain(RESOURCE_HOSTS.iter())
                 .map(|h| (*h).to_owned())
                 .collect(),
+            ports: BTreeSet::new(),
+        }
+    }
+
+    /// The publishers of files, and nothing else.
+    ///
+    /// For `tn-publications-mcp`. The links it follows come from the publisher's own page,
+    /// and a link to any other host is refused, a portal of this family included.
+    #[must_use]
+    pub fn publishers() -> Self {
+        Self {
+            hosts: PUBLISHER_HOSTS.iter().map(|h| (*h).to_owned()).collect(),
             ports: BTreeSet::new(),
         }
     }
@@ -339,6 +381,57 @@ mod tests {
         // most common shape in the national catalog, so it must work.
         assert!(!HostAllowlist::api_only().permits("data.transport.tn"));
         assert!(HostAllowlist::portal_family().permits("data.transport.tn"));
+    }
+
+    /// #564: a publisher of files is reached by the one program that reads it. No portal's
+    /// metadata may send an existing program there, and that program may go nowhere else.
+    #[test]
+    fn publishers_of_files_are_on_a_list_of_their_own() {
+        assert_eq!(
+            publisher_hosts(),
+            [
+                "www.finances.gov.tn",
+                "www.energiemines.gov.tn",
+                "www.onagri.nat.tn",
+            ]
+        );
+        for host in publisher_hosts() {
+            assert!(HostAllowlist::publishers().permits(host), "{host}");
+            assert!(!HostAllowlist::portal_family().permits(host), "{host}");
+            assert!(!HostAllowlist::api_only().permits(host), "{host}");
+        }
+        for host in API_HOSTS.iter().chain(RESOURCE_HOSTS) {
+            assert!(!HostAllowlist::publishers().permits(host), "{host}");
+        }
+    }
+
+    #[test]
+    fn a_name_that_resembles_a_publisher_is_refused() {
+        let list = HostAllowlist::publishers();
+        for lookalike in [
+            "finances.gov.tn",
+            "wwwfinances.gov.tn",
+            "www.finances.gov.tn.evil.example",
+            "www.finances.gov.tn.",
+            "www.energiemines.gov.tn.evil.example",
+            "energiemines.gov.tn",
+            "onagri.nat.tn",
+            "www.onagri.tn",
+            "nat.tn",
+        ] {
+            // A trailing dot spells the same name, so that one is the publisher itself.
+            assert_eq!(
+                list.permits(lookalike),
+                lookalike == "www.finances.gov.tn.",
+                "{lookalike}"
+            );
+        }
+        for raw in [
+            "https://www.finances.gov.tn:8443/x.xls",
+            "https://www.finances.gov.tn@evil.example/x.xls",
+        ] {
+            assert!(list.check(&url(raw)).is_err(), "{raw}");
+        }
     }
 
     /// #209: both names are off the list. `openbaladiati.tn` now serves an unrelated blog
@@ -548,7 +641,7 @@ mod tests {
     /// lists have neither, and this keeps it so.
     #[test]
     fn the_production_lists_are_names_on_default_ports() {
-        for host in API_HOSTS.iter().chain(RESOURCE_HOSTS.iter()) {
+        for host in every_host() {
             assert!(
                 matches!(url::Host::parse(host), Ok(url::Host::Domain(_))),
                 "`{host}` is not a domain name"
@@ -556,5 +649,6 @@ mod tests {
         }
         assert!(HostAllowlist::portal_family().ports.is_empty());
         assert!(HostAllowlist::api_only().ports.is_empty());
+        assert!(HostAllowlist::publishers().ports.is_empty());
     }
 }

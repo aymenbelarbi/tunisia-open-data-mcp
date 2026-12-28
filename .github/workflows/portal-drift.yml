@@ -175,6 +175,7 @@ jobs:
           # list, with a reason for each, is in `tests/conformance/tests/live_gating.rs`.
           run_suite tn-http live_tls
           run_suite tn-http live_resource_host_tls
+          run_suite tn-http live_publishers_tls
           run_suite tn-ckan-client live_ckan
 
       # SEC-29: tn-http pins a Sectigo intermediate because these hosts send their leaf

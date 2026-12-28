@@ -292,3 +292,85 @@ fn the_vendored_constraints_are_the_certificates_own_minus_one_subtree() {
 // Same host, opposite outcomes, one variable. The practical consequence stands:
 // renaming the host, re-issuing the leaf or waiting for the certificate to roll
 // would change nothing. Only the intermediate or the verifier can.
+
+/// The finance ministry's own chain, recorded 2026-12-28: leaf, `TunTrust Services CA`,
+/// `TunTrust Root CA` (#564).
+fn finances_chain() -> Vec<CertificateDer<'static>> {
+    let pem = include_bytes!("../../../fixtures/tls/finances-chain-2026-12-28.pem");
+    let certs: Vec<CertificateDer<'static>> = CertificateDer::pem_slice_iter(pem)
+        .collect::<Result<_, _>>()
+        .expect("the recorded chain must parse");
+    assert_eq!(certs.len(), 3, "leaf, intermediate, root");
+    certs
+}
+
+/// Verify the finance leaf against one anchor, on the day it was recorded.
+fn verify_finances(
+    anchor: rustls::pki_types::TrustAnchor<'static>,
+    host: &str,
+) -> Result<(), rustls::Error> {
+    let certs = finances_chain();
+    let verifier = WebPkiServerVerifier::builder_with_provider(
+        Arc::new(RootCertStore {
+            roots: vec![anchor],
+        }),
+        Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
+    )
+    .build()
+    .expect("verifier builds");
+    // 2026-12-28T00:00:00Z
+    let at = UnixTime::since_unix_epoch(std::time::Duration::from_secs(1_798_416_000));
+    let name = ServerName::try_from(host.to_owned()).expect("a valid DNS name");
+    verifier
+        .verify_server_cert(&certs[0], &certs[1..2], &name, &[], at)
+        .map(|_| ())
+}
+
+fn anchor_from(
+    certificate: &CertificateDer<'static>,
+    constraints: Option<&'static [u8]>,
+) -> rustls::pki_types::TrustAnchor<'static> {
+    let mut store = RootCertStore::empty();
+    store.add(certificate.clone()).expect("a usable anchor");
+    let extracted = store.roots[0].clone();
+    rustls::pki_types::TrustAnchor {
+        subject: extracted.subject.clone(),
+        subject_public_key_info: extracted.subject_public_key_info.clone(),
+        name_constraints: constraints.map(rustls::pki_types::Der::from_slice),
+    }
+}
+
+#[test]
+fn the_finance_ministry_verifies_through_the_vendored_anchor_and_not_through_its_root() {
+    let certs = finances_chain();
+    // The certificate this project carries is the one the ministry sends.
+    let vendored =
+        CertificateDer::pem_slice_iter(include_bytes!("../assets/tuntrust-services-ca.pem"))
+            .next()
+            .expect("one certificate")
+            .expect("it parses");
+    assert_eq!(vendored, certs[1]);
+
+    let constraints = Some(tn_http::TUNTRUST_NAME_CONSTRAINTS);
+    verify_finances(anchor_from(&vendored, constraints), "www.finances.gov.tn")
+        .expect("the vendored anchor must verify the ministry's own chain");
+
+    // Trusting the authority's root, as an ordinary store would, is refused: that is why the
+    // host needs its own route.
+    let error = verify_finances(anchor_from(&certs[2], None), "www.finances.gov.tn")
+        .expect_err("the root's constraints cannot be evaluated by this verifier");
+    assert!(
+        format!("{error:?}").contains("NameConstraintViolation"),
+        "{error:?}"
+    );
+
+    // And the ministry's certificate speaks for the ministry alone.
+    for other in ["catalog.agridata.tn", "www.energiemines.gov.tn"] {
+        let error = verify_finances(anchor_from(&vendored, constraints), other)
+            .expect_err("another host's name must not be accepted");
+        assert!(
+            format!("{error:?}").contains("NotValidForName"),
+            "{error:?}"
+        );
+    }
+}

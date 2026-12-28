@@ -13,6 +13,7 @@ number each one carried before.
 ### Added
 
 - `docs/07-reference/RECON-2026-12-27.md` records what three publishers of files answer: the finance ministry (state budget and debt), the energy ministry (monthly report) and the agriculture observatory (rainfall and wholesale prices). No tool reads them yet. `scripts/probe-publications.sh` repeats the check from any network (#553).
+- The shared client may reach three publishers of files, `www.finances.gov.tn`, `www.energiemines.gov.tn` and `www.onagri.nat.tn`, on a list that no existing program uses: over HTTPS only, by exact name, at one request a second (#564).
 
 ### Changed
 

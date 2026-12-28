@@ -78,7 +78,7 @@ const TUNTRUST_SERVICES_CA_PEM: &[u8] = include_bytes!("../assets/tuntrust-servi
 ///   fail.
 /// - The IP exclusions are **kept**, so an IP-address SAN is still refused.
 /// - The anchor is used **only** for the hosts [`TlsProfile::for_host`] routes
-///   to [`TlsProfile::TunTrust`] — three as of 2026-08-16 — and for those it is
+///   to [`TlsProfile::TunTrust`] — four as of 2026-12-28 — and for those it is
 ///   the only anchor trusted: `build_client` does not merge it into the
 ///   platform store, it replaces it. Every other host keeps the ordinary store,
 ///   and `ordinary_portals_use_the_standard_trust_store` holds that line
@@ -157,8 +157,8 @@ pub enum TlsProfile {
     ///
     /// For the hosts whose chains are complete and correct but carry a
     /// `directoryName` name constraint rustls-webpki refuses to evaluate:
-    /// `catalog.agridata.tn`, `catalogue-data.transport.tn` and
-    /// `www.marchespublics.gov.tn`. TunTrust is Tunisia's national CA, so expect
+    /// `catalog.agridata.tn`, `catalogue-data.transport.tn`,
+    /// `www.marchespublics.gov.tn` and `www.finances.gov.tn`. TunTrust is Tunisia's national CA, so expect
     /// this set to keep growing as more download hosts are exercised. See
     /// [`TUNTRUST_NAME_CONSTRAINTS`] for what is and is not enforced, and
     /// `assets/tuntrust-services-ca.pem` for why merging an extra root — the fix
@@ -218,6 +218,11 @@ impl TlsProfile {
             // would hand this narrow anchor to all of them.
             || host == "marchespublics.gov.tn"
             || host == "www.marchespublics.gov.tn"
+            // The finance ministry, exactly one name for the same reason. Measured
+            // 2026-12-28: the ordinary store refuses its chain and this anchor accepts it.
+            // The chain is recorded in `fixtures/tls/finances-chain-2026-12-28.pem`, and
+            // `tests/tuntrust_chain.rs` reproduces both answers without a network.
+            || host == "www.finances.gov.tn"
         {
             Self::TunTrust
         } else if host == "openculture.gov.tn"
@@ -262,9 +267,9 @@ fn pinned_certificates() -> Result<Vec<reqwest::Certificate>, HttpError> {
 
 /// The single trust anchor used by every host on the TunTrust chain.
 ///
-/// Three of them as of 2026-08-16: `catalog.agridata.tn`,
-/// `catalogue-data.transport.tn` and `www.marchespublics.gov.tn`. The count has
-/// grown once already and will again — TunTrust is Tunisia's national CA, so
+/// Four of them as of 2026-12-28: `catalog.agridata.tn`,
+/// `catalogue-data.transport.tn`, `www.marchespublics.gov.tn` and
+/// `www.finances.gov.tn`. The count has grown twice already and will again — TunTrust is Tunisia's national CA, so
 /// treat it as "whichever hosts `for_host` routes here" rather than a fixed
 /// pair.
 ///
@@ -332,8 +337,7 @@ pub(crate) fn would_downgrade(scheme: &str, host: &str, client_profile: TlsProfi
     // the clear (M10 review).
     let host = host.trim_end_matches('.').to_ascii_lowercase();
     let host = host.as_str();
-    let known = crate::allowlist::api_hosts().contains(&host)
-        || crate::allowlist::resource_hosts().contains(&host);
+    let known = crate::allowlist::every_host().any(|name| name == host);
     if known {
         !TlsProfile::for_host(host).is_plaintext()
     } else {
@@ -794,15 +798,29 @@ mod tests {
             TlsProfile::TunTrust,
             "live 2026-08-16: rejected under Standard, issuer confirmed as TunTrust Services CA",
         ),
+        // --- Publishers of files -------------------------------------------
+        (
+            "www.finances.gov.tn",
+            TlsProfile::TunTrust,
+            "live 2026-12-28: rejected under Standard; chain recorded in \
+             fixtures/tls/finances-chain-2026-12-28.pem",
+        ),
+        (
+            "www.energiemines.gov.tn",
+            TlsProfile::Standard,
+            "live 2026-12-28: the server sends its whole Sectigo chain",
+        ),
+        (
+            "www.onagri.nat.tn",
+            TlsProfile::Standard,
+            "live 2026-12-28: Let's Encrypt, ordinary chain",
+        ),
     ];
 
     #[test]
     fn every_allowlisted_host_has_a_tls_decision_on_record() {
-        for host in crate::allowlist::API_HOSTS
-            .iter()
-            .chain(crate::allowlist::RESOURCE_HOSTS.iter())
-        {
-            let Some((_, expected, _)) = TLS_DECISION.iter().find(|(h, _, _)| h == host) else {
+        for host in crate::allowlist::every_host() {
+            let Some((_, expected, _)) = TLS_DECISION.iter().find(|(h, _, _)| *h == host) else {
                 panic!(
                     "{host} is in the allowlist with no TLS decision on record. Add it to \
                      TLS_DECISION with the profile it should get and how you know. \
@@ -824,8 +842,7 @@ mod tests {
         // removed from the allowlist and now read as current knowledge.
         for (host, _, why) in TLS_DECISION {
             assert!(
-                crate::allowlist::API_HOSTS.contains(host)
-                    || crate::allowlist::RESOURCE_HOSTS.contains(host),
+                crate::allowlist::every_host().any(|known| known == *host),
                 "{host} has a TLS decision but is not allowlisted — delete the entry"
             );
             assert!(!why.is_empty(), "{host} records no basis for its profile");
@@ -846,6 +863,10 @@ mod tests {
             "marchespublics.gov.tn.evil.example",
             "notmarchespublics.gov.tn",
             "www.environnement.gov.tn",
+            // Matched exactly too, for the same reason.
+            "www.finances.gov.tn.evil.example",
+            "notfinances.gov.tn",
+            "douane.finances.gov.tn",
         ] {
             assert_eq!(
                 TlsProfile::for_host(lookalike),
@@ -868,6 +889,8 @@ mod tests {
             // a resource host rather than a portal API, which is why it went
             // unnoticed while the two portals got nine days of attention.
             "www.marchespublics.gov.tn",
+            "www.finances.gov.tn",
+            "WWW.FINANCES.GOV.TN.",
             "marchespublics.gov.tn",
             "WWW.MARCHESPUBLICS.GOV.TN.",
         ] {
@@ -917,6 +940,10 @@ mod tests {
             "catalog.data.gov.tn",      // Pinned
             "catalog.agridata.tn",      // TunTrust
             "www.environnement.gov.tn", // Standard
+            // A publisher of files is known to this rule too, though it is on another list.
+            "www.finances.gov.tn",
+            "www.energiemines.gov.tn",
+            "www.onagri.nat.tn",
         ] {
             assert!(
                 would_downgrade("http", host, TlsProfile::Standard),

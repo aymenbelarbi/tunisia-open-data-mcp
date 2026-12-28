@@ -268,6 +268,10 @@ https://www.onagri.nat.tn/Marche-de-gros-bir-el-kasaa/fr/62?limit=100&page=<n>  
 On ONAGRI use `titre=`, not `annee=`, which is ignored for the current year. A page number past
 the end returns the last page again.
 
+The shared client may reach these three hosts since #564, over HTTPS only and at one request a
+second: the finance ministry through the TunTrust anchor, the two others through the ordinary store.
+A request may take 60 seconds, and 120 on the energy site.
+
 ### Register: `registre.data.gov.tn`
 
 Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.

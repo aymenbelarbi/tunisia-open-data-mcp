@@ -343,6 +343,25 @@ impl RateProfile {
                 },
             },
 
+            // Three public bodies' own websites, read for yearly, monthly and daily files.
+            // Nobody measured what they tolerate, and nothing here needs more: a question
+            // costs two to twenty requests. So they are slower than the conservative rate,
+            // which needs no evidence.
+            //
+            // The energy ministry's reports weigh up to 5 MB and its speed varies: four of
+            // nine were not complete after 14 seconds on 2026-12-27, and three arrived in
+            // under 3 seconds a day later (RECON-2026-12-27.md § 2). Hence its longer limit.
+            "www.finances.gov.tn" | "www.energiemines.gov.tn" | "www.onagri.nat.tn" => Self {
+                requests_per_second: 1,
+                burst: 2,
+                request_timeout: Duration::from_secs(if host == "www.energiemines.gov.tn" {
+                    120
+                } else {
+                    60
+                }),
+                evidence: RateEvidence::Unmeasured,
+            },
+
             // Everything else. The national catalog harvests the sector
             // portals, so a resource URL can name a host no profile knows —
             // and the unknown host must not get the fast path.
@@ -444,7 +463,15 @@ const UNMEASURED_ON_PURPOSE: &[(&str, &str)] = &[
          already failing would halt on the first rung and record this project's retry \
          behaviour rather than the portal's capacity.",
     ),
+    ("www.finances.gov.tn", PUBLISHER_REASON),
+    ("www.energiemines.gov.tn", PUBLISHER_REASON),
+    ("www.onagri.nat.tn", PUBLISHER_REASON),
 ];
+
+/// Why no publisher of files was put under load.
+const PUBLISHER_REASON: &str = "a ministry's or an observatory's own website, not a data \
+    service, asked once a second for a few files. A load test there would produce a number \
+    nobody needs.";
 
 /// Why this host has no measured rate, when the absence is a decision.
 ///
@@ -487,10 +514,7 @@ mod tests {
     /// a portal without thinking about rate limiting — which is the exact
     /// moment these rules need to hold.
     fn every_host_we_may_contact() -> impl Iterator<Item = &'static str> {
-        crate::allowlist::API_HOSTS
-            .iter()
-            .chain(crate::allowlist::RESOURCE_HOSTS.iter())
-            .copied()
+        crate::allowlist::every_host()
     }
 
     #[test]
@@ -534,7 +558,10 @@ mod tests {
         // *exceptions* checked against the real registry fails loudly when a
         // portal is added, and the only way to quiet it is to measure the host
         // or write down why you did not.
-        for host in crate::allowlist::API_HOSTS {
+        for host in crate::allowlist::API_HOSTS
+            .iter()
+            .chain(crate::allowlist::PUBLISHER_HOSTS)
+        {
             let has_evidence = RateProfile::for_host(host).evidence.permits_faster();
             let excused = why_unmeasured(host).is_some();
             assert!(
@@ -555,9 +582,10 @@ mod tests {
         // otherwise sit there reading like current knowledge.
         for (host, why) in UNMEASURED_ON_PURPOSE {
             assert!(
-                crate::allowlist::API_HOSTS.contains(host),
-                "{host} is excused from rate evidence but is not an API host — \
-                 delete the entry"
+                crate::allowlist::API_HOSTS.contains(host)
+                    || crate::allowlist::PUBLISHER_HOSTS.contains(host),
+                "{host} is excused from rate evidence but is neither an API host nor a \
+                 publisher of files — delete the entry"
             );
             assert!(
                 !RateProfile::for_host(host).evidence.permits_faster(),
@@ -631,6 +659,28 @@ mod tests {
             ins.requests_per_second < CONSERVATIVE_RPS,
             "INS being slower is the point; if it ever became faster it would need evidence"
         );
+    }
+
+    /// #564: one request a second, because three ministries' websites were never measured and
+    /// a reader of yearly and monthly files has no reason to hurry. The energy site gets
+    /// longer: on 2026-12-27 four of nine reports were not complete after 14 seconds.
+    #[test]
+    fn publishers_of_files_are_asked_once_a_second() {
+        for (host, seconds) in [
+            ("www.finances.gov.tn", 60),
+            ("www.energiemines.gov.tn", 120),
+            ("www.onagri.nat.tn", 60),
+        ] {
+            let profile = RateProfile::for_host(host);
+            assert_eq!(profile.requests_per_second, 1, "{host}");
+            assert_eq!(profile.burst, 2, "{host}");
+            assert_eq!(
+                profile.request_timeout,
+                Duration::from_secs(seconds),
+                "{host}"
+            );
+            assert_eq!(profile.evidence, RateEvidence::Unmeasured, "{host}");
+        }
     }
 
     #[test]

@@ -37,7 +37,8 @@ qualified legal reviewer (ADR-0004; the review is item OA-07 of
 `terms_register.rs` fails in these cases:
 
 - A served source (the four CKAN portals plus INS, Interior and Environment) or a host in
-  either allowlist (`tn_http::api_hosts`, `tn_http::resource_hosts`) has no entry.
+  an allowlist (`tn_http::api_hosts`, `tn_http::resource_hosts`, `tn_http::publisher_hosts`) has no
+  entry.
 - An entry names a source that is not served, as its id or in `source`.
 - An id appears twice, or a `kind` is not one of the three.
 - An entry covers no host, has no ISO date in `updated_on`, or has empty `stated_terms` or

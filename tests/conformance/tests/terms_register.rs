@@ -30,11 +30,12 @@ fn served_sources() -> BTreeSet<String> {
     ids
 }
 
-/// Every host the process may contact: API hosts and resource hosts.
+/// Every host a program may contact: API hosts, resource hosts and publishers of files.
 fn allowlisted_hosts() -> BTreeSet<String> {
     tn_http::api_hosts()
         .iter()
         .chain(tn_http::resource_hosts())
+        .chain(tn_http::publisher_hosts())
         .map(|h| (*h).to_owned())
         .collect()
 }

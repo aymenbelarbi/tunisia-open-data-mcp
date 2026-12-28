@@ -285,6 +285,7 @@ The repository records what each publisher states in the
 | Culture portal (openculture) | The sample record carries the placeholder licence `other-open` with no text |
 | INS | A terms page exists on the institute's main site; whether it covers the data portal is not established |
 | Municipal and procurement hosts on the resource allowlist | Terms unknown |
+| Finance ministry, energy ministry and agriculture observatory (publishers of files) | No terms found on 2026-12-27 |
 
 1. List the questions per source: which licence covers the files and records served,
    whether a tool that returns excerpts may reuse them, what attribution is required, and
