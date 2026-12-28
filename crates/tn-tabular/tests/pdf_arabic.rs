@@ -296,6 +296,14 @@ const LAW_OF_2019: &str = "ةلمقابي ةلملية ما ةاءةتةو وة�
     وةلقروض بما جمل ي ءينا موة ء ةلعنوة ةاول ءينا موة ء ةلعنوة ةلثا ي ءينا موة ء ةلحساباو \
     ةلصاصة ف ةلصيينة ءينا وزع هذه ةلممةخنل وفقا لجمول";
 
+/// The first lines of the finance law of 2016, whose font writes `١` for `ي` and other letters for
+/// most of the rest.
+const LAW_OF_2016: &str = "ِششٚع لبْٔٛ اٌّب١ٌخ ٌغٕخ أزىبَ ا١ٌّضا١ٔخ اٌفظً الأٚي: ٣وفض \
+    ثبَُ٘جخ ا٠ُ ٍ٘خ ٣ٝجو٠ ٓوفظب ك٢ إٔ ٣َزقِض ُلبئلح \
+    ٤ٓيا٤ٗخ اُلُٝخ أُوبث٤غ أُزؤر٤خ ٖٓ الأكاءاد ٝاُؼوائت ٝأُؼب٤ُٔٞالأربٝاد ٝأُلاف٤َ \
+    أُقزِلخ ٝاُووٝع ثٔب عِٔزـٚ ك٣٘به ٓجٞثـخ ًٔب ٢ِ٣: - \
+    ٓٞاهك اُؼ٘ٞإ الأٍٝ";
+
 /// `ة` and `ى` end a word. A document whose font puts them elsewhere cannot be read, however
 /// much of it looks like Arabic, and the reader cannot tell its right figures from its wrong ones.
 #[test]
@@ -309,6 +317,11 @@ fn a_document_whose_font_names_other_letters_is_refused() {
         "{refused}"
     );
     assert!(refused.to_string().contains("figures"), "{refused}");
+    let refused = read(LAW_OF_2016).unwrap_err();
+    assert!(
+        matches!(refused, PdfError::UnreadableFonts { pages: 1 }),
+        "{refused}"
+    );
 
     // Two words that the producer ran together have such a letter inside, and are no fault of
     // the font: three in 36 on a page of the half-yearly report of December 2023.

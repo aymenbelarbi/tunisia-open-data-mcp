@@ -309,18 +309,18 @@ pub fn extract_pages(
 }
 
 /// Whether the fonts of a document keep its text from being read, although some of it looks like
-/// words: more than half of the words lack letters, or at least a fifth of the Arabic ones have a
-/// letter where Arabic never puts it.
+/// words: more than half of the words lack letters, or a tenth of the Arabic ones hold a sign where
+/// Arabic never puts it.
 ///
-/// Measured on the 147 readable files of a set of 149, most of them from the ministries of finance and
-/// energy and the agriculture observatory. The finance law of 2019 has such a letter in 37 Arabic
-/// words of 100, and no other file in more than two. The draft law of 2017 lacks letters in more
-/// than half of its words, and no other file in more than 41 of 100.
+/// Measured on 167 PDFs, most of them from the ministries of finance and energy and the
+/// agriculture observatory. The five finance laws with a wrong map have such a sign in 16 to 37 Arabic
+/// words of 100, and no other file in more than two. The file for 2017 lacks letters in more than
+/// half of its words, and no other in more than 41 of 100.
 fn misread(read: &Read) -> bool {
     const A_SAMPLE: usize = 20;
     let (mut arabic, mut misplaced, mut words) = (0, 0, 0);
     for page in read.texts.values() {
-        let (of_page, wrong) = tn_mcp_common::misplaced_endings(page);
+        let (of_page, wrong) = tn_mcp_common::letters_out_of_place(page);
         arabic += of_page;
         misplaced += wrong;
         words += page
@@ -331,7 +331,7 @@ fn misread(read: &Read) -> bool {
     let count = |pages: &[(u32, usize)]| pages.iter().map(|(_, words)| words).sum::<usize>();
     let unreadable = count(&read.unreadable);
     let lacking = unreadable + count(&read.with_gaps);
-    (arabic >= A_SAMPLE && misplaced * 5 >= arabic)
+    (arabic >= A_SAMPLE && misplaced * 10 >= arabic)
         || (lacking >= A_SAMPLE && lacking * 2 > words + unreadable)
 }
 

@@ -25,7 +25,7 @@ number each one carried before.
 
 ### Fixed
 
-- `read_pdf_resource` and `fetch` refuse a PDF whose fonts name other letters than they draw, or lack the letters of most words. The finance law of 2019 gave `111 111 219 01` for the `10 702 000 000` on its page (#578).
+- `read_pdf_resource` and `fetch` refuse a PDF whose fonts name other letters than they draw, or lack the letters of most words. The finance law of 2019 gave `111 111 219 01` for the `10 702 000 000` on its page. The laws of 2010, 2011, 2014 and 2016 came as `اٌّب١ٌخ` for `المالية` (#578).
 - `read_pdf_resource` and `fetch` no longer leave out a letter that its font draws and does not name. `�` stands in its place, and the answer counts the words that lack one. In three half-yearly budget reports these are four Arabic words in ten: `البيانات` read `بانات`, and nothing told (#570).
 - `read_pdf_resource` and `fetch` read reports full of pictures. The size check counted what the pictures expand to, though no text comes from them, and refused 14 of 29 monthly energy reports. Their data is now overwritten before the file is measured or read (#558).
 - A PDF page the parser fails on is named, and the other pages are read. One such page used to refuse the file, or hide every page after it (#558).
