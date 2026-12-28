@@ -553,6 +553,7 @@ fn every_document_that_states_a_program_count_states_a_real_one() {
     ];
 
     for (path, text) in &documents {
+        let text = &collapse_whitespace(text);
         for (real, dir, nouns) in subjects {
             // Rule 1: a count larger than the number of directories is
             // impossible under any reading, subset or total.
@@ -563,7 +564,7 @@ fn every_document_that_states_a_program_count_states_a_real_one() {
                         format!("{} {noun}", spelled(wrong)),
                     ] {
                         assert!(
-                            !states_count(text, &phrase),
+                            !collapsed_states_count(text, &phrase),
                             "`{path}` says `{phrase}`, but only {real} directories exist \
                              under {dir}"
                         );
@@ -595,7 +596,7 @@ fn every_document_that_states_a_program_count_states_a_real_one() {
                         format!("{} {noun} in `{dir}`", spelled(wrong)),
                     ] {
                         assert!(
-                            !states_count(text, &shape),
+                            !collapsed_states_count(text, &shape),
                             "`{path}` says `{shape}`. {real} directories exist under {dir}"
                         );
                     }
@@ -619,12 +620,18 @@ fn every_document_that_states_a_program_count_states_a_real_one() {
 ///   the match disqualifies it too. Spelled compounds are hyphenated, which
 ///   makes `-` part of the numeral rather than a separator.
 fn states_count(text: &str, phrase: &str) -> bool {
-    let (text, phrase) = (collapse_whitespace(text), collapse_whitespace(phrase));
-    text.match_indices(&phrase).any(|(at, _)| {
-        text.get(..at)
-            .and_then(|before| before.chars().next_back())
-            .is_none_or(|c| !c.is_alphanumeric() && c != '-')
-    })
+    collapsed_states_count(&collapse_whitespace(text), phrase)
+}
+
+/// [`states_count`] for a text already collapsed. A test that looks for a thousand phrases
+/// collapses each document once instead of a thousand times: minutes of the gate.
+fn collapsed_states_count(text: &str, phrase: &str) -> bool {
+    text.match_indices(&collapse_whitespace(phrase))
+        .any(|(at, _)| {
+            text.get(..at)
+                .and_then(|before| before.chars().next_back())
+                .is_none_or(|c| !c.is_alphanumeric() && c != '-')
+        })
 }
 
 /// Every way this codebase writes one number: `2898`, `2,898`, `2_898`.
