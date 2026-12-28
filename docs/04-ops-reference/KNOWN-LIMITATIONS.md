@@ -551,6 +551,7 @@ what will not, is in the next section.
 No tool reads the budget bulletins, the energy reports or the rainfall reports yet. Their tables were
 measured on 2026-12-28 on 102 files, and
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what will be served.
+The code that reads a page by position exists; the layouts of the reports are added to it one by one.
 These parts cannot be read as figures:
 
 - **Issues that are pictures.** 27 of the 30 pages of the budget bulletin of July 2021.

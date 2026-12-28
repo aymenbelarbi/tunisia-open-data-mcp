@@ -27,6 +27,7 @@ seed tabular_tsv "$root"/fixtures/tsv/*.tsv
 seed tabular_delimited "$root"/fixtures/csv/*.csv "$root"/fixtures/tsv/*.tsv "$here"/seeds/tabular_delimited/*
 seed tabular_sheet "$root"/fixtures/xlsx/*.xlsx
 seed pdf_text "$root"/fixtures/publications/*/*.pdf "$here"/seeds/pdf_text/*
+seed pdf_table "$root"/fixtures/publications/*/*.pdf "$here"/seeds/pdf_text/*
 seed ins_xml "$root"/fixtures/ins/*.xml "$here"/seeds/ins_xml/*
 seed interieur_html "$root"/crates/tn-html-crawl/fixtures/*.html
 seed finances_workbook "$root"/fixtures/publications/finances/*.xls

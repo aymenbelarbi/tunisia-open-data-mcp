@@ -31,6 +31,7 @@
 //! stay two numbers. A PDF table is a visual arrangement, not a structure, and inferring
 //! one would produce rows nobody can check against the source.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use lopdf::Document;
@@ -203,34 +204,7 @@ pub fn extract_pages(
     first_page: usize,
 ) -> Result<PdfText, PdfError> {
     let first_page = first_page.max(1);
-    if bytes.len() as u64 > limits.max_input_bytes {
-        return Err(PdfError::TooLarge {
-            actual_bytes: bytes.len() as u64,
-            limit_bytes: limits.max_input_bytes,
-        });
-    }
-    // Checked before handing anything to the parser: a mislabelled resource is
-    // the normal case in this family, and `%PDF` is the cheapest way to know.
-    if !bytes.starts_with(b"%PDF") {
-        return Err(PdfError::Malformed {
-            detail: "not a PDF: the file does not begin with `%PDF`".to_owned(),
-        });
-    }
-
-    // Spent on the raw bytes first: lopdf inflates the cross-reference stream and every
-    // object stream while it loads, with no limit, so the budget has to be spent before
-    // it is called at all. See `pdf_guard` for what this covers and how.
-    //
-    // Pictures are overwritten before either looks: they hold no text, and the file that is
-    // measured has to be the file that is read.
-    let bytes: &[u8] = &pdf_guard::blank_pictures(bytes).map_err(refused)?;
-    let budget = limits.max_uncompressed_bytes;
-    let mut meter = Meter::new(budget);
-    let structure =
-        pdf_guard::scan_raw(bytes, &mut meter, limits.max_parsed_bytes).map_err(refused)?;
-    if structure.encrypted && structure.xref_stream {
-        return Err(PdfError::EncryptedObjectStreams);
-    }
+    let checked = check(bytes, limits)?;
 
     // The most one page may keep, and the most the whole document may keep: what is written
     // is bounded as it is written, not cut after a font map has multiplied it (#208).
@@ -245,11 +219,9 @@ pub fn extract_pages(
     // A page the parser panics on is caught where it is read. This catches the rest, such as
     // loading the file, and the unwind becomes the error it is: a file it cannot read.
     let (read, plan) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        read_pages(bytes, structure.encrypted, &mut meter, budget, &window)
+        read_pages(checked, &window)
     }))
-    .map_err(|_| PdfError::Malformed {
-        detail: "the PDF parser failed on this file".to_owned(),
-    })??;
+    .map_err(|_| parser_failed())??;
 
     let total_pages = read.total_pages;
     // `max_rows` doubles as the page cap: both answer "how much of this may
@@ -266,9 +238,7 @@ pub fn extract_pages(
         // A scan, unless some pages were never read: then it is not known to be one.
         if plan.too_large.is_empty() {
             if !read.failed.is_empty() {
-                return Err(PdfError::Malformed {
-                    detail: "the PDF parser failed on this file".to_owned(),
-                });
+                return Err(parser_failed());
             }
             return Err(PdfError::NoTextLayer { pages: total_pages });
         }
@@ -296,6 +266,60 @@ pub fn extract_pages(
         page_limit_bytes: plan.page_budget,
         pages_parsed: read.parsed,
     })
+}
+
+/// A file the guard let through, with what is left of its budget.
+pub(crate) struct Checked<'a> {
+    /// The file, with the data of its pictures overwritten.
+    bytes: Cow<'a, [u8]>,
+    encrypted: bool,
+    meter: Meter,
+    budget: u64,
+}
+
+/// The checks every reader of a PDF starts with, before the parser sees the file.
+pub(crate) fn check<'a>(bytes: &'a [u8], limits: &IngestLimits) -> Result<Checked<'a>, PdfError> {
+    if bytes.len() as u64 > limits.max_input_bytes {
+        return Err(PdfError::TooLarge {
+            actual_bytes: bytes.len() as u64,
+            limit_bytes: limits.max_input_bytes,
+        });
+    }
+    // Checked before handing anything to the parser: a mislabelled resource is
+    // the normal case in this family, and `%PDF` is the cheapest way to know.
+    if !bytes.starts_with(b"%PDF") {
+        return Err(PdfError::Malformed {
+            detail: "not a PDF: the file does not begin with `%PDF`".to_owned(),
+        });
+    }
+
+    // Spent on the raw bytes first: lopdf inflates the cross-reference stream and every
+    // object stream while it loads, with no limit, so the budget has to be spent before
+    // it is called at all. See `pdf_guard` for what this covers and how.
+    //
+    // Pictures are overwritten before either looks: they hold no text, and the file that is
+    // measured has to be the file that is read.
+    let bytes = pdf_guard::blank_pictures(bytes).map_err(refused)?;
+    let budget = limits.max_uncompressed_bytes;
+    let mut meter = Meter::new(budget);
+    let structure =
+        pdf_guard::scan_raw(&bytes, &mut meter, limits.max_parsed_bytes).map_err(refused)?;
+    if structure.encrypted && structure.xref_stream {
+        return Err(PdfError::EncryptedObjectStreams);
+    }
+    Ok(Checked {
+        bytes,
+        encrypted: structure.encrypted,
+        meter,
+        budget,
+    })
+}
+
+/// The parser unwound where no single page is to blame.
+pub(crate) fn parser_failed() -> PdfError {
+    PdfError::Malformed {
+        detail: "the PDF parser failed on this file".to_owned(),
+    }
 }
 
 /// What a read keeps of a document, and how it was asked for.
@@ -351,27 +375,8 @@ const TRUNCATION_MARKER: &str = "\n[… page truncated]";
 /// ciphertext. A file that would make that load inflate object streams was refused before
 /// this point ([`PdfError::EncryptedObjectStreams`]); for the rest, every stream is
 /// measured from lopdf's own decrypted objects before any page is read.
-fn read_pages(
-    bytes: &[u8],
-    encrypted: bool,
-    meter: &mut Meter,
-    budget: u64,
-    window: &Window,
-) -> Result<(Read, PagePlan), PdfError> {
-    let malformed = |e: lopdf::Error| PdfError::Malformed {
-        detail: format!("the PDF could not be parsed: {e}"),
-    };
-    let mut doc = Document::load_mem(bytes).map_err(malformed)?;
-    // What pdf-extract does: a document lopdf could not open with the empty password is
-    // tried once more, and fails with the reason.
-    if doc.is_encrypted() {
-        doc.decrypt("").map_err(malformed)?;
-    }
-    if encrypted {
-        pdf_guard::check_loaded_streams(&doc, meter).map_err(refused)?;
-    }
-    pdf_widths::write_out_ranges(&mut doc, meter).map_err(refused)?;
-    let plan = pdf_guard::check_pages(&doc, budget).map_err(refused)?;
+fn read_pages(checked: Checked<'_>, window: &Window) -> Result<(Read, PagePlan), PdfError> {
+    let Loaded { doc, plan, .. } = load(checked)?;
 
     let total_pages = doc.get_pages().len();
     let last_wanted = window.first.saturating_add(window.count - 1);
@@ -430,8 +435,41 @@ fn read_pages(
     Ok((read, plan))
 }
 
+/// A document ready to be read page by page.
+pub(crate) struct Loaded {
+    pub(crate) doc: Document,
+    pub(crate) plan: PagePlan,
+    pub(crate) meter: Meter,
+}
+
+/// Parse and decrypt the file, correct its font widths, and measure its pages.
+pub(crate) fn load(checked: Checked<'_>) -> Result<Loaded, PdfError> {
+    let Checked {
+        bytes,
+        encrypted,
+        mut meter,
+        budget,
+    } = checked;
+    let malformed = |e: lopdf::Error| PdfError::Malformed {
+        detail: format!("the PDF could not be parsed: {e}"),
+    };
+    let mut doc = Document::load_mem(&bytes).map_err(malformed)?;
+    drop(bytes);
+    // What pdf-extract does: a document lopdf could not open with the empty password is
+    // tried once more, and fails with the reason.
+    if doc.is_encrypted() {
+        doc.decrypt("").map_err(malformed)?;
+    }
+    if encrypted {
+        pdf_guard::check_loaded_streams(&doc, &mut meter).map_err(refused)?;
+    }
+    pdf_widths::write_out_ranges(&mut doc, &mut meter).map_err(refused)?;
+    let plan = pdf_guard::check_pages(&doc, budget).map_err(refused)?;
+    Ok(Loaded { doc, plan, meter })
+}
+
 /// A budget refusal as the error the caller reads.
-fn refused(refusal: Refusal) -> PdfError {
+pub(crate) fn refused(refusal: Refusal) -> PdfError {
     PdfError::DecompressionBomb {
         reason: refusal.describe(),
     }

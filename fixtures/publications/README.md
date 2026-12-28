@@ -40,6 +40,8 @@ the file the publisher serves, not of the recording, because each recording was 
 **The second reader.** `second-reader.tsv` holds the 6,112 numbers of the six workbooks as `xlrd`
 2.0.2 reads them, a Python program that shares no code with this project's reader.
 `second-reader.py` writes it again. The tests compare every number with it, cell by cell.
+`second-reader-places.tsv` does the same for the three recorded PDF pages: 1,462 numbers with their
+places, as Poppler 24.02 reads them, written by `second-reader-places.py`.
 
 The date in the name of a finance workbook is the day the server says it last changed. The
 publishers state no terms of reuse for these files.

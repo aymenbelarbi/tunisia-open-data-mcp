@@ -107,6 +107,12 @@ Twenty-nine monthly energy reports, from September 2017 to October 2026, were re
 with their pictures overwritten (#558). They are 1.2 to 5 MB each and hold 33 to 1,090 pictures.
 Each took under half a second and at most 50 MB in a release build. Before, 14 were refused.
 
+The reader that keeps the place of each number (`extract_placed_text`, #568) uses the same worker, the
+same checks and the same limits. On 2026-12-28 it read every page of 115 reports of the three
+publishers of files: 40 rainfall reports, 34 energy reports and 41 documents of the budget page. The
+longest time was 1.1 seconds, the highest memory 102 MB, in a release build. Three pages could not be
+read, each in another file, and the other pages of those files were. One call reads at most 40 pages.
+
 ## The ceiling
 
 The ceiling is **512 MiB** (`MEMORY_CEILING_BYTES`). That is about twice the worst

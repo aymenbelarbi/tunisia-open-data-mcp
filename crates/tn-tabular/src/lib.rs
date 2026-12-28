@@ -71,7 +71,10 @@ mod limits;
 pub mod mcp;
 mod parse;
 mod pdf;
+mod pdf_blocks;
 mod pdf_guard;
+mod pdf_placed;
+pub mod pdf_table;
 mod pdf_text;
 mod pdf_widths;
 mod table;
@@ -99,6 +102,7 @@ pub use pdf::{
     PdfError, PdfText, extract_pages as extract_pdf_pages, extract_text as extract_pdf_text,
     reads_as_text as pdf_page_reads_as_text,
 };
+pub use pdf_placed::{MAX_PAGES, PlacedPage, PlacedPages, PlacedText, extract_placed_text};
 pub use table::{
     Cell, Column, ColumnType, HeaderConfidence, SheetGrid, TabularTable, TextRead, column_letters,
 };

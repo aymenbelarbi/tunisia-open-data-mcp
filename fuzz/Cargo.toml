@@ -75,6 +75,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "pdf_table"
+path = "fuzz_targets/pdf_table.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "ins_xml"
 path = "fuzz_targets/ins_xml.rs"
 test = false
