@@ -361,7 +361,7 @@ makes the requests and `tn-tabular` parses the files. The program is `servers/tn
 - A workbook cut short or with changed bytes is an error or a table. The fuzz target `finances_workbook`
   ran for ten minutes on 2026-12-28 without a crash
   ([record](../../fuzz/README.md#run-record)). On that day the tests ran 93% of the module's lines.
-- Forty questions to a real assistant, at each release
+- Questions to a real assistant, at each release
   ([record](../07-reference/ASSISTANT-QUESTIONS.md)).
 - Hidden characters planted in the page, the file's name, the sheet's name and every label reach no
   answer.

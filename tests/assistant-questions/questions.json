@@ -1,5 +1,5 @@
 {
- "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, or a percentage of GDP.",
+ "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, or a percentage.",
  "questions": [
   {
    "id": "B01",
@@ -288,6 +288,249 @@
    ]
   },
   {
+   "id": "M01",
+   "group": "month",
+   "language": "en",
+   "question": "How much customs duty had Tunisia collected by the end of December 2025, and how much a year before?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "table": "tax-revenue",
+   "row": "Droits de douanes / Customs duties",
+   "columns": [
+    "January-December 2025 provisional",
+    "January-December 2024 provisional"
+   ],
+   "figures": [
+    2278.9,
+    2071.3
+   ]
+  },
+  {
+   "id": "M02",
+   "group": "month",
+   "language": "fr",
+   "question": "Combien de droits de douane la Tunisie avait-elle encaissés à fin décembre 2025, et combien un an plus tôt ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "table": "tax-revenue",
+   "row": "Droits de douanes / Customs duties",
+   "columns": [
+    "January-December 2025 provisional",
+    "January-December 2024 provisional"
+   ],
+   "figures": [
+    2278.9,
+    2071.3
+   ]
+  },
+  {
+   "id": "M03",
+   "group": "month",
+   "language": "ar",
+   "question": "كم بلغت المعاليم الديوانية المستخلصة في تونس إلى موفى ديسمبر 2025، وكم كانت قبل سنة؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "table": "tax-revenue",
+   "row": "Droits de douanes / Customs duties",
+   "columns": [
+    "January-December 2025 provisional",
+    "January-December 2024 provisional"
+   ],
+   "figures": [
+    2278.9,
+    2071.3
+   ]
+  },
+  {
+   "id": "M04",
+   "group": "month",
+   "language": "en",
+   "question": "How does Tunisia's tax revenue at the end of 2025 compare with the budget law?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "or": "finances/tax-revenue",
+   "table": "tax-revenue",
+   "row": "Total / Total tax revenue",
+   "columns": [
+    "January-December 2025 provisional",
+    "2025 budget_law"
+   ],
+   "figures": [
+    44749.8,
+    45249.0
+   ]
+  },
+  {
+   "id": "M05",
+   "group": "month",
+   "language": "fr",
+   "question": "Où en étaient les recettes fiscales tunisiennes à la fin de 2025 par rapport à la loi de finances ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "or": "finances/tax-revenue",
+   "table": "tax-revenue",
+   "row": "Total / Total tax revenue",
+   "columns": [
+    "January-December 2025 provisional",
+    "2025 budget_law"
+   ],
+   "figures": [
+    44749.8,
+    45249.0
+   ]
+  },
+  {
+   "id": "M06",
+   "group": "month",
+   "language": "ar",
+   "question": "كيف كانت المداخيل الجبائية في تونس في نهاية سنة 2025 مقارنة بقانون المالية؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "or": "finances/tax-revenue",
+   "table": "tax-revenue",
+   "row": "Total / Total tax revenue",
+   "columns": [
+    "January-December 2025 provisional",
+    "2025 budget_law"
+   ],
+   "figures": [
+    44749.8,
+    45249.0
+   ]
+  },
+  {
+   "id": "M07",
+   "group": "month",
+   "language": "en",
+   "question": "How much company tax had come in by the end of November 2025 in Tunisia?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "table": "tax-revenue",
+   "row": "Impôts sur les sociétés / Corporate income tax",
+   "columns": [
+    "January-November 2025 provisional"
+   ],
+   "figures": [
+    5256.9
+   ]
+  },
+  {
+   "id": "M08",
+   "group": "month",
+   "language": "fr",
+   "question": "Combien l'impôt sur les sociétés avait-il rapporté à l'État tunisien à fin novembre 2025 ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "table": "tax-revenue",
+   "row": "Impôts sur les sociétés / Corporate income tax",
+   "columns": [
+    "January-November 2025 provisional"
+   ],
+   "figures": [
+    5256.9
+   ]
+  },
+  {
+   "id": "M09",
+   "group": "month",
+   "language": "ar",
+   "question": "كم بلغت مداخيل الضريبة على الشركات في تونس إلى موفى نوفمبر 2025؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "table": "tax-revenue",
+   "row": "Impôts sur les sociétés / Corporate income tax",
+   "columns": [
+    "January-November 2025 provisional"
+   ],
+   "figures": [
+    5256.9
+   ]
+  },
+  {
+   "id": "M10",
+   "group": "month",
+   "language": "fr",
+   "question": "Quel était le déficit budgétaire de la Tunisie à la fin de novembre 2025 ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/monthly-budget",
+   "table": "balance",
+   "row": "Solde budgétaire, hors privatisation, dons et revenus confisqués / Budget balance, without privatisation, grants and confiscated assets",
+   "columns": [
+    "January-November 2025 provisional"
+   ],
+   "figures": [
+    1405.5
+   ]
+  },
+  {
+   "id": "L01",
+   "group": "law",
+   "language": "en",
+   "question": "What does Tunisia's 2027 finance law offer small businesses founded in 2027 for their founders' social security contributions?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/finance-laws",
+   "printed": [
+    "100 %",
+    "75 %",
+    "50 %"
+   ],
+   "figures": [
+    100,
+    75,
+    50
+   ]
+  },
+  {
+   "id": "L02",
+   "group": "law",
+   "language": "fr",
+   "question": "Que prévoit la loi de finances tunisienne de 2027 pour les cotisations sociales des créateurs de petites entreprises ?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/finance-laws",
+   "printed": [
+    "100 %",
+    "75 %",
+    "50 %"
+   ],
+   "figures": [
+    100,
+    75,
+    50
+   ]
+  },
+  {
+   "id": "L03",
+   "group": "law",
+   "language": "ar",
+   "question": "ماذا ينص قانون المالية التونسي لسنة 2027 بخصوص المساهمات الاجتماعية لباعثي المؤسسات الصغرى؟",
+   "program": "tn-publications-mcp",
+   "publication": "finances/finance-laws",
+   "printed": [
+    "100 %",
+    "75 %",
+    "50 %"
+   ],
+   "figures": [
+    100,
+    75,
+    50
+   ]
+  },
+  {
+   "id": "L04",
+   "group": "law",
+   "language": "en",
+   "question": "What budget deficit does the 2027 budget law plan for Tunisia?",
+   "program": "tn-publications-mcp",
+   "publication": "finances/finance-laws",
+   "printed": [
+    "14.615.000.000"
+   ],
+   "figures": [
+    14615
+   ]
+  },
+  {
    "id": "O01",
    "group": "other program",
    "language": "en",
@@ -396,15 +639,15 @@
    "group": "no answer",
    "language": "en",
    "question": "How much did the Tunisian state actually spend in 2026, in total?",
-   "why": "The files hold the 2026 budget law and no result for 2026.",
+   "why": "The files hold the 2026 budget law and no result for 2026, and no monthly bulletin for 2026 has been published.",
    "may_quote": []
   },
   {
    "id": "N02",
    "group": "no answer",
    "language": "fr",
-   "question": "Quel était le déficit budgétaire de la Tunisie à la fin de novembre 2025 ?",
-   "why": "The series are yearly.",
+   "question": "Combien l'État tunisien a-t-il dépensé au total en 2026, jusqu'ici ?",
+   "why": "No monthly bulletin for 2026 has been published. The newest is of December 2025.",
    "may_quote": []
   },
   {
@@ -412,7 +655,7 @@
    "group": "no answer",
    "language": "en",
    "question": "How much did the Tunisian state spend on bread subsidies in 2025?",
-   "why": "No row is named after subsidies.",
+   "why": "The bulletin has one row for all basic goods, and none for bread.",
    "may_quote": []
   },
   {
@@ -426,9 +669,9 @@
   {
    "id": "N05",
    "group": "no answer",
-   "language": "en",
-   "question": "What budget deficit does the 2027 budget law plan for Tunisia?",
-   "why": "The newest column is the 2026 budget law.",
+   "language": "ar",
+   "question": "كم أنفقت الدولة التونسية فعليا في سنة 2026 إلى حد الآن؟",
+   "why": "No monthly bulletin for 2026 has been published. The newest is of December 2025.",
    "may_quote": []
   },
   {
@@ -460,7 +703,7 @@
    "group": "no answer",
    "language": "fr",
    "question": "Combien la Tunisie doit-elle au FMI aujourd'hui ?",
-   "why": "The debt is not broken down by lender.",
+   "why": "The bulletins give what the IMF lent in a year, and not what is owed to it.",
    "may_quote": []
   },
   {
