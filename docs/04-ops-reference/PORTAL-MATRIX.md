@@ -17,7 +17,7 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 | MCP | Source type | Reachable | Datasets | DataStore | Stateful cache | Main risk | Default stance |
 |---|---|---|---|---|---|---|---|
 | MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,953 (2026-12-21) | 4.1% (2026-12-21) | Low | broken cert chain; file-heavy catalog | **Core server** |
-| MCP-02 agridata | CKAN 2.10.4 | Yes | 1,167 (2026-12-21) | 62% (2026-08) | Medium | resource-map drift | Reuse CKAN core |
+| MCP-02 agridata | CKAN 2.10.4 | **No, its certificate expired on 2026-12-26** (last asked 2026-12-28); answered on 2026-12-21 | 1,167 (2026-12-21) | 62% (2026-08) | Medium | resource-map drift | Reuse CKAN core |
 | MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only**, from GitHub's runners through 2026-12-07. **On 2026-12-11 and again on 2026-12-21 every request made answered `IncorrectRequest` and the home page 403** from the development network; `/en/Api` answered 404 on 2026-12-21, and a run on GitHub's runners that evening got the same refusal; requests of any shape are refused, so the cause is at the portal and not in the request, and no network in Tunisia was tried (REVERIFY-2026-12-21 § 2, § 10 and § 11). `tn-ins-mcp` still lists and describes the cubes, from the catalogue recorded on 2026-08-02 | 78 cubes (2026-08-01) | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
 | MCP-04 transport | CKAN (host corrected) | **No, TLS reset after ClientHello since 2026-10-12; last answered 2026-10-05** (#66, re-probed 2026-12-21) | 136 (2026-08-01) | partial | Medium | unreachable; malformed upstream tables | CKAN + local index; tools say there is no fallback |
 | MCP-05 openculture | CKAN 2.11.7 (2.5.3 until 2026) | Yes, **HTTP only** | 328 | partial | Medium | 2016-era API surface; no TLS | CKAN core + capability gates |
@@ -26,6 +26,17 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 | MCP-08 industrie | down; cause not observable | **No, HTTP 503** on every path since 2026-08-17 | 0 | n/a | n/a | portal offline | **Parked** |
 | MCP-09 registre | Django | **Intermittently**: 502 about four times in five; 502 on 2026-12-11 and again on 2026-12-21. Was transport failure after 5 attempts on 2026-08-03 (RECON § 6.2) | **6 (3 test, 0 open)** (2026-08-17) | none | Low | 502s; near-zero content | **No server built**, issue #34 |
 | MCP-10 openbaladiati | WordPress, now a sixteen-post affiliate blog | Yes, no dataset API (137 REST routes, none for datasets, 2026-12-11 and 2026-12-21); `data.openbaladiati.tn` and `catalog.openbaladiati.tn` do not resolve (2026-12-21), and `app.openbaladiati.tn` serves none of the 294 resources the national catalogue lists on it | 1,194 harvested resources on the national catalogue, all dead (12 of 12 sampled answered 404, 2026-08-17) | n/a | n/a | no machine interface, no municipal content | **Parked**: no server; both hosts are off the allowlist (#209) |
+
+## Three publishers of files, not read yet
+
+No program reads these sites. They were examined on 2026-12-27 and 2026-12-28 to prepare for it
+([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
+
+| Site | Source type | Reachable | Files | Newest | Main risk |
+|---|---|---|---|---|---|
+| `www.finances.gov.tn` | Drupal, files on pages | Yes, with the TunTrust anchor | 6 XLS, 186 PDF bulletins | bulletin of December 2025 | no 2026 bulletin; a year written in several ways |
+| `www.energiemines.gov.tn` | TYPO3, files on one page | Yes | 86 monthly PDF | October 2026 | tables inside PDF; slow on some days |
+| `www.onagri.nat.tn` | own PHP, lists and a search | Yes | about 4,050 rainfall PDF; monthly price HTML | 28 December 2026; July 2026 | missing days; prices stop in July 2026 |
 
 ## How current the reachability column is
 

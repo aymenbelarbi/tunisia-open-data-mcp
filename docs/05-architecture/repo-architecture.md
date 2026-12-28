@@ -11,7 +11,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-24 scripts, 8 workflows, 94 conformance suites.
+25 scripts, 8 workflows, 95 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -255,6 +255,7 @@ tests/
         ├── readme_licence.rs
         ├── recon_entry_template.rs
         ├── recorded_answers.rs
+        ├── recorded_publications.rs
         ├── release_arm.rs
         ├── release_history.rs
         ├── release_local.rs
@@ -319,6 +320,7 @@ fixtures/
 ├── offline/  4 files
 ├── pdf/      1 file
 ├── portals/  3 files
+├── publications/ 11 files
 ├── tls/      11 files
 ├── tsv/      1 file
 └── xlsx/     2 files
@@ -355,6 +357,7 @@ nothing to record. The endpoint works upstream as of 2026-08-17; the refusal is 
 | `merge-sbom.sh` | Merge the per-crate CycloneDX documents into one that covers the whole archive. |
 | `package-mcpb.sh` | Pack one server as an MCP Bundle (.mcpb): one file an assistant can install. |
 | `package-release.sh` | Build and archive the release binaries for one target. |
+| `probe-publications.sh` | Do the three publishers of files answer, how fast, and with how many files? (#553) |
 | `readme-for-archive.sh` | Rewrite README.md for the copy that ships *inside* a release archive. |
 | `regenerate-inventories.sh` | Rewrite the derived inventory regions of the architecture docs from the tree. |
 | `release-local.sh` | Build, check and package a release on this machine. Publishes nothing. |

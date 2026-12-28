@@ -57,6 +57,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`STANDARDS.md`](../04-ops-reference/STANDARDS.md) | Each MCP standard or practice the servers meet, the test that proves it, and what is not proven or not done. |
 | [`THREAT-MODEL.md`](../01-program/THREAT-MODEL.md) | Assets, threat actors, trust boundaries and abuse cases per capability, with control and test. |
 | [`PERSONAL-DATA-REGISTER-2026-12-18.md`](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) | Which portal datasets and columns may hold person-level data, from recorded fixtures; no legal conclusion. |
+| [`PERSONAL-DATA-REGISTER-2026-12-28.md`](../07-reference/PERSONAL-DATA-REGISTER-2026-12-28.md) | The same question for the files of three more publishers, page text and hidden file properties included. |
 | [`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md) | What each source states about reuse of its data, where it was read, and its review status. |
 
 ## Know a portal and its data
@@ -94,6 +95,7 @@ the current facts.
 | [`REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) | Which dead, empty or no-API claims of the reconnaissance held when re-tested on 2026-08-17. |
 | [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) | The portal facts re-measured on 2026-12-11, and the weekly drift runs tabulated. |
 | [`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) | What every portal answered on 2026-12-21, the date of version 1.0.0: counts, publisher update dates, licence tallies, and the two portals that did not answer. |
+| [`RECON-2026-12-27.md`](../07-reference/RECON-2026-12-27.md) | What three publishers of files answered on 2026-12-27 and after: the finance ministry, the energy ministry and the agriculture observatory. No program reads them yet. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
 | [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
 | [`OFFICIAL-CONFORMANCE-RUN.md`](../07-reference/OFFICIAL-CONFORMANCE-RUN.md) | The protocol's official conformance suite and the MCP Inspector run against the built programs: the counts, the baseline, what was found and fixed, and how to repeat it. |
