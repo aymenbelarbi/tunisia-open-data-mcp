@@ -149,6 +149,7 @@ the current facts.
 | [`ADR-0023`](../05-architecture/decisions/ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) | Over stdio a faulty line is answered, a program stops within a stated time after its input ends, and pings are sent; results name the server, metadata keys have a reverse DNS prefix, and the end of a subscription is announced. |
 | [`ADR-0024`](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md) | Any public source about Tunisia that passes five tests is admitted, whoever publishes it. The answer names the kind of publisher and relays the terms of reuse it states, or that it states none. |
 | [`ADR-0025`](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) | Publishers that put files on their own sites are read by one program, `tn-publications-mcp`, with one adapter per publisher and six tools, four of them in the first release. |
+| [`ADR-0026`](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) | A table in a PDF report is read by the position of its numbers, checked against the totals and rates the publisher prints, and refused when a check fails or the layout is unknown. Names what is served as a table and what as text. |
 
 ## Change the code
 

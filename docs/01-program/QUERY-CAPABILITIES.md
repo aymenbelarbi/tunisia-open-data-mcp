@@ -70,6 +70,17 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | | | | | | | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |
 
+## Planned for the PDF reports, and not available yet
+
+`tn-publications-mcp` will read three PDF publications. No tool reads them today.
+[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) fixes what each one will give:
+
+| Publication | As a table | As text only |
+|---|---|---|
+| Monthly budget bulletin (finance ministry) | issues from 2018 | half-yearly reports and other documents |
+| Monthly energy report (energy ministry) | eight tables, issues from March 2020 | the rest of the report, and the issues of 2017 |
+| Rainfall (agriculture observatory) | the table of stations: day, month and season | the short list of the last 24 hours |
+
 ## Arguments that share a name but not a meaning
 
 `filters` is column equality on `query_tabular_dataset` (`{"column": value}`, run by the
