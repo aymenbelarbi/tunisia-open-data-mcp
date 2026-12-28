@@ -10,6 +10,11 @@ number each one carried before.
 
 ## Unreleased
 
+### Fixed
+
+- `read_pdf_resource` and `fetch` read reports full of pictures. The size check counted what the pictures expand to, though no text comes from them, and refused 14 of 29 monthly energy reports. Their data is now overwritten before the file is measured or read (#558).
+- A PDF page the parser fails on is named, and the other pages are read. One such page used to refuse the file, or hide every page after it (#558).
+
 ## v1.5.0 — 2026-12-28
 
 Version 1.5.0 reads a publisher that has no portal. `tn-publications-mcp` answers questions about the state budget and the public debt from the Ministry of Finance's own workbooks, year by year since 1986, and says for each figure whether it was planned or happened. No tool changed its name or arguments. Text read from a PDF keeps neighbouring numbers apart, and decimals read from an old `.xls` file keep their last digit.

@@ -229,6 +229,9 @@ dispatch (`%PDF`, zip magic), so a mislabelled resource costs no parse.
 A PDF is modelled before lopdf or pdf-extract sees it
 (`crates/tn-tabular/src/pdf_guard.rs`):
 
+- The data of its pictures is overwritten first, at the same length. They hold no text, and the
+  file that is measured is the file that is read, so a bomb that calls itself a picture has
+  nothing left to inflate.
 - Its streams are decoded against the same decompression budget, filter chains and predictors
   as lopdf runs them.
 - Every object a cross-reference entry points to, and every object-stream entry, is charged at

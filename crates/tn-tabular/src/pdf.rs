@@ -123,8 +123,11 @@ pub struct PdfText {
     /// parser holds about six hundred bytes for each drawing operation, so a page whose
     /// content, with the forms it draws and the fonts it uses, would hold more than
     /// [`Self::page_limit_bytes`] is skipped rather than allowed to take the process's
-    /// memory; a map or an engraved drawing is the usual case. Images cost their size.
+    /// memory; a map or an engraved drawing is the usual case.
     pub skipped_pages: Vec<u32>,
+    /// Pages the parser failed on, numbered from 1, each present in [`Self::pages`] as an
+    /// empty page. Only pages it was asked to read are here.
+    pub failed_pages: Vec<u32>,
     /// What reading one page may hold, in bytes.
     pub page_limit_bytes: u64,
     /// Pages whose text was extracted: the window asked for, and the first few pages read
@@ -217,6 +220,10 @@ pub fn extract_pages(
     // Spent on the raw bytes first: lopdf inflates the cross-reference stream and every
     // object stream while it loads, with no limit, so the budget has to be spent before
     // it is called at all. See `pdf_guard` for what this covers and how.
+    //
+    // Pictures are overwritten before either looks: they hold no text, and the file that is
+    // measured has to be the file that is read.
+    let bytes: &[u8] = &pdf_guard::blank_pictures(bytes).map_err(refused)?;
     let budget = limits.max_uncompressed_bytes;
     let mut meter = Meter::new(budget);
     let structure =
@@ -235,9 +242,8 @@ pub fn extract_pages(
         document_cap: usize::try_from(limits.max_uncompressed_bytes).unwrap_or(usize::MAX),
     };
 
-    // pdf-extract has dozens of `panic!`, `unwrap` and `expect` sites, and a 638-byte PDF
-    // whose font names an unknown encoding reaches one. The unwind stops here and becomes
-    // the error it is: a file this parser cannot read.
+    // A page the parser panics on is caught where it is read. This catches the rest, such as
+    // loading the file, and the unwind becomes the error it is: a file it cannot read.
     let (read, plan) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         read_pages(bytes, structure.encrypted, &mut meter, budget, &window)
     }))
@@ -259,6 +265,11 @@ pub fn extract_pages(
     if readable == 0 {
         // A scan, unless some pages were never read: then it is not known to be one.
         if plan.too_large.is_empty() {
+            if !read.failed.is_empty() {
+                return Err(PdfError::Malformed {
+                    detail: "the PDF parser failed on this file".to_owned(),
+                });
+            }
             return Err(PdfError::NoTextLayer { pages: total_pages });
         }
         return Err(refused(Refusal::PageTooLarge {
@@ -281,6 +292,7 @@ pub fn extract_pages(
         total_pages,
         truncated,
         skipped_pages: plan.too_large.into_iter().collect(),
+        failed_pages: read.failed,
         page_limit_bytes: plan.page_budget,
         pages_parsed: read.parsed,
     })
@@ -308,6 +320,8 @@ struct Read {
     cut: Vec<usize>,
     /// Extractions started, empty pages left unread by the guard not counted.
     parsed: usize,
+    /// Pages the parser failed on, from 1.
+    failed: Vec<u32>,
 }
 
 /// A page as the caller reads it: trimmed, and cut at the cell cap with a marker.
@@ -329,7 +343,7 @@ const TRUNCATION_MARKER: &str = "\n[… page truncated]";
 /// [`SCAN_SAMPLE_PAGES`] pages beside them to tell a scan from a text document; the page
 /// count comes from the page tree, which is read once. A page too large to parse is not
 /// handed to pdf-extract at all, and the returned [`PagePlan`] names it. A page that fails
-/// to extract ends the document there, as it always did.
+/// to extract is left empty and named in [`Read::failed`], and the others are read.
 ///
 /// # Encrypted documents
 ///
@@ -359,7 +373,7 @@ fn read_pages(
     pdf_widths::write_out_ranges(&mut doc, meter).map_err(refused)?;
     let plan = pdf_guard::check_pages(&doc, budget).map_err(refused)?;
 
-    let mut total_pages = doc.get_pages().len();
+    let total_pages = doc.get_pages().len();
     let last_wanted = window.first.saturating_add(window.count - 1);
     let wanted = |number: usize| {
         number <= SCAN_SAMPLE_PAGES || (window.first..=last_wanted).contains(&number)
@@ -369,6 +383,7 @@ fn read_pages(
         texts: BTreeMap::new(),
         cut: Vec::new(),
         parsed: 0,
+        failed: Vec::new(),
     };
     let mut kept: usize = 0;
     for number in 1..=total_pages {
@@ -393,12 +408,16 @@ fn read_pages(
             continue;
         }
         let mut page = PageText::new(window.page_cap.saturating_add(PAGE_SLACK_BYTES));
-        let outcome = pdf_extract::output_doc_page(&doc, &mut page, page_num);
+        // pdf-extract has dozens of `panic!`, `unwrap` and `expect` sites, and a 638-byte PDF
+        // whose font names an unknown encoding reaches one. It costs that page alone.
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            pdf_extract::output_doc_page(&doc, &mut page, page_num)
+        }));
         read.parsed += 1;
-        if outcome.is_err() && !page.stopped {
-            // The first page that fails ends the document, as it always did.
-            total_pages = number - 1;
-            break;
+        if !matches!(outcome, Ok(Ok(()))) && !page.stopped {
+            read.failed.push(page_num);
+            read.texts.insert(number, String::new());
+            continue;
         }
         if page.stopped {
             read.cut.push(number);
@@ -408,8 +427,6 @@ fn read_pages(
         }
         read.texts.insert(number, page.text);
     }
-    read.total_pages = total_pages;
-    read.texts.retain(|&number, _| number <= total_pages);
     Ok((read, plan))
 }
 
