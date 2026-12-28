@@ -1342,9 +1342,9 @@ Four facts about the portal shape these tools.
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_publications` | What this server reads. From the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service), the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. From the energy ministry: the monthly energy report, three of its tables and all of it as text, and the yearly energy balances as text. Each with what it holds, the tool that reads it, its first year and the ministry's page. | none |
+| `list_publications` | What this server reads. From the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service), the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. From the energy ministry: the monthly energy report, six of its tables and all of it as text, and the yearly energy balances as text. Each with what it holds, the tool that reads it, its first year and the ministry's page. | none |
 | `list_publication_issues` | The bulletins, laws, reports, balances or brochures, latest upload first: the period each covers, its title, its file and whether its tables are read. With `year`, those of one year. | **`publication`**, `year`, `limit` (1–200, default 12), `offset` |
-| `read_publication_table` | Reads one table. A yearly series has for each year the budget as voted, the amended budget where there is one, and the result, with the unit and the cell of every value; the five latest years unless `first_year` asks for more, from 1986. A bulletin has the figures from January to the end of a month beside the same months of the year before, the budget law and earlier results. The energy report has its primary energy balance and its electricity in the same way. Each value stands under its year and status, such as `2025 result` or `January-November 2025 provisional`. | **`publication`** (for example `finances/tax-revenue`), `issue` (a month such as `2025-11`), `table`, `first_year`, `limit` (1–500, default 50), `offset` |
+| `read_publication_table` | Reads one table. A yearly series has for each year the budget as voted, the amended budget where there is one, and the result, with the unit and the cell of every value; the five latest years unless `first_year` asks for more, from 1986. A bulletin has the figures from January to the end of a month beside the same months of the year before, the budget law and earlier results. The energy report has its energy balance, gas, petroleum products and electricity in the same way. Each value stands under its year and status, such as `2025 result` or `January-November 2025 provisional`. | **`publication`** (for example `finances/tax-revenue`), `issue` (a month such as `2025-11`), `table`, `first_year`, `limit` (1–500, default 50), `offset` |
 | `read_publication_text` | A few pages of a finance law, a half-yearly report, a debt brochure, a monthly bulletin, a monthly energy report or a yearly energy balance, as text. Without `issue` it reads the newest. | **`publication`** (for example `finances/finance-laws`), `issue` (`2027`, `2021-amending`, or a month such as `2024-12`), `find` (`الفصل 18`), `from_page`, `pages` (1–10, default 3) |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
@@ -1375,11 +1375,20 @@ In a bulletin (`finances/monthly-budget`):
 
 In an energy report (`energiemines/monthly-report`) all of that holds, with these differences:
 
-- **`table`** is `balance` (the default), the primary energy balance, `electricity`, what was produced by
-  producer and source and what was traded with Algeria and Libya, or `electricity-sales`, by voltage.
-  Everything else in the report is read as text.
+- **`table`** is one of these. Everything else in the report is read as text.
+
+  | `table` | What it has |
+  |---|---|
+  | `balance` (the default) | the primary energy balance: resources, demand and the deficit |
+  | `gas` | natural gas produced by each field, the royalty on the Algerian pipeline and purchases |
+  | `gas-demand` | natural gas used to make electricity and for everything else, by pressure |
+  | `petroleum-products` | each product used, from LPG to petroleum coke |
+  | `electricity` | what each producer made and from which source, and the trade with Algeria and Libya |
+  | `electricity-sales` | what was sold, by voltage |
+
 - **Units.** `ktep-pci` is a thousand tonnes of oil equivalent, with natural gas counted by its lower heating
-  value. Electricity is in `GWh`.
+  value. The page gives the two tables of gas a second time by the higher value, `ktep-pcs`; the text has it.
+  Petroleum products are in `ktep` and electricity in `GWh`.
 - **Columns.** The year before as a whole, then January to the month for a year long ago (2015, and 2010 in
   the reports before 2025), for last year and for this one.
 - **The deficit is printed twice**, with and without the royalty in gas for the Algerian pipeline counted as a

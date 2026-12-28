@@ -308,8 +308,8 @@ report, which is in French.
 > How much of Tunisia's electricity comes from the sun this year?
 
 This is in the table `electricity`, in GWh. From January to October 2026 the national company produced 32 from the
-sun, independent producers 523 and producers for their own use 910, of a national production of 18,936. The table
-`electricity-sales` has what was sold, by voltage.
+sun, independent producers 523 and producers for their own use 910, of a national production of 18,936. The other
+tables are `electricity-sales`, `gas`, `gas-demand` and `petroleum-products`.
 
 - **The figures run from January to the month of the report.** They are not those of the month alone.
 - **The deficit has two values.** The other, 6,474, leaves out the gas that Algeria hands over as a royalty for

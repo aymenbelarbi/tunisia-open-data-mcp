@@ -630,8 +630,8 @@ next section is about. The finance laws, the half-yearly reports and the debt br
 
 ### Monthly PDF reports: what can be read exactly
 
-Of the energy report three tables are given: the primary energy balance, the electricity produced and the
-electricity sold. The rest of it is text. No tool reads the
+Of the energy report six tables are given: the primary energy balance, gas, the demand for gas, petroleum
+products, the electricity produced and the electricity sold. The rest of it is text. No tool reads the
 rainfall reports yet. These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what is served.
 The layouts are added one by one ([MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#3-what-a-report-holds)
@@ -642,8 +642,12 @@ These parts cannot be read as figures:
 - **Two bulletin pages** on which the PDF parser fails, in the issues of early 2018 and September 2018.
 - **The short rainfall list of the last 24 hours.** It has the same title as the full table, and in some of
   them the station names have no readable letters.
-- **Some tables of the energy reports of 2017,** which have another form. The balance and the production of
-  electricity are read in all four reports of that year. No table in them has the heading of the sales.
+- **Some tables of the energy reports of 2017,** which have another form. The balance, the demand
+  for gas and the production of electricity are read in all four reports of that year, gas in two of them. No table
+  has the heading of the sales or of the petroleum products.
+- **The demand for gas in eleven reports.** From January to August 2023 the head of that table still says 2021 and
+  2022, and in January 2024 it says 2022 for 2023, so nothing tells which years the figures are. The report of
+  December 2019 has a line twice, and that of March 2022 has no heading.
 - **The sales of electricity in three reports of 2020,** February, September and December, whose table has no
   heading in letters.
 - **Figures the publisher prints wrong.** In four rainfall reports of 2025 and 2026 the region averages of

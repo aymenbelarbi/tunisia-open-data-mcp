@@ -60,8 +60,8 @@ the page. The finance law of a year is voted the December before: ask for `2027`
 
 In the energy report of a month every figure runs from January to that month, beside the same months \
 of the year before. The deficit is in its table `balance`, twice: with and without the royalty in \
-gas. `ktep-pci` is a thousand tonnes of oil equivalent. Electricity is in `electricity`, by producer \
-and source, and `electricity-sales`. For the rest pass `find` with a French word, such as \
+gas. `ktep-pci` is a thousand tonnes of oil equivalent. The other tables are `gas`, \
+`gas-demand`, `petroleum-products`, `electricity` and `electricity-sales`. For the rest pass `find` with a French word, such as \
 `prix du brent` or `sidi marzoug`, to `read_publication_text`.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. \
