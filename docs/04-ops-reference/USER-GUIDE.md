@@ -303,8 +303,7 @@ here reads
 
 The finance ministry keeps six yearly tables on its own site, and `tn-publications-mcp` reads them:
 deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. It
-is newer than version 1.4.0, so build it from source and give it its own entry. Ask in any
-language:
+is in every release from version 1.5.0 and has its own entry. Ask in any language:
 
 > How large was the state budget deficit in 2025, and what does the 2026 budget plan?
 

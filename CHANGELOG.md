@@ -10,11 +10,16 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.5.0 — 2026-12-28
+
+Version 1.5.0 reads a publisher that has no portal. `tn-publications-mcp` answers questions about the state budget and the public debt from the Ministry of Finance's own workbooks, year by year since 1986, and says for each figure whether it was planned or happened. No tool changed its name or arguments. Text read from a PDF keeps neighbouring numbers apart, and decimals read from an old `.xls` file keep their last digit.
+
 ### Added
 
 - `tn-publications-mcp`, a ninth program, reads the state budget and the public debt from the Ministry of Finance's own site: six yearly series since 1986, for deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. `read_publication_table` gives, for each year, the budget as voted, the amended budget where there is one, and the result, each under its year and status, with its unit and its cell in the ministry's workbook. `list_publications`, `search` and `fetch` complete it. Every number was compared with a second reader's (#571, #576, #566, #567).
 - Forty questions in English, French and Arabic were put to a real assistant. It found the right budget table each time, and the test changed the shape of the answer so that a figure is not taken for another year's ([record](docs/07-reference/ASSISTANT-QUESTIONS.md), #616).
 - The finance ministry's workbooks have a fuzz target of their own. It, the `.xls` target and the PDF target ran for ten minutes each without a crash (#572).
+- The website covers the state budget in English, French and Arabic: the source, a question to ask and how to install the program (#574).
 - A weekly look at the finance ministry's live site notices a renamed file, a new layout, a total that does not add up and a certificate with less than two weeks left (#573).
 - `docs/07-reference/RECON-2026-12-27.md` records what three publishers of files answer: the finance ministry (state budget and debt), the energy ministry (monthly report) and the agriculture observatory (rainfall and wholesale prices). `scripts/probe-publications.sh` repeats the check from any network (#553).
 - The shared client may reach three publishers of files, `www.finances.gov.tn`, `www.energiemines.gov.tn` and `www.onagri.nat.tn`, on a list of their own that only `tn-publications-mcp` uses: over HTTPS only, by exact name, at one request a second (#564).
@@ -892,9 +897,12 @@ Version 1.3.0 was cut the same day and never carried another number.
 Until 2026-12-21 the number 1.3.0 named the version now numbered 0.10.0.
 Version 1.4.0 was cut on 2026-12-23 and never carried another number.
 Until 2026-12-21 the number 1.4.0 named the version now numbered 0.11.0.
+Version 1.5.0 was cut on 2026-12-28 and never carried another number.
+Until 2026-12-21 the number 1.5.0 named the version now numbered 0.12.0.
 
 | Version | Numbered until 2026-12-21 | Date |
 |---|---|---|
+| 1.5.0 | (new) | 2026-12-28 |
 | 1.4.0 | (new) | 2026-12-23 |
 | 1.3.0 | (new) | 2026-12-22 |
 | 1.2.1 | (new) | 2026-12-22 |

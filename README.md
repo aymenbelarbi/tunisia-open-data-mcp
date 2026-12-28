@@ -25,7 +25,7 @@ Ask an AI assistant about Tunisian government open data, and get answers that na
 | **How much data** | When [counted in 2026](#the-portals) the portals held roughly **4,800 datasets** and **78 statistical cubes** (tables of official statistics). |
 | **What it needs** | One program and one entry in the assistant's configuration. No account, no key and no port. |
 | **What it never does** | Write to a portal. The programs only read: [Safety](#safety) says how that is held. |
-| **What to know first** | Titles on the portals are French and Arabic. Most resources are files, which the servers download and read. Two portals serve no HTTPS, the transport portal last answered on 2026-10-05, and the statistics portal refused every request made to it on 2026-12-11 and 2026-12-21: until it answers, its server lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures. The pre-built archives are for Linux on Intel or AMD and, when the release has one, on ARM; on other systems you build from source. |
+| **What to know first** | Titles on the portals are French and Arabic. Most resources are files, which the servers download and read. Two portals serve no HTTPS, the agriculture portal's certificate expired on 2026-12-26 and the programs refuse it until it is renewed (still expired on 2026-12-28), the transport portal last answered on 2026-10-05, and the statistics portal refused every request made to it on 2026-12-11 and 2026-12-21: until it answers, its server lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures. The pre-built archives are for Linux on Intel or AMD and, when the release has one, on ARM; on other systems you build from source. |
 
 Questions you can ask:
 
@@ -37,7 +37,7 @@ Questions you can ask:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.4.0, dated 2026-12-23, is the latest release; 1.0.0, dated
+**Release status.** Version 1.5.0, dated 2026-12-28, is the latest release; 1.0.0, dated
 2026-12-21, was the first made for the public, and 0.1.0 to 0.17.0 were never published.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
@@ -72,7 +72,7 @@ are under [Which program to install](#which-program-to-install). New to MCP?
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.4.0, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.5.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -88,7 +88,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tunisia-open-data-mcp-1.4.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
+A=tunisia-open-data-mcp-1.5.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -229,7 +229,7 @@ There are nine programs. The first five are the servers; between them they list 
 | `tn-ins-mcp` | National Institute of Statistics (INS) | 6 | you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
-| `tn-publications-mcp` | Ministry of Finance's own site | 4 | you want the state budget and the public debt, year by year since 1986. It is newer than version 1.4.0: [build it from source](#option-b--build-from-source) |
+| `tn-publications-mcp` | Ministry of Finance's own site | 4 | you want the state budget and the public debt, year by year since 1986. From version 1.5.0 |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |

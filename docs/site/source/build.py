@@ -234,7 +234,7 @@ def home(lang):
     places = "".join(f'<li><bdi dir="ltr" lang="fr">{x}</bdi></li>' for x in C.MUSEUMS)
     rows = []
     for p in C.PORTALS:
-        logo = p["logo"] + ("-ar" if p["logo"] == "transport" and lang == "ar" else "")
+        logo = p["logo"] + ("-ar" if p["logo"] in ("transport", "finance") and lang == "ar" else "")
         w, h_ = png_size(f"logos/{logo}.png")
         rows.append(f"""<li class="portal"><i class="mk"></i><span class="logo{" light" if p["light"] else ""}"><img src="{FILES}/logos/{logo}.png" width="{w}" height="{h_}" alt="{html.escape(typo(C.LOGO_ALT[p["logo"]][lang], lang))}" loading="lazy" decoding="async"></span>
 <span class="what"><b>{m(p["name"][lang], lang)}</b><a href="{p["url"]}" dir="ltr">{p["host"]}</a><em>{m(p["what"][lang], lang)}</em></span>
@@ -303,6 +303,7 @@ def install(lang):
     build = f"git clone {C.REPO}.git\ncd tunisia-open-data-mcp\ncargo build --release --bin tn-opendata-mcp\nsudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/"
     conf = '{\n  "mcpServers": {\n    "tn-opendata": {\n      "command": "/usr/local/bin/tn-opendata-mcp"\n    }\n  }\n}'
     cli = "claude mcp add --transport stdio --scope user tn-opendata -- /usr/local/bin/tn-opendata-mcp"
+    more_cli = "cargo build --release --bin tn-publications-mcp\nsudo install -m 755 target/release/tn-publications-mcp /usr/local/bin/\nclaude mcp add --transport stdio --scope user tn-publications -- /usr/local/bin/tn-publications-mcp"
     where = "".join(f"<div><dt>{m(a, lang)}</dt><dd>{m(b, lang)}</dd></div>" for a, b in i["s2_t"][lang])
     prog = "".join(f'<tr><th scope="row"><code dir="ltr">{a}</code></th><td>{m(c[lang], lang)}</td><td class="n">{b}</td></tr>' for a, b, c in i["prog"])
     th = "".join(f'<th scope="col">{m(x, lang)}</th>' for x in i["prog_c"][lang])
@@ -315,7 +316,7 @@ def install(lang):
 <li><h2>{t("s1_h")}</h2><p class="body">{t("s1_p")}</p>{code(build, lang, i["s1_h"][lang])}<p class="note">{t("s1_w")}</p><p class="note">{t("s1_r")}</p></li>
 <li><h2>{t("s2_h")}</h2><p class="body">{t("s2_p")}</p>{code(conf, lang, i["s2_h"][lang])}<h3 class="sm">{t("s2_where")}</h3><dl class="kv">{where}</dl>{code(cli, lang, "Claude Code")}</li>
 <li><h2>{t("s3_h")}</h2><p class="q still"><span>{t("s3_q")}</span></p><p class="body">{t("s3_p")}</p></li></ol></div></section>
-<section class="doc"><div class="wrap"><h2>{t("prog_h")}</h2><p class="body">{t("prog_p")}</p><div class="scroll" tabindex="0" role="region" aria-label="{html.escape(i["prog_h"][lang])}"><table><thead><tr>{th}</tr></thead><tbody>{prog}</tbody></table></div><p class="note">{t("prog_n")}</p></div></section>
+<section class="doc"><div class="wrap"><h2>{t("prog_h")}</h2><p class="body">{t("prog_p")}</p><div class="scroll" tabindex="0" role="region" aria-label="{html.escape(i["prog_h"][lang])}"><table><thead><tr>{th}</tr></thead><tbody>{prog}</tbody></table></div><p class="body">{t("prog_b")}</p>{code(more_cli, lang, "tn-publications-mcp")}<p class="note">{t("prog_n")}</p></div></section>
 <section class="doc"><div class="wrap"><h2>{t("tools_h")}</h2><p class="body">{t("tools_p")}</p><dl class="kv">{tools}</dl></div></section>
 <section class="doc"><div class="wrap"><h2>{t("fix_h")}</h2><div class="faq">{fix}</div><h3 class="sm">{t("more_h")}</h3><ul class="go">{more}</ul></div></section>"""
 

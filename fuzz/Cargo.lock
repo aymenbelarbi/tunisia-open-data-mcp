@@ -1644,7 +1644,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1949,7 +1949,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2390,7 +2390,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tn-cache"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2414,7 +2414,7 @@ dependencies = [
 
 [[package]]
 name = "tn-html-crawl"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "rmcp",
  "schemars",
@@ -2435,7 +2435,7 @@ dependencies = [
 
 [[package]]
 name = "tn-http"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "futures",
  "governor",
@@ -2455,7 +2455,7 @@ dependencies = [
 
 [[package]]
 name = "tn-ins-client"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "futures",
  "quick-xml",
@@ -2477,7 +2477,7 @@ dependencies = [
 
 [[package]]
 name = "tn-mcp-common"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "futures",
  "rmcp",
@@ -2493,7 +2493,7 @@ dependencies = [
 
 [[package]]
 name = "tn-mcp-security"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "serde_json",
  "thiserror",
@@ -2502,7 +2502,7 @@ dependencies = [
 
 [[package]]
 name = "tn-observability"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2514,7 +2514,7 @@ dependencies = [
 
 [[package]]
 name = "tn-tabular"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "calamine",
  "cfb",
@@ -3002,7 +3002,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

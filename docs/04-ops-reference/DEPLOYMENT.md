@@ -804,7 +804,8 @@ The key is the token label (see [Token rotation and compromise](#token-rotation-
 
 The rate limit tracks what the portals can absorb, not what this process could serve. The
 HTTP client holds each portal host to 5 requests a second, except `catalog.data.gov.tn` at 10
-and `dataportal.ins.tn` at 2; the evidence for each rate is in
+and `dataportal.ins.tn` at 2. The finance ministry's `www.finances.gov.tn`, which is not a portal, gets
+1 a second. The evidence for each rate is in
 [`ENDPOINT-REFERENCE.md`](ENDPOINT-REFERENCE.md#which-tool-calls-which-endpoint).
 Unthrottled probing has taken the INS portal down once during this project.
 
