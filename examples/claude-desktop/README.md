@@ -48,8 +48,8 @@ over stdin and stdout, and remote mode would leave it with nothing to talk to.
 ## Adding more servers
 
 Each server is a separate entry. The statistics, environment, interior and publications servers
-cover sources the CKAN portals do not. `tn-publications-mcp` is newer than version 1.4.0, so leave
-its line out unless you built it:
+cover sources the CKAN portals do not. `tn-publications-mcp` is in every release from
+version 1.5.0:
 
 ```json
 {

@@ -9,7 +9,7 @@ files/, slides/
     not cover them. Quote them with their author, title and date.
 
 logos/
-    Logos of the publishers whose open-data portals the program reads, taken from their own
+    Logos of the publishers whose portals and files the programs read, taken from their own
     websites in December 2026. They belong to their owners, who neither run nor endorse this
     project, and are shown only to name the publisher.
 

@@ -14,7 +14,7 @@ in the [README](../../README.md#1-install) stay the main ones.
 ## Which bundles exist
 
 From version 0.13.0, the local release route packs one bundle for each server. The fifth,
-`tn-publications-mcp`, joins with the first release after 1.4.0.
+`tn-publications-mcp`, joined with version 1.5.0.
 The four single-portal programs are for debugging a portal and have none.
 
 | Bundle | What the server reads |

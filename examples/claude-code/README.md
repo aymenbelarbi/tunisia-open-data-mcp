@@ -17,6 +17,14 @@ Everything after `--` is the program and its arguments, and the program takes no
 Windows give the full path to the `.exe`. The server needs no credential, port or environment
 variable.
 
+Each other server gets its own line. For the state budget and the public debt:
+
+```sh
+claude mcp add --transport stdio --scope user tn-publications -- /usr/local/bin/tn-publications-mcp
+```
+
+The program is in every release from version 1.5.0.
+
 ## Choose a scope
 
 | Scope | Flag | Where Claude Code keeps the entry | Who sees it |

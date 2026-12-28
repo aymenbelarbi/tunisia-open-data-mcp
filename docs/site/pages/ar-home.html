@@ -8,7 +8,7 @@ permalink: /ar/
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tunisia Open Data MCP: بيانات تونس المفتوحة عبر مساعد الذكاء الاصطناعي</title>
-<meta name="description" content="أول MCP شامل لبيانات تونس المفتوحة: 7 بوابات عمومية و35 أداة للقراءة فقط، دون حساب ولا مفتاح. وكل إجابة تذكر مصدرها.">
+<meta name="description" content="أول MCP شامل لبيانات تونس المفتوحة: 8 مصادر عمومية و39 أداة للقراءة فقط، دون حساب ولا مفتاح. وكل إجابة تذكر مصدرها.">
 <meta name="robots" content="max-image-preview:large">
 <meta name="author" content="Aymen Belarbi">
 <meta name="theme-color" content="#0A0B0D">
@@ -24,7 +24,7 @@ permalink: /ar/
 <meta property="og:site_name" content="Tunisia Open Data MCP">
 <meta property="og:locale" content="ar_TN">
 <meta property="og:title" content="Tunisia Open Data MCP: بيانات تونس المفتوحة عبر مساعد الذكاء الاصطناعي">
-<meta property="og:description" content="أول MCP شامل لبيانات تونس المفتوحة: 7 بوابات عمومية و35 أداة للقراءة فقط، دون حساب ولا مفتاح. وكل إجابة تذكر مصدرها.">
+<meta property="og:description" content="أول MCP شامل لبيانات تونس المفتوحة: 8 مصادر عمومية و39 أداة للقراءة فقط، دون حساب ولا مفتاح. وكل إجابة تذكر مصدرها.">
 <meta property="og:url" content="https://aymenbelarbi.github.io/tunisia-open-data-mcp/ar/">
 <meta property="og:image" content="https://aymenbelarbi.github.io/tunisia-open-data-mcp/docs/site/share/ar.png">
 <meta property="og:image:alt" content="تونس مرسومة بالنقاط، مع نقطة حمراء عند العاصمة.">
@@ -36,7 +36,7 @@ permalink: /ar/
 <link rel="preload" as="font" type="font/woff2" href="/tunisia-open-data-mcp/docs/site/fonts/plex-arabic-400.woff2" crossorigin>
 <link rel="stylesheet" href="/tunisia-open-data-mcp/docs/site/site.css?v=446371ee">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#author","name":"Aymen Belarbi","alternateName":"أيمن بالعربي","url":"https://github.com/aymenbelarbi"},{"@type":"WebSite","@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#site","name":"Tunisia Open Data MCP","url":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/","inLanguage":["en","fr","ar"],"publisher":{"@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#author"} },{"@type":"SoftwareSourceCode","@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#software","name":"Tunisia Open Data MCP","description":"أول MCP شامل لبيانات تونس المفتوحة: 7 بوابات عمومية و35 أداة للقراءة فقط، دون حساب ولا مفتاح. وكل إجابة تذكر مصدرها.","codeRepository":"https://github.com/aymenbelarbi/tunisia-open-data-mcp","programmingLanguage":"Rust","version":"1.4.0","license":"https://www.apache.org/licenses/LICENSE-2.0","author":{"@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#author"},"url":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/ar/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#author","name":"Aymen Belarbi","alternateName":"أيمن بالعربي","url":"https://github.com/aymenbelarbi"},{"@type":"WebSite","@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#site","name":"Tunisia Open Data MCP","url":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/","inLanguage":["en","fr","ar"],"publisher":{"@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#author"} },{"@type":"SoftwareSourceCode","@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#software","name":"Tunisia Open Data MCP","description":"أول MCP شامل لبيانات تونس المفتوحة: 8 مصادر عمومية و39 أداة للقراءة فقط، دون حساب ولا مفتاح. وكل إجابة تذكر مصدرها.","codeRepository":"https://github.com/aymenbelarbi/tunisia-open-data-mcp","programmingLanguage":"Rust","version":"1.5.0","license":"https://www.apache.org/licenses/LICENSE-2.0","author":{"@id":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/#author"},"url":"https://aymenbelarbi.github.io/tunisia-open-data-mcp/ar/"}]}</script>
 </head>
 <body class="p-home">
 <canvas id="field" aria-hidden="true"></canvas>
@@ -55,7 +55,7 @@ permalink: /ar/
 <div class="words"><h1><span class="ln" style="--i:0"><span>بيانات تونس المفتوحة.</span></span> <span class="ln" style="--i:1"><span>نقطة نفاذ واحدة.</span></span></h1>
 <p class="lead">أول MCP شامل لبيانات تونس المفتوحة. يُطرح السؤال على مساعد الذكاء الاصطناعي، فتأتي الإجابة مع مصدرها.</p>
 <div class="acts"><a class="btn red" href="/tunisia-open-data-mcp/ar/install/">التثبيت</a><a class="btn ghost" href="https://github.com/aymenbelarbi/tunisia-open-data-mcp" aria-label="إضافة نجمة على GitHub"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></svg><span>إضافة نجمة</span></a></div>
-<ul class="facts"><li>7 بوابات</li><li>35 أداة</li><li>قراءة فقط</li><li>دون حساب ولا مفتاح</li></ul></div>
+<ul class="facts"><li>8 مصادر عمومية</li><li>39 أداة</li><li>قراءة فقط</li><li>دون حساب ولا مفتاح</li></ul></div>
 <div class="stage" data-scene="map" role="img" aria-label="تونس مرسومة بالنقاط، مع نقطة حمراء عند العاصمة."></div>
 </div></section>
 
@@ -75,7 +75,7 @@ permalink: /ar/
 </div></section>
 
 <section class="split tall" id="portals"><div class="wrap">
-<div class="words"><h2>سبع بوابات عمومية. واجهة واحدة.</h2><p class="body">كانت تضم معا نحو 4 800 مجموعة بيانات و78 مكعبا إحصائيا عند عدّها في 2026. وبعض المجموعات محسوبة مرتين، لأن الفهرس الوطني يحمل أيضا ما تنشره بوابات أخرى.</p>
+<div class="words"><h2>ثمانية مصادر عمومية. واجهة واحدة.</h2><p class="body">سبعة منها بوابات، كانت تضم معا نحو 4 800 مجموعة بيانات و78 مكعبا إحصائيا عند عدّها في 2026. وبعض المجموعات محسوبة مرتين، لأن الفهرس الوطني يحمل أيضا ما تنشره بوابات أخرى. والثامن هو موقع وزارة المالية.</p>
 <div class="stage" data-scene="hub" aria-hidden="true"></div></div>
 <div class="list"><ul class="portals"><li class="portal"><i class="mk"></i><span class="logo light"><img src="/tunisia-open-data-mcp/docs/site/logos/national.png" width="230" height="51" alt="شعار الجمهورية التونسية كما يظهر على data.gov.tn" loading="lazy" decoding="async"></span>
 <span class="what"><b>الفهرس الوطني</b><a href="https://catalog.data.gov.tn" dir="ltr">data.gov.tn</a><em>كل القطاعات، ونسخ مما تنشره بوابات أخرى</em></span>
@@ -91,7 +91,9 @@ permalink: /ar/
 <span class="what"><b>الداخلية والبلديات</b><a href="https://opendata.interieur.gov.tn" dir="ltr">opendata.interieur.gov.tn</a><em>السلامة المرورية والتقسيم الإداري وأرقام البلديات</em></span>
 <span class="size"><b>210 مجموعات بيانات</b><em>بتاريخ 21 ديسمبر 2026</em></span></li><li class="portal"><i class="mk"></i><span class="logo"><img src="/tunisia-open-data-mcp/docs/site/logos/environment.png" width="289" height="54" alt="شعار وزارة البيئة" loading="lazy" decoding="async"></span>
 <span class="what"><b>البيئة</b><a href="https://www.environnement.gov.tn/open-data" dir="ltr">environnement.gov.tn</a><em>جرد بيانات الوكالات التابعة للوزارة</em></span>
-<span class="size"><b>7 مصنفات</b><em>بتاريخ 21 ديسمبر 2026</em></span></li></ul><p class="note">خارج التغطية: سجل المؤسسات وبوابة الصناعة، فهما لا تنشران شيئا يُذكر أو لا تجيبان.</p></div>
+<span class="size"><b>7 مصنفات</b><em>بتاريخ 21 ديسمبر 2026</em></span></li><li class="portal"><i class="mk"></i><span class="logo light"><img src="/tunisia-open-data-mcp/docs/site/logos/finance-ar.png" width="374" height="73" alt="شعار وزارة المالية" loading="lazy" decoding="async"></span>
+<span class="what"><b>ميزانية الدولة والدين العمومي</b><a href="https://www.finances.gov.tn/fr/les-indicateurs/ressources" dir="ltr">finances.gov.tn</a><em>العجز والجباية والنفقات والاقتراض وخدمة الدين، سنة بسنة منذ 1986</em></span>
+<span class="size"><b>6 مصنفات</b><em>بتاريخ 28 ديسمبر 2026</em></span></li></ul><p class="note">خارج التغطية: سجل المؤسسات وبوابة الصناعة، فهما لا تنشران شيئا يُذكر أو لا تجيبان.</p></div>
 </div></section>
 
 <section class="split flip" id="rows"><div class="wrap">
@@ -101,19 +103,19 @@ permalink: /ar/
 </div></section>
 
 <section class="papers" id="examples"><div class="stage sea" data-scene="sea" aria-hidden="true"></div><div class="wrap">
-<div class="words"><h2>ما الذي يمكن فعله به</h2><p class="body">خمس أوراق عمل وعرض واحد تبيّن ما تتيحه هذه البوابات. وتستعمل كل ورقة ملفات من بوابة واحدة على الأقل من البوابات السبع.</p>
+<div class="words"><h2>ما الذي يمكن فعله به</h2><p class="body">خمس أوراق عمل وعرض واحد تبيّن ما تتيحه هذه البوابات. وتستعمل كل ورقة ملفات من بوابة واحدة منها على الأقل.</p>
 <div class="acts"><a class="btn ghost" href="/tunisia-open-data-mcp/ar/examples/">الاطلاع على الأمثلة</a></div></div>
 <ol class="plist"><li><a href="/tunisia-open-data-mcp/ar/examples/#energy"><span class="kick">الطاقة</span><b>كم يكلّف غلاء النفط الميزانية؟</b><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a></li><li><a href="/tunisia-open-data-mcp/ar/examples/#cash"><span class="kick">المساعدة المالية</span><b>كيف يوزّع تنقيط وطني واحد الأماكن؟</b><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a></li><li><a href="/tunisia-open-data-mcp/ar/examples/#wheat"><span class="kick">القمح</span><b>كم تكلّف الصابة الضعيفة بالدولار؟</b><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a></li><li><a href="/tunisia-open-data-mcp/ar/examples/#water"><span class="kick">الماء في الصيف</span><b>أين سيُبلَّغ عن انقطاعات الماء؟</b><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a></li><li><a href="/tunisia-open-data-mcp/ar/examples/#olive"><span class="kick">زيت الزيتون</span><b>ما قيمة زيت الزيتون التونسي في الخارج؟</b><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a></li></ol>
 <a class="cover" href="/tunisia-open-data-mcp/ar/examples/#slides"><img src="/tunisia-open-data-mcp/docs/site/slides/ar/01.webp" width="1600" height="900" loading="lazy" decoding="async" alt="القرار قبل الصدمة"></a>
 </div></section>
 
-<section class="trust"><div class="wrap"><h2>يقرأ فقط، ويذكر حدوده.</h2><ul class="six"><li><h3>قراءة فقط</h3><p>لا توجد في الشفرة أي عملية كتابة، ويوقف اختبار آلي البناء إن ظهرت واحدة.</p></li><li><h3>اتصالات متحقَّق منها</h3><p>يُتحقق من الشهادات دائما. ولا توفّر بوابتان HTTPS، وتذكر كل إجابة منهما ذلك.</p></li><li><h3>دون تسجيل</h3><p>البوابات عمومية. لا يطلب البرنامج ولا يخزّن حسابا أو مفتاحا أو كلمة سر.</p></li><li><h3>عناوين بالفرنسية والعربية</h3><p>يقارن البحث في البوابات الكلمات لا المعاني، ويُطلب من المساعد ترجمة السؤال أولا.</p></li><li><h3>الحاضر لا الماضي</h3><p>تأتي الإجابة مما تنشره البوابة الآن. ولا يحتفظ البرنامج بأي نسخة سابقة.</p></li><li><h3>بوابات تتوقف</h3><p>أجابت بوابة النقل آخر مرة في 5 أكتوبر 2026. ورفضت بوابة الإحصاء كل الطلبات في 11 و21 ديسمبر 2026.</p></li></ul></div></section>
+<section class="trust"><div class="wrap"><h2>يقرأ فقط، ويذكر حدوده.</h2><ul class="six"><li><h3>قراءة فقط</h3><p>لا توجد في الشفرة أي عملية كتابة، ويوقف اختبار آلي البناء إن ظهرت واحدة.</p></li><li><h3>اتصالات متحقَّق منها</h3><p>يُتحقق من الشهادات دائما. ولا توفّر بوابتان HTTPS، وتذكر كل إجابة منهما ذلك.</p></li><li><h3>دون تسجيل</h3><p>البوابات عمومية. لا يطلب البرنامج ولا يخزّن حسابا أو مفتاحا أو كلمة سر.</p></li><li><h3>عناوين بالفرنسية والعربية</h3><p>يقارن البحث في البوابات الكلمات لا المعاني، ويُطلب من المساعد ترجمة السؤال أولا.</p></li><li><h3>الحاضر لا الماضي</h3><p>تأتي الإجابة مما تنشره البوابة الآن. ولا يحتفظ البرنامج بأي نسخة سابقة.</p></li><li><h3>بوابات تتوقف</h3><p>في 28 ديسمبر 2026 كانت شهادة فهرس الفلاحة منتهية الصلاحية، فرفضها البرنامج. وأجابت بوابة النقل آخر مرة في 5 أكتوبر. ورفضت بوابة الإحصاء كل الطلبات في 11 و21 ديسمبر.</p></li></ul></div></section>
 
 <section class="start"><div class="wrap"><h2>ثلاث خطوات إلى أول إجابة</h2><ol class="steps"><li><h3>بناء البرنامج</h3><p>أمر واحد بعد تثبيت Rust. يعمل على Linux وmacOS وWindows.</p></li><li><h3>ربط المساعد</h3><p>مدخل واحد في Claude Desktop أو Claude Code أو Cursor أو أي برنامج يدعم MCP.</p></li><li><h3>طرح السؤال</h3><p>«ما هي بوابات البيانات المفتوحة التونسية التي يمكنك الوصول إليها؟»</p></li></ol><div class="acts"><a class="btn ghost" href="/tunisia-open-data-mcp/ar/install/">قراءة التعليمات</a></div></div></section>
 
 <section class="end"><div class="wrap"><div class="stage" data-scene="orbit" aria-hidden="true"></div>
 <h2>مفتوح المصدر، ومفتوح للجميع</h2><p class="body">تساعد النجمة آخرين على العثور على المشروع.</p><div class="acts"><a class="btn red" href="https://github.com/aymenbelarbi/tunisia-open-data-mcp" aria-label="إضافة نجمة على GitHub"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></svg><span>إضافة نجمة على GitHub</span></a></div>
-<p class="ver"><span dir="ltr">v1.4.0</span> <time datetime="2026-12-23">23 ديسمبر 2026</time></p></div></section>
+<p class="ver"><span dir="ltr">v1.5.0</span> <time datetime="2026-12-28">28 ديسمبر 2026</time></p></div></section>
 </main>
 <footer class="foot"><div class="wrap">
 <p>مشروع مفتوح المصدر لأيمن بالعربي، برخصة Apache 2.0. لا تديره أي جهة ناشرة مذكورة هنا ولم توافق عليه أي منها. والشعارات ملك لأصحابها.</p>

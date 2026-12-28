@@ -17,6 +17,9 @@ Project scope puts the server next to the work that needs it, and committing
 `.cursor/mcp.json` gives everyone on the repository the same tools. Nothing in the file is a
 secret: the portals are public and need no key.
 
+To add another server, give it its own entry inside `mcpServers`, as the
+[Claude Desktop example](../claude-desktop/README.md#adding-more-servers) shows.
+
 ## How to check that Cursor sees the server
 
 Cursor lists MCP servers in Settings → MCP. `tn-opendata` should appear with twenty tools.
