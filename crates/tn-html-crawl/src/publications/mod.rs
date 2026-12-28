@@ -6,6 +6,7 @@
 mod bulletin;
 mod bulletin_layouts;
 mod finances;
+mod find;
 mod issues;
 mod registry;
 mod server;

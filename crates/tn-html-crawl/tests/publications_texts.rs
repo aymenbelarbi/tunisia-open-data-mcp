@@ -76,8 +76,16 @@ fn args(publication: &str, issue: Option<&str>) -> ReadTextArgs {
     ReadTextArgs {
         publication: publication.to_owned(),
         issue: issue.map(str::to_owned),
+        find: None,
         from_page: None,
         pages: None,
+    }
+}
+
+fn finding(words: &str) -> ReadTextArgs {
+    ReadTextArgs {
+        find: Some(words.to_owned()),
+        ..args(LAWS, Some("2027"))
     }
 }
 
@@ -349,6 +357,86 @@ async fn the_reports_are_found_among_the_bulletins() {
             .iter()
             .all(|path| path.contains("target_id=75"))
     );
+}
+
+/// The place of an article or a subject in a law of 100 pages is found by the server, not by
+/// reading them all.
+#[tokio::test]
+async fn words_are_found_on_their_pages() {
+    let site = site();
+    let server = site.server();
+    // An article by its number: 18 stands elsewhere too, the article only on page 4.
+    for (words, on) in [
+        ("الفصل 18", vec![4]),
+        ("الفصل 7", vec![2]),
+        // A subject, in another spelling and without the article of the noun.
+        ("ذوي الاعاقه", vec![4]),
+        // Words that stand apart.
+        ("قروض الإعاقة", vec![4]),
+        ("عجز الميزانية", vec![2]),
+    ] {
+        let answer = read(&server, finding(words)).await.expect(words);
+        let shown: Vec<u32> = answer.data.pages.iter().map(|page| page.number).collect();
+        assert_eq!(
+            (answer.data.found_on, shown),
+            (Some(on.clone()), on.clone()),
+            "{words}"
+        );
+        assert_eq!(answer.data.next_page, None);
+        let source = answer.source.url.unwrap();
+        assert!(source.ends_with(&format!("#page={}", on[0])), "{source}");
+    }
+    assert_eq!(site.asked(), 2);
+}
+
+#[tokio::test]
+async fn the_pages_that_have_the_words_follow_each_other() {
+    let site = site();
+    let server = site.server();
+    let one = |from_page| ReadTextArgs {
+        pages: Some(1),
+        from_page,
+        ..finding("دينار")
+    };
+    let first = read(&server, one(None)).await.unwrap().data;
+    assert_eq!(first.found_on, Some(vec![1, 2, 3, 4]));
+    assert_eq!((first.pages[0].number, first.next_page), (1, Some(2)));
+    let last = read(&server, one(Some(4))).await.unwrap().data;
+    assert_eq!((last.pages[0].number, last.next_page), (4, None));
+    // Without words, nothing is said of a search.
+    let plain = read(&server, args(LAWS, None)).await.unwrap().data;
+    assert_eq!(plain.found_on, None);
+}
+
+/// The law is in Arabic. Words in another language are the usual reason for finding nothing.
+#[tokio::test]
+async fn words_that_are_not_there_are_said_not_to_be() {
+    let site = site();
+    let failure = read(&site.server(), finding("personnes handicapées"))
+        .await
+        .unwrap_err();
+    assert_eq!(failure.kind(), ToolErrorKind::NotFound);
+    let told = said(&failure);
+    assert!(
+        told.contains("4 pages") && told.contains("Arabic"),
+        "{told}"
+    );
+    // Arabic words that are not there: another word may be.
+    let failure = read(&site.server(), finding("الطاقة الشمسية"))
+        .await
+        .unwrap_err();
+    let told = said(&failure);
+    assert!(
+        told.contains("another word") && !told.contains("Arabic"),
+        "{told}"
+    );
+    let past = ReadTextArgs {
+        from_page: Some(3),
+        ..finding("الفصل 7")
+    };
+    let failure = read(&site.server(), past).await.unwrap_err();
+    assert_eq!(failure.kind(), ToolErrorKind::NotFound);
+    assert!(said(&failure).contains("page 2"), "{failure:?}");
 }
 
 /// A document that is only pictures has no text, and an empty answer would hide that.

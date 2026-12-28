@@ -1093,6 +1093,7 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
                 Some(json!("finances/monthly-budget"))
             }
             ("read_publication_text", "issue") => Some(json!("2025-12")),
+            ("read_publication_text", "find") => Some(json!("recettes")),
             (_, "from_page") => Some(json!(1)),
             (_, "pages") => Some(json!(10)),
             (_, "publication") => Some(json!("finances/public-finance-indicators")),

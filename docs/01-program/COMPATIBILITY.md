@@ -816,7 +816,9 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   bytes; their budgets rose by 94 to 120 bytes above that.
 - 2026-12-28, #578: `tn-publications-mcp` reads finance laws, half-yearly reports and debt brochures as
   text. The new tool `read_publication_text` takes 4,548 bytes. Its list goes from 20,016 to 24,980
-  bytes, and its budget to 25,000, which is what the design allows. The other programs' lists are
+  bytes, and its budget to 25,000. The other programs' lists are unchanged.
+- 2026-12-28, #579: `read_publication_text` takes `find` and names the pages that have the words. The list
+  of `tn-publications-mcp` goes to 25,293 bytes, and its budget to 25,400. The other programs' lists are
   unchanged.
 
 ## Paging

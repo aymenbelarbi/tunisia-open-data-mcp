@@ -21,6 +21,7 @@ use tn_tabular::{IngestLimits, PdfText, TabularFormat};
 use super::bulletin::{Month, PAGES, Refused, Why, read_bulletin};
 use super::bulletin_layouts::Table;
 use super::finances::{FinancesClient, LayoutError, PublishedFile, SITE, read_series};
+use super::find::{in_arabic, pages_with};
 use super::issues::{self, Entry, Issue, Kind, ListPage, month_id};
 use super::registry::{self, Document, PUBLICATIONS, Publication, Source};
 use super::table::{Gap, LeftOut, LeftOutRow, LeftOutValue, Note, Series, SeriesColumn, TableRow};
@@ -282,6 +283,9 @@ pub struct PublicationText {
     /// What to know about the publication.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// With `find`: every page that has the words.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub found_on: Option<Vec<u32>>,
     /// The pages asked for.
     pub pages: Vec<PageText>,
     /// Pages in this answer.
@@ -304,6 +308,11 @@ pub struct ReadTextArgs {
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub issue: Option<String>,
+    /// Words to look for, in the language of the document (most laws are in Arabic): a subject, or
+    /// `الفصل` and the number of an article. Only pages that have them are returned.
+    #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
+    pub find: Option<String>,
     /// First page to read, counted from 1. Defaults to 1.
     #[serde(default)]
     #[schemars(range(min = 1))]
@@ -854,18 +863,33 @@ impl PublicationsMcpServer {
         let (issue, undated, list_age) = self.issue(publication, kind, asked).await?;
         let (text, age) = self.text(publication, &issue).await?;
         let from = args.from_page.unwrap_or(1).max(1);
-        let end = from.saturating_add(TEXT_PAGES.resolve(args.pages));
-        let shown: Vec<(u32, &String)> = (from..end)
+        let words = args
+            .find
+            .as_deref()
+            .filter(|words| !words.trim().is_empty());
+        let found_on = words.map(|words| pages_with(words, &text.pages));
+        if let (Some(words), Some(on)) = (words, &found_on)
+            && on.last().is_none_or(|last| *last < from)
+        {
+            return Err(not_on_a_page(&text.pages, words, on, from));
+        }
+        let offered = |n: &u32| found_on.as_ref().is_none_or(|on| on.contains(n));
+        let mut following = (from..)
+            .take_while(|n| *n as usize <= text.pages.len())
+            .filter(offered);
+        let shown: Vec<(u32, &String)> = following
+            .by_ref()
+            .take(TEXT_PAGES.resolve(args.pages) as usize)
             .filter_map(|n| Some((n, text.pages.get(n as usize - 1)?)))
             .collect();
-        let Some((last, _)) = shown.last() else {
+        let next_page = following.next();
+        let Some((first, _)) = shown.first().copied() else {
             return Err(ToolFailure::invalid_arguments(format!(
                 "`from_page` is {from}, but the document has {} pages",
                 text.pages.len()
             )));
         };
         let numbers: Vec<u32> = shown.iter().map(|(n, _)| *n).collect();
-        let next_page = Some(last + 1).filter(|next| *next as usize <= text.pages.len());
 
         let mut clean = Sanitiser::new(Budget::default());
         let pages: Vec<PageText> = shown
@@ -876,8 +900,8 @@ impl PublicationsMcpServer {
             })
             .collect();
         let mut address = tn_mcp_security::redact_url(&issue.url);
-        if from > 1 {
-            address.push_str(&format!("#page={from}"));
+        if first > 1 {
+            address.push_str(&format!("#page={first}"));
         }
         let data = PublicationText {
             publication: publication.id.to_owned(),
@@ -885,6 +909,7 @@ impl PublicationsMcpServer {
             issue: summary(publication, &issue, &mut clean),
             page: self.page(publication)?.to_string(),
             note: publication.note.map(str::to_owned),
+            found_on,
             returned: pages.len(),
             pages,
             total_pages: text.total_pages,
@@ -1007,6 +1032,7 @@ impl PublicationsMcpServer {
                 .read_publication_text(Parameters(ReadTextArgs {
                     publication: publication.id.to_owned(),
                     issue: None,
+                    find: None,
                     from_page: None,
                     pages: Some(TEXT_PAGES.max_size()),
                 }))
@@ -1598,6 +1624,30 @@ fn newest(issues: &[Issue]) -> Option<&Issue> {
         .rev()
         .filter(|issue| !issue.replaced)
         .max_by_key(|issue| issue.period)
+}
+
+/// No page from `from` on has the words that were asked for.
+fn not_on_a_page(pages: &[String], words: &str, on: &[u32], from: u32) -> ToolFailure {
+    if let Some(last) = on.last() {
+        return ToolFailure::new(
+            ToolErrorKind::NotFound,
+            format!(
+                "no page from {from} on has these words; the last that has them is page {last}"
+            ),
+        );
+    }
+    let failure = ToolFailure::new(
+        ToolErrorKind::NotFound,
+        format!("none of the {} pages has these words", pages.len()),
+    );
+    failure.suggesting(match (in_arabic(pages), in_arabic(&[words.to_owned()])) {
+        (true, false) => "The document is in Arabic: give the words in Arabic.",
+        (false, true) => "The document is not in Arabic: give the words in French.",
+        _ => {
+            "Try fewer words, or another word for the same thing: only what is written there is \
+             found."
+        }
+    })
 }
 
 fn summary(publication: &Publication, issue: &Issue, clean: &mut Sanitiser) -> IssueSummary {

@@ -327,9 +327,9 @@ are provisional, and the next bulletins correct some of them. Months of 2026 wer
 
 The text of the finance laws, of the half-yearly budget reports and of the debt brochures can be read too:
 
-> Lis les premières pages de la loi de finances 2027.
+> Que dit l'article 18 de la loi de finances 2027 ?
 
-The assistant calls `read_publication_text` with `issue` set to `2027`: a finance law is named after the
+The assistant calls `read_publication_text` with `issue` set to `2027` and `find` to `الفصل 18`: a finance law is named after the
 year it sets the budget for, although it is voted in the December before. The law is in Arabic, and the
 assistant translates what it quotes. 15 of the 32 laws, most of them before 2018, cannot be read, and the
 answer then gives the address of the file
