@@ -90,7 +90,7 @@ needed, and only the second is a test.
 - Cache refresh tests.
 - Portal-specific smoke tests.
 - Regression tests for known prefix or endpoint quirks.
-- The contract record, for all eight binaries (#201). Four directories under
+- The contract record, for all nine binaries (#201). Four directories under
   `tests/conformance/golden/` pin what a client or a model reads:
   - `tool-schemas/<binary>.json` holds every tool object as served (title, description, both
     schemas, annotations);
@@ -169,9 +169,8 @@ contain it. `fuzz/README.md` says how to run one locally.
 
 ### Publishers of files
 
-For [`tn-publications-mcp`](../05-architecture/publications-program.md), which is not built yet. A
-wrong figure from a file looks exactly like a right one, so these tests come before the tool is
-offered to anyone:
+For [`tn-publications-mcp`](../05-architecture/publications-program.md). A wrong figure from a file
+looks exactly like a right one, so these tests come before a publication is offered to anyone:
 
 - **Every number against a second reader.** Each recorded file is read by this project and by an
   independent program, and every number has to agree. A hand-made sample proves less: 200 cells

@@ -82,4 +82,15 @@ async fn every_server_builds_its_tool_list_once_and_its_clones_share_it() {
         &interieur.clone().tool_router_surface(),
         name.and_then(|name| interieur.get_tool(&name)),
     );
+
+    let publications =
+        tn_html_crawl::publications::PublicationsMcpServer::new().expect("publications server");
+    let first = publications.tool_router_surface();
+    let name = first.first().map(|tool| tool.name.to_string());
+    reused(
+        "tn-publications-mcp",
+        &first,
+        &publications.clone().tool_router_surface(),
+        name.and_then(|name| publications.get_tool(&name)),
+    );
 }

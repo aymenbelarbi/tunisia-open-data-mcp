@@ -50,6 +50,12 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `failed` | `status` | A source ended with an error. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `timed_out` | `status` | A source ran out of time. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `refused` | `status` | A source refused the request. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `budget_law` | `status` | A figure of the budget as voted before the year, `LF` in the file. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
+| `amended_budget_law` | `status` | A figure of the budget as changed during the year, `LFC` in the file. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
+| `result` | `status` | What was collected or spent, as opposed to planned. It does not say that the accounts are closed. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
+| `not_stated` | `status` | The file marks the column in a way it does not explain. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
+| `source_error` | `reason` | A cell of a yearly series that holds a spreadsheet error, such as `#DIV/0!`. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
+| `unreadable` | `reason` | A cell of a yearly series that holds text where a number should be. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
 | `annual` | `frequency` | An INS series with one value per year. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |
 | `quarterly` | `frequency` | An INS series with one value per quarter. The portal form it is read from was not observed by this project. | `docs/07-reference/value-conventions.md` | this project | 2026-12-22 |
 | `monthly` | `frequency` | An INS series with one value per month. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |

@@ -1,7 +1,8 @@
 # The publications program: from a question to a cell
 
 This page is the design of `tn-publications-mcp`, the program for public bodies that publish files on
-their own sites. It is for the person who builds or reviews it. **Nothing here is built yet**;
+their own sites. It is for the person who changes or reviews it. **Built so far: the six yearly
+workbooks of the finance ministry**, with four of the six tools. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -21,19 +22,20 @@ work. Why it is one program is decided in
 
 ## What it has to do
 
-Each requirement has a way to check it. "Issue" names the task that builds the check.
+Each requirement has a way to check it. The tests named without a folder are in
+`crates/tn-html-crawl/tests/`.
 
 | Requirement | Checked by |
 |---|---|
-| **Correct.** Two independent readers agree on every number served. Refusing is allowed, misreading is not | A test that compares every cell with a second reader's values (issue #576 for the workbooks) |
-| **Traceable.** Every value has an address, a place in the file and the time it was read | The output schema and its test (#567) |
-| **Quick.** Under one second from the cache | The performance harness ([`PERFORMANCE.md`](../04-ops-reference/PERFORMANCE.md), #571) |
-| **Gentle.** One request a second to one site, and no more requests than the table below | Tests that count requests against a local site (#565, #566) |
-| **Short.** A default answer under 60,000 characters, any answer under 150,000 | A size test on every recorded file (#567) |
-| **Current.** Every answer gives the newest period listed and the time that was checked | A test with a clock set later than the last issue (#566) |
-| **Reversible.** One publication can be withheld without touching the others | A test that withholds one and reads another (#566) |
-| **Safe.** The files are untrusted: limits on size, time and memory, a separate process, no other host | The limits of [`parser-worker.md`](parser-worker.md) and the tests of the allowlist (#564) |
-| **Small.** The tool list stays under 25,000 bytes | The budget in `tests/conformance/tests/protocol.rs` (#571) |
+| **Correct.** Two independent readers agree on every number served. Refusing is allowed, misreading is not | `every_number_is_served_or_named_as_not_served` in `finances_workbooks.rs`, against a second reader's values |
+| **Traceable.** Every value has an address, a place in the file and the time it was read | `one_call_gives_the_plan_and_the_result_of_2025_and_the_plan_of_2026` in `publications_server.rs` |
+| **Quick.** Under one second from the cache | The performance harness ([`PERFORMANCE.md`](../04-ops-reference/PERFORMANCE.md)) |
+| **Gentle.** One request a second to one site, and no more requests than the table below | `no_tool_causes_more_requests_than_its_ceiling` and `two_calls_at_once_cause_one_download` in `publications_server.rs` |
+| **Short.** A default answer under 60,000 characters, any answer under 150,000 | `ten_years_are_the_default_and_the_rest_is_announced` in `publications_server.rs`: under 8,000 characters by default and under 16,000 for every year |
+| **Current.** Every answer gives its newest column and the time the file was read | `the_last_copy_is_served_with_its_age_and_then_no_more` in `publications_server.rs`. The newest issue of a monthly publication is planned |
+| **Reversible.** One publication can be withheld without touching the others | `a_withheld_publication_says_why_and_the_others_go_on` in `publications_server.rs` |
+| **Safe.** The files are untrusted: limits on size, time and memory, a separate process, no other host | The limits of [`parser-worker.md`](parser-worker.md), the tests of the allowlist, and a hostile site in `tests/conformance/tests/sanitisation_behaviour_others.rs` |
+| **Small.** The tool list stays under 25,000 bytes | The budget in `tests/conformance/tests/protocol.rs`: 14,100 bytes today |
 
 The first answer about a file waits for the publisher. On 2026-12-28 a page and its workbook took
 about four seconds, and the energy page and one report about the same. The energy site is not always
@@ -54,6 +56,11 @@ The tools, the registry and the adapters are one module, `publications`, in `cra
 A new publisher is one adapter, one specification and its recorded files.
 
 ## Finding an issue
+
+**A file that is replaced.** The six workbooks have no issues: each is one file, named after the
+budget law it was made for. Its page is read, and the one link whose file name holds the
+publication's word is taken. No such link, or two of them, is an error. The rest of this section is
+planned, for publications that come out by the month or the day.
 
 **The link.** A link on a page is resolved as a browser does it: against the page's `<base href>` when
 it has one, and against the page's own address otherwise. The result must be on the publisher's host.
@@ -82,8 +89,13 @@ Nothing is stored on disk and no history is kept
 
 | Kept in memory | Fresh for | Then served as stale for | Key |
 |---|---|---|---|
-| The list of issues | 12 hours | 12 hours | the publication |
-| A parsed file | 24 hours | 24 hours | its address, with its `ETag` or `Last-Modified` when the site sends one |
+| Where a publication's file is, and later its list of issues | 12 hours | 12 hours | `publication-file-{publication}` |
+| A parsed file | 24 hours | 24 hours | `publication-{publication}-{address}`, the last part a hash of the file's address |
+
+Each publication has its own entry, so one page that fails stops one publication. The file's address
+is read from the page first, so a copy is never served longer than the page's answer allows: 24
+hours. A file changed under the same address is read again after 24 hours. The `ETag` and
+`Last-Modified` of the sites are not used.
 
 A stale answer says so and gives its age. A list that could not be read to the end is never kept. Two
 calls for one file share one download. The rules are those of
@@ -105,7 +117,7 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 
 | What happens | What the person sees |
 |---|---|
-| The site does not answer | The last copy, if it is less than 48 hours old, marked stale; otherwise an error that names the site |
+| The site does not answer | The last copy, up to 24 hours after its page was read, marked stale; otherwise an error that names the site |
 | The page changed its shape | An error that says so, with the page's address |
 | The file's layout is unknown | No figure, the place that does not fit, and the file's address |
 | A published total does not match its parts | No figure from that table, and the reason |

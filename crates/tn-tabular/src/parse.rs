@@ -8,7 +8,8 @@ use crate::error::TabularError;
 use crate::format::TabularFormat;
 use crate::limits::IngestLimits;
 use crate::table::{
-    Cell, Column, HeaderConfidence, INVALID_DATE_MARK, TabularTable, TextRead, infer_column_type,
+    Cell, Column, HeaderConfidence, INVALID_DATE_MARK, SheetGrid, TabularTable, TextRead,
+    infer_column_type,
 };
 
 /// Parse bytes into a table.
@@ -51,17 +52,7 @@ pub fn parse_sheet(
     limits: &IngestLimits,
     sheet: Option<&str>,
 ) -> Result<TabularTable, TabularError> {
-    let len = data.len() as u64;
-    if len > limits.max_input_bytes {
-        return Err(TabularError::InputTooLarge {
-            actual_bytes: len,
-            limit_bytes: limits.max_input_bytes,
-        });
-    }
-
-    if format.is_archive() {
-        check_archive_safety(data, limits)?;
-    }
+    check_input(data, format, limits)?;
 
     match (format, sheet) {
         (TabularFormat::Xlsx | TabularFormat::Xls, _) => {
@@ -75,6 +66,64 @@ pub fn parse_sheet(
             })
         }
     }
+}
+
+/// Read one sheet of a workbook as cells in their places, with no header looked for.
+///
+/// [`parse_sheet`] is for a file nobody has seen: it guesses a header and returns a table. This
+/// is for a file whose layout is known, where each value is given with its cell. The checks and
+/// caps are the same, except that `max_rows` counts every row, there being no header to except.
+///
+/// # Errors
+///
+/// As [`parse_sheet`]. A CSV or TSV has no sheet and is [`TabularError::NoSuchSheet`].
+pub fn read_grid(
+    data: &[u8],
+    format: TabularFormat,
+    limits: &IngestLimits,
+    sheet: Option<&str>,
+) -> Result<SheetGrid, TabularError> {
+    if matches!(format, TabularFormat::Csv | TabularFormat::Tsv) {
+        return Err(TabularError::NoSuchSheet {
+            requested: sheet.map(str::to_owned),
+            available: Vec::new(),
+        });
+    }
+    check_input(data, format, limits)?;
+    let WorkbookRead {
+        sheet, sheet_names, ..
+    } = read_workbook(data, format, limits, sheet)?;
+    let mut rows = sheet.rows;
+    let truncated = sheet.rows_cut || sheet.dropped_columns || rows.len() > limits.max_rows;
+    rows.truncate(limits.max_rows);
+    Ok(SheetGrid {
+        sheet_name: sheet.name,
+        sheet_names,
+        first_row: sheet.first_row,
+        first_column: sheet.first_column,
+        rows,
+        truncated,
+        cells_cut: sheet.cells_cut,
+    })
+}
+
+/// The checks every read starts with: the size of the input, and what an archive expands to.
+fn check_input(
+    data: &[u8],
+    format: TabularFormat,
+    limits: &IngestLimits,
+) -> Result<(), TabularError> {
+    let len = data.len() as u64;
+    if len > limits.max_input_bytes {
+        return Err(TabularError::InputTooLarge {
+            actual_bytes: len,
+            limit_bytes: limits.max_input_bytes,
+        });
+    }
+    if format.is_archive() {
+        check_archive_safety(data, limits)?;
+    }
+    Ok(())
 }
 
 /// Refuse an archive that expands too far, before the workbook is opened.
@@ -296,15 +345,23 @@ fn open_failure(
     Ok(())
 }
 
-fn parse_workbook(
+/// A workbook opened, and one of its sheets read.
+struct WorkbookRead {
+    sheet: SheetRead,
+    sheet_names: Vec<String>,
+    hidden_sheets: Vec<String>,
+    merged_regions: usize,
+}
+
+fn read_workbook(
     data: &[u8],
     format: TabularFormat,
     limits: &IngestLimits,
     wanted: Option<&str>,
-) -> Result<TabularTable, TabularError> {
+) -> Result<WorkbookRead, TabularError> {
     let cursor = Cursor::new(data);
 
-    let (read, sheet_names, hidden_sheets, merged_regions) = match format {
+    let (sheet, sheet_names, hidden_sheets, merged_regions) = match format {
         TabularFormat::Xls => {
             // `Xls` expands every sheet when it opens, before a row cap here can apply, and
             // calamine's own ceiling is 100 million cells. Passing `max_cells` down is the
@@ -354,7 +411,26 @@ fn parse_workbook(
             (read, names, hidden_names(&meta), count_merged(&merged))
         }
     };
+    Ok(WorkbookRead {
+        sheet,
+        sheet_names,
+        hidden_sheets,
+        merged_regions,
+    })
+}
 
+fn parse_workbook(
+    data: &[u8],
+    format: TabularFormat,
+    limits: &IngestLimits,
+    wanted: Option<&str>,
+) -> Result<TabularTable, TabularError> {
+    let WorkbookRead {
+        sheet: read,
+        sheet_names,
+        hidden_sheets,
+        merged_regions,
+    } = read_workbook(data, format, limits, wanted)?;
     let mut table = build_table(
         read.rows,
         Some(read.name),
@@ -436,9 +512,13 @@ where
                 continue;
             }
         };
-        let first_column = range.start().map_or(0, |(_, column)| {
-            usize::try_from(column).unwrap_or(usize::MAX)
+        let (top, first_column) = range.start().map_or((0, 0), |(row, column)| {
+            (
+                usize::try_from(row).unwrap_or(usize::MAX),
+                usize::try_from(column).unwrap_or(usize::MAX),
+            )
         });
+        let mut blank_rows = 0_usize;
         let mut rows: Vec<Vec<Cell>> = Vec::new();
         let mut dropped_columns = false;
         let mut cells_cut = 0_usize;
@@ -477,6 +557,7 @@ where
             }
             if cells.iter().all(Cell::is_null) && rows.is_empty() {
                 // Skip leading blank rows rather than treating them as the header.
+                blank_rows += 1;
                 continue;
             }
             rows.push(cells);
@@ -485,6 +566,8 @@ where
             return Ok(SheetRead {
                 name,
                 rows,
+                first_row: top.saturating_add(blank_rows),
+                first_column,
                 dropped_columns,
                 rows_cut: false,
                 cells_cut,
@@ -529,6 +612,10 @@ fn no_rows(
 struct SheetRead {
     name: String,
     rows: Vec<Vec<Cell>>,
+    /// The row of `rows[0]`, counted from 0.
+    first_row: usize,
+    /// The column of the first cell of each row, counted from 0.
+    first_column: usize,
     /// Some cell lay past `max_columns` and was not kept.
     dropped_columns: bool,
     /// Rows past the row budget exist and were not kept.
@@ -648,6 +735,8 @@ fn read_first_xlsx_sheet(
                 return Ok(SheetRead {
                     name,
                     rows: Vec::new(),
+                    first_row: 0,
+                    first_column: 0,
                     dropped_columns,
                     rows_cut: false,
                     cells_cut,
@@ -702,6 +791,8 @@ fn read_first_xlsx_sheet(
         return Ok(SheetRead {
             name,
             rows,
+            first_row: usize::try_from(first).unwrap_or(usize::MAX),
+            first_column: usize::try_from(left).unwrap_or(usize::MAX),
             dropped_columns,
             rows_cut: truncated_rows,
             cells_cut,

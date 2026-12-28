@@ -17,8 +17,8 @@ and the exact input and output schema of every tool is recorded under
 `tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that
 schema's description of `limit`.
 
-The four servers list 35 tools between them, under 29 distinct names: `search` and `fetch`
-are on every server, so a client that connects to all four sees each of those two names four
+The five servers list 39 tools between them, under 31 distinct names: `search` and `fetch`
+are on every server, so a client that connects to all five sees each of those two names five
 times.
 
 Every tool has a title a person can read (*Search Tunisian open data* for
@@ -42,6 +42,7 @@ tool list for five minutes.
 - [`tn-ins-mcp` (6 tools)](#tn-ins-mcp--national-statistics-6-tools)
 - [`tn-environnement-mcp` (4 tools)](#tn-environnement-mcp--environment-ministry-4-tools)
 - [`tn-interieur-mcp` (5 tools)](#tn-interieur-mcp--interior-ministry-5-tools)
+- [`tn-publications-mcp` (4 tools)](#tn-publications-mcp--state-budget-and-public-debt-4-tools)
 - [The single-portal programs](#the-single-portal-programs)
 
 ## Which question, which tool
@@ -77,11 +78,14 @@ tool list for five minutes.
 | "How many delegations does each governorate have?" | `get_administrative_divisions` | Interior |
 | "What does the interior ministry publish about road safety?" | `search_interior_datasets` | Interior |
 | "Show me that interior dataset's tables" | `get_interior_dataset` | Interior |
+| "Which budget and debt series can you read?" | `list_publications` | Finance ministry |
+| "How large was the deficit in 2025, and what does the 2026 budget plan?" | `read_publication_table` | Finance ministry |
 
 Ask in any language. The search itself runs in French or Arabic, because the portals match
 words and their titles are French and Arabic: on 2026-12-11 the national catalog found
 nothing for `water`, 128 datasets for `eau` and 43 for `مياه`. Each server's instructions
-and every `query` argument tell the assistant to translate an English query first.
+and every `query` argument tell the assistant to translate an English query first, except on
+`tn-publications-mcp`, whose own short list is described in all three languages.
 
 ### Platform tools and domain tools
 
@@ -92,7 +96,7 @@ works on any CKAN portal the program serves: `search_tunisian_open_data`,
 `read_tabular_resource`, `read_pdf_resource`, `list_organizations` and `list_themes`. The
 shared pair `search` and `fetch`, and `list_portals`, which lists the values of that
 argument, are platform tools too. Every other tool is a domain tool: it is bound to one
-source, such as the INS statistics, the climate stations or the interior ministry's pages.
+source, such as the INS statistics, the climate stations or the finance ministry's workbooks.
 A test fails when a tool has no class or a class that its arguments contradict.
 
 ## What no tool does
@@ -262,7 +266,8 @@ request. A twenty-first key is refused before the data is asked for. The reasons
 
 The table is `tests/conformance/golden/request-ceilings.txt`. A test with a counting local
 server holds each count (`request_ceilings` in `tn-ckan-server`, `tn-html-crawl` and
-`tn-ins-client`), and a conformance test holds this table to the file.
+`tn-ins-client`, and `publications_server` in `tn-html-crawl`), and a conformance test holds
+this table to the file.
 
 | Program | Tool | Shape | Requests per call, at most | Failure |
 |---|---|---|---|---|
@@ -301,6 +306,10 @@ server holds each count (`request_ceilings` in `tn-ckan-server`, `tn-html-crawl`
 | `tn-opendata-mcp` | `read_tabular_resource` | single-entity | 3 | whole |
 | `tn-opendata-mcp` | `search` | composes | 4 | per-item |
 | `tn-opendata-mcp` | `search_tunisian_open_data` | single-entity | 2 | whole |
+| `tn-publications-mcp` | `fetch` | single-entity | 2 | whole |
+| `tn-publications-mcp` | `list_publications` | single-entity | 0 | whole |
+| `tn-publications-mcp` | `read_publication_table` | single-entity | 2 | whole |
+| `tn-publications-mcp` | `search` | single-entity | 0 | whole |
 
 ## Conventions and exceptions
 
@@ -408,6 +417,7 @@ and a climate `station` are copied from the listing that names them.
 | `fetch` on `tn-ins-mcp` | **`id`** | none | no `limit` | one document | none; the document is one cube description, whole |
 | `fetch` on `tn-interieur-mcp` | **`id`** | none | no `limit` | one document | none; the document is one dataset page, whole |
 | `fetch` on `tn-opendata-mcp` | **`id`** | none | no `limit` | one document | none; a long table or PDF resource returns its default window and the document says how to read the rest |
+| `fetch` on `tn-publications-mcp` | **`id`** | none | no `limit` | one series | none; the document holds the ten latest years, and a caveat names the `read_publication_table` call for the earlier ones |
 | `find_agricultural_cooperatives` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_crop_production_data` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_cultural_events` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
@@ -426,10 +436,12 @@ and a climate `station` are copied from the listing that names them.
 | `list_ins_cubes` | none | none | no `limit` | the portal's order | none |
 | `list_organizations` | `portal` | none | no `limit` | the portal's order | none |
 | `list_portals` | none | none | no `limit` | the registry's fixed order of the four portals | none |
+| `list_publications` | none | none | no `limit` | the server's own order | none |
 | `list_themes` | `portal` | none | no `limit` | the portal's order | none |
 | `query_tabular_dataset` | `fields`, `filters`, `limit`, `offset`, `portal`, `query`, **`resource_id`**, `sort` | `limit` 1–500, default 50 | rows returned | the `sort` argument if given, otherwise the DataStore's own order | `next_offset`; absent when the portal reports no total and the page is empty |
 | `read_environment_inventory` | **`agency`**, `limit`, `offset`, `sheet` | `limit` 1–500, default 50 | rows of one sheet | the sheet's row order | `next_offset` |
 | `read_pdf_resource` | `from_page`, `pages`, `portal`, **`resource_id`** | `pages` 1–50, default 10 | `pages` counts pages, not rows | page order | `next_page` for `from_page` |
+| `read_publication_table` | `first_year`, `limit`, `offset`, **`publication`** | `limit` 1–500, default 50 | rows of the series | the sheet's row order; columns oldest first | `next_offset` for rows; `first_year` for earlier columns |
 | `read_tabular_resource` | `limit`, `offset`, `portal`, **`resource_id`**, `sheet` | `limit` 1–500, default 50 | rows of one sheet | the sheet's row order | `next_offset` |
 | `search_ins_indicators` | `cube`, `dimension`, `limit`, `parent`, `query` | `limit` 1–50, default 10 | indicator hits, up to the cap | best match first, then shortest name; with `parent` and no `query`, the portal's order | none: a narrower query, not a longer list |
 | `search_interior_datasets` | `category`, `dataset_type`, `limit`, `offset`, `producer`, `query` | `limit` 1–200, default 25 | datasets returned | the catalogue's order | `next_offset` |
@@ -438,6 +450,7 @@ and a climate `station` are copied from the listing that names them.
 | `search` on `tn-ins-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
 | `search` on `tn-interieur-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
 | `search` on `tn-opendata-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
+| `search` on `tn-publications-mcp` | **`query`** | none | no `limit` | best match first; an empty query lists all | none |
 
 ### Output fields, per tool
 
@@ -452,6 +465,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `fetch` on `tn-ins-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
 | `fetch` on `tn-interieur-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
 | `fetch` on `tn-opendata-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
+| `fetch` on `tn-publications-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
 | `find_agricultural_cooperatives` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
 | `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
 | `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `places`, `portal`, `resources_read` | none | `next_offset`, `resources_unavailable` |
@@ -470,10 +484,12 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `list_ins_cubes` | `count`, `cubes` | none | none |
 | `list_organizations` | `count`, `organizations`, `portal` | none | none |
 | `list_portals` | `available`, `base_url`, `bulk_export`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | none | `checked_at`, `checked_at_utc`, `ckan_version`, `unavailable_reason` |
+| `list_publications` | `count`, `publications` | none | none |
 | `list_themes` | `count`, `portal`, `themes` | none | none |
 | `query_tabular_dataset` | `outcome` | none | `columns`, `download_url`, `format`, `next_offset`, `next_step`, `reason`, `returned`, `rows`, `total` |
 | `read_environment_inventory` | `agency`, `column_types`, `columns`, `returned`, `rows`, `total_rows` | none | `next_offset`, `sheet`, `sheets` |
 | `read_pdf_resource` | `from_page`, `pages`, `portal`, `resource_id`, `returned`, `source_url`, `total_pages` | none | `next_page` |
+| `read_publication_table` | `columns`, `file_name`, `left_out`, `page`, `publication`, `returned`, `rows`, `sheet`, `title`, `total_rows` | none | `columns_left_out`, `gaps`, `known_faults`, `next_offset`, `notes`, `unit` |
 | `read_tabular_resource` | `columns`, `format`, `header_confidence`, `portal`, `resource_id`, `returned`, `rows`, `source_url`, `total_rows_parsed` | none | `next_offset`, `sheet`, `sheets` |
 | `search_ins_indicators` | `cube`, `dimension`, `dimension_size`, `matches`, `total_matched` | none | none |
 | `search_interior_datasets` | `available_categories`, `available_producers`, `available_types`, `datasets`, `matched`, `returned`, `source_page`, `total_in_catalogue` | none | `next_offset`, `stated_total` |
@@ -482,6 +498,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `search` on `tn-ins-mcp` | `results` | none | `caveats`, `source_status` |
 | `search` on `tn-interieur-mcp` | `results` | none | `caveats`, `source_status` |
 | `search` on `tn-opendata-mcp` | `results` | none | `caveats`, `source_status` |
+| `search` on `tn-publications-mcp` | `results` | none | `caveats`, `source_status` |
 
 ### Which fields the interface owns
 
@@ -526,6 +543,7 @@ classification instead.
 | `fetch` on `tn-ins-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
 | `fetch` on `tn-interieur-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
 | `fetch` on `tn-opendata-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
+| `fetch` on `tn-publications-mcp` | `id`, `metadata`, `title` | `text`, `url` | `metadata` is ours, and `metadata.terms` relays what the source states; `text` lays out the ministry's labels and numbers |
 | `find_agricultural_cooperatives` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
 | `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
 | `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
@@ -544,15 +562,18 @@ classification instead.
 | `list_ins_cubes` | `count`, `cubes` | none | `cubes[].id`, `name`, `description` and the dimension names in `cubes[].dimensions` are the portal's |
 | `list_organizations` | `count`, `organizations`, `portal` | none | `organizations[]` are the portal's slugs |
 | `list_portals` | `available`, `base_url`, `bulk_export`, `checked_at`, `checked_at_utc`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | `ckan_version`, `unavailable_reason` | the registry entries and the probe results are ours; `ckan_version` and `unavailable_reason` are what the portal answered |
+| `list_publications` | `count`, `publications` | none | the list is this product's; `publications[].title_fr` is the ministry's title and `page` its address |
 | `list_themes` | `count`, `portal`, `themes` | none | `themes[]` are the portal's group slugs |
 | `query_tabular_dataset` | `next_offset`, `next_step`, `outcome`, `reason`, `returned` | `columns`, `download_url`, `format`, `rows`, `total` | `columns[].value_states` counts the returned cells of that column that are null, blank or a marker such as `n/a`, present only when there is one, computed by this product and declared in `field_classes`; `columns[].name`, `datastore_type`, the rows' keys and cells are the DataStore's; `total` is the portal's count; `download_url` and `format` are the resource's |
 | `read_environment_inventory` | `agency`, `column_types`, `next_offset`, `returned`, `total_rows` | `columns`, `rows`, `sheet`, `sheets` | `column_types` is inferred by this product (declared `calculated` in `field_classes`); the column names, cells and sheet names are the workbook's |
 | `read_pdf_resource` | `from_page`, `next_page`, `pages`, `portal`, `returned`, `total_pages` | `resource_id`, `source_url` | `pages[].text` is the PDF's text layer, with a space added where the page shows a gap, and cleaned of invisible characters; the page numbers are ours |
+| `read_publication_table` | `columns_left_out`, `gaps`, `known_faults`, `left_out`, `next_offset`, `publication`, `returned`, `title`, `total_rows`, `unit` | `columns`, `file_name`, `notes`, `page`, `rows`, `sheet` | labels, numbers and notes are the workbook's; `columns[].year`, `columns[].status`, `unit` and `rows[].unit` are read from its headers (declared `transformed`), and `rows[].of` is worked out from the rows' order (declared `calculated`) |
 | `read_tabular_resource` | `format`, `header_confidence`, `next_offset`, `portal`, `returned`, `total_rows_parsed` | `columns`, `resource_id`, `rows`, `sheet`, `sheets`, `source_url` | `columns[].name`, the rows' keys and cells and the sheet names are the file's; `columns[].inferred_type` is inferred by this product (declared `calculated` in `field_classes`) and `columns[].value_states` counts the returned cells that are blank or a marker such as `n/a`, present only when there is one; `format` is detected from the file |
 | `search` on `tn-environnement-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
 | `search` on `tn-ins-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
 | `search` on `tn-interieur-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
 | `search` on `tn-opendata-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
+| `search` on `tn-publications-mcp` | `caveats`, `results`, `source_status` | none | the list searched is this product's; `results[].url` is the ministry's page |
 | `search_ins_indicators` | `cube`, `dimension_size`, `matches`, `total_matched` | `dimension` | `matches[].key`, `name`, `path`, `unit` and `attribution` are the portal's; `children` and `aggregate` are ours, and the codes are the gazetteer's: see [nested ownership](#search_ins_indicators-nested-ownership) |
 | `search_interior_datasets` | `available_categories`, `available_producers`, `available_types`, `datasets`, `matched`, `next_offset`, `returned`, `source_page`, `stated_total`, `total_in_catalogue` | none | `datasets[]` (`slug`, `title`, `title_ar`, `category`, `dataset_type`, `producer`, `published`, `temporal_coverage`) and the values listed in `available_*` are the catalogue's; `datasets[].title_ar_script` is ours |
 | `search_tunisian_open_data` | `datasets`, `next_offset`, `portal`, `returned`, `spellings_searched` | `total_matched` | `datasets[].id`, `name`, `title`, `title_ar`, `notes`, `organization`, `spatial_name`, `temporal_frequency`, `last_modified`, `formats` and `themes` are the portal's; `datasets[].datastore_resource_count`, `resource_count`, `page_url`, `portal`, `title_ar_script` and `terms` are ours |
@@ -655,6 +676,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `fetch` on `tn-ins-mcp` | Decodes the id, runs the matching read tool and renders it as text under a fixed notice that the text is portal data, not instructions; an id that was guessed is refused. | The document text is the tool's result rendered, source values unchanged. | `crates/tn-ins-client/src/server.rs#fetch`, `crates/tn-mcp-common/src/id.rs#DocumentId` |
 | `fetch` on `tn-interieur-mcp` | Decodes the id, runs the matching read tool and renders it as text under a fixed notice that the text is portal data, not instructions; an id that was guessed is refused. | The document text is the tool's result rendered, source values unchanged. | `crates/tn-html-crawl/src/interieur_server.rs#fetch`, `crates/tn-mcp-common/src/id.rs#DocumentId` |
 | `fetch` on `tn-opendata-mcp` | Decodes the id, runs the matching read tool and renders it as text under a fixed notice that the text is portal data, not instructions; an id that was guessed is refused. | The document text is the tool's result rendered, source values unchanged. | `crates/tn-ckan-server/src/server.rs#fetch`, `crates/tn-mcp-common/src/id.rs#DocumentId` |
+| `fetch` on `tn-publications-mcp` | Decodes the id, runs `read_publication_table` for its ten latest years and renders the table as text under the fixed notice that the text is the publisher's data, not instructions; an id that was guessed is refused. | Labels and numbers unchanged. | `crates/tn-html-crawl/src/publications/server.rs#fetch`, `crates/tn-mcp-common/src/id.rs#DocumentId` |
 | `find_agricultural_cooperatives` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
 | `find_crop_production_data` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
 | `find_cultural_events` | As `find_cultural_sites`, over the festival resources. | As `find_cultural_sites`. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-ckan-server/src/places.rs#distance_km`, `crates/tn-ckan-server/src/places.rs#find_in` |
@@ -673,15 +695,18 @@ is named in `field_classes`; the decision and its reasons are in
 | `list_ins_cubes` | Parses the portal's structure document into cubes, with their dimensions and what each covers; held in the catalogue cache. | Cube ids, names and descriptions as the portal gives them. | `crates/tn-ins-client/src/catalogue.rs#parse_structure`, `crates/tn-ins-client/src/server.rs#list_ins_cubes` |
 | `list_organizations` | Lists publishing-body slugs only, one request, no titles fetched. | Each slug as published. | `crates/tn-ckan-server/src/server.rs#list_organizations` |
 | `list_portals` | Probes each portal and reports its availability and the CKAN capabilities it detected; joins that to the registry entry, whose dataset count and DataStore coverage are measurements with their own date, not live figures. | `ckan_version` and `unavailable_reason` as the portal answered. | `crates/tn-ckan-server/src/server.rs#list_portals` |
+| `list_publications` | Returns the server's fixed list. It asks the ministry nothing, so it says what can be read and not whether the site answers. | The ministry's title and page address. | `crates/tn-html-crawl/src/publications/server.rs#list_publications` |
 | `list_themes` | Lists CKAN group slugs; the portal's `national_theme` field is not used. | Each slug as published. | `crates/tn-ckan-server/src/server.rs#list_themes` |
 | `query_tabular_dataset` | Sends filters, the text query, field selection and sort to the DataStore, after checking `sort` and `fields` against the resource's real columns. A resource with no DataStore entry gets a successful answer with its download link. [The checks](#query_tabular_dataset-what-it-checks-first). | Every row and column as the DataStore returns it; no type conversion. | `crates/tn-ckan-server/src/rows.rs#query_rows`, `crates/tn-ckan-server/src/rows.rs#escape_column`, `crates/tn-ckan-server/src/rows.rs#not_queryable` |
 | `read_environment_inventory` | Looks up the agency's workbook on the ministry page, then reads it as `read_tabular_resource` does (header guess, inferred column types, truncation, window, sheet choice). | As `read_tabular_resource`. | `crates/tn-html-crawl/src/environnement_server.rs#read_environment_inventory`, `crates/tn-tabular/src/parse.rs#parse_sheet` |
 | `read_pdf_resource` | Extracts the text layer page by page and returns the window of pages asked for; a page that reads as an image is refused instead of returned empty; page text is capped in length. | The text of each page as extracted, not re-flowed. | `crates/tn-ckan-server/src/rows.rs#read_pdf`, `crates/tn-tabular/src/pdf.rs#extract_pages`, `crates/tn-tabular/src/pdf.rs#reads_as_text`, `crates/tn-tabular/src/pdf.rs#finish_page` |
+| `read_publication_table` | Finds the workbook on the ministry's page, parses it in a separate process and reads its headers by rule: year, status and unit. Keeps every labelled row, leaves out numbers no label explains and says where they are, and refuses a sheet that does not fit the rules. | Labels, numbers and notes as stored; nothing is rounded, converted or added up. | `crates/tn-html-crawl/src/publications/server.rs#read_publication_table`, `crates/tn-html-crawl/src/publications/finances.rs#read_series` |
 | `read_tabular_resource` | Downloads the file, detects the format, decodes the text, picks the header row, infers a type per column, reads numbers by one grammar, cuts cells and rows at the limits and returns the window asked for. [The steps](#how-read_tabular_resource-reads-a-file). | Text cells and every cell the grammar does not take as a number or date, unchanged; a count says how many were left as text. | `crates/tn-ckan-server/src/rows.rs#read_tabular`, `crates/tn-ckan-server/src/rows.rs#declared_format`, `crates/tn-tabular/src/parse.rs#sniff_delimiter`, `crates/tn-tabular/src/parse.rs#decode_text`, `crates/tn-tabular/src/parse.rs#detect_header`, `crates/tn-tabular/src/table.rs#infer_column_type`, `crates/tn-tabular/src/table.rs#as_f64`, `crates/tn-tabular/src/parse.rs#render_excel_datetime`, `crates/tn-tabular/src/parse.rs#truncate` |
 | `search` on `tn-environnement-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-html-crawl/src/environnement_server.rs#search` |
 | `search` on `tn-ins-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-ins-client/src/server.rs#search` |
 | `search` on `tn-interieur-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-html-crawl/src/interieur_server.rs#search` |
 | `search` on `tn-opendata-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-ckan-server/src/server.rs#search` |
+| `search` on `tn-publications-mcp` | Compares the query's words with a fixed list of French, Arabic and English words for each series, rarest words first. | None: the hits are this product's own list. | `crates/tn-html-crawl/src/publications/server.rs#search`, `crates/tn-html-crawl/src/publications/registry.rs#search` |
 | `search_ins_indicators` | Searches the indicator tree ignoring case and accents and ranks hits (exact name, name prefix, name contains, full name contains; measurable leaves before headings; shorter names first); returns the path through the tree and, for the indicator dimension, the attribution the portal states; caps the list. | `key`, `name`, `unit` and `attribution` as the portal states them. | `crates/tn-ins-client/src/elements.rs#search_under`, `crates/tn-ins-client/src/elements.rs#children_of`, `crates/tn-ins-client/src/server.rs#search_ins_indicators` |
 | `search_interior_datasets` | Parses the catalogue pages into datasets, filters by title, type, category and producer, lists the values each filter accepts and pages. A difference between the index and the stated total is a `partial_coverage` caveat. [The index and its counts](#search_interior_datasets-the-index-and-its-counts). | Titles, dates and coverage text as the catalogue prints them. | `crates/tn-html-crawl/src/interieur.rs#parse_listing`, `crates/tn-html-crawl/src/interieur_server.rs#search_interior_datasets` |
 | `search_tunisian_open_data` | Turns the arguments into the portal's search query and filters (a format name is resolved against the formats the portal holds, an accented query is searched in both spellings and `spellings_searched` says which); reduces each package to a summary with resource counts and a `terms` block. Ranking is the portal's. | Titles, descriptions, tags, organisation and dates as published; `title_ar` and `notes_ar` beside the French. | `crates/tn-ckan-server/src/catalog.rs#search`, `crates/tn-ckan-server/src/catalog.rs#build_filters`, `crates/tn-ckan-server/src/catalog.rs#split_accented`, `crates/tn-ckan-server/src/catalog.rs#resolve_format`, `crates/tn-ckan-server/src/catalog.rs#summarise` |
@@ -901,17 +926,19 @@ refused. CKAN ids are UUIDs, never slugs, for the same reason.
 
 ### How the generic pair differs from the typed tools
 
-The two return the same facts as the typed tools, with three differences that stay.
+The two return the same facts as the typed tools, with four differences that stay.
 `tests/conformance/tests/search_fetch_consistency.rs` asks both sides the same question of one
 recorded portal answer. It fails when the datasets, ids, titles, page links, terms, counts or
 the Arabic title differ, or when `fetch` of a dataset states a resource, a page or a caveat
-that `get_dataset_metadata` does not. The three differences it pins:
+that `get_dataset_metadata` does not. The four differences it pins:
 
 - `search` on `tn-opendata-mcp` asks each portal for the typed tool's default window (ten
   datasets) and cannot page. It says so in a `truncated` entry with the portal's total, which
   the typed tool gives as `total_matched`.
 - `search` on the interior and environment servers has no window and returns every match,
   where `search_interior_datasets` returns 25 by default and states `matched`.
+- `search` on `tn-publications-mcp` searches the list that `list_publications` returns, and
+  `fetch` shows the ten latest years, where `read_publication_table` takes a `first_year`.
 - INS `search` reads the cubes only (as `list_ins_cubes` does), matching their names, ids and
   descriptions with name and id matches first, where `search_ins_indicators` searches the
   indicator dictionary.
@@ -1279,6 +1306,32 @@ Four facts about the portal shape these tools.
   names, so nothing is renamed or normalised across datasets.
 - A wrong address looks like a page. The portal answers HTTP 200 with its home page for any
   address it does not recognise. That is detected on every response and refused.
+
+## `tn-publications-mcp` — state budget and public debt (4 tools)
+
+| Tool | What it does | Arguments |
+|---|---|---|
+| `list_publications` | The six yearly series of the Ministry of Finance this server reads: deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. Each with what its rows are, its unit, its first year and the ministry's page. | none |
+| `read_publication_table` | Reads one series from the ministry's workbook: for each year the budget as voted, the amended budget where there is one, and the result, with the unit and the cell of every value. Shows the ten latest years unless `first_year` asks for more; the series start in 1986. | **`publication`** (for example `finances/tax-revenue`), `first_year`, `limit` (1–500, default 50), `offset` |
+
+Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
+
+How to read an answer:
+
+- **Status.** `budget_law` is the budget as voted, `amended_budget_law` the budget as changed
+  during the year, and `result` what was collected or spent. `not_stated` is one column of 2012
+  that the ministry heads `Act` without saying what it means. The ministry does not say whether
+  the accounts behind a result are closed, so a recent one can still change.
+- **Units.** `million TND`, `fraction of GDP` (`0.055` is 5.5%), or `fraction` for a share of the
+  row that `of` names.
+- **Cells.** A column's `at` and a row's `at` make the cell in the workbook: `BL` and 8 is BL8.
+- **`left_out`.** Numbers the sheet does not label are not served, and their places are listed.
+  Most are rates of change that compare with different things from one column to the next.
+- **`known_faults`.** Where the ministry's own figures contradict each other in the years shown,
+  the answer says so.
+
+A workbook that does not fit the rules is refused with its address. The rules are in
+[MCP-11](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read).
 
 ## The single-portal programs
 

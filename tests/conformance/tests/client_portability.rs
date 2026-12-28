@@ -300,8 +300,8 @@ async fn every_server_offers_search_and_fetch_with_one_string_argument() {
     }
 
     assert_eq!(
-        servers, 4,
-        "expected all four server types to be checked, saw {servers}"
+        servers, 5,
+        "expected all five server types to be checked, saw {servers}"
     );
 }
 

@@ -145,6 +145,7 @@ fn ceiling_test_file(server: &str) -> &'static str {
         "tn-interieur-mcp" | "tn-environnement-mcp" => {
             "crates/tn-html-crawl/tests/request_ceilings.rs"
         }
+        "tn-publications-mcp" => "crates/tn-html-crawl/tests/publications_server.rs",
         other => panic!("`{other}` has no ceiling test file; name it here"),
     }
 }

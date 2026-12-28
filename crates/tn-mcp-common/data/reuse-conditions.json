@@ -316,8 +316,8 @@
       "licence_scope": "none"
     },
     {
-      "id": "host:www.finances.gov.tn",
-      "kind": "other_allowlisted_host",
+      "id": "finances",
+      "kind": "source",
       "name": "Ministry of Finance website",
       "publisher": "Ministère des Finances",
       "hosts": [
@@ -332,12 +332,12 @@
       "stated_restrictions": null,
       "observed_in": "docs/07-reference/RECON-2026-12-27.md section 1 (no licence and no terms page found; /fr/mentions-legales answers 404)",
       "observed_on": "2026-12-27",
-      "notes": "A public body's own site, admitted by ADR-0024. Its files state no reuse terms. No program reads it yet.",
+      "notes": "A public body's own site, admitted by ADR-0024. Its files state no reuse terms. Read by tn-publications-mcp.",
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
       "updated_on": "2026-12-28",
-      "licence_scope": "none"
+      "licence_scope": "source"
     },
     {
       "id": "host:www.energiemines.gov.tn",

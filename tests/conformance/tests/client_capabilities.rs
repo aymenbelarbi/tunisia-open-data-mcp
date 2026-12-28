@@ -245,6 +245,15 @@ async fn a_client_declaring_every_capability_gets_the_same_results_and_no_reques
             version,
         )
         .await;
+        compare(
+            "tn-publications-mcp",
+            || {
+                tn_html_crawl::publications::PublicationsMcpServer::new()
+                    .expect("publications server")
+            },
+            version,
+        )
+        .await;
     }
 }
 

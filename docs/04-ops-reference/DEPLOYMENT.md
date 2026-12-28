@@ -915,8 +915,8 @@ the measurements: [`parser-worker.md`](../05-architecture/parser-worker.md).
   Linux ARM archive when `cargo-zigbuild` and a zig compiler were on the build machine; macOS and
   Windows build from source
   ([RELEASE.md](RELEASE.md#what-a-release-produces)).
-- From 0.13.0 the four servers are also packed as MCP Bundles, one file an assistant installs
-  directly, for Linux x86_64 only ([BUNDLES.md](BUNDLES.md)).
+- From 0.13.0 the servers are also packed as MCP Bundles, one file each that an assistant
+  installs directly, for Linux x86_64 only ([BUNDLES.md](BUNDLES.md)).
 - The OCI image is optional and mainly useful for remote servers. The `Dockerfile` copies a
   directory `oci/<arch>/` of unpacked musl binaries, which the release workflow's `image`
   job lays out. No release so far has published an image.

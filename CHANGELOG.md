@@ -12,16 +12,18 @@ number each one carried before.
 
 ### Added
 
-- `docs/07-reference/RECON-2026-12-27.md` records what three publishers of files answer: the finance ministry (state budget and debt), the energy ministry (monthly report) and the agriculture observatory (rainfall and wholesale prices). No tool reads them yet. `scripts/probe-publications.sh` repeats the check from any network (#553).
-- The shared client may reach three publishers of files, `www.finances.gov.tn`, `www.energiemines.gov.tn` and `www.onagri.nat.tn`, on a list that no existing program uses: over HTTPS only, by exact name, at one request a second (#564).
+- `tn-publications-mcp`, a ninth program, reads the state budget and the public debt from the Ministry of Finance's own site: six yearly series since 1986, for deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. `read_publication_table` gives, for each year, the budget as voted, the amended budget where there is one, and the result, each with its unit and its cell in the ministry's workbook. `list_publications`, `search` and `fetch` complete it. Every number was compared with a second reader's (#571, #576, #566, #567).
+- `docs/07-reference/RECON-2026-12-27.md` records what three publishers of files answer: the finance ministry (state budget and debt), the energy ministry (monthly report) and the agriculture observatory (rainfall and wholesale prices). `scripts/probe-publications.sh` repeats the check from any network (#553).
+- The shared client may reach three publishers of files, `www.finances.gov.tn`, `www.energiemines.gov.tn` and `www.onagri.nat.tn`, on a list of their own that only `tn-publications-mcp` uses: over HTTPS only, by exact name, at one request a second (#564).
 
 ### Changed
 
-- Any public source about Tunisia that passes five tests can now be added, whoever publishes it (ADR-0024, #554). This settles OA-46 and supersedes ADR-0018. Publishers of files will share one program, `tn-publications-mcp`, which is not built yet (ADR-0025, #555). Its design is in `docs/05-architecture/publications-program.md` (#562) and its first specification, for the state budget and debt, in `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` (#559).
+- Any public source about Tunisia that passes five tests can now be added, whoever publishes it (ADR-0024, #554). This settles OA-46 and supersedes ADR-0018. Publishers of files share one program, `tn-publications-mcp` (ADR-0025, #555). Its design is in `docs/05-architecture/publications-program.md` (#562) and its first specification, for the state budget and debt, in `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` (#559).
 
 ### Fixed
 
 - `read_pdf_resource` and `fetch` keep the numbers of neighbouring columns apart in a PDF's text. Glyph widths that a file writes as ranges, which `pdf-extract` 0.12.1 ignores, are now read, so `20,8` then `64%` no longer comes back as `20,864%`. Columns drawn from right to left, rows turned on their side and condensed type keep their gaps too. Only spaces and line breaks in the text change (#615).
+- Decimal numbers read from a legacy `.xls` workbook keep their last digit. The worker that parses such a file sends its numbers as text, and the reading side changed the last binary digit of some: 332 of the 4,385 decimals in the finance ministry's six workbooks, such as `940.9000000000001`, which came back as `940.9` (#576).
 
 ## v1.4.0 — 2026-12-23
 

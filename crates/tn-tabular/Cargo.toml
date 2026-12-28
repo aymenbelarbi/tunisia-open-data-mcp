@@ -24,7 +24,9 @@ all-features = true
 tn-mcp-common.workspace = true
 # JSON is MCP's wire format, so it arrives with the `mcp` feature rather than
 # with the parser: a consumer that only reads spreadsheets gets neither.
-serde_json = { workspace = true, optional = true }
+# `float_roundtrip`: a workbook's numbers come back from the parse worker as JSON text, and
+# without it the reader may change the last binary digit of a decimal number (#576).
+serde_json = { workspace = true, optional = true, features = ["float_roundtrip"] }
 # Sanitisation for the error path: parser messages quote the file.
 tn-mcp-security = { workspace = true, optional = true }
 calamine.workspace = true

@@ -2,7 +2,7 @@
 
 Clients built on other SDKs than the servers' are run against the built programs, with no
 network. On 2026-12-21 the official Python SDK client and the official TypeScript client made
-1,368 checks against all eight programs, over stdio and Streamable HTTP, and none failed. The
+1,368 checks against every program built then, over stdio and Streamable HTTP, and none failed. The
 run was repeated on 2026-12-22 against versions 1.2.0, 1.2.1 and 1.3.0, with the same result
 each time.
 Every client in the conformance suites is `rmcp`, the SDK the servers are built on, so a
@@ -14,7 +14,7 @@ in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients), which needs a r
 
 ## Contents
 
-- [The two official SDK clients, all eight programs](#the-two-official-sdk-clients-all-eight-programs)
+- [The two official SDK clients, every program](#the-two-official-sdk-clients-every-program)
 - [Recorded run, 2026-12-21](#recorded-run-2026-12-21)
 - [What the runs of 2026-12-21 found](#what-the-runs-of-2026-12-21-found)
 - [Run of 2026-12-22, version 1.2.0](#run-of-2026-12-22-version-120)
@@ -24,9 +24,9 @@ in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients), which needs a r
 - [Recorded run, 2026-12-19](#recorded-run-2026-12-19)
 - [What the run of 2026-12-19 found](#what-the-run-of-2026-12-19-found)
 
-## The two official SDK clients, all eight programs
+## The two official SDK clients, every program
 
-`tests/sdk-interop/run.sh` drives two clients against each of the eight programs: the official
+`tests/sdk-interop/run.sh` drives two clients against each program: the official
 Python SDK (`mcp` 2.3.0) and the official TypeScript client (`@modelcontextprotocol/client`
 2.6.0, the version `scripts/widget-check/package-lock.json` resolves). Each client connects
 over stdio and over Streamable HTTP, in its two ways of connecting: `auto` asks for revision

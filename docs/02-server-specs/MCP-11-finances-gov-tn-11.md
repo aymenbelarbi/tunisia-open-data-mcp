@@ -2,12 +2,12 @@
 
 The Ministry of Finance publishes the state budget and the public debt as files on its own site:
 six workbooks that go back to 1986, monthly bulletins, finance laws and debt brochures. This page
-says which files the program `tn-publications-mcp` will read, how it reads them, what it answers
-and where it stops. It is written for the person who builds it or reviews it.
+says which files the program `tn-publications-mcp` reads, how it reads them, what it answers and
+where it stops. It is written for the person who changes it or reviews it.
 
 | | |
 |---|---|
-| Status | **Not built.** The six workbooks come first ([#563](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/563)), the PDF files after them ([#575](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/575)) |
+| Status | **Built: the six workbooks, served by four tools** ([#576](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/576), [#571](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/571)). In no release yet. The PDF files come after them ([#575](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/575)) |
 | Publisher | Ministère des Finances, a public body |
 | Site | <https://www.finances.gov.tn>, Drupal. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -90,14 +90,22 @@ that fits no line of this table stops the reading, and the answer names it.
 | Row | What is done |
 |---|---|
 | A label and numbers | served |
-| No label, straight below a served row | served as the change of the row above. The file does not name it. Each number equals its column over the result of the year before, minus one (checked for 2025 and 2026 on three rows of the expenditure file) |
-| A label in column B alone, such as `En %` or `(en % du PIB)` | served, with the row it belongs to |
+| Numbers with no label, straight below a served row | not served. The answer lists the row's number. See below |
+| A unit in column B with no label, such as `En %` or `(en % du PIB)` | served, with the row above it that it is a share of |
+| A row of marks alone, such as `(1)` | not a row of figures. Each mark stands under the figure it is about, and the note says which cell that is |
 | A label and no number, such as `Dont :` | kept as a heading |
 | `(*)`, `(**)`, `(1)`, `(2)` in front of a text | a note. The table ends at the first note |
 | Numbers with no label and no row straight above, or after the first note | not served. The answer counts them and names the cells |
 
-The last line is needed: the ministry left working figures in the sheets, for example `29821` in
-cells AS49 and AU49 of the expenditure file and a block below row 47 of the non-tax revenue file.
+**Rows without a label.** 1,688 of the 6,112 numbers stand in such rows. They look like the change
+from the year before, and 1,344 of them are. The other 344 compare with something else: the
+amended budget of the year before, the budget of the same year, or a result two years old. The
+sheets do not say which, so a label written here would be wrong for one number in five. The figures
+they are worked out from are all served.
+
+**Working figures.** The last line of the table is needed: the ministry left some in the sheets, for
+example `29821` in cells AS49 and AU49 of the expenditure file and a block below row 47 of the
+non-tax revenue file. There are 11 such numbers.
 
 **Units.** `En MD` and `( en MDT )` are millions of dinars. `(en % du PIB)` is a share of GDP stored
 as a fraction: `0.055` is 5.5%.
@@ -107,13 +115,17 @@ as a fraction: `0.055` is 5.5%.
 One shape for every publication, described in
 [#567](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/567): a header per column, a
 place per row and plain lists of values. The column's letter and the row's number give the cell.
-The number is the one stored in the workbook, not the rounded one it shows.
+The number is the one stored in the workbook, not the rounded one it shows: Excel shows the deficit
+of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on this page are rounded.
 
 | Field | Values here |
 |---|---|
 | `status` | `budget_law`, `amended_budget_law`, `result`, `not_stated` |
-| `unit` | `million TND`, or `share of GDP` as a fraction |
-| gap | `empty` where the cell is empty |
+| `unit` | `million TND`; `fraction of GDP`; `fraction`, for a share of the row that `of` names |
+| a value | a number, or `null` where the cell is empty |
+| `gaps` | the cells of a labelled row that hold something else: `source_error` for an error of the workbook such as `#DIV/0!`, `unreadable` for text that is not a number. The six files hold none |
+| `left_out` | the numbers no label explains: `unlabelled_rows`, by row, and `cells`, one by one |
+| `known_faults` | what is known to be wrong in the ministry's own figures, when the year it is in is shown (section 12) |
 
 **A result is not a final account.** The files do not say whether the accounts of a year are closed.
 The ministry's bulletin for December 2025 calls its own figures provisional, so the answer says that
@@ -145,9 +157,15 @@ A second question about the same file within 24 hours costs none.
 
 ## 6. Tools
 
-`list_publications`, `list_publication_issues`, `read_publication_table`, `search` and `fetch`, all
-read-only, defined in [ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md).
-There is no tool for this ministry alone.
+`list_publications`, `read_publication_table`, `search` and `fetch`, all read-only, defined in
+[ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) and
+described in the
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-and-public-debt-4-tools).
+There is no tool for this ministry alone. Each of these six publications is one file that the
+ministry replaces, so there is no issue to choose; `list_publication_issues` joins with the monthly
+bulletins.
+
+`fetch` ids are `finances:sheet:<series>`, such as `finances:sheet:tax-revenue`.
 
 **Forbidden.** Sending anything to the site; its login and forms; writing or keeping a copy of a
 file beyond the cache; totals, growth rates and conversions made here; returning the hidden
@@ -168,15 +186,16 @@ properties of a file, which name an employee.
 
 | Situation | Error | What the answer adds |
 |---|---|---|
-| The site does not answer | `portal_unavailable` | the last copy, if one is less than 48 hours old, marked stale |
-| The page no longer links the file | `portal_unavailable`, reason: the page changed | the page's address |
+| The site does not answer | `portal_unavailable` | the last copy, up to 24 hours after its page was read, marked stale |
+| The page no longer links the file, or links two that fit | `upstream_rejected` | the page's address, and the two names |
 | A header or a row that fits no rule | `unsupported_resource` | the cell, and the file's address |
-| An unknown publication or issue | `not_found` | the call that lists the valid ones |
+| An unknown publication, or a first year after the last column | `invalid_arguments` | the valid ones |
+| A publication that is withheld | `unsupported_resource` | why, and the ministry's page |
 
 ## 9. Code layout
 
-The module `publications` of `crates/tn-html-crawl` holds the registry, this publisher's adapter
-and the tools. The adapter knows the pages, the file names and the rules of section 3. `tn-http`
+The module `publications` of `crates/tn-html-crawl` holds the registry (`registry.rs`), this
+publisher's adapter (`finances.rs`) and the tools (`server.rs`). The adapter knows the pages, the file names and the rules of section 3. `tn-http`
 makes the requests and `tn-tabular` parses the files. The program is `servers/tn-publications-mcp`.
 
 ## 10. Tests
@@ -186,9 +205,16 @@ makes the requests and `tn-tabular` parses the files. The program is `servers/tn
 - One case per line of the header table, taken from the real files.
 - A workbook with a column `LF 2027` is read with no change to the code. One with an unknown header
   is refused.
-- The cells left out are exactly those section 3 describes.
-- A page without the expected link is an error.
-- A live test, run by hand, reads all six and compares the columns with the recording.
+- Every number is accounted for: 4,318 are served, 1,688 stand in rows without a label, 11 are
+  working figures, and the last 95 are the years of the headers and the numbers of the rows.
+- A page without the expected link is an error, and so is a page with two.
+- One call makes two requests, a second one none, and two at once share the download.
+- A site that stops answering, a layout that changed and a publication that is withheld.
+- Hidden characters planted in the page, the file's name, the sheet's name and every label reach no
+  answer.
+- **Not written yet:** the live test that reads all six and compares the columns with the recording
+  ([#573](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/573)). The built program was
+  asked by hand on 2026-12-28 and gave the recorded figures.
 
 ## 11. Deployment
 
@@ -196,6 +222,17 @@ On the person's own computer over stdio, or over Streamable HTTP for those who h
 other programs. No setting is needed.
 
 ## 12. What is still open
+
+**In the ministry's own figures.** Read in the recorded files, and served as they are:
+
+- The 2014 budget law, column AF of the indicators file, contradicts itself. Its deficit is
+  5,851.98 million dinars and its deficit ratio 5.7% of GDP, but the debt and the debt ratio of the
+  same column imply a GDP that makes the deficit 6.9%. The answer says so when 2014 is shown.
+- The tax burden of the results from 2010 to 2018 is a share of a smaller GDP than the deficit and
+  the debt are: 105,618 against 112,985 million dinars in 2018. The file does not say why, and the
+  tools do not point it out.
+
+**In this specification.**
 
 - **The PDF files**: 186 monthly bulletins, the finance laws, and debt brochures that stop at
   December 2021. Whether their tables are returned as figures or as page text is decided in

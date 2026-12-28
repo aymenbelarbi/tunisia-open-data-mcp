@@ -106,7 +106,9 @@ pub(crate) fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailur
             ),
         ),
 
-        CrawlError::NotText { .. } => ToolFailure::new(ToolErrorKind::UpstreamRejected, message),
+        CrawlError::NotText { .. } | CrawlError::Ambiguous { .. } => {
+            ToolFailure::new(ToolErrorKind::UpstreamRejected, message)
+        }
 
         // `NotFound`, not `UpstreamRejected`: the portal did not reject
         // anything, it answered 200 with the wrong page. And deliberately not

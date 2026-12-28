@@ -157,7 +157,12 @@ fn reader_throughput() {
             worst::xlsx(100_000, 10),
         ),
         (
-            "crates/tn-tabular/fixtures/far-cell.xls (the only recorded XLS; refused)",
+            "fixtures/publications/finances/service-dette-2026-07-31.xls (largest recorded XLS)",
+            Reader::Xls,
+            cases::bytes("fixtures/publications/finances/service-dette-2026-07-31.xls"),
+        ),
+        (
+            "crates/tn-tabular/fixtures/far-cell.xls (a hostile file; refused)",
             Reader::Xls,
             cases::bytes("crates/tn-tabular/fixtures/far-cell.xls"),
         ),

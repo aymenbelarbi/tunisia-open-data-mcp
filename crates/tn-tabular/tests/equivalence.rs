@@ -14,7 +14,7 @@
 
 use std::io::{Cursor, Write as _};
 
-use tn_tabular::{IngestLimits, TabularFormat, TabularTable, parse};
+use tn_tabular::{Cell, IngestLimits, TabularFormat, TabularTable, parse, read_grid};
 
 /// One cell of a fixture: row, column, value.
 #[derive(Clone)]
@@ -460,4 +460,35 @@ fn a_workbook_cell_cut_at_the_text_cap_is_counted_and_named() {
         0
     );
     assert_eq!(read(&xls(&short), TabularFormat::Xls).workbook_cells_cut, 0);
+}
+
+/// Read in place, a cell has the address the workbook gives it, in both formats (#576): not
+/// from `A1` when the sheet starts lower, and not moved up by a blank row in between.
+#[test]
+fn a_grid_keeps_the_address_of_a_cell_in_both_workbook_formats() {
+    let cells = [
+        t(4, 3, "Rubriques"),
+        n(4, 5, 2025.0),
+        // Row 6 is blank.
+        t(6, 3, "Total"),
+        n(6, 5, -9_249.06),
+    ];
+    for (format, file) in [
+        (TabularFormat::Xls, xls(&cells)),
+        (TabularFormat::Xlsx, xlsx(&cells)),
+    ] {
+        let grid = read_grid(&file, format, &IngestLimits::default(), None).unwrap();
+        assert_eq!((grid.first_row, grid.first_column), (4, 3), "{format:?}");
+        assert_eq!(
+            grid.at("D5"),
+            Some(&Cell::Text("Rubriques".into())),
+            "{format:?}"
+        );
+        assert_eq!(grid.at("F5"), Some(&Cell::Integer(2025)), "{format:?}");
+        assert_eq!(grid.at("D6"), Some(&Cell::Null), "{format:?}");
+        assert_eq!(grid.at("F7"), Some(&Cell::Float(-9_249.06)), "{format:?}");
+        for outside in ["D4", "C5", "G5", "D8", "5D", "", "D", "d5", "D0"] {
+            assert_eq!(grid.at(outside), None, "{format:?} {outside}");
+        }
+    }
 }

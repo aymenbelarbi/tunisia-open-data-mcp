@@ -1255,6 +1255,14 @@ async fn every_server_routes_its_calls_through_dispatch() {
          that calls `tn_mcp_common::dispatch`, as the other three servers do."
     );
 
+    let publications =
+        tn_html_crawl::publications::PublicationsMcpServer::new().expect("server builds");
+    let publications_metrics = Arc::clone(publications.metrics());
+    assert!(
+        reaches_dispatch(publications, publications_metrics).await,
+        "tn-publications-mcp does not route through dispatch"
+    );
+
     let ins = tn_ins_client::InsMcpServer::new().expect("server builds");
     let ins_metrics = Arc::clone(ins.metrics());
     assert!(

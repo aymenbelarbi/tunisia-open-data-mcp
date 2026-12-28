@@ -1,6 +1,6 @@
 {
-  "commit": "7af41fcc67796349e3ac0fb976f567d601c1e9fc",
-  "date": "2026-12-22",
+  "commit": "ede2d1958150b53668fbb3cadcbf1ba236a27b93",
+  "date": "2026-12-28",
   "rows": [
     {
       "bytes": {
@@ -344,6 +344,81 @@
         "whole_result": 840
       },
       "server_family": "interior",
+      "tool": "search",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 2759,
+        "other": 0,
+        "source": 214,
+        "structured": 2992,
+        "text_mirror": 2992,
+        "warnings": 0,
+        "whole_result": 6272
+      },
+      "server_family": "publications",
+      "tool": "list_publications",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 1592,
+        "other": 224,
+        "source": 456,
+        "structured": 2470,
+        "text_mirror": 2470,
+        "warnings": 105,
+        "whole_result": 5358
+      },
+      "server_family": "publications",
+      "tool": "read_publication_table",
+      "window": "first_year 2026"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 6935,
+        "other": 224,
+        "source": 456,
+        "structured": 7813,
+        "text_mirror": 7813,
+        "warnings": 105,
+        "whole_result": 16422
+      },
+      "server_family": "publications",
+      "tool": "read_publication_table",
+      "window": "first_year 2016"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 14257,
+        "other": 224,
+        "source": 456,
+        "structured": 15135,
+        "text_mirror": 15135,
+        "warnings": 105,
+        "whole_result": 31550
+      },
+      "server_family": "publications",
+      "tool": "read_publication_table",
+      "window": "first_year 1986"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 0,
+        "other": 1511,
+        "source": 0,
+        "structured": 1523,
+        "text_mirror": 1523,
+        "warnings": 0,
+        "whole_result": 3248
+      },
+      "server_family": "publications",
       "tool": "search",
       "window": "recorded answer"
     }

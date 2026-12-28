@@ -518,6 +518,26 @@ between the two have a value.
 `search_ins_indicators` with `parent` returns at most 50 children and has no offset. To reach
 a child past the limit, add a `query` below the same parent.
 
+### State budget: six yearly workbooks, and what they leave out
+
+`tn-publications-mcp` reads six workbooks of the finance ministry and nothing else on that site. The
+monthly bulletins, the finance laws and the debt brochures are PDF files, and no tool reads them
+yet ([#557](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/557)). A question about a
+month, or about the text of a law, has no answer here.
+
+- **A result can still change.** The workbooks do not say whether the accounts behind a result are
+  closed. The server tells the assistant so when it connects.
+- **Some numbers are named but not served.** 1,688 numbers stand in rows without a label. Most
+  compare with the year before, and 344 of them with something else. The answer gives the rows
+  under `left_out`.
+- **The figures are the ministry's, with their contradictions.** The deficit of the 2014 budget law
+  does not match its own ratio, and the answer says so. The tax burden of the results from 2010 to
+  2018 uses a smaller GDP than the other ratios, and the answer does not say so
+  ([the specification](../02-server-specs/MCP-11-finances-gov-tn-11.md#12-what-is-still-open) has
+  both).
+- **A new layout stops the answer.** If the ministry moves a header or a unit, the tool refuses the
+  file and gives its address. No figure is guessed.
+
 ### Three CKAN versions, two of which do not report their version
 
 The portals run 2.11.7 (openculture), 2.9.7 (data.gov.tn) and 2.10.4 (agridata).
@@ -941,8 +961,8 @@ rather than acting on it now.
 
 ### No program has been started on Windows or macOS
 
-The eight programs compile and link for Windows, and type-check for macOS, on the Linux build
-machine (2026-12-21). None has been started on either system, and no test has run there. What
+The programs of version 1.4.0 compile and link for Windows, and type-check for macOS, on the
+Linux build machine (2026-12-21). None has been started on either system, and no test has run there. What
 was run, and what failed, is in
 [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#platforms).
 

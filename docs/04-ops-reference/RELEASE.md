@@ -73,7 +73,7 @@ are installed, and runs the programs under `qemu-user-static`. Without them it s
 terminal and in the manifest that no ARM archive was built, and the run stays releasable
 ([how to get the tools](../06-runbooks/release-local.md#the-linux-arm-archive)). macOS and
 Windows build from source. There are no build-provenance attestations and no container image.
-From 0.13.0 the local route also packs the four servers as MCP Bundles, one `.mcpb` file each,
+From 0.13.0 the local route also packs each server as an MCP Bundle, one `.mcpb` file,
 from the programs it has just smoke-tested ([BUNDLES.md](BUNDLES.md)).
 
 | Artifact | Name | Route |

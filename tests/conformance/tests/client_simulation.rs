@@ -135,6 +135,15 @@ async fn clients(version: ProtocolVersion) -> Vec<(&'static str, Client)> {
             "tn-interieur-mcp",
             connect(
                 tn_html_crawl::InterieurMcpServer::new().expect("interior server"),
+                version.clone(),
+            )
+            .await,
+        ),
+        (
+            "tn-publications-mcp",
+            connect(
+                tn_html_crawl::publications::PublicationsMcpServer::new()
+                    .expect("publications server"),
                 version,
             )
             .await,
@@ -471,8 +480,8 @@ async fn every_portal_token_a_server_emits_is_one_the_grammar_documents() {
     let documented = documented_portal_tokens();
     assert_eq!(
         documented.len(),
-        7,
-        "the grammar in `id.rs` no longer lists seven portals; if that is deliberate the \
+        8,
+        "the grammar in `id.rs` no longer lists eight portals; if that is deliberate the \
          count here moves with it: {documented:?}"
     );
 
@@ -481,7 +490,7 @@ async fn every_portal_token_a_server_emits_is_one_the_grammar_documents() {
         .map(|p| p.as_str().to_owned())
         .collect();
 
-    // The other three do not expose their `PORTAL` const, and re-declaring it
+    // The others do not expose their `PORTAL` const, and re-declaring it
     // here would be the copy this test exists to forbid. Their refusal names it
     // — offline, since the portal check precedes any lookup.
     for (name, client) in clients(ProtocolVersion::V_2025_06_18).await {
@@ -615,6 +624,14 @@ async fn an_initialize_naming_the_stateless_revision_meets_the_newest_with_a_han
         (
             "tn-interieur-mcp",
             negotiated(tn_html_crawl::InterieurMcpServer::new().expect("interior")).await,
+        ),
+        (
+            "tn-publications-mcp",
+            negotiated(
+                tn_html_crawl::publications::PublicationsMcpServer::new()
+                    .expect("publications server"),
+            )
+            .await,
         ),
     ];
     for (name, version) in answers {

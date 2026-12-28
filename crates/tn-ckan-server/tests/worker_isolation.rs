@@ -55,6 +55,10 @@ fn main() {
             an_xls_in_a_worker_reads_as_it_does_in_process,
         ),
         (
+            "a_known_workbook_in_a_worker_keeps_every_cell_in_its_place",
+            a_known_workbook_in_a_worker_keeps_every_cell_in_its_place,
+        ),
+        (
             "a_pdf_in_a_worker_reads_as_it_does_in_process",
             a_pdf_in_a_worker_reads_as_it_does_in_process,
         ),
@@ -186,6 +190,32 @@ fn an_xls_in_a_worker_reads_as_it_does_in_process() {
         serde_json::to_value(&in_process).unwrap(),
         serde_json::to_value(&in_worker).unwrap()
     );
+}
+
+/// The finance ministry's workbooks, whose cells are quoted by address (#576). The answer
+/// crosses a pipe as text, so this also holds every number to its last bit.
+fn a_known_workbook_in_a_worker_keeps_every_cell_in_its_place() {
+    let folder =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/publications/finances");
+    let limits = IngestLimits::default();
+    let mut read = 0;
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "xls") {
+            continue;
+        }
+        let bytes = std::fs::read(&path).unwrap();
+        let here = tn_tabular::read_grid(&bytes, TabularFormat::Xls, &limits, None).unwrap();
+        let there =
+            isolation::read_grid_isolated(&bytes, TabularFormat::Xls, &limits, None).unwrap();
+        assert_eq!(here.rows, there.rows, "{}", path.display());
+        assert_eq!(
+            (here.first_row, here.first_column, here.sheet_name),
+            (there.first_row, there.first_column, there.sheet_name),
+        );
+        read += 1;
+    }
+    assert_eq!(read, 6);
 }
 
 fn a_pdf_in_a_worker_reads_as_it_does_in_process() {

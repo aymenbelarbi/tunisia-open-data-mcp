@@ -47,8 +47,9 @@ over stdin and stdout, and remote mode would leave it with nothing to talk to.
 
 ## Adding more servers
 
-Each server is a separate entry. The statistics, environment and interior servers cover
-sources the CKAN portals do not:
+Each server is a separate entry. The statistics, environment, interior and publications servers
+cover sources the CKAN portals do not. `tn-publications-mcp` is newer than version 1.4.0, so leave
+its line out unless you built it:
 
 ```json
 {
@@ -56,7 +57,8 @@ sources the CKAN portals do not:
     "tn-opendata": { "command": "/usr/local/bin/tn-opendata-mcp" },
     "tn-ins": { "command": "/usr/local/bin/tn-ins-mcp" },
     "tn-environnement": { "command": "/usr/local/bin/tn-environnement-mcp" },
-    "tn-interieur": { "command": "/usr/local/bin/tn-interieur-mcp" }
+    "tn-interieur": { "command": "/usr/local/bin/tn-interieur-mcp" },
+    "tn-publications": { "command": "/usr/local/bin/tn-publications-mcp" }
   }
 }
 ```

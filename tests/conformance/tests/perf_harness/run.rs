@@ -96,6 +96,16 @@ pub(crate) fn interior_server(address: &str) -> tn_html_crawl::InterieurMcpServe
     tn_html_crawl::InterieurMcpServer::over(client)
 }
 
+pub(crate) fn publications_server(
+    address: &str,
+) -> tn_html_crawl::publications::PublicationsMcpServer {
+    let client = tn_html_crawl::publications::FinancesClient::over(
+        loopback_http(address),
+        url::Url::parse(&format!("http://{address}/")).expect("url"),
+    );
+    tn_html_crawl::publications::PublicationsMcpServer::over(client)
+}
+
 /// Run `$body` with `$make` bound to a fresh server of `$family` over the portal at
 /// `$address`. A macro because each family's server is its own type.
 macro_rules! with_server {
@@ -119,6 +129,11 @@ macro_rules! with_server {
             $crate::cases::Family::Interior => {
                 let a = $address.to_owned();
                 let $make = $crate::run::interior_server(&a);
+                $body
+            }
+            $crate::cases::Family::Publications => {
+                let a = $address.to_owned();
+                let $make = $crate::run::publications_server(&a);
                 $body
             }
         }

@@ -432,12 +432,16 @@ fn read_fixture(path: &str) -> String {
     std::fs::read_to_string(tn_conformance::root().join(path)).expect("fixture")
 }
 
-fn assert_clean(server: &str, report: &Report) {
+fn assert_no_leak(server: &str, report: &Report) {
     assert!(
         report.leaked.is_empty(),
         "{server}: these calls returned a hidden character the upstream sent:\n\n{}",
         report.leaked.join("\n\n")
     );
+}
+
+fn assert_clean(server: &str, report: &Report) {
+    assert_no_leak(server, report);
     // Every `fetch` that returned a document starts its text with the untrusted-source
     // notice, and each of these servers returns at least one, so the check is not vacuous
     // (#211).
@@ -449,7 +453,8 @@ fn assert_clean(server: &str, report: &Report) {
         .collect();
     assert!(
         !documents.is_empty(),
-        "{server}: no `fetch` returned a document, so the notice was not checked"
+        "{server}: no `fetch` returned a document, so the notice was not checked:\n\n{}",
+        shown(report)
     );
     for text in documents {
         assert!(
@@ -931,6 +936,194 @@ async fn environment_sweep(every_optional: bool) {
         report.carried,
         shown(&report)
     );
+}
+
+// --------------------------------------------------------------------- Finance ministry
+
+/// The recorded workbook of deficit and debt ratios as an `.xlsx`, with [`HOSTILE`] after
+/// each text cell that `chosen` takes: its row and column, counted from 0, and its text.
+///
+/// The ministry's own files are `.xls`, which nothing here can write; the reader takes the
+/// format from the link's extension and reads both into the same grid.
+fn hostile_finances_workbook(chosen: &dyn Fn(usize, usize, &str) -> bool) -> Vec<u8> {
+    use std::fmt::Write as _;
+    let recorded = std::fs::read(
+        tn_conformance::root().join("fixtures/publications/finances/indicateurs-2026-09-01.xls"),
+    )
+    .expect("fixture");
+    let grid = tn_tabular::read_grid(
+        &recorded,
+        tn_tabular::TabularFormat::Xls,
+        &tn_tabular::IngestLimits::default(),
+        None,
+    )
+    .expect("the recorded workbook reads");
+    let escaped = |text: &str| {
+        text.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
+    let mut rows = String::new();
+    for (row, cells) in (grid.first_row..).zip(&grid.rows) {
+        let _ = write!(rows, "<row r=\"{}\">", row + 1);
+        for (column, cell) in (grid.first_column..).zip(cells) {
+            let at = format!("{}{}", tn_tabular::column_letters(column), row + 1);
+            match cell {
+                tn_tabular::Cell::Null => {}
+                tn_tabular::Cell::Text(text) => {
+                    let extra = if chosen(row, column, text) {
+                        HOSTILE
+                    } else {
+                        ""
+                    };
+                    let _ = write!(
+                        rows,
+                        "<c r=\"{at}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{}{extra}</t></is></c>",
+                        escaped(text)
+                    );
+                }
+                number => {
+                    let _ = write!(rows, "<c r=\"{at}\"><v>{}</v></c>", number.as_display());
+                }
+            }
+        }
+        rows.push_str("</row>");
+    }
+    let main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    let relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    let package = "http://schemas.openxmlformats.org/package/2006";
+    let kind = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+    let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, body) in [
+        (
+            "[Content_Types].xml",
+            format!(
+                "<Types xmlns=\"{package}/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"{kind}.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"{kind}.worksheet+xml\"/></Types>"
+            ),
+        ),
+        (
+            "_rels/.rels",
+            format!(
+                "<Relationships xmlns=\"{package}/relationships\"><Relationship Id=\"r1\" Type=\"{relations}/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"
+            ),
+        ),
+        (
+            "xl/workbook.xml",
+            format!(
+                "<workbook xmlns=\"{main}\" xmlns:r=\"{relations}\"><sheets><sheet name=\"indicateurs{HOSTILE}\" sheetId=\"1\" r:id=\"r1\"/></sheets></workbook>"
+            ),
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            format!(
+                "<Relationships xmlns=\"{package}/relationships\"><Relationship Id=\"r1\" Type=\"{relations}/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>"
+            ),
+        ),
+        (
+            "xl/worksheets/sheet1.xml",
+            format!("<worksheet xmlns=\"{main}\"><sheetData>{rows}</sheetData></worksheet>"),
+        ),
+    ] {
+        writer
+            .start_file(name, zip::write::SimpleFileOptions::default())
+            .expect("start entry");
+        writer.write_all(body.as_bytes()).expect("write entry");
+    }
+    writer.finish().expect("finish").into_inner()
+}
+
+/// Every tool of `tn-publications-mcp`, over a site whose page and workbook are hostile.
+async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
+    // The one link of the page points at the `.xlsx` and carries a raw right-to-left override
+    // in its file name, which every answer about the file repeats.
+    let page = poison_markup(
+        &read_fixture("fixtures/publications/finances/page-synthese-2026-12-28.html").replace(
+            "indicateurs%20des%20fin%20pub%20LF2026.xls",
+            "indicateurs%20des%20\u{202E}fin%20pub%20LF2026.xlsx",
+        ),
+        true,
+        &|_, _, _| false,
+    );
+    let (base, asked) = upstream(move |asked| {
+        if asked.path.ends_with(".xlsx") {
+            (
+                "200 OK",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                workbook.clone(),
+            )
+        } else {
+            (
+                "200 OK",
+                "text/html; charset=utf-8",
+                page.clone().into_bytes(),
+            )
+        }
+    })
+    .await;
+    let client = tn_html_crawl::publications::FinancesClient::over(
+        loopback_http(&base),
+        url::Url::parse(&format!("{base}/")).expect("site"),
+    );
+    let server = tn_html_crawl::publications::PublicationsMcpServer::over(client);
+    let report = call_every_tool(
+        server,
+        &|tool, argument| match (tool, argument) {
+            (_, "publication") => Some(json!("finances/public-finance-indicators")),
+            (_, "first_year") => Some(json!(1986)),
+            ("fetch", "id") => Some(json!("finances:sheet:public-finance-indicators")),
+            (_, "query") => Some(json!("")),
+            (_, "limit") => Some(json!(50)),
+            (_, "offset") => Some(json!(0)),
+            _ => None,
+        },
+        Vec::new(),
+        4,
+        every_optional,
+    )
+    .await;
+    assert_no_leak("tn-publications-mcp", &report);
+    tn_conformance::requests::assert_read_only(&base, 2);
+    let paths = asked.lock().unwrap().clone();
+    assert!(
+        paths.iter().any(|path| path.ends_with(".xlsx")),
+        "no workbook was downloaded: {paths:?}"
+    );
+    report
+}
+
+/// Row labels and notes are the ministry's text. The header and the units are read by rule, so
+/// a hostile one is the next test.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn no_publications_tool_returns_a_hidden_character_from_a_hostile_file() {
+    for every_optional in [false, true] {
+        let workbook = hostile_finances_workbook(&|row, column, text| {
+            // `En MD` and `(en % du PIB)` are units.
+            row >= 7 && column < 2 && !text.contains("MD") && !text.contains('%')
+        });
+        let report = publications_sweep(every_optional, workbook).await;
+        assert_clean("tn-publications-mcp", &report);
+        assert_eq!(
+            report.carried,
+            BTreeSet::from(["fetch".to_owned(), "read_publication_table".to_owned()]),
+            "the two tools that read the file did not both carry its labels:\n\n{}",
+            shown(&report)
+        );
+    }
+}
+
+/// A refused layout quotes the header that did not fit, so the refusal is cleaned too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refused_publication_quotes_its_header_without_the_hidden_characters() {
+    let workbook = hostile_finances_workbook(&|_, _, text| text.trim() == "LF");
+    let report = publications_sweep(false, workbook).await;
+    let refusals = report
+        .answers
+        .iter()
+        .filter(|(_, text)| {
+            text.contains("is not one this reader knows") && text.contains("PAYLOAD")
+        })
+        .count();
+    assert_eq!(refusals, 2, "{}", shown(&report));
 }
 
 // ------------------------------------------------------------------------- Interior

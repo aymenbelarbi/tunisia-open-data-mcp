@@ -1,0 +1,20 @@
+[package]
+name = "tn-publications-mcp"
+description = "MCP server for Tunisian public bodies that publish files on their own sites: the state budget and public debt of the Ministry of Finance."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tn-html-crawl.workspace = true
+tn-tabular = { workspace = true, features = ["mcp"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
+tn-mcp-remote.workspace = true
+tn-observability.workspace = true
+
+[lints]
+workspace = true

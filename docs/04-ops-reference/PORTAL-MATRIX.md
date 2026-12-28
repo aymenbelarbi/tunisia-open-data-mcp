@@ -10,7 +10,7 @@ openculture were re-measured, as were the 210 interior pages and the 7 environme
 ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md)). Every other figure
 carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re-measured and why.
 
-![Four server programs cover the seven portals. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and one ministry's site. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Portal by portal
 
@@ -27,15 +27,15 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 | MCP-09 registre | Django | **Intermittently**: 502 about four times in five; 502 on 2026-12-11 and again on 2026-12-21. Was transport failure after 5 attempts on 2026-08-03 (RECON § 6.2) | **6 (3 test, 0 open)** (2026-08-17) | none | Low | 502s; near-zero content | **No server built**, issue #34 |
 | MCP-10 openbaladiati | WordPress, now a sixteen-post affiliate blog | Yes, no dataset API (137 REST routes, none for datasets, 2026-12-11 and 2026-12-21); `data.openbaladiati.tn` and `catalog.openbaladiati.tn` do not resolve (2026-12-21), and `app.openbaladiati.tn` serves none of the 294 resources the national catalogue lists on it | 1,194 harvested resources on the national catalogue, all dead (12 of 12 sampled answered 404, 2026-08-17) | n/a | n/a | no machine interface, no municipal content | **Parked**: no server; both hosts are off the allowlist (#209) |
 
-## Three publishers of files, not read yet
+## Three publishers of files
 
-No program reads these sites. They were examined on 2026-12-27 and 2026-12-28 to prepare for it
-([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)), and the shared client may reach them
-(#564).
+`tn-publications-mcp` reads the six workbooks of the first. Nothing else here is read yet. The sites
+were examined on 2026-12-27 and 2026-12-28
+([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
 
 | Site | Source type | Reachable | Files | Newest | Main risk |
 |---|---|---|---|---|---|
-| `www.finances.gov.tn` | Drupal, files on pages | Yes, with the TunTrust anchor | 6 XLS, 186 PDF bulletins | bulletin of December 2025 | no 2026 bulletin; a year written in several ways |
+| `www.finances.gov.tn` | Drupal, files on pages | Yes, with the TunTrust anchor | 6 XLS (read), 186 PDF bulletins (not read) | budget law of 2026; bulletin of December 2025 | no 2026 bulletin; a year written in several ways |
 | `www.energiemines.gov.tn` | TYPO3, files on one page | Yes | 86 monthly PDF | October 2026 | tables inside PDF; slow on some days |
 | `www.onagri.nat.tn` | own PHP, lists and a search | Yes | about 4,050 rainfall PDF; monthly price HTML | 28 December 2026; July 2026 | missing days; prices stop in July 2026 |
 

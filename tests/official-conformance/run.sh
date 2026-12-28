@@ -54,7 +54,7 @@ NODE=${NODE:-node}
 PYTHON=${PYTHON:-python3}
 CONFORMANCE=$HERE/node_modules/.bin/conformance
 
-# The eight programs, each with whether it declares the `resources` capability, which
+# The nine programs, each with whether it declares the `resources` capability, which
 # decides the baseline files it gets. A program in the wrong group shows in the run: its
 # `resources-list` check fails outside the baseline, or baselined checks pass.
 SUBJECTS='tn-opendata-mcp with-resources
@@ -64,7 +64,8 @@ tn-openculture-mcp with-resources
 tn-transport-mcp with-resources
 tn-ins-mcp without-resources
 tn-interieur-mcp without-resources
-tn-environnement-mcp without-resources'
+tn-environnement-mcp without-resources
+tn-publications-mcp without-resources'
 FIXTURE_NAME=tn-conformance-fixture
 
 # The revisions. The second is the suite's default: it is run without --spec-version, and

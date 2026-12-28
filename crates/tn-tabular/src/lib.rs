@@ -80,7 +80,7 @@ mod xls_guard;
 pub use error::TabularError;
 pub use format::TabularFormat;
 pub use limits::IngestLimits;
-pub use parse::{parse, parse_sheet};
+pub use parse::{parse, parse_sheet, read_grid};
 
 /// A sheet's name as it can appear in a cache key: 16 hex digits of its FNV-1a hash.
 ///
@@ -99,4 +99,6 @@ pub use pdf::{
     PdfError, PdfText, extract_pages as extract_pdf_pages, extract_text as extract_pdf_text,
     reads_as_text as pdf_page_reads_as_text,
 };
-pub use table::{Cell, Column, ColumnType, HeaderConfidence, TabularTable, TextRead};
+pub use table::{
+    Cell, Column, ColumnType, HeaderConfidence, SheetGrid, TabularTable, TextRead, column_letters,
+};

@@ -49,9 +49,9 @@ Resource maps are not checked at startup. The openculture and transport maps
 schema when a `find_*` place tool runs. A mapped resource that has disappeared is reported by
 name in that tool's answer and is not skipped.
 
-## What the other three servers do
+## What the other four servers do
 
-`tn-ins-mcp`, `tn-environnement-mcp` and `tn-interieur-mcp` make no request at startup. They
+`tn-ins-mcp`, `tn-environnement-mcp`, `tn-interieur-mcp` and `tn-publications-mcp` make no request at startup. They
 discover lazily, because a ministry website should not be asked for something a client may
 never use:
 
@@ -60,6 +60,7 @@ never use:
   recorded on 2026-08-02 that ships inside it, and marks the answer as recorded.
 - `tn-environnement-mcp` scrapes its open-data page on first use.
 - `tn-interieur-mcp` crawls its index (21 pages per language) on first use.
+- `tn-publications-mcp` reads one page and one workbook the first time a series is asked for.
 
 `tn-ins-mcp` opens its disk cache at startup when `TN_INS_CACHE_DIR` is set. It takes an
 operating-system lock on `.owner.lock` (`DiskStore::open`). A second process on the same

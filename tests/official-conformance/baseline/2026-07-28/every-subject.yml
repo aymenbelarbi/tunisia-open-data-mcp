@@ -1,8 +1,8 @@
 # Checks that do not apply at the suite's default revision (2026-07-28), for every subject:
-# the eight programs and the test fixture.
+# the nine programs and the test fixture.
 #
 # One of the baseline files of tests/official-conformance. `run.sh` gives a run this file,
-# `programs.yml` when the subject is one of the eight programs, and `with-resources.yml` or
+# `programs.yml` when the subject is one of the nine programs, and `with-resources.yml` or
 # `without-resources.yml`, all from this directory. The format is the suite's own
 # `--expected-failures` format. Each entry is one check, `scenario:check-id`, and carries
 # the reason it does not apply:

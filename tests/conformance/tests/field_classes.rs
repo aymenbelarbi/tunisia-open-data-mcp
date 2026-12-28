@@ -33,6 +33,7 @@ fn declared() -> BTreeSet<String> {
         .chain(tn_ckan_server::row_field_inventory())
         .chain(tn_html_crawl::environnement_field_inventory())
         .chain(tn_html_crawl::interior_field_inventory())
+        .chain(tn_html_crawl::publications::derived_field_inventory())
         .chain(tn_ins_client::ins_field_inventory())
         .map(|(tool, path, class)| format!("{tool} {path} {}", class.as_str()))
         .collect()

@@ -20,7 +20,8 @@ The programs that list `read_tabular_resource` serve the page, from version 0.14
 `tn-opendata-mcp` and the four single-portal programs, `tn-agridata-mcp`,
 `tn-datagovtn-mcp`, `tn-openculture-mcp` and `tn-transport-mcp`.
 
-`tn-ins-mcp`, `tn-environnement-mcp` and `tn-interieur-mcp` have no such tool and no page.
+`tn-ins-mcp`, `tn-environnement-mcp`, `tn-interieur-mcp` and `tn-publications-mcp` have no such tool
+and no page.
 
 ## What the table shows
 

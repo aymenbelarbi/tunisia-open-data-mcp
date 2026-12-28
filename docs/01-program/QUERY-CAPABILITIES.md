@@ -65,6 +65,8 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `search_interior_datasets` | | `dataset_type`, `category`, `producer` | `query` | | | | `limit`, `offset` | server: the portal has no API, so the listing is parsed and matched here | `limit` ≤ 200 (default 25) |
 | `get_interior_dataset` | `slug` | `table` | | | | | `limit`, `offset` | server: parsed from the dataset's page, then windowed per table | `limit` ≤ 5000 (default 1000) |
 | `get_administrative_divisions` | | `governorate` | | | `include_delegation_names` | | | server: four datasets are joined here | none |
+| `list_publications` | | | | | | | | server: its own fixed list, no request | none |
+| `read_publication_table` | `publication` | | | | | `first_year` | `limit`, `offset` | server: the workbook is downloaded and parsed, then its columns are cut at `first_year` and its rows windowed | `limit` ≤ 500 (default 50); ten years of columns unless `first_year` is given |
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | | | | | | | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |
 

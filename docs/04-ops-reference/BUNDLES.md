@@ -13,7 +13,8 @@ in the [README](../../README.md#1-install) stay the main ones.
 
 ## Which bundles exist
 
-From version 0.13.0, the local release route packs one bundle for each of the four servers.
+From version 0.13.0, the local release route packs one bundle for each server. The fifth,
+`tn-publications-mcp`, joins with the first release after 1.4.0.
 The four single-portal programs are for debugging a portal and have none.
 
 | Bundle | What the server reads |
@@ -22,6 +23,7 @@ The four single-portal programs are for debugging a portal and have none.
 | `tn-ins-mcp-<version>-<platform>-<processor>.mcpb` | The National Institute of Statistics |
 | `tn-environnement-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Environment's data inventories |
 | `tn-interieur-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of the Interior's catalogue |
+| `tn-publications-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Finance's six yearly budget and debt series |
 
 A bundle holds one program for one operating system and one processor.
 

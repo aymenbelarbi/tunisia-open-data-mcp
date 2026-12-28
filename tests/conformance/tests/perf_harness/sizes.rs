@@ -33,6 +33,11 @@ fn windows(tool: &str) -> Option<Window> {
             argument: "limit",
             sizes: &[1, 10, 63],
         }),
+        // The first year shown: every year, the last ten, the last one.
+        "read_publication_table" => Some(Window {
+            argument: "first_year",
+            sizes: &[2026, 2016, 1986],
+        }),
         _ => None,
     }
 }

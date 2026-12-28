@@ -18,7 +18,7 @@
 #   4. each supported target is built with `--locked` by package-release.sh;
 #   5. each built server binary is smoke-tested: it starts, answers `initialize` and
 #      `tools/list` over stdio, and exits when its input closes; `tn-opendata-mcp` is also
-#      asked one call with no network, which must be refused in seconds; the four servers are then
+#      asked one call with no network, which must be refused in seconds; the five servers are then
 #      packed as MCP Bundles from those same binaries (package-mcpb.sh), where npx is
 #      installed;
 #   6. SHA256SUMS is written over the archives and bundles that passed;
@@ -59,7 +59,7 @@ OPTIONAL_TARGETS=(aarch64-unknown-linux-musl)
 CYCLONEDX_VERSION="0.5.9"
 # The servers packed as one-file bundles. The four single-portal programs are for debugging
 # a portal and get none.
-BUNDLE_PROGRAMS=(tn-opendata-mcp tn-ins-mcp tn-environnement-mcp tn-interieur-mcp)
+BUNDLE_PROGRAMS=(tn-opendata-mcp tn-ins-mcp tn-environnement-mcp tn-interieur-mcp tn-publications-mcp)
 
 # shellcheck source=zig-tools.sh
 . "$ROOT/scripts/zig-tools.sh"

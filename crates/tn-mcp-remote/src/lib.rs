@@ -8,7 +8,7 @@
 //! exists.
 //!
 //! What is reachable either way is the choice itself. [`Transport::from_env`]
-//! is read by all eight binaries, and in stdio mode it is the thing that decides
+//! is read by all nine binaries, and in stdio mode it is the thing that decides
 //! they stay there — so this crate is already on the stdio path, and
 //! [`runtime::run`] joins it there rather than widening it.
 //!

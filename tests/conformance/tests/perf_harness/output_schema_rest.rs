@@ -49,6 +49,7 @@ impl Source {
             Source::Recorded(Family::Ins) => "tn-ins-mcp",
             Source::Recorded(Family::Environment) => "tn-environnement-mcp",
             Source::Recorded(Family::Interior) => "tn-interieur-mcp",
+            Source::Recorded(Family::Publications) => "tn-publications-mcp",
             Source::Recorded(Family::Ckan) | Source::Ckan(..) => "tn-opendata-mcp",
         }
     }
@@ -557,6 +558,12 @@ fn cases_of_this_file() -> Vec<Case> {
             Source::Recorded(Family::Interior),
             "rapport",
             vec![("/metadata/portal", json!("interieur"))],
+        ),
+        fetched(
+            "a yearly budget series",
+            Source::Recorded(Family::Publications),
+            "dette",
+            vec![("/metadata/portal", json!("finances"))],
         ),
     ]
     .into_iter()

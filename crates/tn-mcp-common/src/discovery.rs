@@ -318,7 +318,7 @@ impl DocumentMetadata {
 
 /// The sentence every `search` description ends with.
 ///
-/// One string rather than four, because four servers advertising the same
+/// One string rather than five, because five servers advertising the same
 /// generic tool with four different explanations of when to use it is exactly
 /// the drift this repository keeps finding. A model reads this to decide
 /// between `search` and the tool that actually knows something.
