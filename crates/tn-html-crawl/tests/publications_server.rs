@@ -249,9 +249,17 @@ async fn the_list_asks_the_site_nothing() {
         .iter()
         .map(|p| p.publication.as_str())
         .collect();
-    let (yearly, monthly) = ids.split_at(PUBLICATIONS.len());
+    let (yearly, in_issues) = ids.split_at(PUBLICATIONS.len());
     assert_eq!(yearly, PUBLICATIONS);
-    assert_eq!(monthly, ["finances/monthly-budget"]);
+    assert_eq!(
+        in_issues,
+        [
+            "finances/monthly-budget",
+            "finances/finance-laws",
+            "finances/budget-reports",
+            "finances/debt-brochures"
+        ]
+    );
     assert_eq!(site.asked(), 0);
     for publication in &list.publications[..PUBLICATIONS.len()] {
         assert_eq!(publication.how_often, HowOften::Yearly);

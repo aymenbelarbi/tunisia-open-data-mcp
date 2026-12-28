@@ -142,6 +142,13 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
         ),
         (
             Family::Publications,
+            step(
+                "read_publication_text",
+                json!({"publication": "finances/finance-laws"}),
+            ),
+        ),
+        (
+            Family::Publications,
             step("search", json!({"query": "dette"})),
         ),
     ]
@@ -297,10 +304,11 @@ fn text(path: &str) -> Vec<u8> {
 }
 
 /// The finance ministry's pages, by the start of the last part of their path.
-const FINANCES_PAGES: [(&str, &str); 5] = [
+const FINANCES_PAGES: [(&str, &str); 6] = [
     ("/synthese", "page-synthese-2026-12-28.html"),
     ("/ressources", "page-ressources-2026-12-28.html"),
     ("/depenses", "page-depenses-2026-12-28.html"),
+    ("target_id=80", "laws-2026-12-28-page-0.html"),
     ("&page=1", "list-2026-12-28-page-1.html"),
     ("/telechargement", "list-2026-12-28-page-0.html"),
 ];
@@ -389,13 +397,19 @@ pub(crate) fn handler(family: Family) -> Handler {
             let pages = FINANCES_PAGES.map(|(path, name)| (path, read(name)));
             let books = FINANCES_WORKBOOKS.map(|(word, name)| (word, read(name)));
             let bulletin = read("bulletin-2025-12.pdf");
+            let law = read("loi-2027-pages-1-4.pdf");
             Arc::new(move |line, _| {
                 let path = line.split_whitespace().nth(1).unwrap_or_default();
                 if let Some((_, book)) = books.iter().find(|(word, _)| path.contains(word)) {
                     return (200, "application/vnd.ms-excel", book.clone());
                 }
                 if path.ends_with(".pdf") {
-                    return (200, "application/pdf", bulletin.clone());
+                    let file = if path.contains("LF2027") {
+                        &law
+                    } else {
+                        &bulletin
+                    };
+                    return (200, "application/pdf", file.clone());
                 }
                 let page = pages.iter().find(|(part, _)| path.contains(part));
                 page.map_or((404, "text/plain", Vec::new()), |(_, html)| {

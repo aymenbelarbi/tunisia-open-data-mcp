@@ -312,6 +312,7 @@ request's transport, token or client:
 | `publication-file-{publication}` | Where one publication's file is |
 | `publication-list-{publication}-{number}-{edition}` | One page of a publication's list of issues: its number, and after the first page a hash of the files the first page held |
 | `publication-{publication}-{address}` | One parsed file: the publication, and a hash of the file's address |
+| `publication-text-{publication}-{address}` | The text of one document: the publication, and a hash of the file's address |
 | `ins-catalogue` | The INS catalogue |
 | `ins-dim-{cube}-{dimension}` | One dimension of one cube |
 | `tabular-{portal}-{resource}`, `tabular-{portal}-{resource}-sheet-{sheet}` | One parsed file, or one sheet of it, of one portal |

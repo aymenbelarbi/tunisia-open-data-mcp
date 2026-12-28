@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use tn_mcp_common::fold;
 
 use super::bulletin_layouts::{TABLES, Table};
+use super::issues::Kind;
 
 /// How a publication is found and read.
 #[derive(Debug, Clone, Copy)]
@@ -18,6 +19,8 @@ pub(crate) enum Source {
     Workbook(&'static str),
     /// One bulletin a month, on a list of several pages.
     Bulletins(&'static [Table]),
+    /// Documents on such a list that are read as text, page by page.
+    Texts(Kind),
 }
 
 /// One series of one publisher.
@@ -45,6 +48,8 @@ pub(crate) struct Publication {
     pub words: &'static str,
     /// What is wrong in the publisher's own figures, with the year it stands in.
     pub known_faults: &'static [(u16, &'static str)],
+    /// What a reader must know about the whole of it.
+    pub note: Option<&'static str>,
     /// Why it is not served for now.
     pub withheld: Option<&'static str>,
 }
@@ -54,6 +59,10 @@ const RESOURCES: &str = "fr/les-indicateurs/ressources";
 const SPENDING: &str = "fr/les-indicateurs/depenses";
 /// The ministry's documents on resources and balances, ten a page.
 const DOCUMENTS: &str = "fr/telechargement?field_secteur_et_domaines_target_id=75";
+/// Its documents on the public debt.
+const DEBT: &str = "fr/telechargement?field_secteur_et_domaines_target_id=76";
+/// Its finance laws, with their drafts and annexes.
+const LAWS: &str = "fr/telechargement?field_secteur_et_domaines_target_id=80";
 
 /// Every publication this program reads.
 pub(crate) const PUBLICATIONS: &[Publication] = &[
@@ -77,6 +86,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
              share of GDP (AF10) do not agree: with the GDP that the debt in the same column \
              implies, the first would be 6.9% of GDP and not 5.7%.",
         )],
+        note: None,
         withheld: None,
     },
     Publication {
@@ -97,6 +107,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 المداخيل الجبائية الأداءات الضرائب الأداء على القيمة المضافة الضريبة على الدخل \
                 الشركات المعاليم الديوانية معلوم الاستهلاك",
         known_faults: &[],
+        note: None,
         withheld: None,
     },
     Publication {
@@ -116,6 +127,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 privatisation confisqués \
                 المداخيل غير الجبائية النفط البترول أنبوب الغاز المساهمات الهبات التخصيص المصادرة",
         known_faults: &[],
+        note: None,
         withheld: None,
     },
     Publication {
@@ -147,6 +159,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                  which the total counts.",
             ),
         ],
+        note: None,
         withheld: None,
     },
     Publication {
@@ -167,6 +180,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 interventions équipement investissements développement subventions compensation \
                 نفقات الدولة المصاريف الأجور كتلة الأجور التدخلات العمومية الاستثمار التنمية الدعم",
         known_faults: &[],
+        note: None,
         withheld: None,
     },
     Publication {
@@ -185,6 +199,7 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 extérieure encours structure \
                 خدمة الدين العمومي تسديد أصل الدين الفوائد الدين الداخلي الخارجي",
         known_faults: &[],
+        note: None,
         withheld: None,
     },
     Publication {
@@ -203,6 +218,77 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 mois mensuel mensuelle provisoires exécution bulletin \
                 شهر شهري شهرية النتائج الوقتية تنفيذ ميزانية الدولة نشرية",
         known_faults: &[],
+        note: None,
+        withheld: None,
+    },
+    Publication {
+        id: "finances/finance-laws",
+        publisher: MINISTRY,
+        title: "Finance laws",
+        title_fr: "Loi de finances",
+        holds: "The text of the finance law of each year, which sets the budget and changes the \
+                taxes, and of the laws that amend it during a year. Most are in Arabic. The \
+                ministry's page also has drafts and annexes, which are not read here.",
+        unit: "as the text states",
+        first_year: 2001,
+        page: LAWS,
+        source: Source::Texts(Kind::FinanceLaw),
+        words: "finance law act article articles tax measures exemption amending supplementary \
+                loi finances article chapitre mesures fiscales exonération complémentaire \
+                rectificative \
+                قانون المالية فصل فصول أحكام إجراءات جبائية إعفاء تنقيح تعديلي تكميلي",
+        known_faults: &[],
+        note: Some(
+            "The files of 15 laws cannot be read here (checked on 28 December 2026): those of \
+             2001 to 2007, 2009 to 2011, 2014, 2016, 2017 and 2019, whose fonts name the wrong \
+             letters or none, and 2013-amending, which is a scan. A person can read them at the \
+             address that `list_publication_issues` gives.",
+        ),
+        withheld: None,
+    },
+    Publication {
+        id: "finances/budget-reports",
+        publisher: MINISTRY,
+        title: "Half-yearly reports on the budget",
+        title_fr: "Rapport semestriel de l'exécution du budget de l'Etat",
+        holds: "The ministry's own account of how the budget went, twice a year: revenue, \
+                expenditure and debt with the reasons it gives for the changes. In Arabic.",
+        unit: "as the text states",
+        first_year: 2015,
+        page: DOCUMENTS,
+        source: Source::Texts(Kind::HalfYearReport),
+        words: "half yearly semester report reasons explanation comments execution \
+                rapport semestriel semestre commentaires explication exécution \
+                تقرير نصف سنوي سداسي سداسية تنفيذ الميزانية تفسير",
+        known_faults: &[],
+        note: Some(
+            "Checked on 28 December 2026: the report of 2021-06 is a scan and cannot be read here. \
+             In those from 2022-06 to 2024-12 the fonts name some letters wrongly or not at all, so \
+             quote their words from the page itself.",
+        ),
+        withheld: None,
+    },
+    Publication {
+        id: "finances/debt-brochures",
+        publisher: MINISTRY,
+        title: "Brochures on the State's debt",
+        title_fr: "Brochure mensuelle de la dette de l'Etat",
+        holds: "Outstanding debt by lender, currency, instrument and rate, and its service, at \
+                the end of a month.",
+        unit: "as the text states",
+        first_year: 2012,
+        page: DEBT,
+        source: Source::Texts(Kind::DebtBrochure),
+        words: "debt brochure lenders creditors currency currencies euro dollar yen instrument \
+                rate maturity \
+                dette brochure bailleurs créanciers devises instruments taux maturité échéance \
+                الدين العمومي نشرية الدائنون المقرضون العملات",
+        known_faults: &[],
+        note: Some(
+            "The ministry has put no brochure on its list since the one for December 2021 \
+             (checked on 28 December 2026). For later years, read `finances/debt-service` and the \
+             table `public-debt` of `finances/monthly-budget`.",
+        ),
         withheld: None,
     },
 ];
@@ -212,25 +298,49 @@ pub(crate) fn find(id: &str) -> Option<&'static Publication> {
     PUBLICATIONS.iter().find(|p| p.id == id.trim())
 }
 
-/// Every id, for a refusal and for the schema.
-pub(crate) fn ids() -> Vec<&'static str> {
-    PUBLICATIONS.iter().map(|p| p.id).collect()
+/// The ids of the publications that `serves` accepts, for a refusal and for a schema.
+pub(crate) fn ids(serves: impl Fn(&Publication) -> bool) -> Vec<&'static str> {
+    PUBLICATIONS
+        .iter()
+        .filter(|p| serves(p))
+        .map(|p| p.id)
+        .collect()
 }
 
 impl Publication {
-    /// The tables of an issue. A workbook is one table and has no name for it.
+    /// The tables of an issue. A workbook is one table and has no name for it, and a text has
+    /// none.
     pub(crate) fn tables(&self) -> &'static [Table] {
         match self.source {
-            Source::Workbook(_) => &[],
+            Source::Workbook(_) | Source::Texts(_) => &[],
             Source::Bulletins(tables) => tables,
         }
     }
+
+    /// What its issues are, when it has some.
+    pub(crate) fn kind(&self) -> Option<Kind> {
+        match self.source {
+            Source::Workbook(_) => None,
+            Source::Bulletins(_) => Some(Kind::Bulletin),
+            Source::Texts(kind) => Some(kind),
+        }
+    }
+
+    /// Whether its figures are given as tables.
+    pub(crate) fn has_tables(&self) -> bool {
+        !matches!(self.source, Source::Texts(_))
+    }
+
+    /// Whether its files have pages, so that their text can be read.
+    pub(crate) fn has_pages(&self) -> bool {
+        self.kind().is_some()
+    }
 }
 
-/// A table that `search` finds and `fetch` reads: a publication, and which of its tables.
+/// What `search` finds and `fetch` reads: a publication, and which of its tables.
 pub(crate) type Document = (&'static Publication, Option<&'static Table>);
 
-/// Every table there is, publication by publication.
+/// Every table there is, publication by publication, and every publication without any.
 pub(crate) fn documents() -> Vec<Document> {
     PUBLICATIONS
         .iter()

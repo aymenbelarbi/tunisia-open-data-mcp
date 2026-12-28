@@ -49,4 +49,5 @@ tn-publications-mcp fetch
 tn-publications-mcp list_publication_issues
 tn-publications-mcp list_publications
 tn-publications-mcp read_publication_table
+tn-publications-mcp read_publication_text
 tn-publications-mcp search

@@ -1,8 +1,9 @@
 # The publications program: from a question to a cell
 
 This page is the design of `tn-publications-mcp`, the program for public bodies that publish files on
-their own sites. It is for the person who changes or reviews it. **Built so far: the six yearly
-workbooks of the finance ministry and its monthly bulletins**, with five of the six tools. What is planned is marked so;
+their own sites. It is for the person who changes or reviews it. **Built so far: the finance
+ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
+brochures. All six tools exist. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -31,11 +32,11 @@ Each requirement has a way to check it. The tests named without a folder are in
 | **Traceable.** Every value has an address, a place in the file and the time it was read | `one_call_gives_the_plan_and_the_result_of_2025_and_the_plan_of_2026` in `publications_server.rs` |
 | **Quick.** Under one second from the cache | The performance harness ([`PERFORMANCE.md`](../04-ops-reference/PERFORMANCE.md)) |
 | **Gentle.** One request a second to one site, and no more requests than the table below | `no_tool_causes_more_requests_than_its_ceiling` and `two_calls_at_once_cause_one_download` in `publications_server.rs`, `the_longest_list_stays_under_the_ceilings` in `publications_monthly.rs` |
-| **Short.** A default answer under 60,000 characters, any answer under 150,000 | `five_years_are_the_default_and_the_rest_is_announced` in `publications_server.rs`: under 9,000 characters by default and under 36,000 for every year. `every_table_fits_in_an_answer` in `publications_monthly.rs`: under 20,000 for a table of a bulletin |
+| **Short.** A default answer under 60,000 characters, any answer under 150,000 | `five_years_are_the_default_and_the_rest_is_announced` in `publications_server.rs`: under 9,000 characters by default and under 36,000 for every year. `every_table_fits_in_an_answer` in `publications_monthly.rs`: under 20,000 for a table of a bulletin. Texts, measured on 2026-12-28 over 109 documents: the longest ten pages in a row had 54,519 characters, the longest three 17,214 |
 | **Current.** Every answer gives its newest column and the time the file was read | `the_last_copy_is_served_with_its_age_and_then_no_more` in `publications_server.rs`. `one_call_gives_the_newest_month_beside_the_year_before` in `publications_monthly.rs` |
 | **Reversible.** One publication can be withheld without touching the others | `a_withheld_publication_says_why_and_the_others_go_on` in `publications_server.rs` |
 | **Safe.** The files are untrusted: limits on size, time and memory, a separate process, no other host | The limits of [`parser-worker.md`](parser-worker.md), the tests of the allowlist, and a hostile site in `tests/conformance/tests/sanitisation_behaviour_others.rs` |
-| **Small.** The tool list stays under 25,000 bytes | The budget in `tests/conformance/tests/protocol.rs`: 20,100 bytes today |
+| **Small.** The tool list stays under 25,000 bytes | The budget in `tests/conformance/tests/protocol.rs`: 24,980 bytes on 2026-12-28 |
 
 The first answer about a file waits for the publisher. On 2026-12-28 a page and its workbook took
 about four seconds, and the energy page and one report about the same. The energy site is not always
@@ -63,9 +64,10 @@ A new publisher is one adapter, one specification and its recorded files.
 budget law it was made for. Its page is read, and the one link whose file name holds the
 publication's word is taken. No such link, or two of them, is an error.
 
-**A list of issues.** The bulletins stand on a list of several pages, the latest upload first. The pages
-are read from the first on, until the month asked for is found. A month later than the newest one on
-the first page needs no other page. One call reads at most 30 pages; there were 19 on 2026-12-28.
+**A list of issues.** The bulletins, the laws and the brochures each stand on a list of several pages, the
+latest upload first. The pages are read from the first on, until the month or year asked for is found. One
+later than the newest on the first page needs no other page. One call reads at most 30 pages; the longest
+list had 19 on 2026-12-28.
 
 **The link.** A link on a page is resolved as a browser does it: against the page's `<base href>` when
 it has one, and against the page's own address otherwise. The result must be on the publisher's host.
@@ -100,6 +102,7 @@ Nothing is stored on disk and no history is kept
 | Where a yearly publication's file is | 12 hours | 12 hours | `publication-file-{publication}` |
 | A page of a list of issues | 12 hours | 12 hours | `publication-list-{publication}-{number}`, and for every page after the first a hash of the first one's files |
 | A parsed file | 24 hours | 24 hours | `publication-{publication}-{address}`, the last part a hash of the file's address |
+| The text of a document | 24 hours | 24 hours | `publication-text-{publication}-{address}` |
 
 Each publication has its own entry, so one page that fails stops one publication. The file's address
 is read from the page first, so a copy is never served longer than the page's answer allows: 24
@@ -121,6 +124,8 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | The newest bulletin | 2 | the list and the file |
 | The budget bulletin of a named month | 2 to 20 | the ministry lists ten a page on 19 pages, and its search has no effect. Reading stops when the month is found, and at 30 pages |
 | The bulletins of one year | 19 | the whole list. It is not in the order of the months everywhere |
+| The newest finance law | 2 | the list and the file |
+| The finance law of a named year | 2 to 12 | its list has 11 pages of ten |
 | The newest energy report, rainfall report or price list (planned) | 2 | the list and the file |
 | The rainfall of a named day (planned) | 2 | the site's search finds the day |
 | The rainfall reports of one year (planned) | 2 to 4 | the title search takes a year, 100 a page |

@@ -93,7 +93,7 @@ holds:
 | `tn-ins-client`'s server | `tn-ins-mcp` | Catalogue and dimension-element caches. Only the catalogue goes to disk when `TN_INS_CACHE_DIR` is set; the dimension elements (the indicator dictionary) stay in memory. The two are 67 KB and 2.3 MB, from a slow portal. The program also ships the catalogue recorded on 2026-08-02, used when the portal refuses or does not answer and no cached copy is left. |
 | `tn-html-crawl`'s interior server | `tn-interieur-mcp` | A dataset index and a page cache. The portal has no API, so the index is the product. |
 | `tn-html-crawl`'s environment server | `tn-environnement-mcp` | A workbook list and parsed workbooks. |
-| `tn-html-crawl`'s publications server | `tn-publications-mcp` | The address of each finance workbook, the pages of the bulletin list, and the tables parsed from both kinds of file. |
+| `tn-html-crawl`'s publications server | `tn-publications-mcp` | The address of each finance workbook, the pages of the lists of documents, the tables parsed from both kinds of file, and the text of the documents read. |
 
 The five share one cache policy, in
 [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md): a single owner,
@@ -109,8 +109,8 @@ exists for symmetry.
 
 `tn-publications-mcp` is for public bodies that put workbooks, PDF reports and tables on their own
 sites ([ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)). It
-reads one so far, the finance ministry: six yearly workbooks and a monthly bulletin in PDF. The energy
-report, rainfall and wholesale prices are next. Its code is a module of `tn-html-crawl`, with one adapter per publisher
+reads one so far, the finance ministry: six yearly workbooks, a monthly bulletin in PDF, and the text of
+its laws, reports and debt brochures. The energy report, rainfall and wholesale prices are next. Its code is a module of `tn-html-crawl`, with one adapter per publisher
 ([design](../05-architecture/publications-program.md)).
 [Roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order.
 

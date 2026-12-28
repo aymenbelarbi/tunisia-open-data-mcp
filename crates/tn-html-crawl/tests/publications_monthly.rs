@@ -209,7 +209,7 @@ async fn a_month_that_is_not_there_is_refused_with_those_that_are() {
         .await
         .unwrap_err();
     assert_eq!(early.kind(), ToolErrorKind::UnsupportedResource);
-    assert!(said(&early).contains("list_publication_issues"));
+    assert!(said(&early).contains("read_publication_text"));
     assert_eq!(site.asked(), 0);
 
     // The ministry never listed April 2018 alone, only a bulletin that runs to May.
@@ -219,7 +219,7 @@ async fn a_month_that_is_not_there_is_refused_with_those_that_are() {
         .unwrap_err();
     assert_eq!(missing.kind(), ToolErrorKind::NotFound);
     let told = said(&missing);
-    assert!(told.contains("no bulletin for 2018-04"), "{told}");
+    assert!(told.contains("no monthly bulletin for 2018-04"), "{told}");
     assert!(
         told.contains("2018-05") && told.contains("2018-12"),
         "{told}"

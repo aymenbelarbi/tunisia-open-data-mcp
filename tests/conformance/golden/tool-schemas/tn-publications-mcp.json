@@ -5,9 +5,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Fetch a budget or debt table"
+      "title": "Fetch a budget or debt document"
     },
-    "description": "Read one table returned by `search`, as text: the five latest years of a yearly series, or the newest month of the bulletin. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Read one document returned by `search`, as text: the five latest years of a yearly series, the newest month of the bulletin, or the first ten pages of the newest law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -197,7 +197,7 @@
       ],
       "type": "object"
     },
-    "title": "Fetch a budget or debt table"
+    "title": "Fetch a budget or debt document"
   },
   {
     "annotations": {
@@ -205,9 +205,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "List the months of a budget bulletin"
+      "title": "List the issues of a publication"
     },
-    "description": "Lists the issues of a monthly publication, the latest upload first: the month each runs to, its title and its file. Use it to see which months exist; to read a month, call `read_publication_table` with `issue` at once. The ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists the documents of a publication, the latest upload first: monthly bulletins, finance laws, half-yearly reports or debt brochures, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -230,15 +230,12 @@
           ]
         },
         "publication": {
-          "description": "Which publication, as `list_publications` names it. Only a monthly one has issues.",
+          "description": "Which publication, as `list_publications` names it. The yearly series have no issues.",
           "enum": [
-            "finances/public-finance-indicators",
-            "finances/tax-revenue",
-            "finances/non-tax-revenue",
-            "finances/borrowing",
-            "finances/expenditure",
-            "finances/debt-service",
-            "finances/monthly-budget"
+            "finances/monthly-budget",
+            "finances/finance-laws",
+            "finances/budget-reports",
+            "finances/debt-brochures"
           ],
           "type": "string"
         },
@@ -289,6 +286,12 @@
             "issues": {
               "items": {
                 "properties": {
+                  "also_at": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "file": {
                     "type": "string"
                   },
@@ -537,7 +540,7 @@
       ],
       "type": "object"
     },
-    "title": "List the months of a budget bulletin"
+    "title": "List the issues of a publication"
   },
   {
     "annotations": {
@@ -547,7 +550,7 @@
       "readOnlyHint": true,
       "title": "List budget and debt publications"
     },
-    "description": "Lists what this server reads from Tunisia's Ministry of Finance: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. Each entry gives its tables, what the rows are, the unit, the first year and the ministry's page. The list is this server's own and asks the ministry nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from Tunisia's Ministry of Finance. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As text: finance laws, half-yearly budget reports and debt brochures. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list is this server's own and asks the ministry nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -600,9 +603,16 @@
                   "how_often": {
                     "enum": [
                       "yearly",
+                      "half_yearly",
                       "monthly"
                     ],
                     "type": "string"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "page": {
                     "type": "string"
@@ -611,6 +621,9 @@
                     "type": "string"
                   },
                   "publisher": {
+                    "type": "string"
+                  },
+                  "read_with": {
                     "type": "string"
                   },
                   "tables": {
@@ -649,6 +662,7 @@
                 },
                 "required": [
                   "publication",
+                  "read_with",
                   "publisher",
                   "title",
                   "title_fr",
@@ -1052,6 +1066,12 @@
             },
             "issue": {
               "properties": {
+                "also_at": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "file": {
                   "type": "string"
                 },
@@ -1476,9 +1496,376 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
+      "title": "Read a finance law, report or brochure"
+    },
+    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure or a monthly bulletin, page by page as the file has it. Give `issue`, such as `2027` for the finance law of 2027; without it the newest document is read. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "from_page": {
+          "description": "First page to read, counted from 1. Defaults to 1.",
+          "maximum": 4294967295,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "issue": {
+          "description": "Which document: a year such as `2027` for a finance law, or `2021-amending` for the law\nthat amended it; a month such as `2024-12` for the others. Omitted, the newest is read.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pages": {
+          "default": 3,
+          "description": "Pages to return, 1–10. Defaults to 3. A value outside 1 to 10 is brought into range, and the result says so.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "publication": {
+          "description": "Which publication, as `list_publications` names it.",
+          "enum": [
+            "finances/monthly-budget",
+            "finances/finance-laws",
+            "finances/budget-reports",
+            "finances/debt-brochures"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "publication"
+      ],
+      "type": "object"
+    },
+    "name": "read_publication_text",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "transformed_text",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "issue": {
+              "properties": {
+                "also_at": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "issue": {
+                  "type": "string"
+                },
+                "period_end": {
+                  "type": "string"
+                },
+                "period_start": {
+                  "type": "string"
+                },
+                "read_as_tables": {
+                  "type": "boolean"
+                },
+                "replaced": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "issue",
+                "title",
+                "period_start",
+                "period_end",
+                "file",
+                "read_as_tables"
+              ],
+              "type": "object"
+            },
+            "next_page": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "page": {
+              "type": "string"
+            },
+            "pages": {
+              "items": {
+                "properties": {
+                  "number": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "number",
+                  "text"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "publication": {
+              "type": "string"
+            },
+            "returned": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "total_pages": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "publication",
+            "title",
+            "issue",
+            "page",
+            "pages",
+            "returned",
+            "total_pages"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Read a finance law, report or brochure"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
       "title": "Search budget and debt publications"
     },
-    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series of Tunisia's Ministry of Finance by words in French, Arabic or English. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series, laws and reports of Tunisia's Ministry of Finance by words in French, Arabic or English. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

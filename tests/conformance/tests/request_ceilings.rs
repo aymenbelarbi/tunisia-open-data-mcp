@@ -160,6 +160,10 @@ const ALSO_IN: &[(&str, &str)] = &[
         "tn-publications-mcp",
         "crates/tn-html-crawl/tests/publications_monthly.rs",
     ),
+    (
+        "tn-publications-mcp",
+        "crates/tn-html-crawl/tests/publications_texts.rs",
+    ),
 ];
 
 /// Every tool of the surface is called by a test that runs a counting local server (CODE-11).

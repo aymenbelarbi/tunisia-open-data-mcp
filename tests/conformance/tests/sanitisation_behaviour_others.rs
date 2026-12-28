@@ -1089,7 +1089,12 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
     let report = call_every_tool(
         server,
         &|tool, argument| match (tool, argument) {
-            ("list_publication_issues", "publication") => Some(json!("finances/monthly-budget")),
+            ("list_publication_issues" | "read_publication_text", "publication") => {
+                Some(json!("finances/monthly-budget"))
+            }
+            ("read_publication_text", "issue") => Some(json!("2025-12")),
+            (_, "from_page") => Some(json!(1)),
+            (_, "pages") => Some(json!(10)),
             (_, "publication") => Some(json!("finances/public-finance-indicators")),
             (_, "first_year") => Some(json!(1986)),
             // Left out: they are for the bulletin, which `extra` reads.
@@ -1105,7 +1110,7 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
             "read_publication_table",
             json!({ "publication": "finances/monthly-budget", "table": "tax-revenue" }),
         )],
-        5,
+        6,
         every_optional,
     )
     .await;
@@ -1135,9 +1140,10 @@ async fn no_publications_tool_returns_a_hidden_character_from_a_hostile_file() {
             BTreeSet::from([
                 "fetch".to_owned(),
                 "list_publication_issues".to_owned(),
-                "read_publication_table".to_owned()
+                "read_publication_table".to_owned(),
+                "read_publication_text".to_owned()
             ]),
-            "the three tools that read the ministry's pages did not all carry their text:\n\n{}",
+            "the four tools that read the ministry's pages did not all carry their text:\n\n{}",
             shown(&report)
         );
     }

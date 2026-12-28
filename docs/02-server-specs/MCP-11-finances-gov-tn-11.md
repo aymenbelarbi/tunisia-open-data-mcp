@@ -1,13 +1,14 @@
 # MCP-11 — finances.gov.tn state budget and public debt
 
 The Ministry of Finance publishes the state budget and the public debt as files on its own site:
-six workbooks that go back to 1986, monthly bulletins, finance laws and debt brochures. This page
+six workbooks that go back to 1986, monthly bulletins, finance laws, half-yearly reports and debt
+brochures. This page
 says which files the program `tn-publications-mcp` reads, how it reads them, what it answers and
 where it stops. It is written for the person who changes it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the six workbooks and the monthly bulletins, served by five tools** ([#576](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/576), [#571](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/571), [#577](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/577)). In no release yet. The other PDF files come after them ([#575](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/575)) |
+| Status | **Built: the six workbooks and the monthly bulletins as tables, the finance laws, half-yearly reports and debt brochures as text, served by six tools** ([#576](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/576), [#571](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/571), [#577](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/577), [#578](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/578)). The workbooks are in version 1.5.0, the rest in no release yet |
 | Publisher | Ministère des Finances, a public body |
 | Site | <https://www.finances.gov.tn>, Drupal. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -21,6 +22,7 @@ where it stops. It is written for the person who changes it or reviews it.
 - [2. Pages and files](#2-pages-and-files)
 - [3. How a workbook is read](#3-how-a-workbook-is-read)
 - [How a bulletin is found and read](#how-a-bulletin-is-found-and-read)
+- [How a law, a report or a brochure is found and read](#how-a-law-a-report-or-a-brochure-is-found-and-read)
 - [4. Data model](#4-data-model)
 - [5. Query patterns](#5-query-patterns)
 - [6. Tools](#6-tools)
@@ -42,6 +44,9 @@ where it stops. It is written for the person who changes it or reviews it.
 | What does the state spend on wages, subsidies and investment? | `finances/expenditure` |
 | How much goes to repaying the debt? | `finances/debt-service` |
 | How much has the state collected, spent and borrowed since January? | `finances/monthly-budget` |
+| What does the finance law change in a tax? | `finances/finance-laws` |
+| How does the ministry explain the half-year's spending? | `finances/budget-reports` |
+| To whom did the state owe its debt in 2021, and in which currency? | `finances/debt-brochures` |
 
 The program does not judge the figures, add them up or compare them with another publisher's.
 
@@ -59,6 +64,9 @@ named after a budget law and will be renamed with the next one.
 | `finances/expenditure` | `/fr/les-indicateurs/depenses` | `Série repartition_economique_des_depenses_fr_LF2026.xls` |
 | `finances/debt-service` | the same | `Série service de la dette publique.xls` |
 | `finances/monthly-budget` | `/fr/telechargement?field_secteur_et_domaines_target_id=75`, 19 pages | one PDF a month; the newest runs to December 2025 |
+| `finances/budget-reports` | the same list | one PDF for June and one for December; the newest is of December 2024 |
+| `finances/finance-laws` | the same address with `80`, 11 pages | one PDF a law; the newest is of 2027 |
+| `finances/debt-brochures` | the same address with `76`, 16 pages | one PDF a month; the newest is of December 2021 |
 
 A workbook belongs to a publication when its file name holds the words that do not change:
 `indicateurs`, `Recettes_fiscales`, `Recettes_non_fiscales`, `emprunts`, `depenses`, `dette`. A page
@@ -192,6 +200,30 @@ French words beside them. 11 tables have a figure or a row left out, and the ans
 
 The bulletins before 2018 are listed and not read as tables. Their pages have not been examined.
 
+## How a law, a report or a brochure is found and read
+
+**Which documents.** Each of the three publications is a rule on the title. Everything else on the page
+stays out: drafts, presentations and annexes of a law, notes, citizen budgets, and the results of bond auctions.
+
+| Publication | Title that counts | `issue` | On the list, 2026-12-28 |
+|---|---|---|---|
+| `finances/finance-laws` | `Loi des finances pour l'année 2027`, `Loi de finances complémentaire 2021` | the year of the budget, `2027`; `2021-amending` for a law that changes one | 32 laws, 2001 to 2027 |
+| `finances/budget-reports` | `Rapport semestriel de l'exécution du budget` with a month | `2024-12`: the year to the end of June or December | 20, June 2015 to December 2024 |
+| `finances/debt-brochures` | `Brochure` with a month | `2021-12`: the debt at the end of that month | 82, May 2012 to December 2021 |
+
+A second program reads the same issue in each of the 261 titles of the three lists. Two uploads with one
+title are one document: the later file is read and the other address stands in `also_at`.
+
+**The text.** The worker process extracts it page by page. Arabic is put in the order it is read, and a
+number keeps its columns apart. There is no OCR. What cannot be read is refused with the file's address:
+
+| Document | Why |
+|---|---|
+| Laws of 2001 to 2007, 2009 to 2011, 2014, 2016, 2017 and 2019 | their fonts name the wrong letters or none |
+| The law that amends the one of 2013, and the report of June 2021 | a scan |
+
+**The page.** `from_page` counts the pages of the file. The source address opens the PDF on it.
+
 ## 4. Data model
 
 One shape for every publication, described in
@@ -252,18 +284,24 @@ table="tax-revenue")`. Without `issue` it is the newest bulletin, without `table
 newest costs two requests, an older month one more for each page of the list before it, up to 31. The
 other tables of a bulletin already read cost none.
 
+**A law.** `read_publication_text(publication="finances/finance-laws", issue="2027")` gives its first three
+pages in two requests. An older law costs one more for each page of the list before it, up to 12. The next
+pages of the same law cost none.
+
 ## 6. Tools
 
-`list_publications`, `list_publication_issues`, `read_publication_table`, `search` and `fetch`, all read-only, defined in
+`list_publications`, `list_publication_issues`, `read_publication_table`, `read_publication_text`, `search`
+and `fetch`, all read-only, defined in
 [ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) and
 described in the
-[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-and-public-debt-5-tools).
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-and-public-debt-6-tools).
 There is no tool for this ministry alone. The six yearly publications are one file each, which the
-ministry replaces, so they have no issue to choose. `list_publication_issues` lists the bulletins, those
-before 2018 included.
+ministry replaces, so they have no issue to choose. `list_publication_issues` lists the documents of the
+others, with the bulletins before 2018.
 
 `fetch` ids are `finances:sheet:<series>`, such as `finances:sheet:tax-revenue`, and for a table of the
-newest bulletin `finances:sheet:monthly-budget_<table>`.
+newest bulletin `finances:sheet:monthly-budget_<table>`. For a text, such as `finances:sheet:finance-laws`,
+it is the first ten pages of the newest document.
 
 **Forbidden.** Sending anything to the site; its login and forms; writing or keeping a copy of a
 file beyond the cache; totals, growth rates and conversions made here; returning the hidden
@@ -289,7 +327,9 @@ properties of a file, which name an employee.
 | A header or a row that fits no rule | `unsupported_resource` | the cell, and the file's address |
 | A table of a bulletin with an unknown layout, failed checks or a page that is a picture | `unsupported_resource` | the page, the reason, and the file's address with that page |
 | A month that has no bulletin | `not_found` | the newest month, or the months of that year that have one |
-| A month before 2018 | `unsupported_resource` | that its file is in `list_publication_issues` |
+| A table of a month before 2018 | `unsupported_resource` | that `read_publication_text` returns its pages as text |
+| A document that is a scan, or whose fonts name the wrong letters | `unsupported_resource` | which of the two, and the file's address |
+| A page after the last | `invalid_arguments` | how many there are |
 | An unknown publication or table, a first year after the last column, or an argument of the other kind of publication | `invalid_arguments` | the valid ones |
 | A publication that is withheld | `unsupported_resource` | why, and the ministry's page |
 
@@ -328,6 +368,8 @@ makes the requests and `tn-tabular` parses the files. The program is `servers/tn
   once: a total, a part, a column, two years exchanged, a mark lost or unknown, a missing row, a picture.
 - **The list.** Four of its pages are recorded. All 183 different titles have the period a second program
   reads in them, and every month of 2024 and 2025 is there.
+- **The texts.** Four pages of the finance law of 2027 are recorded. Ten passages of page 4, typed from its image,
+  stand in the text the tool returns. All 261 titles of the three lists have the issue the second program gives.
 - **Live**, every Monday and by hand: `publications_live.rs` reads the six workbooks and the newest
   bulletin from the site and checks the same totals. On 2026-12-28 it found nothing in 14 requests and
   22 seconds.
@@ -356,9 +398,9 @@ other programs. No setting is needed.
 
 **In this specification.**
 
-- **The other PDF files**: the half-yearly reports, the finance laws, and debt brochures that stop at
-  December 2021. Their text is planned ([#578](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/578)).
-- **The bulletins before 2018**: their addresses are listed, and their layouts have not been looked at.
+- **The laws that cannot be read**: 15 of 32. Reading them needs OCR, which this project does not do.
+- **Finding an article**: the tools have no search inside a text. The assistant reads the pages.
+- **The bulletins before 2018**: they are read as text, and the layouts of their tables have not been looked at.
 - **`Act`**, the second header of 2012 in the indicators file: the file does not explain it. The debt
   under it, 31,420.3 million dinars, is the result of 2012 in the debt file, so it probably marks a
   result. The answer keeps `not_stated`, and the ministry has not been asked.

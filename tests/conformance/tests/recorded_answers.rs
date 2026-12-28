@@ -247,6 +247,44 @@ async fn the_recorded_publications_answer_is_pinned() {
     matches_golden("publications-read_publication_table", &answer);
 }
 
+/// Page 2 of the finance law of 2027, in Arabic.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn read_publication_text() {
+    let recorded = |name: &str| {
+        std::fs::read(
+            tn_conformance::root()
+                .join("fixtures/publications/finances")
+                .join(name),
+        )
+        .expect("fixture")
+    };
+    let address = serve_routes(vec![
+        (
+            "telechargement",
+            recorded("laws-2026-12-28-page-0.html"),
+            "text/html; charset=utf-8",
+        ),
+        (
+            "LF2027",
+            recorded("loi-2027-pages-1-4.pdf"),
+            "application/pdf",
+        ),
+    ]);
+    let client = tn_html_crawl::publications::FinancesClient::over(
+        loopback_http(&address),
+        url::Url::parse(&format!("http://{address}/")).expect("url"),
+    );
+    let server = tn_html_crawl::publications::PublicationsMcpServer::over(client);
+    let answer = record(
+        server,
+        &address,
+        "read_publication_text",
+        json!({"publication": "finances/finance-laws", "from_page": 2, "pages": 1}),
+    )
+    .await;
+    matches_golden("publications-read_publication_text", &answer);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_recorded_interior_answer_is_pinned() {
     let page = std::fs::read_to_string(

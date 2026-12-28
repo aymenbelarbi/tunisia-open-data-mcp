@@ -304,7 +304,7 @@ here reads
 The finance ministry keeps six yearly tables on its own site, and `tn-publications-mcp` reads them:
 deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. It
 is in every release from version 1.5.0 and has its own entry. The monthly bulletins below come after that
-version. Ask in any language:
+version, and so do the texts of the laws. Ask in any language:
 
 > How large was the state budget deficit in 2025, and what does the 2026 budget plan?
 
@@ -324,6 +324,16 @@ The assistant calls `read_publication_table` with `issue` set to `2025-11` and `
 The figures run from January to the end of the month; the ministry does not print the month alone. They
 are provisional, and the next bulletins correct some of them. Months of 2026 were not published yet on
 2026-12-28. To see which months exist, ask for the list of bulletins.
+
+The text of the finance laws, of the half-yearly budget reports and of the debt brochures can be read too:
+
+> Lis les premières pages de la loi de finances 2027.
+
+The assistant calls `read_publication_text` with `issue` set to `2027`: a finance law is named after the
+year it sets the budget for, although it is voted in the December before. The law is in Arabic, and the
+assistant translates what it quotes. 15 of the 32 laws, most of them before 2018, cannot be read, and the
+answer then gives the address of the file
+([which ones](KNOWN-LIMITATIONS.md#finance-laws-half-yearly-reports-and-debt-brochures-text-only)).
 
 ## Citing what you found
 

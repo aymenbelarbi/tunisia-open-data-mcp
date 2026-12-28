@@ -46,5 +46,8 @@ read_publication_table rows[].label transformed
 read_publication_table rows[].of calculated
 read_publication_table rows[].unit transformed
 read_publication_table unit transformed
+read_publication_text issue.issue transformed
+read_publication_text issue.period_start transformed
+read_publication_text issue.period_end transformed
 read_tabular_resource columns[].inferred_type calculated
 read_tabular_resource columns[].value_states calculated

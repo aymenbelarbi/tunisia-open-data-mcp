@@ -41,6 +41,7 @@ query_tabular_dataset platform
 read_environment_inventory domain
 read_pdf_resource platform
 read_publication_table domain
+read_publication_text domain
 read_tabular_resource platform
 search platform
 search_ins_indicators domain

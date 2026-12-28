@@ -1,4 +1,4 @@
-//! The publications MCP server: five read-only tools over the registry (#571, #577).
+//! The publications MCP server: six read-only tools over the registry (#571, #577, #578).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -10,18 +10,18 @@ use rmcp::model::ServerConfig;
 use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
+use tn_cache::{ByteBudget, Cache, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{
     CacheAge, Caveat, DocumentId, DocumentKind, FieldClass, ResultEnvelope, ServerIdentity,
     ToolErrorKind, ToolFailure, Window, text_caveats,
 };
 use tn_mcp_security::{Budget, Sanitiser};
-use tn_tabular::{IngestLimits, TabularFormat};
+use tn_tabular::{IngestLimits, PdfText, TabularFormat};
 
 use super::bulletin::{Month, PAGES, Refused, Why, read_bulletin};
 use super::bulletin_layouts::Table;
 use super::finances::{FinancesClient, LayoutError, PublishedFile, SITE, read_series};
-use super::issues::{self, Entry, Issue, ListPage};
+use super::issues::{self, Entry, Issue, Kind, ListPage, month_id};
 use super::registry::{self, Document, PUBLICATIONS, Publication, Source};
 use super::table::{Gap, LeftOut, LeftOutRow, LeftOutValue, Note, Series, SeriesColumn, TableRow};
 use crate::error::CrawlError;
@@ -33,9 +33,10 @@ const SERVER: &str = "tn-publications-mcp";
 const FINANCES: &str = "finances";
 
 const INSTRUCTIONS: &str = "\
-Tunisia's state budget and public debt, as the Ministry of Finance publishes them, in millions of \
-dinars: six yearly series since 1986, and `finances/monthly-budget`, the bulletin of each month \
-since 2018.
+Tunisia's state budget and public debt, as the Ministry of Finance publishes them. Tables, in \
+millions of dinars: six yearly series since 1986, and `finances/monthly-budget`, the bulletin of \
+each month since 2018. Texts: the finance laws since 2001, the half-yearly budget reports and the \
+debt brochures.
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by \
 default its five latest years, or one `table` of the bulletin of a month, by default the newest. \
@@ -52,6 +53,9 @@ January.
 In a workbook a value's cell is its column's letters and its row's number: `BL` and 8 is BL8. A \
 bulletin is a PDF: the answer names its page and gives each row as printed. A figure that does not \
 agree with the totals beside it is left out and named in `left_out`.
+
+`read_publication_text` returns pages of a law, a report, a brochure or a bulletin. Quote it with \
+the page. The finance law of a year is voted the December before: ask for `2027`, not `2026-12`.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. \
 Totals, shares and growth rates that the files do not name are not computed here.
@@ -73,6 +77,13 @@ const LIST_PAGES: usize = 30;
 /// The window of issues. Twelve is a year.
 const ISSUES: Window = Window::new(12, 200);
 
+/// The window of pages of a text. Ten pages of a finance law are some 30,000 characters.
+const TEXT_PAGES: Window = Window::new(3, 10);
+
+/// The most pages of a document that are read. The longest of the ministry's laws, reports and
+/// brochures of 2023 to 2026 had 184.
+const MAX_TEXT_PAGES: usize = 1_000;
+
 /// One table of a publication that has several.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct TableSummary {
@@ -85,8 +96,10 @@ pub struct TableSummary {
 /// One publication in the list.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct PublicationSummary {
-    /// Pass to `read_publication_table`.
+    /// Pass to the tool that `read_with` names.
     pub publication: String,
+    /// The tool that reads it.
+    pub read_with: String,
     /// Who publishes it.
     pub publisher: String,
     /// What it is.
@@ -99,13 +112,16 @@ pub struct PublicationSummary {
     pub unit: String,
     /// How often it comes out.
     pub how_often: HowOften,
-    /// The first year with a column, or with a bulletin. The last is in the table.
+    /// The first year with a column, or with a document.
     pub first_year: u16,
     /// Its tables, when it has more than one.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub tables: Vec<TableSummary>,
     /// The publisher's page.
     pub page: String,
+    /// What to know about the whole of it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
     /// Why it cannot be read for now, when it cannot.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub withheld: Option<String>,
@@ -115,8 +131,10 @@ pub struct PublicationSummary {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum HowOften {
-    /// One file, with a column for each year.
+    /// One file with a column for each year, or one document a year.
     Yearly,
+    /// Two documents a year.
+    HalfYearly,
     /// One file a month.
     Monthly,
 }
@@ -124,7 +142,7 @@ pub enum HowOften {
 /// One issue of a publication.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct IssueSummary {
-    /// Pass to `read_publication_table` as `issue`.
+    /// Pass it as `issue` to the tool that reads the publication.
     pub issue: String,
     /// The publisher's title.
     pub title: String,
@@ -134,7 +152,10 @@ pub struct IssueSummary {
     pub period_end: String,
     /// Where the file is.
     pub file: String,
-    /// Whether `read_publication_table` reads it. When not, only the file has its figures.
+    /// Earlier uploads with the same title. They were not compared with the file.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub also_at: Vec<String>,
+    /// Whether `read_publication_table` reads it. `read_publication_text` reads every issue.
     pub read_as_tables: bool,
     /// Whether a later upload covers the same period. That one is read.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -163,7 +184,7 @@ pub struct PublicationIssues {
 /// What the pages read so far of a publication's list hold.
 struct Listed {
     issues: Vec<Issue>,
-    /// What is wrong with the list, when a bulletin's title names no month.
+    /// What is wrong with the list, when a document's title names no period.
     undated: Option<Caveat>,
     /// Whether the list was read to its end.
     whole: bool,
@@ -238,11 +259,66 @@ pub struct PublicationTable {
     pub next_offset: Option<u32>,
 }
 
+/// A page of a text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct PageText {
+    /// The page of the file, counted from 1. The number printed on it can be another.
+    pub number: u32,
+    /// Its text.
+    pub text: String,
+}
+
+/// Some pages of one document.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct PublicationText {
+    /// Which publication.
+    pub publication: String,
+    /// What it is.
+    pub title: String,
+    /// Which document of it.
+    pub issue: IssueSummary,
+    /// The publisher's page that links the file.
+    pub page: String,
+    /// What to know about the publication.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    /// The pages asked for.
+    pub pages: Vec<PageText>,
+    /// Pages in this answer.
+    pub returned: usize,
+    /// Pages in the document.
+    pub total_pages: usize,
+    /// `from_page` for the next window.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_page: Option<u32>,
+}
+
+/// Arguments for reading the text of a document.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ReadTextArgs {
+    /// Which publication, as `list_publications` names it.
+    #[schemars(transform = text_ids)]
+    pub publication: String,
+    /// Which document: a year such as `2027` for a finance law, or `2021-amending` for the law
+    /// that amended it; a month such as `2024-12` for the others. Omitted, the newest is read.
+    #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
+    pub issue: Option<String>,
+    /// First page to read, counted from 1. Defaults to 1.
+    #[serde(default)]
+    #[schemars(range(min = 1))]
+    pub from_page: Option<u32>,
+    /// Pages to return, 1–10. Defaults to 3.
+    #[serde(default)]
+    #[schemars(transform = TEXT_PAGES.schema())]
+    pub pages: Option<u32>,
+}
+
 /// Arguments for reading a table.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ReadTableArgs {
     /// Which publication, as `list_publications` names it.
-    #[schemars(transform = publication_ids)]
+    #[schemars(transform = table_publication_ids)]
     pub publication: String,
     /// The month a bulletin runs to, as `2025-11`: its figures are those from January. Only for a
     /// monthly publication. Omitted, the newest is read.
@@ -270,8 +346,8 @@ pub struct ReadTableArgs {
 /// Arguments for listing issues.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ListIssuesArgs {
-    /// Which publication, as `list_publications` names it. Only a monthly one has issues.
-    #[schemars(transform = publication_ids)]
+    /// Which publication, as `list_publications` names it. The yearly series have no issues.
+    #[schemars(transform = text_ids)]
     pub publication: String,
     /// Only the issues that end in this year. The publisher's whole list is then read.
     #[serde(default)]
@@ -295,9 +371,20 @@ fn table_ids(schema: &mut schemars::Schema) {
     schema.insert("enum".to_owned(), ids.into());
 }
 
-/// Puts the registry's ids in the schema, so that the list has one home.
-fn publication_ids(schema: &mut schemars::Schema) {
-    schema.insert("enum".to_owned(), registry::ids().into());
+/// Puts the ids with tables in the schema, so that the list has one home.
+fn table_publication_ids(schema: &mut schemars::Schema) {
+    schema.insert(
+        "enum".to_owned(),
+        registry::ids(Publication::has_tables).into(),
+    );
+}
+
+/// The same for the ids whose files have pages. They are the ones with issues.
+fn text_ids(schema: &mut schemars::Schema) {
+    schema.insert(
+        "enum".to_owned(),
+        registry::ids(Publication::has_pages).into(),
+    );
 }
 
 /// The one argument `search` takes. See `tn_mcp_common::discovery`.
@@ -348,6 +435,13 @@ const ISSUE_FIELD_CLASSES: &[(&str, FieldClass)] = &[
     ("issues[].period_end", FieldClass::Transformed),
 ];
 
+/// The fields of a text that are not the file's or the page's own words.
+const TEXT_FIELD_CLASSES: &[(&str, FieldClass)] = &[
+    ("issue.issue", FieldClass::Transformed),
+    ("issue.period_start", FieldClass::Transformed),
+    ("issue.period_end", FieldClass::Transformed),
+];
+
 /// The derived fields the tools declare, for the conformance inventory.
 #[must_use]
 pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, FieldClass)> {
@@ -359,7 +453,11 @@ pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, FieldClass)
     let issues = ISSUE_FIELD_CLASSES
         .iter()
         .map(|(path, class)| ("list_publication_issues", *path, *class));
+    let texts = TEXT_FIELD_CLASSES
+        .iter()
+        .map(|(path, class)| ("read_publication_text", *path, *class));
     issues
+        .chain(texts)
         .chain(
             tables
                 .into_iter()
@@ -389,6 +487,7 @@ pub struct PublicationsMcpServer {
     series: Arc<Cache<Series>>,
     lists: Arc<Cache<ListPage>>,
     bulletins: Arc<Cache<Bulletin>>,
+    documents: Arc<Cache<PdfText>>,
     /// Publications not served for now, and why.
     withheld: Arc<HashMap<&'static str, String>>,
     metrics: Arc<tn_observability::Metrics>,
@@ -458,8 +557,17 @@ impl PublicationsMcpServer {
             ),
             // One entry per bulletin asked for, some 40 kB as text.
             bulletins: Arc::new(
-                Cache::in_memory_with_clock(presets::parsed_files(), clock)
+                Cache::in_memory_with_clock(presets::parsed_files(), Arc::clone(&clock))
                     .counted_in(Arc::clone(&metrics)),
+            ),
+            // One entry per document asked for, under a megabyte as text.
+            documents: Arc::new(
+                Cache::in_memory_within_with_clock(
+                    presets::parsed_files(),
+                    ByteBudget::new(presets::PARSED_FILES_BYTES, PdfText::approximate_bytes),
+                    clock,
+                )
+                .counted_in(Arc::clone(&metrics)),
             ),
             withheld: Arc::new(
                 PUBLICATIONS
@@ -502,11 +610,12 @@ impl PublicationsMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Lists what this server reads from Tunisia's Ministry of Finance: six yearly \
-            series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, \
-            expenditure, debt service) and the monthly budget bulletin since 2018. Each entry gives its \
-            tables, what the rows are, the unit, the first year and the \
-            ministry's page. The list is this server's own and asks the ministry nothing."
+        description = "Lists what this server reads from Tunisia's Ministry of Finance. As tables: \
+            six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, \
+            borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As \
+            text: finance laws, half-yearly budget reports and debt brochures. Each entry gives \
+            what it holds, the tool that reads it, the unit, the first year and the ministry's \
+            page. The list is this server's own and asks the ministry nothing."
     )]
     pub async fn list_publications(
         &self,
@@ -515,6 +624,12 @@ impl PublicationsMcpServer {
             .iter()
             .map(|p| PublicationSummary {
                 publication: p.id.to_owned(),
+                read_with: if p.has_tables() {
+                    "read_publication_table"
+                } else {
+                    "read_publication_text"
+                }
+                .to_owned(),
                 publisher: p.publisher.to_owned(),
                 title: p.title.to_owned(),
                 title_fr: p.title_fr.to_owned(),
@@ -523,6 +638,11 @@ impl PublicationsMcpServer {
                 how_often: match p.source {
                     Source::Workbook(_) => HowOften::Yearly,
                     Source::Bulletins(_) => HowOften::Monthly,
+                    Source::Texts(kind) => match kind {
+                        Kind::FinanceLaw => HowOften::Yearly,
+                        Kind::HalfYearReport => HowOften::HalfYearly,
+                        Kind::Bulletin | Kind::DebtBrochure => HowOften::Monthly,
+                    },
                 },
                 first_year: p.first_year,
                 tables: p
@@ -534,6 +654,7 @@ impl PublicationsMcpServer {
                     })
                     .collect(),
                 page: format!("{SITE}{}", p.page),
+                note: p.note.map(str::to_owned),
                 withheld: self.withheld.get(p.id).cloned(),
             })
             .collect();
@@ -547,34 +668,35 @@ impl PublicationsMcpServer {
         )))
     }
 
-    /// List the issues of a monthly publication.
+    /// List the issues of a publication.
     #[tool(
         name = "list_publication_issues",
-        title = "List the months of a budget bulletin",
+        title = "List the issues of a publication",
         annotations(
-            title = "List the months of a budget bulletin",
+            title = "List the issues of a publication",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Lists the issues of a monthly publication, the latest upload first: the \
-            month each runs to, its title and its file. Use it to see which months exist; to read \
-            a month, call `read_publication_table` with `issue` at once. The ministry has no \
-            search, so `year` reads its whole list, which can take half a minute the first time."
+        description = "Lists the documents of a publication, the latest upload first: monthly \
+            bulletins, finance laws, half-yearly reports or debt brochures, each with its period, \
+            its title and its file. To read one you can name, call the reading tool with `issue` \
+            at once. The ministry has no search, so `year` reads its \
+            whole list, which can take half a minute the first time."
     )]
     pub async fn list_publication_issues(
         &self,
         Parameters(args): Parameters<ListIssuesArgs>,
     ) -> Result<Json<ResultEnvelope<PublicationIssues>>, ToolFailure> {
         let publication = known(&args.publication)?;
-        if publication.tables().is_empty() {
+        let Some(kind) = publication.kind() else {
             return Err(ToolFailure::invalid_arguments(format!(
                 "`{}` is one file with a column for each year, so it has no issues. Read it with \
                  `read_publication_table`.",
                 publication.id
             )));
-        }
+        };
         let offset = args.offset.unwrap_or(0) as usize;
         let limit = ISSUES.resolve_usize(args.limit);
         let of_the_year =
@@ -585,7 +707,7 @@ impl PublicationsMcpServer {
             whole,
             age,
         } = self
-            .issues(publication, |issues| {
+            .issues(publication, kind, |issues| {
                 args.year.is_none() && issues.len() > offset + limit
             })
             .await?;
@@ -647,6 +769,18 @@ impl PublicationsMcpServer {
         let window = (args.limit, args.offset);
         let word = match publication.source {
             Source::Workbook(word) => word,
+            Source::Texts(kind) => {
+                return Err(ToolFailure::invalid_arguments(format!(
+                    "`{}` is read as text, not as tables: call `read_publication_text`. The \
+                     tables of this server are in {}.",
+                    publication.id,
+                    registry::ids(Publication::has_tables).join(", ")
+                ))
+                .suggesting(format!(
+                    "`list_publication_issues` lists each {}.",
+                    kind.noun()
+                )));
+            }
             Source::Bulletins(tables) => {
                 if args.first_year.is_some() {
                     return Err(ToolFailure::invalid_arguments(format!(
@@ -656,8 +790,12 @@ impl PublicationsMcpServer {
                     )));
                 }
                 let table = chosen(tables, args.table.as_deref())?;
-                let month = args.issue.as_deref().map(month).transpose()?;
-                return self.bulletin_table(publication, table, month, window).await;
+                let asked = args
+                    .issue
+                    .as_deref()
+                    .map(|issue| Asked::read(Kind::Bulletin, issue))
+                    .transpose()?;
+                return self.bulletin_table(publication, table, asked, window).await;
             }
         };
         if args.issue.is_some() || args.table.is_some() {
@@ -679,6 +817,94 @@ impl PublicationsMcpServer {
         Ok(Json(self.table(&read, first, window)?))
     }
 
+    /// Read some pages of a document.
+    #[tool(
+        name = "read_publication_text",
+        title = "Read a finance law, report or brochure",
+        annotations(
+            title = "Read a finance law, report or brochure",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
+        description = "Returns the text of a few pages of a finance law, a half-yearly budget \
+            report, a debt brochure or a monthly bulletin, page by page as the file has it. Give \
+            `issue`, such as `2027` for the finance law of 2027; without it the newest document \
+            is read. For figures, prefer `read_publication_table` where a table has them. A \
+            document that is only pictures is refused: this server does no OCR."
+    )]
+    pub async fn read_publication_text(
+        &self,
+        Parameters(args): Parameters<ReadTextArgs>,
+    ) -> Result<Json<ResultEnvelope<PublicationText>>, ToolFailure> {
+        let publication = known(&args.publication)?;
+        self.not_withheld(publication)?;
+        let Some(kind) = publication.kind() else {
+            return Err(ToolFailure::invalid_arguments(format!(
+                "`{}` is a workbook and has no pages. Read it with `read_publication_table`.",
+                publication.id
+            )));
+        };
+        let asked = args
+            .issue
+            .as_deref()
+            .map(|issue| Asked::read(kind, issue))
+            .transpose()?;
+        let (issue, undated, list_age) = self.issue(publication, kind, asked).await?;
+        let (text, age) = self.text(publication, &issue).await?;
+        let from = args.from_page.unwrap_or(1).max(1);
+        let end = from.saturating_add(TEXT_PAGES.resolve(args.pages));
+        let shown: Vec<(u32, &String)> = (from..end)
+            .filter_map(|n| Some((n, text.pages.get(n as usize - 1)?)))
+            .collect();
+        let Some((last, _)) = shown.last() else {
+            return Err(ToolFailure::invalid_arguments(format!(
+                "`from_page` is {from}, but the document has {} pages",
+                text.pages.len()
+            )));
+        };
+        let numbers: Vec<u32> = shown.iter().map(|(n, _)| *n).collect();
+        let next_page = Some(last + 1).filter(|next| *next as usize <= text.pages.len());
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let pages: Vec<PageText> = shown
+            .into_iter()
+            .map(|(number, page)| PageText {
+                number,
+                text: clean.text(page),
+            })
+            .collect();
+        let mut address = tn_mcp_security::redact_url(&issue.url);
+        if from > 1 {
+            address.push_str(&format!("#page={from}"));
+        }
+        let data = PublicationText {
+            publication: publication.id.to_owned(),
+            title: publication.title.to_owned(),
+            issue: summary(publication, &issue, &mut clean),
+            page: self.page(publication)?.to_string(),
+            note: publication.note.map(str::to_owned),
+            returned: pages.len(),
+            pages,
+            total_pages: text.total_pages,
+            next_page,
+        };
+        Ok(Json(
+            ResultEnvelope::from_cache(
+                data,
+                FINANCES,
+                address,
+                SystemClock.now_unix(),
+                list_age.older(age),
+            )
+            .with_caveats(tn_tabular::mcp::pdf_page_caveats(&text, &numbers))
+            .with_caveats(text_caveats(&clean))
+            .with_caveats(undated)
+            .with_field_classes(TEXT_FIELD_CLASSES),
+        ))
+    }
+
     // ----------------------------------------- the deep-research two-tool door
 
     /// Search the publications.
@@ -694,7 +920,8 @@ impl PublicationsMcpServer {
         ),
         description = "Use this one-argument search only if your client can call just `search` and \
             `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and \
-            debt series of Tunisia's Ministry of Finance by words in French, Arabic or English. \
+            debt series, laws and reports of Tunisia's Ministry of Finance by words in French, \
+            Arabic or English. It looks in what they are about, not in their text. \
             Returns documents with ids that `fetch` reads."
     )]
     pub async fn search(
@@ -708,6 +935,10 @@ impl PublicationsMcpServer {
             .filter_map(|document| {
                 let (p, table) = document;
                 let (title, text) = match table {
+                    None if !p.has_tables() => (
+                        p.title.to_owned(),
+                        format!("{} Since {}. {}.", p.holds, p.first_year, p.publisher),
+                    ),
                     None => (
                         p.title.to_owned(),
                         format!(
@@ -743,17 +974,18 @@ impl PublicationsMcpServer {
     /// Read one publication named by a `search` id.
     #[tool(
         name = "fetch",
-        title = "Fetch a budget or debt table",
+        title = "Fetch a budget or debt document",
         annotations(
-            title = "Fetch a budget or debt table",
+            title = "Fetch a budget or debt document",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Read one table returned by `search`, as text: the five latest years of a \
-            yearly series, or the newest month of the bulletin. Takes an `id` from a `search` \
-            result, copied exactly. An id that was guessed is refused."
+        description = "Read one document returned by `search`, as text: the five latest years of a \
+            yearly series, the newest month of the bulletin, or the first ten pages of the newest \
+            law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id \
+            that was guessed is refused."
     )]
     pub async fn fetch(
         &self,
@@ -770,6 +1002,18 @@ impl PublicationsMcpServer {
             .into_iter()
             .find(|document| document_id(*document).is_some_and(|known| known == id))
             .ok_or_else(|| id.not_issued("it names no publication"))?;
+        if !publication.has_tables() {
+            let text = self
+                .read_publication_text(Parameters(ReadTextArgs {
+                    publication: publication.id.to_owned(),
+                    issue: None,
+                    from_page: None,
+                    pages: Some(TEXT_PAGES.max_size()),
+                }))
+                .await?
+                .0;
+            return Ok(Json(text_document(&id, &text)));
+        }
         let table = self
             .read_publication_table(Parameters(ReadTableArgs {
                 publication: publication.id.to_owned(),
@@ -871,6 +1115,7 @@ impl PublicationsMcpServer {
     async fn issues(
         &self,
         publication: &'static Publication,
+        kind: Kind,
         enough: impl Fn(&[Issue]) -> bool,
     ) -> Result<Listed, ToolFailure> {
         self.not_withheld(publication)?;
@@ -905,12 +1150,12 @@ impl PublicationsMcpServer {
                 let files: Vec<&str> = entries.iter().map(|entry| entry.url.as_str()).collect();
                 edition = format!("-{}", tn_tabular::sheet_key(&files.join(" ")));
             }
-            let issues = issues::bulletins(&entries);
+            let issues = issues::issues_of(kind, &entries);
             let whole = number >= read.value.last;
             if whole || enough(&issues) || number + 1 == LIST_PAGES {
                 return Ok(Listed {
                     issues,
-                    undated: undated(&entries),
+                    undated: undated(kind, &entries),
                     whole,
                     age: age.unwrap_or(this),
                 });
@@ -919,15 +1164,91 @@ impl PublicationsMcpServer {
         }
     }
 
+    /// The issue asked for, or the newest, with what is wrong with the list and its age.
+    async fn issue(
+        &self,
+        publication: &'static Publication,
+        kind: Kind,
+        asked: Option<Asked>,
+    ) -> Result<(Issue, Option<Caveat>, CacheAge), ToolFailure> {
+        let Listed {
+            issues,
+            undated,
+            age,
+            ..
+        } = self
+            .issues(publication, kind, |issues| match &asked {
+                None => !issues.is_empty(),
+                Some(asked) => {
+                    issues.iter().any(|issue| issue.id == asked.id)
+                        // What is not out yet stands on no later page.
+                        || newest(issues).is_some_and(|newest| newest.period.last < asked.last)
+                }
+            })
+            .await?;
+        let found = match &asked {
+            None => newest(&issues),
+            Some(asked) => issues.iter().find(|issue| issue.id == asked.id),
+        };
+        let Some(issue) = found else {
+            return Err(no_issue(kind, &issues, asked.as_ref(), undated.as_ref()));
+        };
+        // An issue that was named is the right one, whatever else the list holds.
+        Ok((issue.clone(), undated.filter(|_| asked.is_none()), age))
+    }
+
+    /// The whole text of a document, from the cache or the ministry.
+    async fn text(
+        &self,
+        publication: &'static Publication,
+        issue: &Issue,
+    ) -> Result<(Arc<PdfText>, CacheAge), ToolFailure> {
+        let key = tn_mcp_common::cache_key(&format!(
+            "publication-text-{}-{}",
+            publication.id.replace('/', "-"),
+            tn_tabular::sheet_key(issue.url.as_str())
+        ))?;
+        let client = Arc::clone(&self.finances);
+        let url = issue.url.clone();
+        tn_mcp_common::progress::phase("downloading and reading the document");
+        let text = self
+            .documents
+            .get_or_refresh_remembering(
+                &key,
+                || async move {
+                    let mut held = tn_mcp_common::admission::process().hold_file().await?;
+                    let bytes = client.download(&url).await.map_err(|e| failure(&e))?;
+                    held.holding(bytes.len());
+                    let file_at = tn_mcp_security::redact_url(&url);
+                    tn_mcp_common::off_the_workers("reading the document", move || {
+                        let _held = held;
+                        tn_tabular::isolation::extract_pdf_pages_isolated(
+                            &bytes,
+                            &IngestLimits::default().with_max_rows(MAX_TEXT_PAGES),
+                            1,
+                            &file_at,
+                        )
+                    })
+                    .await
+                },
+                |failed: &ToolFailure| failed.kind() == ToolErrorKind::UnsupportedResource,
+            )
+            .await?;
+        let age = CacheAge::new(text.freshness.age(), text.freshness.is_stale());
+        Ok((text.value, age))
+    }
+
     /// A table of the bulletin of a month, or of the newest.
     async fn bulletin_table(
         &self,
         publication: &'static Publication,
         table: &'static Table,
-        month: Option<Month>,
+        asked: Option<Asked>,
         window: (Option<u32>, Option<u32>),
     ) -> Result<Json<ResultEnvelope<PublicationTable>>, ToolFailure> {
-        if month.is_some_and(|month| month.year < publication.first_year) {
+        if let Some(asked) = &asked
+            && asked.last.year < publication.first_year
+        {
             return Err(ToolFailure::new(
                 ToolErrorKind::UnsupportedResource,
                 format!(
@@ -936,34 +1257,13 @@ impl PublicationsMcpServer {
                     publication.first_year
                 ),
             )
-            .suggesting(
-                "`list_publication_issues` with `year` gives their files. The yearly series go \
-                 back to 1986."
-                    .to_owned(),
-            ));
+            .suggesting(format!(
+                "`read_publication_text` with `issue` `{}` returns its pages as text. The yearly \
+                 series go back to 1986.",
+                asked.id
+            )));
         }
-        let Listed {
-            issues,
-            undated,
-            age: list_age,
-            ..
-        } = self
-            .issues(publication, |issues| match month {
-                None => !issues.is_empty(),
-                Some(month) => {
-                    issues.iter().any(|issue| issue.period.last == month)
-                        // What is not out yet stands on no later page.
-                        || newest(issues).is_some_and(|newest| newest.period.last < month)
-                }
-            })
-            .await?;
-        let found = match month {
-            None => newest(&issues),
-            Some(month) => issues.iter().find(|issue| issue.period.last == month),
-        };
-        let Some(issue) = found else {
-            return Err(no_issue(&issues, month, undated.as_ref()));
-        };
+        let (issue, undated, list_age) = self.issue(publication, Kind::Bulletin, asked).await?;
 
         let name = publication.id.replace('/', "-");
         let key = tn_mcp_common::cache_key(&format!(
@@ -1023,7 +1323,7 @@ impl PublicationsMcpServer {
         ));
         let series = match bulletin.value.get(table.id) {
             Some(Ok(series)) => series,
-            Some(Err(refused)) => return Err(refusal(table, refused, issue)),
+            Some(Err(refused)) => return Err(refusal(table, refused, &issue)),
             None => {
                 return Err(ToolFailure::internal(
                     "a table of the registry was not read",
@@ -1035,11 +1335,9 @@ impl PublicationsMcpServer {
             publication,
             file: &file,
             series,
-            of: Some((issue, table)),
+            of: Some((&issue, table)),
             age,
         };
-        // A month that was named is the right one, whatever else the list holds.
-        let undated = undated.filter(|_| month.is_none());
         Ok(Json(self.table(&read, 0, window)?.with_caveats(undated)))
     }
 
@@ -1220,7 +1518,7 @@ fn known(id: &str) -> Result<&'static Publication, ToolFailure> {
         ToolFailure::invalid_arguments(format!(
             "`{}` is not a publication of this server. It reads: {}.",
             id.trim(),
-            registry::ids().join(", ")
+            registry::ids(|_| true).join(", ")
         ))
     })
 }
@@ -1241,83 +1539,130 @@ fn chosen(tables: &'static [Table], id: Option<&str>) -> Result<&'static Table, 
     })
 }
 
-/// The month an `issue` names. A year is its December, a day its month.
-fn month(issue: &str) -> Result<Month, ToolFailure> {
-    let read = tn_mcp_common::date::read_date(issue).map_err(|_| {
-        ToolFailure::invalid_arguments(format!(
-            "`issue` is a month such as `2025-11`, not `{}`.",
-            issue.trim()
-        ))
-    })?;
-    let end = read.end();
-    Ok(Month {
-        year: end.year,
-        month: end.month,
-    })
+/// The issue a caller names.
+struct Asked {
+    /// As [`Issue::id`].
+    id: String,
+    /// The last month it covers.
+    last: Month,
 }
 
-/// The issue that runs to the latest month. The list is in the order of upload, which is nearly
-/// the same.
+impl Asked {
+    /// Read `issue`. Of a monthly document a year is its December and a day its month; a finance
+    /// law is named by its year alone.
+    fn read(kind: Kind, issue: &str) -> Result<Self, ToolFailure> {
+        let issue = issue.trim();
+        let wrong = || {
+            ToolFailure::invalid_arguments(match kind {
+                Kind::FinanceLaw => format!(
+                    "`issue` is the year of a finance law, such as `2027`, or `2021-amending` for \
+                     the law that amended it, not `{issue}`."
+                ),
+                Kind::Bulletin | Kind::HalfYearReport | Kind::DebtBrochure => {
+                    format!("`issue` is a month such as `2025-11`, not `{issue}`.")
+                }
+            })
+        };
+        let (date, amending) = match issue.strip_suffix("-amending") {
+            Some(year) if kind == Kind::FinanceLaw => (year, "-amending"),
+            _ => (issue, ""),
+        };
+        let end = tn_mcp_common::date::read_date(date)
+            .map_err(|_| wrong())?
+            .end();
+        let last = Month {
+            year: end.year,
+            month: end.month,
+        };
+        if kind != Kind::FinanceLaw {
+            return Ok(Self {
+                id: month_id(last),
+                last,
+            });
+        }
+        if date.len() != 4 {
+            return Err(wrong());
+        }
+        Ok(Self {
+            id: format!("{date}{amending}"),
+            last,
+        })
+    }
+}
+
+/// The issue that covers the latest month, and of two the later upload. The list is in the order
+/// of upload, which is nearly the same.
 fn newest(issues: &[Issue]) -> Option<&Issue> {
     issues
         .iter()
+        .rev()
         .filter(|issue| !issue.replaced)
         .max_by_key(|issue| issue.period)
 }
 
 fn summary(publication: &Publication, issue: &Issue, clean: &mut Sanitiser) -> IssueSummary {
-    let Month { year, month } = issue.period.last;
     IssueSummary {
-        issue: format!("{year:04}-{month:02}"),
+        issue: issue.id.clone(),
         title: clean.text(&issue.title),
         period_start: issue.period.start(),
         period_end: issue.period.end(),
         file: tn_mcp_security::redact_url(&issue.url),
-        read_as_tables: year >= publication.first_year,
+        also_at: issue
+            .also_at
+            .iter()
+            .map(tn_mcp_security::redact_url)
+            .collect(),
+        read_as_tables: publication.has_tables()
+            && issue.period.last.year >= publication.first_year,
         replaced: issue.replaced,
     }
 }
 
-/// No bulletin for the month asked for, and which there are.
-fn no_issue(issues: &[Issue], month: Option<Month>, undated: Option<&Caveat>) -> ToolFailure {
-    let label = |month: Month| format!("{:04}-{:02}", month.year, month.month);
+/// No document for the period asked for, and which there are.
+fn no_issue(
+    kind: Kind,
+    issues: &[Issue],
+    asked: Option<&Asked>,
+    undated: Option<&Caveat>,
+) -> ToolFailure {
+    let noun = kind.noun();
     let also = undated.map_or_else(String::new, |undated| format!(" {}", undated.describe()));
-    let newest = newest(issues).map(|issue| issue.period.last);
-    let (Some(month), Some(newest)) = (month, newest) else {
+    let (Some(asked), Some(newest)) = (asked, newest(issues)) else {
         return ToolFailure::new(
             ToolErrorKind::NotFound,
-            "the ministry's list holds no monthly bulletin",
+            format!("the ministry's list holds no {noun}"),
         );
     };
     let failed = ToolFailure::new(
         ToolErrorKind::NotFound,
-        format!("the ministry's list has no bulletin for {}", label(month)),
+        format!("the ministry's list has no {noun} for {}", asked.id),
     );
-    if month > newest {
-        return failed.suggesting(format!("The newest is for {}.{also}", label(newest)));
+    if asked.last > newest.period.last {
+        return failed.suggesting(format!("The newest is for {}.{also}", newest.id));
     }
-    let mut near: Vec<Month> = issues
+    let year = asked.last.year;
+    let mut near: Vec<&str> = issues
         .iter()
-        .map(|issue| issue.period.last)
-        .filter(|other| other.year == month.year)
+        .filter(|issue| issue.period.last.year == year)
+        .map(|issue| issue.id.as_str())
         .collect();
     near.sort_unstable();
     near.dedup();
-    let near: Vec<String> = near.into_iter().map(label).collect();
-    failed.suggesting(if near.is_empty() {
-        format!("It has none for {} at all.{also}", month.year)
+    let runs = if kind == Kind::Bulletin {
+        " Each runs from January."
     } else {
-        format!(
-            "Of {} it has: {}. Each runs from January.{also}",
-            month.year,
-            near.join(", ")
-        )
+        ""
+    };
+    failed.suggesting(if near.is_empty() {
+        format!("It has none for {year} at all.{also}")
+    } else {
+        format!("Of {year} it has: {}.{runs}{also}", near.join(", "))
     })
 }
 
-/// The bulletins of a list whose title names no month, as a caveat; `None` when every one does.
-fn undated(entries: &[Entry]) -> Option<Caveat> {
-    let named: Vec<String> = issues::undated(entries)
+/// The documents of a list whose title names no period, as a caveat; `None` when every one does.
+fn undated(kind: Kind, entries: &[Entry]) -> Option<Caveat> {
+    let named: Vec<String> = issues::undated(kind, entries)
         .into_iter()
         .take(3)
         .map(|entry| {
@@ -1326,9 +1671,15 @@ fn undated(entries: &[Entry]) -> Option<Caveat> {
             format!("`{title}` ({})", tn_mcp_security::redact_url(&entry.url))
         })
         .collect();
+    let period = if kind == Kind::FinanceLaw {
+        "year"
+    } else {
+        "month"
+    };
     (!named.is_empty()).then(|| Caveat::PartialCoverage {
         detail: format!(
-            "the title of a bulletin in the ministry's list names no month, so it is not offered: {}",
+            "the title of a {} in the ministry's list names no {period}, so it is not offered: {}",
+            kind.noun(),
             named.join(", ")
         ),
     })
@@ -1338,6 +1689,15 @@ fn undated(entries: &[Entry]) -> Option<Caveat> {
 fn refusal(table: &Table, refused: &Refused, issue: &Issue) -> ToolFailure {
     let mut clean = Sanitiser::new(Budget::default());
     let page = refused.page.map_or(1, |page| page);
+    // A page that cannot be read has no text either.
+    let text = match (&refused.why, refused.page) {
+        (Why::UnknownLayout(_) | Why::FailedChecks(_), Some(page)) => format!(
+            " `read_publication_text` with `issue` `{}` and `from_page` {page} returns that page \
+             as text.",
+            issue.id
+        ),
+        _ => String::new(),
+    };
     let said = match &refused.why {
         Why::UnknownLayout(what) => match refused.page {
             Some(page) => format!(
@@ -1361,8 +1721,8 @@ fn refusal(table: &Table, refused: &Refused, issue: &Issue) -> ToolFailure {
         }
     };
     ToolFailure::new(ToolErrorKind::UnsupportedResource, clean.text(&said)).suggesting(format!(
-        "No figure is returned, because one under the wrong heading looks like a right one. The \
-         bulletin itself: {}#page={page}",
+        "No figure is returned, because one under the wrong heading looks like a right one.{text} \
+         The bulletin itself: {}#page={page}",
         tn_mcp_security::redact_url(&issue.url)
     ))
 }
@@ -1465,6 +1825,38 @@ fn document(
     })
 }
 
+/// The first pages of a document, for a client that reads documents.
+fn text_document(
+    id: &DocumentId,
+    answer: &ResultEnvelope<PublicationText>,
+) -> tn_mcp_common::FetchedDocument {
+    let data = &answer.data;
+    let mut text = format!("{} ({})", data.issue.title, data.issue.issue);
+    for page in &data.pages {
+        text.push_str(&format!("\n\n[page {}]\n{}", page.number, page.text));
+    }
+    let mut caveats: Vec<String> = answer.caveats.iter().map(Caveat::describe).collect();
+    caveats.extend(data.note.clone());
+    if data.next_page.is_some() {
+        caveats.push(format!(
+            "these are the first {} of {} pages; `read_publication_text` reads the others",
+            data.returned, data.total_pages
+        ));
+    }
+    tn_mcp_common::FetchedDocument::new(tn_mcp_common::FetchedParts {
+        id: id.to_string(),
+        title: data.title.clone(),
+        text,
+        url: answer.source.url.clone(),
+        metadata: Some(tn_mcp_common::DocumentMetadata {
+            portal: FINANCES.to_owned(),
+            retrieved_at: answer.source.retrieved_at.clone(),
+            terms: answer.source.terms.clone(),
+            caveats,
+        }),
+    })
+}
+
 /// No figure, the place that does not fit, and where the file is.
 fn unknown_layout(what: &str, url: &url::Url) -> ToolFailure {
     let what = Sanitiser::new(Budget::default()).text(what);
@@ -1559,7 +1951,7 @@ impl ServerHandler for PublicationsMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(SERVER, env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia budget and debt publications")
-            .with_description("Read-only access to the yearly and monthly budget and public debt tables of the Tunisian Ministry of Finance.")
+            .with_description("Read-only access to the budget and public debt tables, finance laws and budget reports of the Tunisian Ministry of Finance.")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }
@@ -1633,10 +2025,13 @@ mod tests {
         let table = publication.and_then(|p| p.tables().first()).unwrap();
         let url = url::Url::parse("https://www.finances.gov.tn/a.pdf").unwrap();
         let title = "Résultats Provisoires de l'Exécution du Budget de l'Etat à fin Mai 2025";
-        let issue = issues::bulletins(&[Entry {
-            title: title.to_owned(),
-            url,
-        }]);
+        let issue = issues::issues_of(
+            Kind::Bulletin,
+            &[Entry {
+                title: title.to_owned(),
+                url,
+            }],
+        );
         let hidden = "LF\u{202E}X\u{E0041}\u{200B}";
         for why in [
             Why::UnknownLayout(format!("the heading `{hidden}` is not known")),

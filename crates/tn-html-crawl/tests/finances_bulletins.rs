@@ -17,7 +17,7 @@ use std::path::PathBuf;
 
 use tn_html_crawl::CrawlError;
 use tn_html_crawl::publications::{
-    Entry, Issue, Month, PAGES, Refused, Series, SeriesColumn, SeriesRow, Why, bulletins,
+    Entry, Issue, Kind, Month, PAGES, Refused, Series, SeriesColumn, SeriesRow, Why, issues_of,
     period_of, read_bulletin, read_list,
 };
 use tn_tabular::{IngestLimits, PlacedPages, PlacedText};
@@ -251,7 +251,7 @@ fn every_month_of_2024_and_2025_is_listed_with_its_period() {
         let (html, url) = list_page(number);
         entries.extend(read_list(&html, &url, number).unwrap().entries);
     }
-    let issues = bulletins(&entries);
+    let issues = issues_of(Kind::Bulletin, &entries);
     for year in [2024, 2025] {
         let months: BTreeSet<u8> = issues
             .iter()
@@ -272,17 +272,20 @@ fn of_two_files_for_one_month_the_later_upload_is_first_and_the_other_is_marked(
         url: Url::parse(&format!("https://www.finances.gov.tn/{file}")).unwrap(),
     };
     let title = "Résultats Provisoires de l'Exécution de Budget de l'Etat à fin Avril 2017";
-    let issues = bulletins(&[
-        entry(title, "new.pdf"),
-        entry("Budget Citoyen 2017", "citizen.pdf"),
-        entry(title, "old.pdf"),
-        // The same file again: a document was added while the pages were read.
-        entry(title, "old.pdf"),
-        entry(
-            "Résultats Provisoires de l'Exécution de Budget",
-            "no-period.pdf",
-        ),
-    ]);
+    let issues = issues_of(
+        Kind::Bulletin,
+        &[
+            entry(title, "new.pdf"),
+            entry("Budget Citoyen 2017", "citizen.pdf"),
+            entry(title, "old.pdf"),
+            // The same file again: a document was added while the pages were read.
+            entry(title, "old.pdf"),
+            entry(
+                "Résultats Provisoires de l'Exécution de Budget",
+                "no-period.pdf",
+            ),
+        ],
+    );
     let seen: Vec<(&str, bool)> = issues
         .iter()
         .map(|issue: &Issue| (issue.url.path(), issue.replaced))

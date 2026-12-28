@@ -180,7 +180,10 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
         .filter_map(Value::as_str)
         .map(|name| {
             let value = match name {
-                "publication" if tool.name == "list_publication_issues" => {
+                "publication"
+                    if ["list_publication_issues", "read_publication_text"]
+                        .contains(&tool.name.as_ref()) =>
+                {
                     json!("finances/monthly-budget")
                 }
                 "indicators" => json!(["27523489"]),

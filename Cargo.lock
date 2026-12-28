@@ -2581,6 +2581,7 @@ dependencies = [
 name = "tn-html-crawl"
 version = "1.5.0"
 dependencies = [
+ "lopdf",
  "reqwest",
  "rmcp",
  "schemars",

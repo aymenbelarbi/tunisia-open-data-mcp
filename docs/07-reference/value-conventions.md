@@ -191,6 +191,7 @@ tenants and billing is missing.
 | `read_environment_inventory` | `spreadsheet tables` |
 | `read_pdf_resource` | `pdf text` |
 | `read_publication_table` | `yearly series` |
+| `read_publication_text` | `pdf text` |
 | `read_tabular_resource` | `spreadsheet tables` |
 | `search` on `tn-environnement-mcp` | `documents` |
 | `search` on `tn-ins-mcp` | `documents` |
@@ -366,7 +367,7 @@ A row whose date is not one of those shapes is counted in `unreadable_dates`, le
 
 ### `pdf text`
 
-`read_pdf_resource`. The text layer of a PDF, extracted when the file is first read.
+`read_pdf_resource` and `read_publication_text`. The text layer of a PDF, extracted when the file is first read.
 
 | Topic | Statement | Status | Code | Test |
 |---|---|---|---|---|

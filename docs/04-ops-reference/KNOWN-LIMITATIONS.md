@@ -570,8 +570,8 @@ a child past the limit, add a `query` below the same parent.
 ### State budget: six yearly workbooks, and what they leave out
 
 `tn-publications-mcp` reads six workbooks of the finance ministry and its monthly bulletins, which the
-next section is about. The finance laws, the half-yearly reports and the debt brochures are PDF files
-that no tool reads yet. A question about the text of a law has no answer here.
+next section is about. The finance laws, the half-yearly reports and the debt brochures are read
+[as text](#finance-laws-half-yearly-reports-and-debt-brochures-text-only).
 
 - **A result can still change.** The workbooks do not say whether the accounts behind a result are
   closed. The server tells the assistant so when it connects.
@@ -599,7 +599,7 @@ that no tool reads yet. A question about the text of a law has no answer here.
 - **Months that are missing on the ministry's list**, before 2022: January of 2018 to 2021, April and
   October 2018 (the bulletin of May 2018 covers April), February, October and November 2019, and February
   2020.
-- **Bulletins before 2018** are listed with their address and not read.
+- **Bulletins before 2018** are read as text and not as tables.
 - **July 2021** is made of pictures: no table of it is read.
 - **Single tables that are not read:** non-tax revenue of February and September 2018, treasury
   operations of February 2025, public debt of March 2020. Bulletins that were not tried may have others.
@@ -608,6 +608,24 @@ that no tool reads yet. A question about the text of a law has no answer here.
   budget law of 2022 is an example: its parts do not make the printed total.
 - **An older month takes longer the first time.** The program reads the ministry's list from the newest page
   on, one request a second, and up to 19 pages for the oldest.
+
+### Finance laws, half-yearly reports and debt brochures: text only
+
+`read_publication_text` returns the pages of these PDF files. No table in them is rebuilt.
+
+- **15 of the 32 finance laws cannot be read.** The fonts of those of 2001 to 2007, 2009 to 2011, 2014,
+  2016, 2017 and 2019 name the wrong letters or none, and the law that amended the one of 2013 is a scan.
+  They are listed with their address, so that a person can read them. All were tried on 2026-12-28.
+- **Three publications are found by title.** The drafts, presentations and annexes of a law are on
+  the ministry's page and are not offered. The results of bond auctions are not either.
+- **There is no search inside a text.** `search` looks in what the publications are about. To find an
+  article of a law, the assistant reads its pages, at most ten a call.
+- **The half-yearly report of June 2021 is a scan.** In those of June 2022 to June 2023 some letters have
+  no name (`�`), and in those of December 2023 to December 2024 `في` stands as `ي زف`. The figures of
+  the pages compared are right.
+- **The debt brochures stop at December 2021.** The ministry has put none on its list since.
+- **The words of a law are the ministry's file.** A vowel sign or a space can be missing from the text, so
+  a lawyer should quote the page.
 
 ### Monthly PDF reports: what can be read exactly
 
