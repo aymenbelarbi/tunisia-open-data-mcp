@@ -1,0 +1,26 @@
+// title: How a question about a published file becomes a cell
+// alt: The assistant calls a tool of tn-publications-mcp with a publication and a date. The registry finds the publication and its adapter. If the list of issues is not in the cache, the adapter reads the publisher's page through the shared web client and picks the issue. If the parsed file is not in the cache, the file is downloaded and parsed in a separate process. The adapter then checks the layout. When it fits, the answer holds the figures, each with its unit, its year, its status and its cell. When it does not fit, the answer refuses and gives the file's address.
+digraph publications_read {
+  // @style
+  rankdir=TB;
+  nodesep="0.35";
+
+  ask      [kind=actor label=<<B>The assistant</B><BR/><small>names a publication<BR/>and a date</small>>];
+  program  [kind=program label=<<B>tn-publications-mcp</B><BR/><small>finds the publication<BR/>and its adapter</small>>];
+  index    [kind=store label=<<B>List of issues</B><BR/><small>kept in the cache</small>>];
+  page     [kind=portal label=<<B>Publisher's page</B><BR/><small>links the files</small>>];
+  file     [kind=portal label=<<B>Publisher's file</B><BR/><small>workbook, report or page</small>>];
+  parsed   [kind=store label=<<B>Parsed file</B><BR/><small>kept in the cache</small>>];
+  fits     [kind=decision label=<Does the layout<BR/>fit the rules?>];
+  figures  [kind=ok label=<<B>Figures</B><BR/><small>with unit, year, status<BR/>and cell</small>>];
+  refused  [kind=stop label=<<B>No figure</B><BR/><small>the reason and<BR/>the file's address</small>>];
+
+  ask -> program;
+  program -> index [label="which issue?"];
+  page -> index [label="when absent\nor too old"];
+  index -> parsed [label="its address"];
+  file -> parsed [label="when absent\nor too old"];
+  parsed -> fits;
+  fits -> figures [label="yes"];
+  fits -> refused [label="no" kind=no];
+}

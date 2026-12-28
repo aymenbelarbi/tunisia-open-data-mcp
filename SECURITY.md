@@ -58,9 +58,9 @@ fingerprint and the command that prints it are in
 
 ### Some hosts are trusted through one national certificate authority only
 
-`agridata.tn` and `transport.tn` with their subdomains, `marchespublics.gov.tn` and
-`www.marchespublics.gov.tn` send complete chains that end at TunTrust, Tunisia's national
-certificate authority. The TLS library these servers use refuses those chains: the TunTrust
+`agridata.tn` and `transport.tn` with their subdomains, `marchespublics.gov.tn`,
+`www.marchespublics.gov.tn` and `www.finances.gov.tn` send complete chains that end at TunTrust,
+Tunisia's national certificate authority. The TLS library these servers use refuses those chains: the TunTrust
 certificate carries a name constraint of a kind the library does not evaluate
 (`directoryName C=TN`).
 

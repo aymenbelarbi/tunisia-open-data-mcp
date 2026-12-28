@@ -162,6 +162,14 @@ evidence test has no exception. `openbaladiati.tn` (now an unrelated blog) and
 owner is on record. A resource on `www.cmam.tn` is answered without a request, as withheld for
 ownership, not as dead.
 
+Three public bodies' own websites are on a third list, `HostAllowlist::publishers`:
+`www.finances.gov.tn`, `www.energiemines.gov.tn` and `www.onagri.nat.tn` (#564,
+[ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). The list is
+kept apart so that neither side can lead to the other: an address in a portal's metadata still
+cannot send a program to a ministry's website, and a link on a ministry's page cannot send the
+publications program to a portal. No program uses the list yet. All three are HTTPS only, asked once
+a second, and matched by their exact name.
+
 A host is contacted on its scheme's default port only. A family name whose DNS answer holds
 only loopback, private, link-local or other non-public addresses is not connected to
 (`tn_http`'s `resolve.rs`, SEC-22). Formats are allowlisted, and XLSX is size- and ratio-capped

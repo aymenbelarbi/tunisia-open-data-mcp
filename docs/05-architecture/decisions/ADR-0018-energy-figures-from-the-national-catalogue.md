@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | ACCEPTED |
+| Status | SUPERSEDED by [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) on 2026-12-27 |
 | Date | 2026-12-22 |
 | Decided | 2026-12-22. The repository owner asked on 2026-12-21 that the family cover Tunisia's energy figures. The AI agent working on this repository, as Technical Lead, decided what is covered now, on the owner's standing instruction to decide such questions; the owner can reverse it. One point is left to the owner |
 | Decision owner | Technical Lead |

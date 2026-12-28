@@ -250,6 +250,28 @@ Custom CakePHP, no API. Named-parameter routes:
 /fr/datas/index/categorie:7
 ```
 
+### Publishers of files: finance, energy, agriculture observatory
+
+No program reads these addresses yet. All answered 200 on 2026-12-28
+([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
+
+```
+https://www.finances.gov.tn/fr/les-indicateurs/synthese-des-resultats-des-finances-publiques-budget-de-letat
+https://www.finances.gov.tn/fr/les-indicateurs/ressources
+https://www.finances.gov.tn/fr/les-indicateurs/depenses
+https://www.finances.gov.tn/fr/telechargement?field_secteur_et_domaines_target_id=75&page=<n>   bulletins
+https://www.energiemines.gov.tn/fr/tc/publications/                                            links are relative to /
+https://www.onagri.nat.tn/search_3/fr/181?titre=<year, month or day>&limit=100&page=<n>         rainfall
+https://www.onagri.nat.tn/Marche-de-gros-bir-el-kasaa/fr/62?limit=100&page=<n>                  wholesale prices
+```
+
+On ONAGRI use `titre=`, not `annee=`, which is ignored for the current year. A page number past
+the end returns the last page again.
+
+The shared client may reach these three hosts since #564, over HTTPS only and at one request a
+second: the finance ministry through the TunTrust anchor, the two others through the ordinary store.
+A request may take 60 seconds, and 120 on the energy site.
+
 ### Register: `registre.data.gov.tn`
 
 Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.

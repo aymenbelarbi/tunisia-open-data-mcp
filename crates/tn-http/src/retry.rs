@@ -216,6 +216,21 @@ const DEFAULT_BUDGET_CONSIDERED: &[(&str, &str)] = &[
         "www.environnement.gov.tn",
         "seven static workbooks on a TYPO3 site. Nothing has been observed failing.",
     ),
+    (
+        "www.finances.gov.tn",
+        "every request answered on 2026-12-27 and 2026-12-28. No failure has been recorded \
+         that five attempts do not fit.",
+    ),
+    (
+        "www.energiemines.gov.tn",
+        "slow at times rather than failing: four of nine reports were not complete after 14 \
+         seconds on 2026-12-27. Its lever is the 120s request timeout, not the attempt count.",
+    ),
+    (
+        "www.onagri.nat.tn",
+        "every request answered on 2026-12-27 and 2026-12-28. No failure has been recorded \
+         that five attempts do not fit.",
+    ),
 ];
 
 impl RetryPolicy {
@@ -340,7 +355,10 @@ mod tests {
     #[test]
     fn every_api_host_has_a_budget_or_a_reason_for_the_default() {
         let budgeted: Vec<&str> = RetryPolicy::hosts_with_their_own_budget().collect();
-        for host in crate::allowlist::API_HOSTS {
+        for host in crate::allowlist::API_HOSTS
+            .iter()
+            .chain(crate::allowlist::PUBLISHER_HOSTS)
+        {
             let has_own = budgeted.contains(host);
             let considered = RetryPolicy::why_default_budget(host).is_some();
             assert!(
@@ -364,9 +382,11 @@ mod tests {
         let budgeted: Vec<&str> = RetryPolicy::hosts_with_their_own_budget().collect();
         for host in RetryPolicy::hosts_on_the_default_by_decision() {
             assert!(
-                crate::allowlist::API_HOSTS.contains(&host),
+                crate::allowlist::API_HOSTS.contains(&host)
+                    || crate::allowlist::PUBLISHER_HOSTS.contains(&host),
                 "{host} has a recorded reason for taking the default retry budget and is \
-                 not an API host — the reason describes a host nothing reaches."
+                 neither an API host nor a publisher of files — the reason describes a host \
+                 nothing reaches."
             );
             assert!(
                 !budgeted.contains(&host),

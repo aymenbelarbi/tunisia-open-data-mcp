@@ -1,0 +1,34 @@
+# Recorded publications
+
+Files that three publishers put on their own sites, for the offline tests of the publications
+module ([#553](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/553)). Each was
+downloaded on 2026-12-27 and again on 2026-12-28, with the same bytes both times. The evidence
+is in [`RECON-2026-12-27.md`](../../docs/07-reference/RECON-2026-12-27.md).
+
+"Whole" means the complete file, "page" one page cut from a longer report. The hash is that of
+the file the publisher serves, not of the recording, because each recording was changed:
+
+- **Names.** The hidden properties of the workbooks and of the rainfall report name the employee
+  who made them. The name is overwritten with "name removed" of the same length; no other byte
+  changed, and every cell and word reads the same.
+- **Pages.** A page cut from a report carries none of the report's properties.
+  `conjoncture-2026-10-page-5.pdf` also lost its embedded fonts and picture data, to go from
+  1.3 MB to 43 KB: the text and the position of each word are the same in this project's reader
+  and in Poppler's.
+- `bir-el-kassaa-2026-07.html` is unchanged.
+
+| File | Part | SHA-256 of what the publisher serves | Published at |
+|---|---|---|---|
+| `finances/indicateurs-2026-09-01.xls` | whole | `7e6e169eaed398fdf6e1450f2eecbecfe3ddcb4fcda31b998d5e2865cfb21e2c` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/indicateurs%20des%20fin%20pub%20LF2026.xls) |
+| `finances/recettes-fiscales-2026-07-31.xls` | whole | `251c5aa86f57b5293a10fa048a496e9f9a05c3df8f7cbb271744248054886e03` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/S%C3%A9rie%20Recettes_fiscales_fr.xls) |
+| `finances/recettes-non-fiscales-2026-07-31.xls` | whole | `9e7cb518af6dc2f598e52af76e141149ec1ea942ec32ab8afc491e22a2fef3dc` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/S%C3%A9rie%20Recettes_non_fiscales.xls) |
+| `finances/emprunts-2026-07-31.xls` | whole | `7b2e9dc91a0b0e78b738dc5533cf886f6f4a100cd7d31691b19e59f2279eaff7` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/S%C3%A9rie%20ressources_emprunts_fr.xls) |
+| `finances/depenses-2026-08-04.xls` | whole | `16bd17b320a85b48f1e538b177a19326659ad2ef0db17ac669a76a8c7a62fb71` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/S%C3%A9rie%20repartition_economique_des_depenses_fr_LF2026.xls) |
+| `finances/service-dette-2026-07-31.xls` | whole | `bb0b1c4aca4972ec4a7c7d8508153c5d113e9da114bb4abbddb279e4138fb7f5` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/S%C3%A9rie%20service%20de%20la%20dette%20publique.xls) |
+| `finances/bulletin-2025-12-page-6.pdf` | page 6 | `d37ade1e5673b35a2dc10b65fb02853eac80e6cd13fcc5a5484de4ce29fc227f` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/2026-02/R%C3%A9sultats%20provisoires%20de%20l%27ex%C3%A9cution%20du%20Budget%20%C3%A0%20fin%20D%C3%A9cembre%202025.pdf) |
+| `energiemines/conjoncture-2026-10-page-5.pdf` | page 5 | `d0ea92e864cf97b55617fe94b5f95e9e989fadc61ac1d3fe3b5d75cdd0cd4a09` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf) |
+| `onagri/pluviometrie-2026-12-25.pdf` | whole | `a5f92adb61fe5761cf07298ad58b9a84b01f6f98ff3c60f9cdb8317620c3477c` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798188576_733c65d2679804b41327.pdf) |
+| `onagri/bir-el-kassaa-2026-07.html` | whole | `ba395bbad6d26326bc4a50b24367cb8e2208137cab00d34ac1f8461d5583167d` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1785832234_ae8a0db03f6b114c96cc.html) |
+
+The date in the name of a finance workbook is the day the server says it last changed. The
+publishers state no terms of reuse for these files.

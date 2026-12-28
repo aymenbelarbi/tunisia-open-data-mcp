@@ -537,6 +537,27 @@ not been re-measured ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-1
 
 ## Portals that are unavailable
 
+### Certificates of the publishers of files, and when they expire
+
+Read on 2026-12-28. No program accepts an expired certificate, so from its date a site that was not
+renewed answers `portal_unavailable` with that reason.
+
+| Site | Issued by | Valid until |
+|---|---|---|
+| `www.finances.gov.tn` | TunTrust Services CA | 2027-01-12 |
+| `www.onagri.nat.tn` | Let's Encrypt | 2027-02-28 |
+| `www.energiemines.gov.tn` | Sectigo | 2027-06-23 |
+
+### MCP-02 agridata — expired certificate since 2026-12-26
+
+The certificate of `catalog.agridata.tn` was valid until 2026-12-26 at 07:18 UTC and had not been
+renewed on 2026-12-28. No server of this family accepts an expired certificate, so every
+agriculture and climate tool answers `portal_unavailable` and says why: *presented a certificate
+this client will not accept: invalid peer certificate: certificate expired*. The portal is asked
+again every five minutes, and the tools work again as soon as its operator installs a new
+certificate. Nothing needs to change here. The certificate names the Observatoire National de
+l'Agriculture as its holder ([evidence](../07-reference/RECON-2026-12-27.md#5-the-agriculture-catalogue-could-not-be-compared)).
+
 ### MCP-04 transport — unreachable since 2026-10-12
 
 `catalogue-data.transport.tn` last answered the weekly drift run on **2026-10-05**, and has
@@ -854,6 +875,11 @@ was confirmed against the peer's own certificate before anything changed: leaf
 `TunTrust Services CA`. Same chain, same constraint, same fix; it went unnoticed for nine
 days longer than the portals did purely because nobody had ever fetched from it. With
 `TlsProfile::TunTrust` it verifies and returns 91,155 bytes.
+
+**A fourth followed on 2026-12-28.** `www.finances.gov.tn` is refused by the ordinary store and
+accepted through this anchor. Its chain is recorded in
+`fixtures/tls/finances-chain-2026-12-28.pem`, and `crates/tn-http/tests/tuntrust_chain.rs`
+reproduces both answers without a network.
 
 The set of affected hosts is not a fixed pair. TunTrust is Tunisia's national CA, so it is
 whichever hosts get exercised. Treat any new `.gov.tn` download host as a candidate until a

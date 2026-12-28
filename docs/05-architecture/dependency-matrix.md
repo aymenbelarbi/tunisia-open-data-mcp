@@ -76,6 +76,13 @@ one-portal server crate that would exist only for symmetry.
 5. No cycles, including through features. `tn-http/mcp` enables `tn-mcp-common`, so
    `tn-mcp-common` must never depend on `tn-http`.
 
+### Planned: `tn-publications-mcp`
+
+Not built. The program for publishers of files will depend on `tn-html-crawl`, like
+`tn-interieur-mcp` and `tn-environnement-mcp`, and adds no crate and no edge between crates. Its module moves to a
+crate when a second program needs it or when it passes 4,000 lines
+([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)).
+
 ## The `mcp` feature, and why it exists
 
 `impl From<HttpError> for ToolFailure` has to live in the crate that owns one of the two
