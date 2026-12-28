@@ -110,8 +110,8 @@ exists for symmetry.
 `tn-publications-mcp` is for public bodies that put workbooks, PDF reports and tables on their own
 sites ([ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)). It
 reads two so far. From the finance ministry: six yearly workbooks, a monthly bulletin in PDF, and the text of
-its laws, reports and debt brochures. From the energy ministry: the text of its monthly report and of its yearly
-balances. Rainfall and wholesale prices are next. Its code is the crate `tn-publications`, with one adapter per publisher
+its laws, reports and debt brochures. From the energy ministry: its monthly report, as text and as ten tables, and its
+yearly balances. Rainfall and wholesale prices are next. Its code is the crate `tn-publications`, with one adapter per publisher
 ([design](../05-architecture/publications-program.md)).
 [Roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order.
 

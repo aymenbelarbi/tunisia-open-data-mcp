@@ -51,6 +51,9 @@ impl std::fmt::Display for Status {
 pub struct SeriesColumn {
     /// The header as the file writes it.
     pub label: String,
+    /// What the column counts, in a table whose columns are not years, such as `natural gas`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// The year the figures are for.
     pub year: u16,
     /// The months of the year the figures cover, such as `January-November`. Absent for a whole
@@ -65,10 +68,13 @@ pub struct SeriesColumn {
 }
 
 impl SeriesColumn {
-    /// The name of this column's values in an answer, such as `2025 result` or
-    /// `January-November 2025 provisional`.
+    /// The name of this column's values in an answer, such as `2025 result`,
+    /// `January-November 2025 provisional` or `natural gas`.
     #[must_use]
     pub fn key(&self) -> String {
+        if let Some(name) = &self.name {
+            return name.clone();
+        }
         match &self.months {
             Some(months) => format!("{months} {} {}", self.year, self.status),
             None => format!("{} {}", self.year, self.status),
@@ -113,7 +119,8 @@ pub struct TableRow {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub of: Option<usize>,
     /// The values by year and status, such as `2025 result`, one for each column; `null` where
-    /// the cell is empty. Empty for a heading, which has no figures.
+    /// the cell is empty. In a table whose columns have a `name`, by that name and without the
+    /// empty cells. Empty for a heading, which has no figures.
     pub values: BTreeMap<String, Option<f64>>,
     /// The row as the page of a PDF prints it, from left to right, with a bar between two columns.
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -17,6 +17,7 @@ pub(crate) const TABLES: &[Table] = &[
                 déficit énergétique solde ressources demande redevance indépendance \
                 العجز الطاقي ميزان الطاقة الأولية الموارد الطلب الإتاوة",
         unit: "ktep-pci",
+        note: None,
         layouts: &[Layout {
             heading: "bilan d'energie primaire",
             rows: BALANCE,
@@ -44,6 +45,7 @@ pub(crate) const TABLES: &[Table] = &[
                 importations exportations valeur facture coût balance commerciale déficit dinars \
                 واردات صادرات الطاقة قيمة فاتورة الميزان التجاري الطاقي مليون دينار",
         unit: "million TND",
+        note: None,
         layouts: TRADE,
     },
     Table {
@@ -54,6 +56,7 @@ pub(crate) const TABLES: &[Table] = &[
                 importations exportations quantité équivalent pétrole ktep \
                 كمية واردات صادرات الطاقة مكافئ نفط",
         unit: "ktep-pci",
+        note: None,
         layouts: TRADE,
     },
     Table {
@@ -64,6 +67,7 @@ pub(crate) const TABLES: &[Table] = &[
                 importations exportations quantité poids tonnes \
                 كمية واردات صادرات الطاقة طن",
         unit: "kt",
+        note: None,
         layouts: TRADE,
     },
     Table {
@@ -76,6 +80,7 @@ pub(crate) const TABLES: &[Table] = &[
                 pétrole brut production champ champs gisement concession condensat gpl \
                 إنتاج النفط الخام البترول حقول الحقول البرمة عشتار سيدي مرزوق",
         unit: "kt",
+        note: None,
         layouts: &[Layout {
             heading: "principaux champs petroliers",
             rows: CRUDE,
@@ -125,6 +130,7 @@ pub(crate) const TABLES: &[Table] = &[
                 algérie algérien gazoduc \
                 إنتاج الغاز الطبيعي حقول الموارد الإتاوة شراءات الجزائر",
         unit: "ktep-pci",
+        note: None,
         layouts: &[Layout {
             heading: "ressources en gaz naturel",
             rows: GAS,
@@ -160,6 +166,7 @@ pub(crate) const TABLES: &[Table] = &[
                 lampant kérosène carburants coke \
                 استهلاك المواد البترولية البنزين القازوال المحروقات غاز البترول المسال الكيروزان",
         unit: "ktep",
+        note: None,
         layouts: &[Layout {
             heading: "consommation des produits petroliers",
             rows: PRODUCTS,
@@ -199,6 +206,7 @@ pub(crate) const TABLES: &[Table] = &[
                 gaz naturel demande consommation centrales pression haute moyenne basse clients \
                 الطلب على الغاز الطبيعي استهلاك الغاز محطات الضغط",
         unit: "ktep-pci",
+        note: None,
         layouts: &[Layout {
             heading: "demande de gaz naturel",
             rows: GAS_DEMAND,
@@ -218,6 +226,7 @@ pub(crate) const TABLES: &[Table] = &[
                 autoproducteurs échanges sonelgaz gecol importations algérie libye \
                 إنتاج الكهرباء الشمسية الرياح الطاقات المتجددة الستاغ واردات الجزائر ليبيا",
         unit: "GWh",
+        note: None,
         layouts: &[
             Layout {
                 heading: "production d'electricite",
@@ -243,6 +252,7 @@ pub(crate) const TABLES: &[Table] = &[
                 ventes vendue clients consommation tension haute moyenne basse \
                 مبيعات الكهرباء استهلاك الجهد",
         unit: "GWh",
+        note: None,
         layouts: &[Layout {
             heading: "ventes d'electricite",
             rows: ELECTRICITY_SALES,
@@ -944,4 +954,362 @@ const ELECTRICITY_SALES: &[Row] = &[
     .of("total"),
     row("low", "Basse tension / Low voltage", &["basse tension"]).of("total"),
     row("total", "Total des ventes / Total sales", &["total ventes"]),
+];
+
+/// The one table of the ministry's yearly balance. Its headings and labels are drawn in pieces, so
+/// a row is known by its whole label in small letters, without accents and blanks.
+pub(crate) const BALANCES: &[Table] = &[Table {
+    id: "balance",
+    title: "Bilan national de l'énergie",
+    title_en: "National energy balance of a year, by use and form of energy",
+    words: "final consumption gross inland primary production import export transformation losses \
+            industry chemicals cement minerals paper textiles transport road rail air pipeline homes \
+            households shops hotels farming agriculture fishing sector use uses used \
+            annual year yearly \
+            consommation finale intérieure brute production primaire importation exportation \
+            transformation pertes industrie chimie papier textiles transport routes foyers \
+            domestiques commerce agriculture pêche secteur annuel année \
+            الاستهلاك النهائي الإنتاج الأولي الصناعة النقل المنازل الأسر التجارة الفلاحة القطاع \
+            السنوي السنة",
+    unit: "ktep",
+    note: Some(
+        "By the ministry's note on method, biomass is a projection from a survey of 1997, how \
+         diesel, LPG, kerosene and fuel oil are shared among the sectors is an estimate, and the \
+         gas that Algeria leaves as a royalty counts as an import, which it does not in the \
+         monthly report.",
+    ),
+    layouts: &[Layout {
+        heading: "",
+        rows: USES,
+        sums: &[
+            (
+                "gross",
+                &[
+                    "production",
+                    "recovered",
+                    "imports",
+                    "stocks",
+                    "-exports",
+                    "-bunkers",
+                ],
+            ),
+            (
+                "in",
+                &["in-power", "in-own", "in-refineries", "in-charcoal"],
+            ),
+            (
+                "out",
+                &["out-power", "out-own", "out-refineries", "out-charcoal"],
+            ),
+            ("moved", &["between", "recycled", "transferred", "returned"]),
+            (
+                "available",
+                &["gross", "-in", "out", "moved", "-branch", "-losses"],
+            ),
+            ("raw", &["raw-chemicals", "raw-other"]),
+            ("final", &["industry", "transport", "buildings"]),
+            (
+                "industry",
+                &[
+                    "steel",
+                    "metals",
+                    "chemicals",
+                    "minerals",
+                    "mining",
+                    "food",
+                    "textiles",
+                    "paper",
+                    "machines",
+                    "other-industry",
+                ],
+            ),
+            ("transport", &["rail", "road", "air", "pipeline"]),
+            ("buildings", &["homes", "shops", "farming"]),
+            ("difference", &["available", "-raw", "-final"]),
+        ],
+        ends: &[],
+    }],
+}];
+
+const USES: &[Row] = &[
+    row(
+        "production",
+        "Production primaire / Primary production",
+        &["productionprimaire"],
+    )
+    .of("gross"),
+    row("recovered", "Récupération / Recovered", &["recuperation"])
+        .of("gross")
+        .maybe(),
+    row("imports", "Importation / Imports", &["importation"]).of("gross"),
+    row(
+        "stocks",
+        "Variation des stocks / Stock changes",
+        &["variationdesstocks"],
+    )
+    .of("gross"),
+    row("exports", "Exportations / Exports", &["exportations"]).of("gross"),
+    row(
+        "bunkers",
+        "Soutes internationales / International bunkers",
+        &["soutesinternationales", "soutessinternationales"],
+    )
+    .of("gross")
+    .maybe(),
+    row(
+        "gross",
+        "Consommation intérieure brute / Gross inland consumption",
+        &["consommationinterieurebrute", "consommationinterieurbrute"],
+    ),
+    row(
+        "in",
+        "Entrées en transformation / Transformation input",
+        &["entreesentransformation"],
+    ),
+    row(
+        "in-power",
+        "Centrales thermiques, activité principale / Power stations, input",
+        &["centralesthermiquesactiviteprincipale"],
+    )
+    .of("in")
+    .maybe(),
+    row(
+        "in-own",
+        "Centrales thermiques, autoproduction / Self-producers, input",
+        &["centralesthermiquesautoproduction"],
+    )
+    .of("in")
+    .maybe(),
+    row(
+        "in-refineries",
+        "Raffineries / Refineries, input",
+        &["raffineries"],
+    )
+    .of("in")
+    .maybe(),
+    row(
+        "in-charcoal",
+        "Production de charbon de bois / Charcoal making, input",
+        &["productiondecharbondebois"],
+    )
+    .of("in")
+    .maybe(),
+    row(
+        "out",
+        "Sortie de transformation / Transformation output",
+        &["sortiedetransformation"],
+    ),
+    row(
+        "out-power",
+        "Centrales thermiques, activité principale / Power stations, output",
+        &["centralesthermiquesactiviteprincipale"],
+    )
+    .of("out")
+    .maybe(),
+    row(
+        "out-own",
+        "Centrales thermiques, autoproduction / Self-producers, output",
+        &["centralesthermiquesautoproduction"],
+    )
+    .of("out")
+    .maybe(),
+    row(
+        "out-refineries",
+        "Raffineries / Refineries, output",
+        &["raffineries"],
+    )
+    .of("out")
+    .maybe(),
+    row(
+        "out-charcoal",
+        "Production de charbon de bois / Charcoal making, output",
+        &["productiondecharbondebois"],
+    )
+    .of("out")
+    .maybe(),
+    row(
+        "moved",
+        "Echanges, transferts, restitutions / Exchanges, transfers, returns",
+        &["echangestransferrestitutions"],
+    )
+    .maybe(),
+    row(
+        "between",
+        "Echanges entre produits / Exchanges between products",
+        &["echangesentreproduits"],
+    )
+    .of("moved")
+    .maybe(),
+    row(
+        "recycled",
+        "Produits recyclés / Products recycled",
+        &["produitsrecycles"],
+    )
+    .of("moved")
+    .maybe(),
+    row(
+        "transferred",
+        "Produits transférés / Products transferred",
+        &["produitstransferes"],
+    )
+    .of("moved")
+    .maybe(),
+    row(
+        "returned",
+        "Restitutions de la pétrochimie / Returns from petrochemicals",
+        &["restitutionsdelapetrochimie"],
+    )
+    .of("moved")
+    .maybe(),
+    row(
+        "branch",
+        "Consommation de la branche Energie / Used by the energy industry itself",
+        &["consommationdelabrancheenergie"],
+    )
+    .maybe(),
+    row("losses", "Pertes / Losses", &["pertes"]).maybe(),
+    row(
+        "available",
+        "Disponible pour consommation finale / Available for final use",
+        &["disponiblepourconsomfinale"],
+    ),
+    row(
+        "raw",
+        "Consommation finale non énergétique / Final use as a raw material",
+        &["consommationfinalenonenergetique"],
+    )
+    .maybe(),
+    row(
+        "raw-chemicals",
+        "Chimie / Chemical industry, as a raw material",
+        &["chimie"],
+    )
+    .of("raw")
+    .maybe(),
+    row(
+        "raw-other",
+        "Autres / Others, as a raw material",
+        &["autres"],
+    )
+    .of("raw")
+    .maybe(),
+    row(
+        "final",
+        "Consommation finale énergétique / Final energy use",
+        &["consommationfinaleenergetique"],
+    ),
+    row("industry", "Industrie / Industry", &["industrie"]).of("final"),
+    row(
+        "steel",
+        "Fabrications métalliques, sidérurgie comprise / Metal products and steel",
+        &[
+            "fabricationsmetalliquesycomprissiderurgie",
+            "metalliqueycomprissiderurgie",
+            "siderurgie",
+        ],
+    )
+    .of("industry")
+    .maybe(),
+    row(
+        "metals",
+        "Métaux non ferreux / Non-ferrous metals",
+        &["metauxnonferreux"],
+    )
+    .of("industry")
+    .maybe(),
+    row("chemicals", "Chimie / Chemicals", &["chimie"])
+        .of("industry")
+        .maybe(),
+    row(
+        "minerals",
+        "Produits minéraux non métalliques / Non-metallic mineral products",
+        &["produitsminerauxnonmetalliques"],
+    )
+    .of("industry")
+    .maybe(),
+    row("mining", "Extraction / Mining", &["extraction"])
+        .of("industry")
+        .maybe(),
+    row(
+        "food",
+        "Alimentation, boisson, tabac / Food, drink and tobacco",
+        &["alimentationboissontabac"],
+    )
+    .of("industry")
+    .maybe(),
+    row(
+        "textiles",
+        "Textiles, cuir, habillement / Textiles, leather and clothing",
+        &["textilescuirhabillement"],
+    )
+    .of("industry")
+    .maybe(),
+    row(
+        "paper",
+        "Papier et imprimerie / Paper and printing",
+        &["papieretimprimerie"],
+    )
+    .of("industry")
+    .maybe(),
+    row(
+        "machines",
+        "Fabrications mécaniques et électriques / Machines and electrical goods",
+        &[
+            "fabricationsmecaniquesetelectriques",
+            "fabricationsmecaniquesetelectrique",
+        ],
+    )
+    .of("industry")
+    .maybe(),
+    row(
+        "other-industry",
+        "Autres industries / Other industries",
+        &["autresindustries"],
+    )
+    .of("industry")
+    .maybe(),
+    row("transport", "Transport / Transport", &["transport"]).of("final"),
+    row("rail", "Ferroviaire / Rail", &["ferorviaires"])
+        .of("transport")
+        .maybe(),
+    row("road", "Routes / Road", &["routes"])
+        .of("transport")
+        .maybe(),
+    row("air", "Aériens / Air", &["aeriens"])
+        .of("transport")
+        .maybe(),
+    row("pipeline", "Pipeline / Pipelines", &["pipeline"])
+        .of("transport")
+        .maybe(),
+    row(
+        "buildings",
+        "Foyers domestiques, commerce, administration, etc. / Homes, commerce, public offices, farms",
+        &[
+            "foyersdomestiquescommerceadmetc",
+            "foyersdomestiquescommerceadm",
+        ],
+    )
+    .of("final"),
+    row("homes", "Foyers domestiques / Homes", &["foyersdomestiques"])
+        .of("buildings")
+        .maybe(),
+    row(
+        "shops",
+        "Commerce, administration, hôtels, etc. / Commerce, public offices, hotels",
+        &["commerceadmhotelsetc"],
+    )
+    .of("buildings")
+    .maybe(),
+    row(
+        "farming",
+        "Agriculture et pêche / Farming and fishing",
+        &["agricultureetpeche", "agriculture"],
+    )
+    .of("buildings")
+    .maybe(),
+    row(
+        "difference",
+        "Ecart statistique / Statistical difference",
+        &["ecartstatistique"],
+    ),
 ];

@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use tn_mcp_common::fold;
 
 use super::bulletin::{PAGES, read_bulletin};
+use super::energy_balance::{BALANCE_PAGES, read_energy_balance};
 use super::energy_report::{ENERGY_PAGES, read_energy_report};
 use super::issues::Kind;
 use super::layouts::Table;
@@ -22,13 +23,13 @@ pub(crate) enum Source {
     /// One workbook that the publisher replaces. Its name holds this word from one year to the
     /// next, in lower case.
     Workbook(&'static str),
-    /// A report a month, whose pages hold tables.
+    /// A report a month or a year, whose pages hold tables.
     Reports(&'static Reports),
     /// Documents on such a list that are read as text, page by page.
     Texts(Kind),
 }
 
-/// How the tables of a monthly report are read.
+/// How the tables of a report are read.
 #[derive(Debug)]
 pub(crate) struct Reports {
     /// What an issue is.
@@ -56,6 +57,14 @@ const ENERGY_REPORTS: Reports = Reports {
     tables: super::energy_layouts::TABLES,
     pages: ENERGY_PAGES,
     read: read_energy_report,
+    more_as_text: true,
+};
+
+const ENERGY_BALANCES: Reports = Reports {
+    kind: Kind::EnergyBalance,
+    tables: super::energy_layouts::BALANCES,
+    pages: BALANCE_PAGES,
+    read: read_energy_balance,
     more_as_text: true,
 };
 
@@ -370,12 +379,12 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         title: "National energy balance of a year",
         title_fr: "Bilan National de l'Energie",
         holds: "Where each form of energy comes from and who uses it, for one year: production, \
-                trade, transformation and final use by sector. For some years also the ministry's \
-                report on the balance.",
-        unit: "as the text states",
+                trade, transformation and final use by sector, with a column for each form. For \
+                some years also the ministry's report on the balance, as text.",
+        unit: "ktep",
         first_year: 2010,
         page: ENERGY,
-        source: Source::Texts(Kind::EnergyBalance),
+        source: Source::Reports(&ENERGY_BALANCES),
         words: "energy balance annual yearly final consumption sector industry transport \
                 residential transformation \
                 énergie bilan national annuel année consommation finale secteur industrie transport \
@@ -383,12 +392,11 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 الميزان الطاقي الوطني السنوي الاستهلاك النهائي القطاع الصناعة النقل السكني",
         known_faults: &[],
         note: Some(
-            "The balance of a year is `2025`, the ministry's report on it `2025-report` (2020 to \
-             2023 and 2025), and its review of ten years `2010-2019`. A balance is one wide table \
-             with many empty cells, which leave no trace in the text: a number's column can only be \
-             seen on the page. The national catalogue has \
-             the balances of 2010 to 2013, 2015 and 2016 as spreadsheets, which \
-             `tn-opendata-mcp` reads.",
+            "The balance of a year is `2025`, read with `read_publication_table`. The ministry's \
+             report on it is `2025-report` (2020 to 2023 and 2025) and its review of ten years \
+             `2010-2019`: both are text, for `read_publication_text`. The ministry \
+             corrects a balance for years after it comes out, so the copies of 2015 and 2016 in \
+             the national catalogue, made in 2017 and 2018, hold older figures.",
         ),
         withheld: None,
     },

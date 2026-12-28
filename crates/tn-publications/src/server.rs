@@ -25,7 +25,9 @@ use super::layouts::Table;
 use super::publisher::{PublishedFile, Publisher, PublisherClient};
 use super::registry::{self, Document, PUBLICATIONS, Publication, Reports, Source};
 use super::report_table::{Month, Refused, Why};
-use super::table::{Gap, LeftOut, LeftOutRow, LeftOutValue, Note, Series, SeriesColumn, TableRow};
+use super::table::{
+    Gap, LeftOut, LeftOutRow, LeftOutValue, Note, Series, SeriesColumn, SeriesRow, TableRow,
+};
 use tn_html_crawl::CrawlError;
 
 /// The program's name.
@@ -36,8 +38,8 @@ Tunisia's state budget, public debt and energy, as two ministries publish them o
 sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and \
 `finances/monthly-budget`, the bulletin of each month since 2018; and as text the finance laws \
 since 2001, the half-yearly budget reports and the debt brochures. From the ministry of energy: \
-`energiemines/monthly-report` since 2017, its main tables and all of it as text, and as text the \
-national energy balance of each year since 2010.
+`energiemines/monthly-report` since 2017, its main tables and all of it as text, and \
+`energiemines/annual-balance`, the energy balance of each year since 2010.
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by \
 default its five latest years, or one `table` of the report of a month, by default the newest. \
@@ -64,6 +66,10 @@ gas. `ktep-pci` is a thousand tonnes of oil equivalent. Imports and exports are 
 in dinars, `trade-energy` and `trade-tonnes`. The other tables are `crude-oil`, `gas`, `gas-demand`, \
 `petroleum-products`, `electricity` and `electricity-sales`. For the rest pass `find` with a French word, such as \
 `prix du brent` or `raffinage`, to `read_publication_text`.
+
+Who used energy in a year, by sector and form of energy, is in `energiemines/annual-balance`: pass the \
+year as `issue`, such as `2025`. A row names its use and a value its form of energy, in `ktep`. An \
+empty cell is not listed.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. \
 Totals, shares and growth rates that the files do not name are not computed here.
@@ -244,6 +250,9 @@ pub struct PublicationTable {
     pub columns: Vec<SeriesColumn>,
     /// The rows, each with one value per column, under the column's year and status.
     pub rows: Vec<TableRow>,
+    /// What to know before a figure is used, when the file does not say it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
     /// The notes the file prints under its table.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<Note>,
@@ -337,13 +346,13 @@ pub struct ReadTableArgs {
     /// Which publication, as `list_publications` names it.
     #[schemars(transform = table_publication_ids)]
     pub publication: String,
-    /// The month a report runs to, as `2025-11`: its figures are those from January. Only for a
-    /// monthly publication. Omitted, the newest is read.
+    /// The month a report runs to, as `2025-11`: its figures are those from January. For a yearly
+    /// energy balance, its year. Omitted, the newest is read.
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub issue: Option<String>,
     /// Which table of a monthly publication. Omitted, `balance`: the totals, and the deficit of the
-    /// budget or of energy.
+    /// budget or of energy. The only one of a yearly energy balance.
     #[serde(default)]
     #[schemars(transform = table_ids)]
     pub table: Option<String>,
@@ -643,10 +652,10 @@ impl PublicationsMcpServer {
         ),
         description = "Lists what this server reads from the sites of Tunisia's ministries of \
             finance and of energy. As tables: six yearly series since 1986 (deficit and debt \
-            ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the \
-            monthly budget bulletin since 2018. As text: finance laws, half-yearly budget \
-            reports, debt brochures, the monthly energy report (its main tables too) and \
-            yearly energy balances. Each entry gives what it holds, the tool that reads it, the \
+            ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the \
+            monthly budget bulletin since 2018, the main tables of the monthly energy report and \
+            yearly energy balances. As text: finance laws, half-yearly budget \
+            reports, debt brochures and the whole energy report. Each entry gives what it holds, the tool that reads it, the \
             unit, the first year and the ministry's page. The list asks the ministries nothing."
     )]
     pub async fn list_publications(
@@ -667,10 +676,9 @@ impl PublicationsMcpServer {
                 title_fr: p.title_fr.to_owned(),
                 holds: p.holds.to_owned(),
                 unit: p.unit.to_owned(),
-                how_often: match p.source {
-                    Source::Workbook(_) => HowOften::Yearly,
-                    Source::Reports(_) => HowOften::Monthly,
-                    Source::Texts(kind) => match kind {
+                how_often: match p.kind() {
+                    None => HowOften::Yearly,
+                    Some(kind) => match kind {
                         Kind::FinanceLaw | Kind::EnergyBalance => HowOften::Yearly,
                         Kind::HalfYearReport => HowOften::HalfYearly,
                         Kind::Bulletin | Kind::DebtBrochure | Kind::EnergyReport => {
@@ -791,8 +799,10 @@ impl PublicationsMcpServer {
             the amended law where there is one, and the result; the five latest years are shown \
             unless `first_year` is given. `finances/monthly-budget` and \
             `energiemines/monthly-report` have tables chosen by `table`, with the figures from \
-            January to the end of the month `issue` names, or of the newest month. A table whose \
-            layout is not known is refused with its file's address, not guessed."
+            January to the end of the month `issue` names, or of the newest month. \
+            `energiemines/annual-balance` is the year `issue` names, with a column for each form \
+            of energy. A table whose layout is not known is refused with its file's address, not \
+            guessed."
     )]
     pub async fn read_publication_table(
         &self,
@@ -889,7 +899,7 @@ impl PublicationsMcpServer {
             .as_deref()
             .map(|issue| Asked::read(kind, issue))
             .transpose()?;
-        let (issue, undated, list_age) = self.issue(publication, kind, asked).await?;
+        let (issue, undated, list_age) = self.issue(publication, kind, asked, false).await?;
         let (text, age) = self.text(publication, &issue).await?;
         let from = args.from_page.unwrap_or(1).max(1);
         let words = args
@@ -999,6 +1009,14 @@ impl PublicationsMcpServer {
                         format!(
                             "{} Yearly since {}, in {}. {}.",
                             p.holds, p.first_year, p.unit, p.publisher
+                        ),
+                    ),
+                    Some(table) if p.kind().is_some_and(Kind::is_yearly) => (
+                        table.title_en.to_owned(),
+                        format!(
+                            "{}. The newest year, in {}, with a column for each form of energy. \
+                             Yearly since {}. {}.",
+                            table.title, table.unit, p.first_year, p.publisher
                         ),
                     ),
                     Some(table) => (
@@ -1224,15 +1242,17 @@ impl PublicationsMcpServer {
         }
     }
 
-    /// The issue asked for, or the newest, with what is wrong with the list and its age.
+    /// The issue asked for, or the newest, with what is wrong with the list and its age. With
+    /// `as_table`, the newest that holds one.
     async fn issue(
         &self,
         publication: &'static Publication,
         kind: Kind,
         asked: Option<Asked>,
+        as_table: bool,
     ) -> Result<(Issue, Option<Caveat>, CacheAge), ToolFailure> {
         let Listed {
-            issues,
+            mut issues,
             undated,
             age,
             ..
@@ -1246,6 +1266,9 @@ impl PublicationsMcpServer {
                 }
             })
             .await?;
+        if as_table {
+            issues.retain(|issue| kind.has_table(&issue.id));
+        }
         let found = match &asked {
             None => newest(&issues),
             Some(asked) => issues.iter().find(|issue| issue.id == asked.id),
@@ -1324,7 +1347,20 @@ impl PublicationsMcpServer {
                 asked.id
             )));
         }
-        let (issue, undated, list_age) = self.issue(publication, reports.kind, asked).await?;
+        if let Some(asked) = asked
+            .as_ref()
+            .filter(|asked| !reports.kind.has_table(&asked.id))
+        {
+            return Err(ToolFailure::invalid_arguments(format!(
+                "`{}` is a report, and only its text is read. Its table is that of the year alone.",
+                asked.id
+            ))
+            .suggesting(format!(
+                "`read_publication_text` with `issue` `{}` returns its pages.",
+                asked.id
+            )));
+        }
+        let (issue, undated, list_age) = self.issue(publication, reports.kind, asked, true).await?;
 
         let name = publication.id.replace('/', "-");
         let key = tn_mcp_common::cache_key(&format!(
@@ -1455,6 +1491,13 @@ impl PublicationsMcpServer {
             })
             .collect();
         let keys: Vec<String> = columns.iter().map(SeriesColumn::key).collect();
+        // Most cells of a wide table are empty and say nothing. A figure that is left out is no
+        // empty cell and stays `null`.
+        let wide = columns.iter().any(|column| column.name.is_some());
+        let may_be_empty = |row: &SeriesRow, key: &str| {
+            let mut left_out = series.left_out.values.iter();
+            wide && !left_out.any(|value| value.label == row.label && value.column == key)
+        };
         let rows: Vec<TableRow> =
             tn_mcp_common::slice_page(&series.rows, offset, ROWS.resolve_usize(limit))?
                 .iter()
@@ -1466,8 +1509,9 @@ impl PublicationsMcpServer {
                     of: row.of,
                     values: keys
                         .iter()
-                        .cloned()
-                        .zip(row.values.iter().skip(first).copied())
+                        .zip(row.values.iter().skip(first))
+                        .filter(|(key, value)| value.is_some() || !may_be_empty(row, key))
+                        .map(|(key, value)| (key.clone(), *value))
                         .collect(),
                     printed: clean.optional(row.printed.as_deref()),
                 })
@@ -1492,6 +1536,7 @@ impl PublicationsMcpServer {
             file_name: clean.text(&file.name),
             sheet: clean.text(&series.sheet),
             unit: series.unit.clone(),
+            note: of.and_then(|(_, table)| table.note).map(str::to_owned),
             notes: series
                 .notes
                 .iter()
@@ -1731,7 +1776,10 @@ fn summary(publication: &Publication, issue: &Issue, clean: &mut Sanitiser) -> I
             .map(tn_mcp_security::redact_url)
             .collect(),
         read_as_tables: publication.has_tables()
-            && issue.period.last.year >= publication.first_year,
+            && issue.period.last.year >= publication.first_year
+            && publication
+                .kind()
+                .is_some_and(|kind| kind.has_table(&issue.id)),
         replaced: issue.replaced,
     }
 }
@@ -1789,11 +1837,7 @@ fn undated(kind: Kind, entries: &[Entry]) -> Option<Caveat> {
             format!("`{title}` ({})", tn_mcp_security::redact_url(&entry.url))
         })
         .collect();
-    let period = if matches!(kind, Kind::FinanceLaw | Kind::EnergyBalance) {
-        "year"
-    } else {
-        "month"
-    };
+    let period = if kind.is_yearly() { "year" } else { "month" };
     (!named.is_empty()).then(|| Caveat::PartialCoverage {
         detail: format!(
             "the title of a {} in the ministry's list names no {period}, so it is not offered: {}",
@@ -1910,6 +1954,7 @@ fn document(
     }
 
     let mut caveats: Vec<String> = table.caveats.iter().map(Caveat::describe).collect();
+    caveats.extend(data.note.clone());
     caveats.extend(data.known_faults.iter().cloned());
     caveats.extend(data.left_out.rows.iter().map(|row| {
         format!(

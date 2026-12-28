@@ -33,6 +33,12 @@ pub const ENERGY_PAGE: &str = "/fr/tc/publications/";
 pub const OCTOBER_2026: &str =
     "/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf";
 
+/// Three of its yearly balances.
+pub const BALANCE_2025: &str = "/fileadmin/docs-u1/Bilan_National_de_l_Energie_2025.pdf";
+pub const BALANCE_2021: &str =
+    "/fileadmin/docs-u1/Bilan_National_de_l_Energie_2021___V_10-2023_.pdf";
+pub const BALANCE_2010: &str = "/fileadmin/docs-u1/Bilan_National_de_2010.pdf";
+
 /// A recording of the finance ministry.
 pub fn recorded(name: &str) -> Vec<u8> {
     recorded_of("finances", name)
@@ -98,6 +104,9 @@ impl Site {
         for (path, name) in [
             (ENERGY_PAGE, "page-publications-2026-12-28.html"),
             (OCTOBER_2026, "conjoncture-2026-10.pdf"),
+            (BALANCE_2025, "bilan-2025.pdf"),
+            (BALANCE_2021, "bilan-2021.pdf"),
+            (BALANCE_2010, "bilan-2010.pdf"),
         ] {
             files.insert(path.to_owned(), recorded_of("energiemines", name));
         }

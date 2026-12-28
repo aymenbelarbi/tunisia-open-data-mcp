@@ -222,6 +222,80 @@ fn only_the_pages_asked_for_are_read_and_a_failing_one_is_named() {
     assert_eq!(places(&read.pages[0]), ["trois @ 72, 700"]);
 }
 
+/// The energy balance of 2021 is drawn sideways: each line runs up the page, or down it, and the
+/// reader turns the sheet. A row is then a row, and a column stands under its heading.
+#[test]
+fn a_page_drawn_sideways_is_turned() {
+    let sideways = |at: [i64; 6], text: &str| {
+        vec![
+            Operation::new("BT", vec![]),
+            Operation::new("Tf", vec!["F1".into(), 10.into()]),
+            Operation::new("Tm", matrix(at)),
+            Operation::new("Tj", vec![Object::string_literal(win_ansi(text))]),
+            Operation::new("ET", vec![]),
+        ]
+    };
+    // The page is 595 points wide and 842 high.
+    let up = [
+        sideways([0, 1, -1, 0, 100, 50], "Importation"),
+        sideways([0, 1, -1, 0, 100, 300], "9 355"),
+        sideways([0, 1, -1, 0, 120, 50], "Exportations"),
+    ];
+    let down = [
+        sideways([0, -1, 1, 0, 495, 792], "Importation"),
+        sideways([0, -1, 1, 0, 495, 542], "9 355"),
+        sideways([0, -1, 1, 0, 475, 792], "Exportations"),
+    ];
+    for drawn in [up, down] {
+        let mut pdf = Builder::new();
+        pdf.helvetica("F1");
+        pdf.page(drawn.concat());
+        let page = first_page(&pdf.bytes());
+        assert_eq!(
+            places(&page),
+            [
+                "Importation @ 50, 495",
+                "9 355 @ 300, 495",
+                "Exportations @ 50, 475"
+            ]
+        );
+        let figure = &page.pieces[1];
+        let width = 4.0 * 5.56 + 2.78;
+        assert!(
+            (figure.right - figure.left - width).abs() < 0.02,
+            "{figure:?}"
+        );
+    }
+}
+
+/// A chart has the name of its axis along its side. The page does not turn for it.
+#[test]
+fn a_word_along_the_side_does_not_turn_the_page() {
+    let mut pdf = Builder::new();
+    pdf.helvetica("F1");
+    let mut drawn = place(
+        "F1",
+        10,
+        &[
+            (72, 700, win_ansi("Production primaire")),
+            (300, 700, win_ansi("3 484")),
+        ],
+    );
+    drawn.extend([
+        Operation::new("BT", vec![]),
+        Operation::new("Tf", vec!["F1".into(), 10.into()]),
+        Operation::new("Tm", matrix([0, 1, -1, 0, 40, 400])),
+        Operation::new("Tj", vec![Object::string_literal(win_ansi("ktep"))]),
+        Operation::new("ET", vec![]),
+    ]);
+    pdf.page(drawn);
+    let page = first_page(&pdf.bytes());
+    assert_eq!(
+        places(&page)[..2],
+        ["Production primaire @ 72, 700", "3 484 @ 300, 700"]
+    );
+}
+
 #[test]
 fn a_page_that_is_a_picture_has_no_pieces() {
     let mut pdf = Builder::new();

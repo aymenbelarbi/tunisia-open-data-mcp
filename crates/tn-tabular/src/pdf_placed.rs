@@ -27,7 +27,8 @@ pub struct PlacedText {
     /// is put in the order it is read by [`tn_mcp_common::reading_order`], once the pieces of a
     /// label are joined.
     pub text: String,
-    /// The left edge of the first visible character, in points from the left of the page.
+    /// The left edge of the first visible character, in points from the left of the page. A page
+    /// whose lines run along its side is turned first, so left is where its lines begin.
     pub left: f64,
     /// The right edge of the last visible character.
     pub right: f64,
@@ -122,13 +123,26 @@ fn read(loaded: Loaded, wanted: &BTreeSet<u32>) -> Result<PlacedPages, PdfError>
                 continue;
             }
         };
-        let mut page = Pieces::default();
         // As in the text reader: a page the parser panics on costs that page alone.
-        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            pdf_extract::output_doc_page(&doc, &mut page, *number)
-        }));
-        blocks.undo(&mut doc);
+        let draw = |page: &mut Pieces| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                pdf_extract::output_doc_page(&doc, page, *number)
+            }))
+        };
+        let mut page = Pieces::default();
+        let mut outcome = draw(&mut page);
         spent = spent.saturating_add(page.spent);
+        if let Some(turn) = page.sideways()
+            && matches!(outcome, Ok(Ok(())))
+        {
+            page = Pieces {
+                turn,
+                ..Pieces::default()
+            };
+            outcome = draw(&mut page);
+            spent = spent.saturating_add(page.spent);
+        }
+        blocks.undo(&mut doc);
         if page.stopped {
             out.skipped_pages.push(*number);
         } else if matches!(outcome, Ok(Ok(()))) {
@@ -146,9 +160,25 @@ fn read(loaded: Loaded, wanted: &BTreeSet<u32>) -> Result<PlacedPages, PdfError>
 /// Places on a page, by the square point around each.
 type Places = HashMap<(u64, u64), Vec<(f64, f64)>>;
 
+/// How a page is held to be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum Turn {
+    #[default]
+    AsItIs,
+    /// Its lines run up the sheet.
+    Up,
+    /// Its lines run down the sheet.
+    Down,
+}
+
 /// The pieces of a page as it is drawn.
 #[derive(Default)]
 struct Pieces {
+    turn: Turn,
+    /// The left, lower, right and upper edge of the sheet.
+    sheet: (f64, f64, f64, f64),
+    /// How many visible characters run up the sheet, how many down, and how many there are.
+    running: (usize, usize, usize),
     done: Vec<Run>,
     /// Where each visible character was drawn.
     drawn: HashMap<String, Places>,
@@ -181,6 +211,28 @@ const TWICE: (f64, f64) = (0.3, 1.0);
 const TWICE_UP: f64 = 0.8;
 
 impl Pieces {
+    /// How to turn a page most of whose characters run along its side.
+    fn sideways(&self) -> Option<Turn> {
+        let (up, down, all) = self.running;
+        if up * 2 > all {
+            Some(Turn::Up)
+        } else if down * 2 > all {
+            Some(Turn::Down)
+        } else {
+            None
+        }
+    }
+
+    /// Where a point of the sheet stands once the page is turned.
+    fn turned(&self, x: f64, up: f64) -> (f64, f64) {
+        let (left, lower, right, upper) = self.sheet;
+        match self.turn {
+            Turn::AsItIs => (x, up),
+            Turn::Up => (up - lower, right - x),
+            Turn::Down => (upper - up, x - left),
+        }
+    }
+
     /// Whether this character already stands here, and note it if not.
     fn again(&mut self, char: &str, x: f64, up: f64, width: f64) -> bool {
         let near = (0.25 * width).clamp(TWICE.0, TWICE.1);
@@ -231,9 +283,10 @@ impl OutputDev for Pieces {
     fn begin_page(
         &mut self,
         _page_num: u32,
-        _media_box: &MediaBox,
+        media_box: &MediaBox,
         _art_box: Option<(f64, f64, f64, f64)>,
     ) -> Result<(), OutputError> {
+        self.sheet = (media_box.llx, media_box.lly, media_box.urx, media_box.ury);
         Ok(())
     }
 
@@ -257,12 +310,18 @@ impl OutputDev for Pieces {
             self.stopped = true;
             return Err(fmt::Error.into());
         }
-        let (x, up) = (trm.m31, trm.m32);
+        let (x, up) = self.turned(trm.m31, trm.m32);
         let width = width * font_size * trm.m11.hypot(trm.m12);
         if !(x.is_finite() && up.is_finite() && width.is_finite()) {
             return Ok(());
         }
         let visible = !char.trim().is_empty();
+        if visible {
+            let along_the_side = trm.m12.abs() > trm.m11.abs();
+            self.running.0 += usize::from(along_the_side && trm.m12 > 0.0);
+            self.running.1 += usize::from(along_the_side && trm.m12 < 0.0);
+            self.running.2 += 1;
+        }
         if visible && self.again(char, x, up, width) {
             return Ok(());
         }

@@ -237,6 +237,7 @@ fn read_headings(
                 _ => year.to_string(),
             };
             Heading {
+                name: None,
                 piece: piece.clone(),
                 year: *year,
                 through,

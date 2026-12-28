@@ -552,7 +552,7 @@
       "readOnlyHint": true,
       "title": "List budget, debt and energy publications"
     },
-    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As text: finance laws, half-yearly budget reports, debt brochures, the monthly energy report (its main tables too) and yearly energy balances. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list asks the ministries nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the monthly budget bulletin since 2018, the main tables of the monthly energy report and yearly energy balances. As text: finance laws, half-yearly budget reports, debt brochures and the whole energy report. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list asks the ministries nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -876,7 +876,7 @@
       "readOnlyHint": true,
       "title": "Read a budget, debt or energy table"
     },
-    "description": "Returns one budget, debt or energy table as the ministry publishes it, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns one budget, debt or energy table as the ministry publishes it, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. `energiemines/annual-balance` is the year `issue` names, with a column for each form of energy. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -891,7 +891,7 @@
           ]
         },
         "issue": {
-          "description": "The month a report runs to, as `2025-11`: its figures are those from January. Only for a\nmonthly publication. Omitted, the newest is read.",
+          "description": "The month a report runs to, as `2025-11`: its figures are those from January. For a yearly\nenergy balance, its year. Omitted, the newest is read.",
           "maxLength": 256,
           "type": [
             "string",
@@ -925,12 +925,13 @@
             "finances/expenditure",
             "finances/debt-service",
             "finances/monthly-budget",
-            "energiemines/monthly-report"
+            "energiemines/monthly-report",
+            "energiemines/annual-balance"
           ],
           "type": "string"
         },
         "table": {
-          "description": "Which table of a monthly publication. Omitted, `balance`: the totals, and the deficit of the\nbudget or of energy.",
+          "description": "Which table of a monthly publication. Omitted, `balance`: the totals, and the deficit of the\nbudget or of energy. The only one of a yearly energy balance.",
           "enum": [
             "balance",
             "tax-revenue",
@@ -999,6 +1000,12 @@
                     "type": "string"
                   },
                   "months": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
                     "type": [
                       "string",
                       "null"
@@ -1191,6 +1198,12 @@
               "minimum": 0,
               "type": [
                 "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": [
+                "string",
                 "null"
               ]
             },

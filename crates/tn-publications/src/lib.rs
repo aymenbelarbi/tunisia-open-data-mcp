@@ -7,6 +7,7 @@
 mod bulletin;
 mod bulletin_layouts;
 mod energy;
+mod energy_balance;
 mod energy_layouts;
 mod energy_report;
 mod finances;
@@ -20,6 +21,7 @@ mod server;
 mod table;
 
 pub use bulletin::{PAGES, read_bulletin};
+pub use energy_balance::{BALANCE_PAGES, read_energy_balance};
 pub use energy_report::{ENERGY_PAGES, read_energy_report};
 pub use finances::{LayoutError, read_series};
 pub use issues::{Entry, Issue, Kind, ListPage, Period, issues_of, period_of, read_list};

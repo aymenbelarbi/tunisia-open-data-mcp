@@ -80,11 +80,11 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | Publication | As a table | As text only |
 |---|---|---|
 | Monthly budget bulletin (finance ministry), **available** | seven tables, issues from 2018, with `issue` and `table` | the bulletins before 2018, with `read_publication_text` |
-| Monthly energy report (energy ministry), **available** | the primary energy balance, with `issue` and `table`; seven more tables are planned | everything, every issue since September 2017, with `read_publication_text` |
+| Monthly energy report (energy ministry), **available** | ten tables: the energy balance, trade, oil, gas, petroleum products and electricity, with `issue` and `table` | everything, every issue since September 2017, with `read_publication_text` |
+| Yearly energy balance (energy ministry), **available** | the whole balance, 2010 to 2025, with `issue` | the ministry's reports on it, with `read_publication_text` |
 | Rainfall (agriculture observatory), planned | the table of stations: day, month and season | planned: the short list of the last 24 hours |
 
-Four more publications are read as text: the finance laws, the half-yearly budget reports and the debt
-brochures of the finance ministry, and the yearly balances of the energy ministry.
+The finance laws, the half-yearly budget reports and the debt brochures of the finance ministry are read as text.
 
 ## Arguments that share a name but not a meaning
 
