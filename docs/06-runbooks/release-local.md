@@ -692,3 +692,26 @@ What the run showed:
 - The ARM programs were not run on ARM hardware.
 - The run tagged and uploaded nothing. Its files went to the owner in one folder with a
   `RELEASE-GUIDE.md` for this version.
+
+## The 1.6.0 run on 2026-12-28
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `cb58dc4`, the
+commit that carries version 1.6.0.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.6.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps. Both archives were built: x86_64 (66,648,520 bytes) and ARM (61,082,672 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Five bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- A first run stopped in the tests: the changelog's table of renumbered versions lacked 1.6.0. The line was
+  added to the commit, which was not published yet, and the whole run started again.
+- The x86_64 archive was unpacked in an empty folder and its `tn-publications-mcp` was asked on the
+  ministry's live site for the deficit of 2025, for the taxes to the end of November 2025 and for
+  article 18 of the finance law of 2027. It answered all three. The first try at the bulletin had no answer
+  after three minutes, because the ministry's server left requests unanswered; the second one came through.
+- The live look (`publications_live`) passed the same day, against the source of the next change.
+- The official conformance suite and the SDK clients were not run again for this version.
+- The ARM programs were not run on ARM hardware.
+- The run tagged and uploaded nothing. Its files went to the owner in one folder with a
+  `RELEASE-GUIDE.md` for this version.
