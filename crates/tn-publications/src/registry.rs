@@ -129,6 +129,9 @@ const ENERGY: &str = "fr/tc/publications/";
 /// The observatory's list of the market's documents, a hundred a page.
 const MARKET: &str = "Marche-de-gros-bir-el-kasaa/fr/62?limit=100";
 
+/// Its list of rainfall reports, a hundred a page.
+const RAIN: &str = "Pluviometrie-journaliere/fr/181?limit=100";
+
 /// Every publication this program reads.
 pub(crate) const PUBLICATIONS: &[Publication] = &[
     Publication {
@@ -440,6 +443,40 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
              July 2026, without January to March 2022 and September 2022 to July 2023; that of \
              August 2024 cannot be opened from outside the observatory. Each file also has the \
              same month of the year before (checked on 28 December 2026).",
+        ),
+        withheld: None,
+    },
+    Publication {
+        id: "onagri/daily-rainfall",
+        publisher: Publisher::Agriculture,
+        title: "Daily rainfall by station",
+        title_fr: "Pluviométrie journalière",
+        holds: "Rain at some 120 stations in the 24 hours before a report. The full \
+                report also has the rain of the month and of the farming season so far, each beside \
+                its usual value, for every station and region.",
+        unit: "millimetres",
+        first_year: 2014,
+        page: RAIN,
+        source: Source::Texts(Kind::DailyRainfall),
+        words: "rain rains rainfall fell daily day season station weather water drought dry wet \
+                governorate region \
+                pluie pluies pluviométrie pluviometrie quantité tombée journalière jour saison \
+                sécheresse eau météo gouvernorat région \
+                الأمطار أمطار المطر مطر كميات نزول اليوم الموسم المحطات الجفاف الولاية الجهات",
+        known_faults: &[],
+        note: Some(
+            "Amounts are in millimetres. A report is named by the day in its title. It counts the 24 \
+             hours to 7 in the morning of that day, so the rain of 24 December is in the report of \
+             the 25th. Look at the days it prints, the last it covers (`الى غاية`) and its own \
+             (`نشرية يوم`): 8 of the 26 full reports of 2026 have the first in their title, not the \
+             second. A full report has 13 columns, numbered from right to left: rain of the day (1); \
+             of the month so far (2), its usual value (3) and their ratio (4); of the season since \
+             1 September (5), its usual value (6) and their ratio (7); last season's month (8) and \
+             season (9) to the same day; 2 minus 8 (10); 5 over 9 (11); the usual year (12) and 5 \
+             over it (13). Each group of stations ends with its average. Other reports with the same \
+             title are only a list of the last 24 hours, for the stations where it rained, each \
+             governorate named before its stations: 125 of the 151 of 2026 (checked on 28 December \
+             2026). Some days have no report.",
         ),
         withheld: None,
     },

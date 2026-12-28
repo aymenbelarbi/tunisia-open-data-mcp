@@ -1338,14 +1338,14 @@ Four facts about the portal shape these tools.
 - A wrong address looks like a page. The portal answers HTTP 200 with its home page for any
   address it does not recognise. That is detected on every response and refused.
 
-## `tn-publications-mcp` — state budget, public debt, energy and food prices (6 tools)
+## `tn-publications-mcp` — state budget, public debt, energy, food prices and rainfall (6 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_publications` | What this server reads. From the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service), the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. From the energy ministry: the monthly energy report, ten tables of it and all of it as text, and the yearly energy balances. From the agriculture observatory: the wholesale prices of fruit, vegetables and fish, month by month. Each with what it holds, the tool that reads it, its first year and the publisher's page. | none |
-| `list_publication_issues` | The bulletins, laws, reports, balances, brochures or months of food prices, latest first: the period each covers, its title, its file and whether its tables are read. With `year`, those of one year. | **`publication`**, `year`, `limit` (1–200, default 12), `offset` |
+| `list_publications` | What this server reads. From the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service), the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. From the energy ministry: the monthly energy report, ten tables of it and all of it as text, and the yearly energy balances. From the agriculture observatory: the wholesale prices of fruit, vegetables and fish, month by month, and as text the daily rainfall reports. Each with what it holds, the tool that reads it, its first year and the publisher's page. | none |
+| `list_publication_issues` | The bulletins, laws, reports, balances, brochures, months of food prices or days of rainfall, latest first: the period each covers, its title, its file and whether its tables are read. With `year`, those of one year. Rainfall is always listed one year at a time, the newest without `year`. | **`publication`**, `year`, `limit` (1–200, default 12), `offset` |
 | `read_publication_table` | Reads one table. A yearly series has for each year the budget as voted, the amended budget where there is one, and the result, with the unit and the cell of every value; the five latest years unless `first_year` asks for more, from 1986. A bulletin has the figures from January to the end of a month beside the same months of the year before, the budget law and earlier results. The energy report has its energy balance, trade, crude oil, gas, petroleum products and electricity in the same way. The yearly energy balance has a row for each use and a column for each form of energy. A month of food prices has a row for each product, with its price and quantity in that month and a year before. Each value stands under its year and status, such as `2025 result` or `January-November 2025 provisional`, in a yearly energy balance under its form of energy, and in a month of food prices under a name such as `price 2026`. | **`publication`** (for example `finances/tax-revenue`), `issue` (a month such as `2025-11`, or the year of an energy balance), `table`, `first_year`, `limit` (1–500, default 50), `offset` |
-| `read_publication_text` | A few pages of a finance law, a half-yearly report, a debt brochure, a monthly bulletin, a monthly energy report or a yearly energy balance, as text. Without `issue` it reads the newest. | **`publication`** (for example `finances/finance-laws`), `issue` (`2027`, `2021-amending`, or a month such as `2024-12`), `find` (`الفصل 18`), `from_page`, `pages` (1–10, default 3) |
+| `read_publication_text` | A few pages of a finance law, a half-yearly report, a debt brochure, a monthly bulletin, a monthly energy report, a yearly energy balance or a daily rainfall report, as text. Without `issue` it reads the newest. | **`publication`** (for example `finances/finance-laws`), `issue` (`2027`, `2021-amending`, a month such as `2024-12`, or a day such as `2026-12-25`), `find` (`الفصل 18`), `from_page`, `pages` (1–10, default 3) |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -1423,6 +1423,19 @@ In a month of food prices (`onagri/wholesale-prices`):
 - **An empty cell is not listed.** Lines for all other products, such as `غلال أخرى`, have no price, and a product that
   was not sold in one of the two years has none for it.
 - **`note`** says that the prices are wholesale and of one market, and that only the two years of one file can be compared.
+
+In a daily rainfall report (`onagri/daily-rainfall`, read with `read_publication_text`):
+
+- **The day.** `issue` is the day in the report's title. The report counts the rain to 7 in the morning of its own day,
+  so the rain of 24 December 2026 is in that of the 25th. It prints the last day it covers (`الى غاية`) and its own
+  (`نشرية يوم`). The titles of some reports of 2026 have the first and not the second.
+- **A full report** has two pages: a line for each station with its 13 columns, numbered from right to left, an average
+  (`المعدل`) after each group, then six regions and the whole country. `note` says what each column is. `*` marks a
+  station of the national weather institute. Amounts are in millimetres.
+- **A list of the last 24 hours** has only the stations where it rained, each with its amount after it, under the
+  name of their governorate.
+- **A day without a report** gives `not_found` with the nearest days that have one. A list whose stations cannot be read
+  gives `unsupported_resource` with the file's address.
 
 In a text (`read_publication_text`):
 

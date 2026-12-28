@@ -272,3 +272,68 @@ async fn the_observatory_still_publishes_its_prices() {
         act.join("\n")
     );
 }
+
+/// The search still finds a report by its day, whatever the year, and names the nearest days when
+/// there is none.
+#[tokio::test]
+#[ignore = "asks the agriculture observatory's live site for four lists and four reports of up to 450 kB"]
+async fn the_observatory_still_publishes_its_rain() {
+    let server = PublicationsMcpServer::new().expect("server");
+    let read = async |issue: Option<&str>| {
+        server
+            .read_publication_text(Parameters(ReadTextArgs {
+                publication: "onagri/daily-rainfall".to_owned(),
+                issue: issue.map(str::to_owned),
+                find: None,
+                from_page: None,
+                pages: None,
+            }))
+            .await
+            .map(|Json(envelope)| envelope.data)
+    };
+    let mut act = Vec::new();
+    for issue in [
+        Some("2014-11-03"),
+        Some("2020-02-29"),
+        Some("2026-12-25"),
+        None,
+    ] {
+        match read(issue).await {
+            Ok(report) => {
+                let of = &report.issue.issue;
+                println!("rain of {of}: {} pages", report.total_pages);
+                let page = &report.pages[0].text;
+                if issue.is_some() && !(page.contains("جندوبة") && page.contains("الساعة"))
+                {
+                    act.push(format!("{of}: no line of Jendouba"));
+                }
+            }
+            Err(failure) if failure.kind() == ToolErrorKind::PortalUnavailable => {
+                println!("skip: rain {issue:?}: the site did not answer");
+            }
+            // The newest report is often a list whose stations cannot be read.
+            Err(failure)
+                if issue.is_none() && failure.kind() == ToolErrorKind::UnsupportedResource =>
+            {
+                println!("rain, the newest: {}", failure.message());
+            }
+            Err(failure) => act.push(format!("rain {issue:?}: {failure:?}")),
+        }
+    }
+    match read(Some("2026-12-26")).await {
+        Err(failure) if failure.kind() == ToolErrorKind::PortalUnavailable => {}
+        Err(failure) if failure.kind() == ToolErrorKind::NotFound => {
+            let near = failure.suggestion().unwrap_or_default();
+            println!("26 December 2026: {near}");
+            if !near.contains("2026-12-25") {
+                act.push(format!("26 December 2026: {near}"));
+            }
+        }
+        other => act.push(format!("26 December 2026: {other:?}")),
+    }
+    assert!(
+        act.is_empty(),
+        "the observatory changed something:\n{}",
+        act.join("\n")
+    );
+}

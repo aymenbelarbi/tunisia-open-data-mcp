@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Pluviométrie journalière</title></head>
+<body>
+<form><input type="hidden" name="titre" value="2026"></form>
+<table class="table table-hover" >
+<thead>
+<tr>
+<th style="color:white"> </th>
+<th style="color:white">Titre </th>
+</tr>
+</thead>
+<tbody>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-08-01-2026.pdf" target="_blank">
+<canvas style="width:100px; height:150px; background:transparent;" id="pdf-canvas-1"></canvas>
+<script type="text/javascript" src="https://www.onagri.nat.tn/public/js/pdf.js"></script>
+<script type="text/javascript">
+// URL of your PDF file
+var pdfUrl = "https://www.onagri.nat.tn/uploads/pluviometrie/pluv-08-01-2026.pdf";
+// Load the PDF
+pdfjsLib.getDocument(pdfUrl).promise.then(function(pdf) {
+// Get the first page
+return pdf.getPage(1);
+}).then(function(page) {
+// Set the canvas size to the page size
+var canvas = document.getElementById("pdf-canvas-1");
+var viewport = page.getViewport({
+scale: 1
+});
+canvas.width = viewport.width;
+canvas.height = viewport.height;
+// Render the page
+var context = canvas.getContext("2d");
+var renderContext = {
+canvasContext: context,
+viewport: viewport
+};
+page.render(renderContext);
+});
+</script>
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-08-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 08 Janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-09-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-09-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 09 Janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-12-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-12-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 12 Janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-15-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-15-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 15 Janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-17-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-17-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 17 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-18-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-18-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 18 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-19-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-19-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 19 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/20-1-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/20-1-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 20 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-21-1-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-21-1-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 21 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-22-1-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-22-1-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 22 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-23-1-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-23-1-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 23 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-24-1-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-24-1-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 24 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-25-1-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-25-1-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 26 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-27-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-27-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 27 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-28-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-28-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 28 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-29-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-29-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 29 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-30-01-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-30-01-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 30 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-31-1-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-31-1-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 31 janvier 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-02-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-02-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 02 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-04-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-04-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 04 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-05-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-05-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 05 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-06-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-06-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 06 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-09-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-09-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 09 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-10-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-10-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 10 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-11-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-11-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 11 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-12-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-12-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 12 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-13-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-13-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 13 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-14-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-14-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 14 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-16-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-16-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 16 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-17-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-17-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 17 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-18-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-18-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 18 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-20-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-20-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 20 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-21-02-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-21-02-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 21 février 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-06-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-06-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 06 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-9-3-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-9-3-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 09 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-10-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-10-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 10 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-11-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-11-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 11 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-12-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-12-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 12 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-13-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-13-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 13 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-14-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-14-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 14 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-16-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-16-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 16 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluvio16-3-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluvio16-3-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 17 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluvio17-3-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluvio17-3-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 18 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-21-3-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-21-3-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 21 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-23-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-23-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 23 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-24-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-24-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 24 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-27-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-27-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 27 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-28-3-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-28-3-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 28 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-30-3-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-30-3-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 30 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-31-03-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-31-03-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 31 Mars 2026</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-01-04-2026.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-01-04-2026.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométrie du 01 Avril 2026</a>
+</td>
+</tr>
+</tbody>
+</table>
+<div id="compteur" style="float:right">
+Affichage de 101 à 151 sur 151 </div>
+</body>
+</html>

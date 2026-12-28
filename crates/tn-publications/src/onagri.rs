@@ -1,4 +1,5 @@
-//! The agriculture observatory's list of wholesale prices, and the page of an older month (#589).
+//! The agriculture observatory's lists of wholesale prices and of rainfall reports, the page of an
+//! older month's prices (#589), and the search for the reports of a month or a year (#586).
 //!
 //! `docs/02-server-specs/MCP-13-onagri-nat-tn-13.md` states the rules.
 
@@ -17,18 +18,43 @@ const NAMES: [&str; 4] = [
     "onagri.tn",
 ];
 
-const LIST: &str = "the observatory's list of wholesale prices";
+const LIST: &str = "the observatory's list of documents";
 
-/// Read a page of the list, whose first page is number 0 here and 1 on the site.
+/// The search among the daily rainfall reports, by words of the title. It ignores accents and
+/// capitals, and answers with the same page as the list, a hundred reports each.
+const SEARCH: &str = "search_3/fr/181?limit=100";
+
+/// The page of the site at `site` that lists the rainfall reports whose title has these words.
+pub(crate) fn search_of(site: &Url, words: &str) -> Result<Url, CrawlError> {
+    let mut page = site.join(SEARCH)?;
+    page.query_pairs_mut().append_pair("titre", words);
+    Ok(page)
+}
+
+/// The day of its first report, on the list of 2026-12-28.
+pub(crate) const FIRST_REPORT: &str = "2 July 2014";
+
+/// What the site writes in the only row of a search that finds nothing.
+const NOTHING_FOUND: &str = "no_results_found";
+
+/// Read a page of the list or of a search, whose first page is number 0 here and 1 on the site.
 ///
 /// # Errors
 ///
-/// [`CrawlError::ShapeChanged`] when the page does not show as many entries as it counts.
+/// [`CrawlError::ShapeChanged`] when the page does not show as many entries as it counts, and when
+/// it has none and is not a search that says it found nothing.
 pub(crate) fn read_list(html: &str, page: &Url, number: usize) -> Result<ListPage, CrawlError> {
     let document = Html::parse_document(html);
     let [counter, row, link] = ["#compteur", "table tbody tr", "td a[href]"].map(selector);
     let (counter, row, link) = (counter?, row?, link?);
 
+    let is_search = page.query_pairs().any(|(name, _)| name == "titre");
+    if is_search && found_nothing(&document, &counter, &row) {
+        return Ok(ListPage {
+            entries: Vec::new(),
+            last: number,
+        });
+    }
     // `Affichage de 1 à 100 sur 190`.
     let counted = document
         .select(&counter)
@@ -79,6 +105,16 @@ pub(crate) fn read_list(html: &str, page: &Url, number: usize) -> Result<ListPag
     // Every page but the last is as long as the first.
     let last = if to >= all { number } else { number + 1 };
     Ok(ListPage { entries, last })
+}
+
+/// Whether the page has its counter, empty, and the one row that says nothing was found.
+fn found_nothing(document: &Html, counter: &Selector, row: &Selector) -> bool {
+    let counts_nothing = document
+        .select(counter)
+        .next()
+        .is_some_and(|counter| said(counter).is_empty());
+    let rows: Vec<String> = document.select(row).map(said).collect();
+    counts_nothing && matches!(rows.as_slice(), [only] if only.contains(NOTHING_FOUND))
 }
 
 /// The file that the page of an older month links: the one link to an HTML file that has words.
@@ -141,7 +177,16 @@ fn selector(text: &str) -> Result<Selector, CrawlError> {
     })
 }
 
+/// The words of an element that a reader sees. The picture of a PDF file is drawn by a script.
 fn said(element: ElementRef<'_>) -> String {
-    let text: String = element.text().collect();
+    let text: String = element
+        .descendants()
+        .filter(|node| {
+            let parent = node.parent().and_then(|parent| parent.value().as_element());
+            parent.is_none_or(|parent| parent.name() != "script")
+        })
+        .filter_map(|node| node.value().as_text())
+        .map(|text| &**text)
+        .collect();
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }

@@ -354,6 +354,22 @@ The same answer has every product of the month. Tomatoes (`طماطم`) went fro
 - **Do not put two files side by side.** Each gives a month and the same month a year before; the observatory often
   changes the older figure. Compare the two years of one file.
 
+## Rain, day by day
+
+`tn-publications-mcp` reads the rainfall reports of the agriculture observatory, one for most days since July 2014. It is in
+every release from version 1.8.0. Ask for a day:
+
+> How much rain had fallen in Jendouba this season by 24 December 2026, compared with the usual amount?
+
+The assistant passes `publication="onagri/daily-rainfall"` and `issue="2026-12-25"`, because a report counts the rain to 7 in
+the morning of its own day. The line of Jendouba (`جندوبة`) has 80.9 mm since 1 September, against 170.3 mm usually: 47%.
+
+- **Say the day.** The newest report is often a short list of the last 24 hours, without the season. Of the 151 reports of
+  2026, 26 have the full table.
+- **Some short lists cannot be read,** because their font hides the names of the stations. The assistant then gets the
+  file's address. Ask it to try the days around that one.
+- **Some days have no report.** The answer names the nearest days that have one.
+
 ## Budget figures
 
 The finance ministry keeps six yearly tables on its own site, and `tn-publications-mcp` reads them:

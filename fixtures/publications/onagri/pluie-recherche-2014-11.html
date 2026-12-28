@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Pluviométrie journalière</title></head>
+<body>
+<form><input type="hidden" name="titre" value="novembre 2014"></form>
+<table class="table table-hover" >
+<thead>
+<tr>
+<th style="color:white"> </th>
+<th style="color:white">Titre </th>
+</tr>
+</thead>
+<tbody>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/03_11_2014.pdf" target="_blank">
+<canvas style="width:100px; height:150px; background:transparent;" id="pdf-canvas-1"></canvas>
+<script type="text/javascript" src="https://www.onagri.nat.tn/public/js/pdf.js"></script>
+<script type="text/javascript">
+// URL of your PDF file
+var pdfUrl = "https://www.onagri.nat.tn/uploads/pluviometrie/03_11_2014.pdf";
+// Load the PDF
+pdfjsLib.getDocument(pdfUrl).promise.then(function(pdf) {
+// Get the first page
+return pdf.getPage(1);
+}).then(function(page) {
+// Set the canvas size to the page size
+var canvas = document.getElementById("pdf-canvas-1");
+var viewport = page.getViewport({
+scale: 1
+});
+canvas.width = viewport.width;
+canvas.height = viewport.height;
+// Render the page
+var context = canvas.getContext("2d");
+var renderContext = {
+canvasContext: context,
+viewport: viewport
+};
+page.render(renderContext);
+});
+</script>
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/03_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 03 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/04_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/04_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 04 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/5_10_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/5_10_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 05 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/6_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/6_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 06 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/7_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/7_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 07 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/10_10_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/10_10_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 10 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/11_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/11_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 11 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/12_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/12_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 12 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/13_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/13_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 13 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/14_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/14_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 14 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/17_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/17_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 17 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/18_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/18_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 18 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/19_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/19_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 19 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/20_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/20_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 20 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/21_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/21_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 21 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/24_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/24_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 24 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/25_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/25_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 25 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/26_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/26_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 26 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/27_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/27_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 27 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/28_11_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/28_11_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 28 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/02_12_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/02_12_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 02 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/03-12-2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/03-12-2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 03 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/04_12_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/04_12_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 04 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/05_12_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/05_12_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 05 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/08_12_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/08_12_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 08 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/09_12_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/09_12_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 09 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/10_12_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/10_12_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 10 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/11_12_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/11_12_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 11 novembre 2014</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/12_12_2014.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/12_12_2014.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométire du 12 novembre 2014</a>
+</td>
+</tr>
+</tbody>
+</table>
+<div id="compteur" style="float:right">
+Affichage de 1 à 29 sur 29 </div>
+</body>
+</html>

@@ -1,7 +1,8 @@
 //! MCP server for Tunisian public bodies that publish files on their own sites.
 //!
 //! It reads the Ministry of Finance (the state budget and the public debt), the energy ministry
-//! (its monthly report and yearly balances) and the agriculture observatory (wholesale food prices).
+//! (its monthly report and yearly balances) and the agriculture observatory (wholesale food prices and
+//! daily rainfall).
 //!
 //! Everything of substance is in `tn-publications` and `tn-mcp-remote`. This binary builds a
 //! server and hands it over.

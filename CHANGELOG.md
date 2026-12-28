@@ -13,6 +13,7 @@ number each one carried before.
 ### Added
 
 - The wholesale prices of fruit, vegetables and fish at Bir El Kassaa, the market near Tunis, for 46 months from July 2021 to July 2026: the average price, the quantity and the days a product was seen, each beside the same month of the year before. `read_publication_table` takes `publication="onagri/wholesale-prices"` and a month such as `issue="2026-07"`. The agriculture observatory publishes them as web pages. Each printed change is checked against its two values, and a file whose layout changed is refused (#569, #589).
+- The daily rainfall reports of the agriculture observatory, for most days since 2 July 2014, as text: `read_publication_text` takes `publication="onagri/daily-rainfall"` and a day such as `issue="2026-12-25"`. A full report has the rain of the day, the month and the season at some 120 stations and in six regions, beside the usual values. Most of 2026 are short lists of the last 24 hours; 94 of those 125 are refused with the file's address, because their font hides the names of the stations. A day without a report gets the nearest days that have one (#586, #588).
 
 ## v1.7.0 — 2026-12-28
 

@@ -5,7 +5,7 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Fetch a budget, debt, energy or food price document"
+      "title": "Fetch a budget, debt, energy, food price or rainfall document"
     },
     "description": "Read one document returned by `search`, as text: the five latest years of a yearly series, a table of the newest monthly report, or the first ten pages of the newest law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
@@ -197,7 +197,7 @@
       ],
       "type": "object"
     },
-    "title": "Fetch a budget, debt, energy or food price document"
+    "title": "Fetch a budget, debt, energy, food price or rainfall document"
   },
   {
     "annotations": {
@@ -207,7 +207,7 @@
       "readOnlyHint": true,
       "title": "List the issues of a publication"
     },
-    "description": "Lists the documents of a publication, the latest first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy balances or months of food prices, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists the documents of a publication, the latest first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy balances, months of food prices or days of rainfall, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Rainfall is listed one year at a time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -238,7 +238,8 @@
             "finances/debt-brochures",
             "energiemines/monthly-report",
             "energiemines/annual-balance",
-            "onagri/wholesale-prices"
+            "onagri/wholesale-prices",
+            "onagri/daily-rainfall"
           ],
           "type": "string"
         },
@@ -551,9 +552,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "List budget, debt, energy and food price publications"
+      "title": "List budget, debt, energy, food price and rainfall publications"
     },
-    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy and of its agriculture observatory. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the monthly budget bulletin since 2018, the main tables of the monthly energy report, yearly energy balances and monthly wholesale food prices. As text: finance laws, half-yearly budget reports, debt brochures and the whole energy report. Each entry gives what it holds, the tool that reads it, the unit, the first year and the publisher's page. The list asks the publishers nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy and of its agriculture observatory. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the monthly budget bulletin since 2018, the main tables of the monthly energy report, yearly energy balances and monthly wholesale food prices. As text: finance laws, half-yearly budget reports, debt brochures, the whole energy report and daily rainfall. Each entry gives what it holds, the tool that reads it, the unit, the first year and the publisher's page. The list asks the publishers nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -607,7 +608,8 @@
                     "enum": [
                       "yearly",
                       "half_yearly",
-                      "monthly"
+                      "monthly",
+                      "daily"
                     ],
                     "type": "string"
                   },
@@ -867,7 +869,7 @@
       ],
       "type": "object"
     },
-    "title": "List budget, debt, energy and food price publications"
+    "title": "List budget, debt, energy, food price and rainfall publications"
   },
   {
     "annotations": {
@@ -1524,9 +1526,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Read a law, report or brochure"
+      "title": "Read a law, report, brochure or rainfall bulletin"
     },
-    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget or energy report or a yearly energy balance, page by page as the file has it. Give `issue`, such as `2027` for the finance law of 2027 or `2026-10` for energy to the end of October 2026; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget or energy report, a yearly energy balance or a daily rainfall report, page by page as the file has it. Give `issue`, such as `2027` for the finance law of 2027, `2026-10` for energy to the end of October 2026 or `2026-12-25` for the rain reported that day; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1572,7 +1574,8 @@
             "finances/budget-reports",
             "finances/debt-brochures",
             "energiemines/monthly-report",
-            "energiemines/annual-balance"
+            "energiemines/annual-balance",
+            "onagri/daily-rainfall"
           ],
           "type": "string"
         }
@@ -1903,7 +1906,7 @@
       ],
       "type": "object"
     },
-    "title": "Read a law, report or brochure"
+    "title": "Read a law, report, brochure or rainfall bulletin"
   },
   {
     "annotations": {
@@ -1911,9 +1914,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Search budget, debt, energy and food price publications"
+      "title": "Search budget, debt, energy, food price and rainfall publications"
     },
-    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series, laws, energy reports and food prices of three Tunisian public bodies by words in French, Arabic or English. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series, laws, energy reports, food prices and rainfall of three Tunisian public bodies by words in French, Arabic or English. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2153,6 +2156,6 @@
       ],
       "type": "object"
     },
-    "title": "Search budget, debt, energy and food price publications"
+    "title": "Search budget, debt, energy, food price and rainfall publications"
   }
 ]

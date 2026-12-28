@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Pluviométrie journalière</title></head>
+<body>
+<form><input type="hidden" name="titre" value="september 2025"></form>
+<table class="table table-hover" >
+<thead>
+<tr>
+<th style="color:white"> </th>
+<th style="color:white">Titre </th>
+</tr>
+</thead>
+<tbody>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluvio%2024-09-2025.pdf" target="_blank">
+<canvas style="width:100px; height:150px; background:transparent;" id="pdf-canvas-1"></canvas>
+<script type="text/javascript" src="https://www.onagri.nat.tn/public/js/pdf.js"></script>
+<script type="text/javascript">
+// URL of your PDF file
+var pdfUrl = "https://www.onagri.nat.tn/uploads/pluviometrie/pluvio%2024-09-2025.pdf";
+// Load the PDF
+pdfjsLib.getDocument(pdfUrl).promise.then(function(pdf) {
+// Get the first page
+return pdf.getPage(1);
+}).then(function(page) {
+// Set the canvas size to the page size
+var canvas = document.getElementById("pdf-canvas-1");
+var viewport = page.getViewport({
+scale: 1
+});
+canvas.width = viewport.width;
+canvas.height = viewport.height;
+// Render the page
+var context = canvas.getContext("2d");
+var renderContext = {
+canvasContext: context,
+viewport: viewport
+};
+page.render(renderContext);
+});
+</script>
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluvio%2024-09-2025.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométri du 24 September 2025</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-25-09-2025.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-25-09-2025.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométri du 25 September 2025</a>
+</td>
+</tr>
+<tr style="border:none; background:#fff;" class="t11111111111">
+<td style="border:none; background:#fff; font-size:12px; text-align:center;width:20%">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-26-09-2025.pdf" target="_blank">
+</a>
+</td>
+<td style="font-size:20px;width: 70%; vertical-align: middle;" border="0">
+<a href="https://www.onagri.nat.tn/uploads/pluviometrie/pluv-26-09-2025.pdf" target="_blank" style="color:#96c14c;margin-top:10%;font-weight:bold">Pluviométri du 26 September 2025</a>
+</td>
+</tr>
+</tbody>
+</table>
+<div id="compteur" style="float:right">
+Affichage de 1 à 3 sur 3 </div>
+</body>
+</html>

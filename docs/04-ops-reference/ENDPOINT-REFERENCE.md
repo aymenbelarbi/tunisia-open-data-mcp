@@ -254,7 +254,7 @@ Custom CakePHP, no API. Named-parameter routes:
 
 `tn-publications-mcp` reads the first two sites whole: a workbook linked from each of the first three pages, the
 documents listed on the fourth, and the reports and balances linked from the energy page. On the third site it reads
-the wholesale prices; no program reads the rainfall yet. All answered 200 on 2026-12-28
+the wholesale prices and the daily rainfall. All answered 200 on 2026-12-28
 ([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
 
 ```
@@ -263,11 +263,14 @@ https://www.finances.gov.tn/fr/les-indicateurs/ressources
 https://www.finances.gov.tn/fr/les-indicateurs/depenses
 https://www.finances.gov.tn/fr/telechargement?field_secteur_et_domaines_target_id=75&page=<n>   bulletins
 https://www.energiemines.gov.tn/fr/tc/publications/                                            links are relative to /
-https://www.onagri.nat.tn/search_3/fr/181?titre=<year, month or day>&limit=100&page=<n>         rainfall
+https://www.onagri.nat.tn/Pluviometrie-journaliere/fr/181?limit=100&page=<n>                    rainfall, the newest on page 1
+https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=<year, or month and year>&page=<n>    rainfall of a year or a month
 https://www.onagri.nat.tn/Marche-de-gros-bir-el-kasaa/fr/62?limit=100&page=<n>                  wholesale prices
 ```
 
-On ONAGRI use `titre=`, not `annee=`, which is ignored for the current year. A page number past
+On ONAGRI use `titre=`, not `annee=`, which is ignored for the current year. `titre` finds words side by side
+anywhere in the title and ignores accents and capitals: `decembre+2026` finds `25 décembre 2026`, and `1 mars 2026` also finds the 21st
+and the 31st. A search that finds nothing answers 200 with a row that says `App.no_results_found`. A page number past
 the end returns no entry on the list of prices, and returned the last page again on that of rainfall.
 An entry of the prices links its file, or a page `/post/fr/<number>` that links it.
 
