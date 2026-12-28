@@ -322,6 +322,10 @@ Most of the others are words that one reader splits or joins and the other does 
   document is refused when a tenth of its Arabic words hold a sign where Arabic never puts it: `ة` or `ى`
   before another letter, or a digit of `٠` to `٩` inside a word. It is refused too when more than half of its
   words lack letters, as in the ministry's file for 2017. No other of 167 kept PDFs comes near either limit.
+- **Fonts that name their digits wrongly.** Word 2007 and 2013 can take the names of a font's signs from the text of
+  an Arabic line in reverse. Six half-yearly reports of June 2017 to June 2020 are such files: their text said
+  `7102` for 2017, and other figures were wrong as well. The digits are now named by their codes, which keep the order
+  of the font they come from. Letters of such a font can still be wrong.
 - **Fonts that say it wrongly for single letters.** In the half-yearly reports of December 2023, June 2024
   and December 2024, `في` comes as `ي زف`.
   Nothing in the file tells, so nothing is marked.

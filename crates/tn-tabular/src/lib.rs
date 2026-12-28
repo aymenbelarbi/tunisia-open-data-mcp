@@ -72,6 +72,7 @@ pub mod mcp;
 mod parse;
 mod pdf;
 mod pdf_blocks;
+mod pdf_digits;
 mod pdf_guard;
 mod pdf_placed;
 pub mod pdf_table;
