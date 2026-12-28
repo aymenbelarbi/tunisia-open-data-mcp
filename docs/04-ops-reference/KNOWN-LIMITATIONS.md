@@ -630,17 +630,19 @@ next section is about. The finance laws, the half-yearly reports and the debt br
 
 ### Monthly PDF reports: what can be read exactly
 
-No tool gives the tables of the energy reports or of the rainfall reports yet; the energy reports are read as
-text. These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
+Of the energy report one table is given, the primary energy balance; the rest of it is text. No tool reads the
+rainfall reports yet. These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what is served.
-The layouts of the reports are added one by one, and the bulletins were the first.
+The layouts are added one by one ([MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#3-what-a-report-holds)
+lists those of the energy report).
 These parts cannot be read as figures:
 
 - **Issues that are pictures.** 27 of the 30 pages of the budget bulletin of July 2021.
 - **Two bulletin pages** on which the PDF parser fails, in the issues of early 2018 and September 2018.
 - **The short rainfall list of the last 24 hours.** It has the same title as the full table, and in some of
   them the station names have no readable letters.
-- **The energy reports of 2017,** where some of the tables have another form.
+- **Most tables of the energy reports of 2017,** which have another form. The balance of September and December
+  2017 is read; the reports of October and November 2017 were not tried.
 - **Figures the publisher prints wrong.** In four rainfall reports of 2025 and 2026 the region averages of
   last season do not match the stations, and many are zero. They will be left out and named.
 

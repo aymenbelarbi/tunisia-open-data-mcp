@@ -300,14 +300,16 @@ release after 1.6.0. Ask in any language:
 
 > How large is Tunisia's energy deficit so far this year, compared with last year?
 
-The assistant calls `read_publication_text` with `find` set to words of the report, which is in French. In
-the report of October 2026 the deficit is 5,923 thousand tonnes of oil equivalent, against 5,283 a year
-earlier.
+The assistant calls `read_publication_table` for the table `balance`. In the report of October 2026 the deficit
+is 5,923 thousand tonnes of oil equivalent, against 5,283 a year earlier. For everything else in the
+report, such as the oil fields, electricity or prices, it calls `read_publication_text` with `find` set to words
+of the report, which is in French.
 
 - **The figures run from January to the month of the report.** They are not those of the month alone.
 - **The deficit has two values.** The other, 6,474, leaves out the gas that Algeria hands over as a royalty for
   its pipeline. Say which one you quote.
-- **The text gives a table line by line.** Open the page at the source address before you quote a figure.
+- **The text gives the other tables line by line.** Open the page at the source address before you quote a
+  figure from it.
 - **The site is slow on some days.** If the answer says it did not respond, ask again later.
 
 The balance of each year from 2010 to 2025 is there too: ask for the energy balance of 2025.

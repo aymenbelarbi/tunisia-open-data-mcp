@@ -7,135 +7,13 @@
 //! `marks` are the words that name a row on the page, without accents or capitals. Labels are the
 //! ministry's own in French, spelled out, with their English meaning.
 
-/// A table of the bulletin.
-#[derive(Debug)]
-pub(crate) struct Table {
-    /// What a caller passes as `table`.
-    pub id: &'static str,
-    /// The heading, for a refusal and for the list.
-    pub title: &'static str,
-    /// What it is, in English.
-    pub title_en: &'static str,
-    /// French, Arabic and English words a question may use, beside those of the titles.
-    pub words: &'static str,
-    pub unit: &'static str,
-    /// The forms it has had, the present one first.
-    pub layouts: &'static [Layout],
-}
-
-/// One form of a table.
-#[derive(Debug)]
-pub(crate) struct Layout {
-    /// Words that stand over the table. Empty when the page has no heading.
-    pub heading: &'static str,
-    /// The rows, from the top.
-    pub rows: &'static [Row],
-    /// Each total with its parts, by key.
-    pub sums: &'static [(&'static str, &'static [&'static str])],
-    /// Words that begin what stands under the table.
-    pub ends: &'static [&'static str],
-}
-
-/// One row.
-#[derive(Debug)]
-pub(crate) struct Row {
-    pub key: &'static str,
-    pub label: &'static str,
-    pub marks: &'static [&'static str],
-    /// Words that tell another row with the same marks.
-    pub unless: &'static [&'static str],
-    pub unit: Unit,
-    pub of: Of,
-    /// Whether a page without it is another table.
-    pub required: bool,
-}
-
-/// What a row belongs to.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum Of {
-    Nothing,
-    /// It is a part of this row.
-    Row(&'static str),
-    /// It is `part` in percent of `whole`.
-    Share {
-        part: &'static str,
-        whole: &'static str,
-    },
-}
-
-/// The unit of a row.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum Unit {
-    /// The table's.
-    Table,
-    PercentOfGdp,
-    PercentOfDebt,
-}
-
-impl Unit {
-    pub(crate) const fn is_share(self) -> bool {
-        !matches!(self, Self::Table)
-    }
-
-    pub(crate) const fn name(self) -> Option<&'static str> {
-        match self {
-            Self::Table => None,
-            Self::PercentOfGdp => Some("% of GDP"),
-            Self::PercentOfDebt => Some("% of the outstanding debt"),
-        }
-    }
-}
+use super::layouts::{Layout, Row, Table, row};
 
 /// The words that open the bulletin's second part, where the same tables come again in the form
 /// of the International Monetary Fund.
 pub(crate) const IMF_PRESENTATION: &str = "selon les normes internationales";
 
 const MILLIONS: &str = "million TND";
-
-/// A row every page has.
-const fn row(key: &'static str, label: &'static str, marks: &'static [&'static str]) -> Row {
-    Row {
-        key,
-        label,
-        marks,
-        unless: &[],
-        unit: Unit::Table,
-        of: Of::Nothing,
-        required: true,
-    }
-}
-
-impl Row {
-    const fn of(mut self, key: &'static str) -> Self {
-        self.of = Of::Row(key);
-        self
-    }
-
-    /// A row that some pages leave empty or do not have.
-    const fn maybe(mut self) -> Self {
-        self.required = false;
-        self
-    }
-
-    const fn unless(mut self, words: &'static [&'static str]) -> Self {
-        self.unless = words;
-        self
-    }
-
-    /// A share of GDP. The page does not give the GDP, so it is not checked.
-    const fn of_gdp(mut self) -> Self {
-        self.unit = Unit::PercentOfGdp;
-        self.required = false;
-        self
-    }
-
-    const fn share(mut self, part: &'static str, whole: &'static str) -> Self {
-        self.unit = Unit::PercentOfDebt;
-        self.of = Of::Share { part, whole };
-        self.required = false;
-        self
-    }
-}
 
 const TAX_BURDEN: &[&str] = &["pression fiscale"];
 

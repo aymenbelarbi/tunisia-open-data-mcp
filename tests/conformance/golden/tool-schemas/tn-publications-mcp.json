@@ -7,7 +7,7 @@
       "readOnlyHint": true,
       "title": "Fetch a budget, debt or energy document"
     },
-    "description": "Read one document returned by `search`, as text: the five latest years of a yearly series, the newest month of the bulletin, or the first ten pages of the newest law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Read one document returned by `search`, as text: the five latest years of a yearly series, a table of the newest monthly report, or the first ten pages of the newest law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -552,7 +552,7 @@
       "readOnlyHint": true,
       "title": "List budget, debt and energy publications"
     },
-    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As text: finance laws, half-yearly budget reports, debt brochures, the monthly energy report and yearly energy balances. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list is this server's own and asks the ministries nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As text: finance laws, half-yearly budget reports, debt brochures, the monthly energy report (its balance also as a table) and yearly energy balances. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list asks the ministries nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -874,9 +874,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Read a budget or debt table"
+      "title": "Read a budget, debt or energy table"
     },
-    "description": "Returns one of the ministry's budget or debt tables, as published, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` has several tables, chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns one budget, debt or energy table as the ministry publishes it, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -891,7 +891,7 @@
           ]
         },
         "issue": {
-          "description": "The month a bulletin runs to, as `2025-11`: its figures are those from January. Only for a\nmonthly publication. Omitted, the newest is read.",
+          "description": "The month a report runs to, as `2025-11`: its figures are those from January. Only for a\nmonthly publication. Omitted, the newest is read.",
           "maxLength": 256,
           "type": [
             "string",
@@ -924,12 +924,13 @@
             "finances/borrowing",
             "finances/expenditure",
             "finances/debt-service",
-            "finances/monthly-budget"
+            "finances/monthly-budget",
+            "energiemines/monthly-report"
           ],
           "type": "string"
         },
         "table": {
-          "description": "Which table of a monthly publication. Omitted, `balance`: the totals and how the deficit\nis financed.",
+          "description": "Which table of a monthly publication. Omitted, `balance`: the totals, and the deficit of the\nbudget or of energy.",
           "enum": [
             "balance",
             "tax-revenue",
@@ -1490,7 +1491,7 @@
       ],
       "type": "object"
     },
-    "title": "Read a budget or debt table"
+    "title": "Read a budget, debt or energy table"
   },
   {
     "annotations": {
@@ -1500,7 +1501,7 @@
       "readOnlyHint": true,
       "title": "Read a law, report or brochure"
     },
-    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget bulletin, a monthly energy report or a yearly energy balance, page by page as the file has it. Give `issue`, such as `2027` for the finance law of 2027 or `2026-10` for energy to the end of October 2026; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget or energy report or a yearly energy balance, page by page as the file has it. Give `issue`, such as `2027` for the finance law of 2027 or `2026-10` for energy to the end of October 2026; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

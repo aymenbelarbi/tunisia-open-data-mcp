@@ -111,12 +111,33 @@ These are the tables of the October 2026 report, of 39 pages:
 gas: the same gas is a larger number in `pcs`. In October 2026 the demand for gas is 4,307 ktep-pci and 4,785
 ktep-pcs, so two figures compare only in one of them.
 
-Eight of these tables can be read cell by cell, in every issue since March 2020: balance, trade, crude oil,
-gas, products, gas demand, electricity and sales. That was measured on 34 reports
-([evidence](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly)),
-[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) allows it, and
-[#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582) builds it. The others stay text,
-and so do the charts, whose numbers stand on the page without their axis.
+Eight of these tables can be read cell by cell: balance, trade, crude oil, gas, products, gas demand,
+electricity and sales. That was measured on 34 reports
+([evidence](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly)), and
+[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) allows it. They are added one by one
+([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)):
+
+| `table` | Table | Unit | Issues read | Rows |
+|---|---|---|---|---|
+| `balance` | Primary energy balance | ktep-pci | all 57 that were tried, from September 2017 to October 2026 | 13 |
+
+The others stay text, and so do the charts, whose numbers stand on the page without their axis.
+
+**How a table is read.** Its head is the same in every issue: last year as a whole, then January to the month
+of the report for a year long ago (2010 until 2024, 2015 since), for last year and for this one, then two growth
+rates. The program refuses the table, and says why, when
+
+- the heading, the unit, a row or a word of the head is not one of those pinned;
+- the years are not last year, an earlier one, last year and this one, or the month is not that of the title;
+- a year does not stand over a column of figures;
+- most growth rates of a column do not fit the years they compare, which is what two exchanged years look like;
+- more than one figure in ten disagrees with the figures around it.
+
+Otherwise each figure is held against the page's own arithmetic. The resources are the sum of oil, LPG, gas
+and primary electricity. Gas is production and royalty. The demand is the sum of its three parts, and the
+balance is resources less demand. Each sum may be off by what rounding allows. A figure that fails is left out and
+named in `left_out`. In the 57 reports none failed: 741 rows, 2,964 figures. Poppler, a program that
+shares no code with this one, finds every one of those rows on the same page.
 
 **What a reader gets wrong.** The answer's note, or this page, says each of these:
 
@@ -128,7 +149,8 @@ and so do the charts, whose numbers stand on the page without their axis.
   the compression stations of the pipeline. Demand for petroleum products leaves out lubricants, bitumen and
   white spirit.
 - **The last month is provisional.** The report marks figures with `(*)`, and calls the last month's demand for
-  products an estimate.
+  products an estimate. The column of this year has the status `provisional` when a note under the table says
+  so, and `result` otherwise, as in 2017.
 - **Trade is not the customs' trade.** It is built from what the companies declare, as its note (1) says.
 
 ## 4. Data model
@@ -136,6 +158,13 @@ and so do the charts, whose numbers stand on the page without their axis.
 The one of [MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model): an issue has `issue`, `title`,
 `period_start`, `period_end` and `file`. A text has `pages`, each with its number in the file and its
 `text`. Nothing is added to the ministry's words, and no figure is taken out of them.
+
+A table has the fields of a table of the budget bulletin. Its columns run from the oldest, such as
+`January-October 2015 result`, `2025 result`, `January-October 2025 result` and `January-October 2026
+provisional`. `at` gives the place on the page: the whole year stands first there. `of` names the row a row is
+part of, `notes` holds the footnotes, and `printed` the row as it stands on the page with its two growth rates,
+which belong to no year and have no value of their own. The labels are the ministry's, spelled out, with
+their meaning in English.
 
 The text of a page is the text of the PDF, line by line. A row of a table is one line, and its numbers stand
 in the order of the columns. Two things are lost, so a figure must be checked on the page the source address
@@ -153,22 +182,23 @@ is kept for 12 hours and a text for 24.
 
 | Question | Call | On the page |
 |---|---|---|
-| How large is the energy deficit so far this year, compared with last year? | `read_publication_text(publication="energiemines/monthly-report", find="solde")` | page 5: −5,923 ktep from January to October 2026, against −5,283 a year earlier. With the royalty left out, −6,474 and −5,950 |
-| How much crude oil was produced from January to October 2026? | the same with `find="principaux champs"` | page 17: 996 kt, against 1,005 |
+| How large is the energy deficit so far this year, compared with last year? | `read_publication_table(publication="energiemines/monthly-report", table="balance")` | page 5: −5,923 ktep from January to October 2026, against −5,283 a year earlier. With the royalty left out, −6,474 and −5,950 |
+| How much crude oil was produced from January to October 2026? | `read_publication_text(publication="energiemines/monthly-report", find="principaux champs")` | page 17: 996 kt, against 1,005 |
 | What share of electricity came from renewables? | the same with `find="mix de la production électrique"` | page 33: 9% of national production |
 
 Read from the October 2026 report on 2026-12-28.
 
 ## 6. Tools
 
-`list_publications`, `list_publication_issues`, `read_publication_text`, `search` and `fetch`, all read-only,
-described in the
+`list_publications`, `list_publication_issues`, `read_publication_table`, `read_publication_text`, `search` and
+`fetch`, all read-only, described in the
 [tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools).
-There is no tool for this ministry alone. `read_publication_table` refuses both publications and names
-`read_publication_text`, until their tables are built.
+There is no tool for this ministry alone. `read_publication_table` reads the tables of § 3, and refuses a
+yearly balance with the name of `read_publication_text`.
 
-`fetch` ids are `energiemines:sheet:monthly-report` and `energiemines:sheet:annual-balance`: the first ten
-pages of the newest document.
+`fetch` ids are `energiemines:sheet:monthly-report_balance` for the table, and
+`energiemines:sheet:monthly-report` and `energiemines:sheet:annual-balance` for the first ten pages of the
+newest document.
 
 **Forbidden.** Sending anything to the site; its search and forms; keeping a copy of a file beyond the cache;
 subtracting two reports to give the figure of one month; converting between units; returning the hidden
@@ -192,13 +222,16 @@ properties of a file, which name an employee.
 | The page has fewer reports or balances than expected | `upstream_rejected` | the page's address, and how many it found |
 | A month or a year without a document | `not_found` | the newest one, or those of that year |
 | A page after the last | `invalid_arguments` | how many there are |
-| Figures asked for as a table | `invalid_arguments` | that `read_publication_text` reads this publication |
+| A yearly balance asked for as a table, or a table that is not one of § 3 | `invalid_arguments` | that `read_publication_text` reads it |
+| A table whose layout changed, or whose figures disagree | `unsupported_resource` | what does not fit, the page, and that its text can be read |
 
 ## 9. Code layout
 
 In the crate `crates/tn-publications`: `energy.rs` reads the page, `issues.rs` turns a link text into an issue
 and a period, `publisher.rs` holds the address of each ministry, and `registry.rs` the two publications with
-the words that find them. The tools are in `server.rs` and know no ministry.
+the words that find them. `energy_layouts.rs` pins the heading, the rows and the sums of each table, and
+`energy_report.rs` reads its head and its rows. The checks and the answer are shared with the budget bulletin, in
+`report_table.rs`. The tools are in `server.rs` and know no ministry.
 
 ## 10. Tests
 
@@ -212,6 +245,15 @@ In `crates/tn-publications/tests/energy_reports.rs`, against the page recorded o
 - Page 5 of the October 2026 report is recorded, and its table stands in the text.
 - Questions in French, English and Arabic find the report.
 
+In `energy_tables.rs`, on the table pages of the reports of October 2026, March 2024 and September 2017:
+
+- Every figure of the balance of October 2026 is that typed from the image of the page.
+- Every row of the three is a line that Poppler finds (`second-reader-energy.tsv`).
+- Eleven changes to the head, the unit or a row are each refused: another year, month or unit, a
+  word nobody pinned, a missing row.
+- Two exchanged years are refused, though every sum still holds.
+- A wrong total is left out and named, and the rest of the table stays.
+
 ## 11. Deployment
 
 On the person's own computer over stdio, or over Streamable HTTP for those who host it, like the other
@@ -219,7 +261,7 @@ programs. No setting is needed.
 
 ## 12. What is still open
 
-- **The tables**, in the order balance, electricity, gas, oil, trade
+- **The other tables**, in the order electricity, gas, oil, trade
   ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)).
 - **The yearly balances.** Their layouts have not been examined, so they are text
   ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)).

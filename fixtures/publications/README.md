@@ -16,6 +16,10 @@ the file the publisher serves, not of the recording, because each recording was 
   `conjoncture-2026-10-page-5.pdf` also lost its embedded fonts and picture data, to go from
   1.3 MB to 43 KB: the text and the position of each word are the same in this project's reader
   and in Poppler's.
+- **The three energy reports** `conjoncture-2026-10.pdf`, `conjoncture-2024-03.pdf` and `conjoncture-2017-09.pdf`
+  keep the pages of eight tables (six in 2017) and lost their fonts and pictures in the same way. The other pages are
+  blank, so that every page keeps its number. Those of March 2024 and September 2017 were downloaded once, on
+  2026-12-28.
 - **The finance ministry's three pages** are cut to their title, headings and links. The pages print
   error messages of the site's software, with folders of its server in them, which have no place
   here. Every link to a workbook is as it was, and in its order.
@@ -56,6 +60,9 @@ the file the publisher serves, not of the recording, because each recording was 
 | `finances/list-2026-12-28-page-18.html` | its documents | `b1b2533a2b454e8769e9e9d9f98488be0a067990ce2fb217ab6e09aecfb9dd8e` | the same, `&page=18`, the last |
 | `energiemines/page-publications-2026-12-28.html` | its links | `5eb1695137412c0027ca306a99f925b27d37cd2993080dfcf5c703efa187626e` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fr/tc/publications/) |
 | `energiemines/conjoncture-2026-10-page-5.pdf` | page 5 | `d0ea92e864cf97b55617fe94b5f95e9e989fadc61ac1d3fe3b5d75cdd0cd4a09` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf) |
+| `energiemines/conjoncture-2026-10.pdf` | pages 5, 8, 17, 20, 25, 27, 32 and 35 | `d0ea92e864cf97b55617fe94b5f95e9e989fadc61ac1d3fe3b5d75cdd0cd4a09` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf) |
+| `energiemines/conjoncture-2024-03.pdf` | pages 5, 8, 17, 19, 24, 26, 31 and 34 | `2bbcc21da16e0acbe5594980baf12809556c455daf1f54247a546f845ac28ab5` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique_mars_2024.pdf) |
+| `energiemines/conjoncture-2017-09.pdf` | pages 6, 10, 17, 19, 22 and 24 | `84fe14b49cd6c3d730ad725750c89477fb9725591c9163c0564411490ad904bf` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/user_upload/publications/conjoncture_energetique_septembre_2017.pdf) |
 | `onagri/pluviometrie-2026-12-25.pdf` | whole | `a5f92adb61fe5761cf07298ad58b9a84b01f6f98ff3c60f9cdb8317620c3477c` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798188576_733c65d2679804b41327.pdf) |
 | `onagri/pluies-24h-2026-06-25.pdf` | whole | `c72bb48bb07c7098d3696f564f35e1cb19a314c606ba790dbbf2acaa769d2772` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1782382299_ef9bf1d4a7b4718ff637.pdf) |
 | `onagri/pluies-24h-2026-10-23.pdf` | whole | `fbbc20c57db93ab2f14610017547090f04105a33eb54d126d6a79df1e8aa2ff4` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1792742769_6c158f89bdb16ce7361c.pdf) |
@@ -68,7 +75,7 @@ the file the publisher serves, not of the recording, because each recording was 
 `second-reader-places.tsv` does the same for the three recorded PDF pages: 1,462 numbers with their
 places, as Poppler 24.02 reads them, written by `second-reader-places.py`.
 `second-reader-bulletins.tsv` holds the lines of numbers of the two bulletins, from the same script with
-`lines`, and `second-reader-titles.tsv` the 183 different titles of the ministry's whole list, each with the
+`lines`, `second-reader-energy.tsv` those of the three energy reports with `energy`, and `second-reader-titles.tsv` the 183 different titles of the ministry's whole list, each with the
 period a Python program reads in it. `second-reader-documents.tsv` does so for the 261 titles of the laws,
 the half-yearly reports and the debt brochures, 135 of which name a document that is offered.
 

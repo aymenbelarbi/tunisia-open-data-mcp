@@ -97,7 +97,7 @@ impl Site {
         files.insert(DECEMBER_2025.to_owned(), recorded("bulletin-2025-12.pdf"));
         for (path, name) in [
             (ENERGY_PAGE, "page-publications-2026-12-28.html"),
-            (OCTOBER_2026, "conjoncture-2026-10-page-5.pdf"),
+            (OCTOBER_2026, "conjoncture-2026-10.pdf"),
         ] {
             files.insert(path.to_owned(), recorded_of("energiemines", name));
         }

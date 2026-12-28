@@ -11,7 +11,7 @@ use tn_mcp_common::date::days_in_month;
 use tn_mcp_common::fold;
 use url::Url;
 
-use super::bulletin::Month;
+use super::report_table::Month;
 use tn_html_crawl::{CrawlError, base_of};
 
 /// The days a document covers.
