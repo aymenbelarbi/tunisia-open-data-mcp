@@ -8,19 +8,19 @@
     clippy::float_cmp
 )]
 
-mod finances_site;
 mod publication_watch;
+mod publisher_sites;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use finances_site::{DEPENSES, RESSOURCES, SYNTHESE, Site, USER, ceiling, recorded, said};
 use publication_watch::{Signal, look, totals_off};
+use publisher_sites::{DEPENSES, RESSOURCES, SYNTHESE, Site, USER, ceiling, recorded, said};
 use rmcp::handler::server::wrapper::{Json, Parameters};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 use tn_publications::{
     HowOften, PublicationFetchArgs, PublicationSearchArgs, PublicationTable, PublicationsMcpServer,
-    ReadTableArgs, Status,
+    Publisher, ReadTableArgs, Status,
 };
 
 const PUBLICATIONS: [&str; 6] = [
@@ -257,7 +257,9 @@ async fn the_list_asks_the_site_nothing() {
             "finances/monthly-budget",
             "finances/finance-laws",
             "finances/budget-reports",
-            "finances/debt-brochures"
+            "finances/debt-brochures",
+            "energiemines/monthly-report",
+            "energiemines/annual-balance"
         ]
     );
     assert_eq!(site.asked(), 0);
@@ -551,7 +553,8 @@ async fn a_withheld_publication_says_why_and_the_others_go_on() {
 async fn the_last_copy_is_served_with_its_age_and_then_no_more() {
     let site = Site::start();
     let clock = Arc::new(tn_cache::ManualClock::new(1_798_000_000));
-    let server = PublicationsMcpServer::over_with_clock(site.client(), clock.clone());
+    let server =
+        PublicationsMcpServer::over_with_clock([site.client(Publisher::Finances)], clock.clone());
     read(&server, "finances/debt-service", None)
         .await
         .expect("fresh");

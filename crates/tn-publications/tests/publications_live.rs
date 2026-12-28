@@ -1,4 +1,4 @@
-//! The budget and debt publications, read from the ministry's live site (#573).
+//! The publications, read from the ministries' live sites (#573, #581).
 //!
 //! The offline tests read recorded files, so they cannot see that the ministry renamed a file,
 //! moved a header or published a wrong total. This does, every Monday from
@@ -9,8 +9,10 @@
 //! ```
 //!
 //! It asks for three pages and six files, each page once per series that stands on it, then for
-//! the list and the newest monthly bulletin: fourteen requests, one a second. A site that does not answer is a skip. A finding that needs someone
-//! to act fails the test, and `docs/06-runbooks/smoke-tests.md` says what to do.
+//! the list and the newest monthly bulletin: fourteen requests, one a second. From the energy
+//! ministry it reads its page and five documents. A site that does not answer is a skip. A
+//! finding that needs someone to act fails the test, and `docs/06-runbooks/smoke-tests.md` says
+//! what to do.
 
 #![cfg(feature = "live-tests")]
 #![allow(
@@ -25,7 +27,8 @@ mod publication_watch;
 
 use publication_watch::{Signal, look, look_month};
 use rmcp::handler::server::wrapper::{Json, Parameters};
-use tn_publications::{PublicationsMcpServer, ReadTableArgs};
+use tn_mcp_common::ToolErrorKind;
+use tn_publications::{PublicationsMcpServer, ReadTableArgs, ReadTextArgs};
 
 const PUBLICATIONS: [&str; 6] = [
     "finances/public-finance-indicators",
@@ -120,6 +123,57 @@ async fn the_ministry_still_publishes_what_the_reader_knows() {
     assert!(
         act.is_empty(),
         "the ministry changed something:\n{}",
+        act.join("\n")
+    );
+}
+
+/// The newest report, two older ones, and the newest and the oldest balance: that the page still
+/// lists them, that their addresses open, and that their text is still the ministry's.
+#[tokio::test]
+#[ignore = "asks the energy ministry's live site for a page and five documents of up to 5 MB"]
+async fn the_energy_ministry_still_publishes_its_reports() {
+    let server = PublicationsMcpServer::new().expect("server");
+    let mut act = Vec::new();
+    for (publication, issue, word) in [
+        ("energiemines/monthly-report", None, "ktep"),
+        ("energiemines/monthly-report", Some("2022-06"), "ktep"),
+        ("energiemines/monthly-report", Some("2017-09"), "ktep"),
+        ("energiemines/annual-balance", None, "ktep"),
+        ("energiemines/annual-balance", Some("2010"), "ktep"),
+    ] {
+        let answer = server
+            .read_publication_text(Parameters(ReadTextArgs {
+                publication: publication.to_owned(),
+                issue: issue.map(str::to_owned),
+                find: Some(word.to_owned()),
+                from_page: None,
+                pages: Some(1),
+            }))
+            .await;
+        match answer {
+            Ok(Json(envelope)) => {
+                let data = envelope.data;
+                let found = data.found_on.unwrap_or_default();
+                println!(
+                    "{publication}: {} to {}, {} pages, {word} on {} of them",
+                    data.issue.issue,
+                    data.issue.period_end,
+                    data.total_pages,
+                    found.len()
+                );
+                if found.is_empty() {
+                    act.push(format!("{}: no page says {word}", data.issue.file));
+                }
+            }
+            Err(failure) if failure.kind() == ToolErrorKind::PortalUnavailable => {
+                println!("skip: {publication} {issue:?}: the site did not answer");
+            }
+            Err(failure) => act.push(format!("{publication} {issue:?}: {failure:?}")),
+        }
+    }
+    assert!(
+        act.is_empty(),
+        "the energy ministry changed something:\n{}",
         act.join("\n")
     );
 }

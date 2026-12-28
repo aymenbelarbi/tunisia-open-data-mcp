@@ -1,4 +1,4 @@
-//! A local copy of the finance ministry's site, from recorded pages and files.
+//! A local copy of the publishers' sites, from recorded pages and files.
 
 #![allow(dead_code, unreachable_pub)]
 
@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use tn_mcp_common::ToolFailure;
-use tn_publications::{FinancesClient, PublicationsMcpServer};
+use tn_publications::{PublicationsMcpServer, Publisher, PublisherClient};
 
 pub const DECEMBER_2025: &str = "/sites/default/files/2026-02/R%C3%A9sultats%20provisoires%20de\
 %20l%27ex%C3%A9cution%20du%20Budget%20%C3%A0%20fin%20D%C3%A9cembre%202025.pdf";
@@ -28,14 +28,25 @@ pub const RESSOURCES: &str = "/fr/les-indicateurs/ressources";
 pub const DEPENSES: &str = "/fr/les-indicateurs/depenses";
 pub const USER: &str = "/sites/default/files/users/user93/";
 
+/// The energy ministry's page of reports, and its newest report.
+pub const ENERGY_PAGE: &str = "/fr/tc/publications/";
+pub const OCTOBER_2026: &str =
+    "/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf";
+
+/// A recording of the finance ministry.
 pub fn recorded(name: &str) -> Vec<u8> {
+    recorded_of("finances", name)
+}
+
+pub fn recorded_of(publisher: &str, name: &str) -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/publications/finances")
+        .join("../../fixtures/publications")
+        .join(publisher)
         .join(name);
     std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// The ministry's pages and files, and every path that was asked for.
+/// The publishers' pages and files, and every path that was asked for.
 #[derive(Clone)]
 pub struct Site {
     pub files: Arc<Mutex<HashMap<String, Vec<u8>>>>,
@@ -84,6 +95,12 @@ impl Site {
             );
         }
         files.insert(DECEMBER_2025.to_owned(), recorded("bulletin-2025-12.pdf"));
+        for (path, name) in [
+            (ENERGY_PAGE, "page-publications-2026-12-28.html"),
+            (OCTOBER_2026, "conjoncture-2026-10-page-5.pdf"),
+        ] {
+            files.insert(path.to_owned(), recorded_of("energiemines", name));
+        }
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let site = Self {
             files: Arc::new(Mutex::new(files)),
@@ -118,7 +135,7 @@ impl Site {
         site
     }
 
-    pub fn client(&self) -> FinancesClient {
+    pub fn client(&self, publisher: Publisher) -> PublisherClient {
         let http = tn_http::PortalClient::with_profile(
             tn_http::TlsProfile::PlaintextHttp,
             tn_http::HostAllowlist::from_hosts([self.addr.to_string()]),
@@ -132,11 +149,11 @@ impl Site {
         )
         .expect("client");
         let base = url::Url::parse(&format!("http://{}/", self.addr)).expect("url");
-        FinancesClient::over(http, base)
+        PublisherClient::over(publisher, http, base)
     }
 
     pub fn server(&self) -> PublicationsMcpServer {
-        PublicationsMcpServer::over(self.client())
+        PublicationsMcpServer::over(Publisher::ALL.map(|publisher| self.client(publisher)))
     }
 
     pub fn asked(&self) -> usize {

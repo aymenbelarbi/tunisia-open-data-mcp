@@ -40,7 +40,11 @@ fn one(base: &str) -> String {
 fn every_report_of_the_energy_page_has_an_address_on_its_host() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/publications/energiemines/page-publications-2026-12-28.html");
-    let reports = links(&std::fs::read_to_string(path).unwrap(), 86);
+    let documents = links(&std::fs::read_to_string(path).unwrap(), 127);
+    let reports: Vec<(String, String)> = documents
+        .into_iter()
+        .filter(|(_, title)| title.starts_with("Conjoncture"))
+        .collect();
     assert_eq!(reports.len(), 86);
     for (url, _) in &reports {
         assert!(

@@ -293,11 +293,24 @@ The same route reaches natural gas consumption, crude oil production by field, t
 and primary energy demand and resources. The national energy balances for 2010 to 2013, 2015
 and 2016 are PDF files there, which `read_pdf_resource` reads.
 
-The monthly report of the Observatoire National de l'Energie et des Mines, "Conjoncture
-énergétique", is not in the catalogue. It is on the ministry's own
-[publications page](https://www.energiemines.gov.tn/fr/tc/publications/), which no server
-here reads
-([why](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md)).
+For this year and last year, `tn-publications-mcp` reads the monthly report of the Observatoire National de
+l'Energie et des Mines, "Conjoncture énergétique", on the ministry's own
+[publications page](https://www.energiemines.gov.tn/fr/tc/publications/). It comes with the
+release after 1.6.0. Ask in any language:
+
+> How large is Tunisia's energy deficit so far this year, compared with last year?
+
+The assistant calls `read_publication_text` with `find` set to words of the report, which is in French. In
+the report of October 2026 the deficit is 5,923 thousand tonnes of oil equivalent, against 5,283 a year
+earlier.
+
+- **The figures run from January to the month of the report.** They are not those of the month alone.
+- **The deficit has two values.** The other, 6,474, leaves out the gas that Algeria hands over as a royalty for
+  its pipeline. Say which one you quote.
+- **The text gives a table line by line.** Open the page at the source address before you quote a figure.
+- **The site is slow on some days.** If the answer says it did not respond, ask again later.
+
+The balance of each year from 2010 to 2025 is there too: ask for the energy balance of 2025.
 
 ## Budget figures
 

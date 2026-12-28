@@ -232,11 +232,12 @@ async fn the_recorded_publications_answer_is_pinned() {
             "application/vnd.ms-excel",
         ),
     ]);
-    let client = tn_publications::FinancesClient::over(
+    let client = tn_publications::PublisherClient::over(
+        tn_publications::Publisher::Finances,
         loopback_http(&address),
         url::Url::parse(&format!("http://{address}/")).expect("url"),
     );
-    let server = tn_publications::PublicationsMcpServer::over(client);
+    let server = tn_publications::PublicationsMcpServer::over([client]);
     let answer = record(
         server,
         &address,
@@ -270,11 +271,12 @@ async fn read_publication_text() {
             "application/pdf",
         ),
     ]);
-    let client = tn_publications::FinancesClient::over(
+    let client = tn_publications::PublisherClient::over(
+        tn_publications::Publisher::Finances,
         loopback_http(&address),
         url::Url::parse(&format!("http://{address}/")).expect("url"),
     );
-    let server = tn_publications::PublicationsMcpServer::over(client);
+    let server = tn_publications::PublicationsMcpServer::over([client]);
     let answer = record(
         server,
         &address,

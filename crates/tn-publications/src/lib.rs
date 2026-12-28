@@ -6,16 +6,19 @@
 
 mod bulletin;
 mod bulletin_layouts;
+mod energy;
 mod finances;
 mod find;
 mod issues;
+mod publisher;
 mod registry;
 mod server;
 mod table;
 
 pub use bulletin::{Month, PAGES, Refused, Why, read_bulletin};
-pub use finances::{FinancesClient, HOST, LayoutError, PublishedFile, SITE, read_series};
+pub use finances::{LayoutError, read_series};
 pub use issues::{Entry, Issue, Kind, ListPage, Period, issues_of, period_of, read_list};
+pub use publisher::{PublishedFile, Publisher, PublisherClient};
 pub use server::{
     ColumnsLeftOut, HowOften, IssueSummary, ListIssuesArgs, PageText, PublicationFetchArgs,
     PublicationIssues, PublicationList, PublicationSearchArgs, PublicationSummary,

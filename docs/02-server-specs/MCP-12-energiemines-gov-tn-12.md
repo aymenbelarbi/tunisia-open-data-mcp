@@ -1,0 +1,226 @@
+# MCP-12 — energiemines.gov.tn monthly energy report and yearly balances
+
+The energy ministry publishes the national energy balance as files on its own site: a monthly report of
+some 39 pages, and a balance for each year since 2010. This page says which files the program
+`tn-publications-mcp` reads, what it answers and where it stops. It is written for the person who changes
+it or reviews it.
+
+| | |
+|---|---|
+| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)). **Planned: the eight tables of the report** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)) and the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
+| Publisher | Ministère de l'Industrie, des Mines et de l'Energie, a public body. The report is written by its Observatoire National de l'Energie et des Mines |
+| Site | <https://www.energiemines.gov.tn>, TYPO3. Not a CKAN catalogue, and no interface to ask |
+| Tier | 1, by the owner's decision of 2026-12-27 |
+| Program | `tn-publications-mcp`, shared with the finance ministry ([ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)) |
+| Evidence | [`RECON-2026-12-27.md` § 2](../07-reference/RECON-2026-12-27.md#2-the-energy-ministry-wwwenergieminesgovtn) and [§ 6](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly) |
+| Recorded files | [`fixtures/publications/energiemines/`](../../fixtures/publications/README.md) |
+
+## Contents
+
+- [1. Who asks what](#1-who-asks-what)
+- [2. The page and its files](#2-the-page-and-its-files)
+- [3. What a report holds](#3-what-a-report-holds)
+- [4. Data model](#4-data-model)
+- [5. Query patterns](#5-query-patterns)
+- [6. Tools](#6-tools)
+- [7. Access, pace and security](#7-access-pace-and-security)
+- [8. Errors](#8-errors)
+- [9. Code layout](#9-code-layout)
+- [10. Tests](#10-tests)
+- [11. Deployment](#11-deployment)
+- [12. What is still open](#12-what-is-still-open)
+
+## 1. Who asks what
+
+| Question | Publication |
+|---|---|
+| How large is the energy deficit this year, compared with last year? | `energiemines/monthly-report` |
+| How much oil and gas did each field produce? | `energiemines/monthly-report` |
+| How much electricity comes from the sun and the wind? | `energiemines/monthly-report` |
+| What does the country pay for its energy imports? | `energiemines/monthly-report` |
+| How much energy did industry, transport and homes use in 2025? | `energiemines/annual-balance` |
+
+The older series stay where they are. The ministry files its electricity, gas, oil and demand series in the
+national catalogue, with the balances of 2010 to 2013, 2015 and 2016, and `tn-opendata-mcp` reads them
+([user guide](../04-ops-reference/USER-GUIDE.md#energy-figures)).
+
+## 2. The page and its files
+
+Verified on 2026-12-28. Everything is linked from one page:
+
+```
+https://www.energiemines.gov.tn/fr/tc/publications/
+```
+
+It links 127 PDF files. The program reads two groups of them, by their link text:
+
+| Publication | Link text that counts | `issue` | On the page, 2026-12-28 |
+|---|---|---|---|
+| `energiemines/monthly-report` | starts with `Conjoncture énergétique` | the last month it covers, `2026-10` | 86 |
+| `energiemines/annual-balance` | `Bilan National de l'Energie 2025`, `Bilan National de 2013` | the year, `2025` | 16, one for each year from 2010 to 2025 |
+| the same | `Rapport Bilan Energétique 2025` | `2025-report` | 5: 2020 to 2023, and 2025 |
+| the same | `Evolution du Bilan Energétique - 2010-2019` | `2010-2019` | 1 |
+
+**The period** comes from the link text and never from the file name, which changes its style:
+`__octobre_2026.pdf`, `__Août__2026.pdf`, `__fin_juillet_2026.pdf`. Every report counts from 1 January,
+whatever its title says:
+
+| Title | Period |
+|---|---|
+| `Conjoncture énergétique à fin octobre 2026` | January to October 2026 |
+| `Conjoncture énergétique mai 2023` | January to May 2023 |
+| `Conjoncture énergétique janvier 2026` | January 2026 |
+| `Conjoncture énergétique à fin 2024` | the year 2024 |
+
+**Months that are missing.** Every month from February 2020 to October 2026 is there. Before that the page has
+September to December 2017 and December 2019, and nothing of 2018.
+
+**The other 19 files are not offered**: the yearly key figures, four bulletins on the pandemic, the strategy
+for 2035, one issue of a review, guides on renewable energy, and the note on how a balance is made. That
+note comes with [#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583).
+
+**The links** are relative, and the page sets `<base href="/">`. They are resolved against the root of the
+site; resolved against the page they answer 404. The 34 reports measured were downloaded through such links.
+
+**Fewer files than expected.** A page with fewer than 80 monthly reports or fewer than 20 balance files has
+changed. The program says so and gives no list.
+
+## 3. What a report holds
+
+34 of the 86 reports were read on 2026-12-28. The 31 from February 2020 on have the same chapters: the energy
+balance and its trade, prices, oil and gas production, demand, exploration, electricity and renewable energy.
+In the three of 2017 the balance stands on page 19 or 20, after production and demand.
+
+These are the tables of the October 2026 report, of 39 pages:
+
+| Page | Table | Unit | Columns |
+|---|---|---|---|
+| 5 | Primary energy balance: resources, demand, deficit | ktep-pci | 2025; January to October of 2015, 2025 and 2026; two growth rates |
+| 8 | Exports and imports of energy | kt, ktep-PCI and million dinars | January to October of 2025 and 2026 and a growth rate, for each unit |
+| 14 and 15 | Prices of crude oil, fuels, gas and electricity | several | differ from table to table |
+| 17 | Production of crude oil by field | kt, with totals in ktep | 2025; January to October of 2025 and 2026; a growth rate |
+| 20 | Gas: production by field, royalty and purchases | ktep-pci, then ktep-pcs | as on page 5 |
+| 24 | Refining | ktep | January to October of 2025 and 2026; a growth rate |
+| 25 | Demand for petroleum products | ktep | as on page 5 |
+| 27 | Demand for gas | ktep-pci, then ktep-pcs | as on page 5 |
+| 29 | Exploration permits and wells | a count | 2025; October and January to October of 2025 and 2026 |
+| 32 | Production of electricity | GWh | as on page 5 |
+| 35 | Sales of electricity | GWh | as on page 5 |
+
+`ktep` is a thousand tonnes of oil equivalent. `pci` and `pcs` are the lower and the higher heating value of
+gas: the same gas is a larger number in `pcs`. In October 2026 the demand for gas is 4,307 ktep-pci and 4,785
+ktep-pcs, so two figures compare only in one of them.
+
+Eight of these tables can be read cell by cell, in every issue since March 2020: balance, trade, crude oil,
+gas, products, gas demand, electricity and sales. That was measured on 34 reports
+([evidence](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly)),
+[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) allows it, and
+[#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582) builds it. The others stay text,
+and so do the charts, whose numbers stand on the page without their axis.
+
+**What a reader gets wrong.** The answer's note, or this page, says each of these:
+
+- **A month is a running total.** The figure under October 2026 is January to October. The report does not
+  print October alone.
+- **The deficit is printed twice.** The gas that Algeria leaves as a royalty for its pipeline counts as a
+  national resource in one line and not in the other: −5,923 and −6,474 ktep at the end of October 2026.
+- **The balance is not the whole of energy.** Its notes say that it leaves out biomass, the fields' own use and
+  the compression stations of the pipeline. Demand for petroleum products leaves out lubricants, bitumen and
+  white spirit.
+- **The last month is provisional.** The report marks figures with `(*)`, and calls the last month's demand for
+  products an estimate.
+- **Trade is not the customs' trade.** It is built from what the companies declare, as its note (1) says.
+
+## 4. Data model
+
+The one of [MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model): an issue has `issue`, `title`,
+`period_start`, `period_end` and `file`. A text has `pages`, each with its number in the file and its
+`text`. Nothing is added to the ministry's words, and no figure is taken out of them.
+
+The text of a page is the text of the PDF, line by line. A row of a table is one line, and its numbers stand
+in the order of the columns. Two things are lost, so a figure must be checked on the page the source address
+opens, and the note of each publication says so:
+
+- **An empty cell leaves no trace.** In the trade table the total of the imports in tonnes is not printed, and
+  the row starts with the next unit. A yearly balance is one table of some 25 columns, most of them empty in
+  a given row, and its text does not tell which product a number belongs to.
+- **The heading can come after the table**, as on page 17.
+
+## 5. Query patterns
+
+One page holds both lists, so any issue costs two requests on an empty cache: the page and the file. The page
+is kept for 12 hours and a text for 24.
+
+| Question | Call | On the page |
+|---|---|---|
+| How large is the energy deficit so far this year, compared with last year? | `read_publication_text(publication="energiemines/monthly-report", find="solde")` | page 5: −5,923 ktep from January to October 2026, against −5,283 a year earlier. With the royalty left out, −6,474 and −5,950 |
+| How much crude oil was produced from January to October 2026? | the same with `find="principaux champs"` | page 17: 996 kt, against 1,005 |
+| What share of electricity came from renewables? | the same with `find="mix de la production électrique"` | page 33: 9% of national production |
+
+Read from the October 2026 report on 2026-12-28.
+
+## 6. Tools
+
+`list_publications`, `list_publication_issues`, `read_publication_text`, `search` and `fetch`, all read-only,
+described in the
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools).
+There is no tool for this ministry alone. `read_publication_table` refuses both publications and names
+`read_publication_text`, until their tables are built.
+
+`fetch` ids are `energiemines:sheet:monthly-report` and `energiemines:sheet:annual-balance`: the first ten
+pages of the newest document.
+
+**Forbidden.** Sending anything to the site; its search and forms; keeping a copy of a file beyond the cache;
+subtracting two reports to give the figure of one month; converting between units; returning the hidden
+properties of a file, which name an employee.
+
+## 7. Access, pace and security
+
+- HTTPS only, through the ordinary certificate store. The certificate is due for renewal on 2027-06-23.
+- No account and no key. One request a second.
+- A report is up to 5 MB. In good moments it came in two to three seconds. On 2026-12-28 some downloads were
+  not complete after 120 seconds, which is the longest the program waits.
+- The files are untrusted input. A PDF is parsed in the worker process with its time and memory limits
+  ([`parser-worker.md`](../05-architecture/parser-worker.md)).
+- Only `www.energiemines.gov.tn` may be reached. A link to another host is not followed.
+
+## 8. Errors
+
+| Situation | Error | What the answer adds |
+|---|---|---|
+| The site does not answer | `portal_unavailable` | the last copy, up to 24 hours after its page was read, marked stale |
+| The page has fewer reports or balances than expected | `upstream_rejected` | the page's address, and how many it found |
+| A month or a year without a document | `not_found` | the newest one, or those of that year |
+| A page after the last | `invalid_arguments` | how many there are |
+| Figures asked for as a table | `invalid_arguments` | that `read_publication_text` reads this publication |
+
+## 9. Code layout
+
+In the crate `crates/tn-publications`: `energy.rs` reads the page, `issues.rs` turns a link text into an issue
+and a period, `publisher.rs` holds the address of each ministry, and `registry.rs` the two publications with
+the words that find them. The tools are in `server.rs` and know no ministry.
+
+## 10. Tests
+
+In `crates/tn-publications/tests/energy_reports.rs`, against the page recorded on 2026-12-28:
+
+- The 86 months are those counted by hand, and every report counts from January.
+- The 16 balances, the five reports on them and the review of ten years are listed.
+- A month of 2018, January 2020 and November 2026 are said to be missing.
+- One request serves both lists.
+- A page that lost its reports or its balances is refused.
+- Page 5 of the October 2026 report is recorded, and its table stands in the text.
+- Questions in French, English and Arabic find the report.
+
+## 11. Deployment
+
+On the person's own computer over stdio, or over Streamable HTTP for those who host it, like the other
+programs. No setting is needed.
+
+## 12. What is still open
+
+- **The tables**, in the order balance, electricity, gas, oil, trade
+  ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)).
+- **The yearly balances.** Their layouts have not been examined, so they are text
+  ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)).
+- **Reuse.** The site states no terms.

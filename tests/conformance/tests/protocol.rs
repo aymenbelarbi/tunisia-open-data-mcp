@@ -949,7 +949,7 @@ const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-ins-mcp", 24_250),
     ("tn-environnement-mcp", 12_450),
     ("tn-interieur-mcp", 20_500),
-    ("tn-publications-mcp", 25_400),
+    ("tn-publications-mcp", 25_900),
     ("tn-agridata-mcp", 76_450),
     ("tn-datagovtn-mcp", 51_800),
     ("tn-transport-mcp", 62_160),

@@ -84,10 +84,10 @@ const KEY_SITES: &[KeySite] = &[
     },
     KeySite {
         file: "crates/tn-publications/src/server.rs",
-        source: "\"publication-list-{name}-{number}{edition}\"",
-        doc: "publication-list-{publication}-{number}-{edition}",
-        names: "one page of a publication's list of issues: its number, and after the first page a \
-                hash of the files the first page held",
+        source: "\"publication-list-{list}-{number}{edition}\"",
+        doc: "publication-list-{list}-{number}-{edition}",
+        names: "one page of a publisher's list of documents: a hash of the list's address, its \
+                number, and after the first page a hash of the files the first page held",
     },
     KeySite {
         file: "crates/tn-publications/src/server.rs",

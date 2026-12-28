@@ -252,8 +252,9 @@ Custom CakePHP, no API. Named-parameter routes:
 
 ### Publishers of files: finance, energy, agriculture observatory
 
-`tn-publications-mcp` reads the first four: a workbook linked from each of the first three, and the
-monthly bulletins listed on the fourth. No program reads the others yet. All answered 200 on 2026-12-28
+`tn-publications-mcp` reads the first two sites: a workbook linked from each of the first three pages, the
+documents listed on the fourth, and the reports and balances linked from the energy page. No program reads the
+third site yet. All answered 200 on 2026-12-28
 ([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
 
 ```

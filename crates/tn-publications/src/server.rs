@@ -20,9 +20,10 @@ use tn_tabular::{IngestLimits, PdfText, TabularFormat};
 
 use super::bulletin::{Month, PAGES, Refused, Why, read_bulletin};
 use super::bulletin_layouts::Table;
-use super::finances::{FinancesClient, LayoutError, PublishedFile, SITE, read_series};
+use super::finances::{LayoutError, read_series};
 use super::find::{in_arabic, pages_with};
 use super::issues::{self, Entry, Issue, Kind, ListPage, month_id};
+use super::publisher::{PublishedFile, Publisher, PublisherClient};
 use super::registry::{self, Document, PUBLICATIONS, Publication, Source};
 use super::table::{Gap, LeftOut, LeftOutRow, LeftOutValue, Note, Series, SeriesColumn, TableRow};
 use tn_html_crawl::CrawlError;
@@ -30,14 +31,13 @@ use tn_html_crawl::CrawlError;
 /// The program's name.
 const SERVER: &str = "tn-publications-mcp";
 
-/// The publisher's token in a document id and in the answers' provenance.
-const FINANCES: &str = "finances";
-
 const INSTRUCTIONS: &str = "\
-Tunisia's state budget and public debt, as the Ministry of Finance publishes them. Tables, in \
-millions of dinars: six yearly series since 1986, and `finances/monthly-budget`, the bulletin of \
-each month since 2018. Texts: the finance laws since 2001, the half-yearly budget reports and the \
-debt brochures.
+Tunisia's state budget, public debt and energy, as two ministries publish them on their own \
+sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and \
+`finances/monthly-budget`, the bulletin of each month since 2018; and as text the finance laws \
+since 2001, the half-yearly budget reports and the debt brochures. From the ministry of energy, as \
+text: `energiemines/monthly-report` since 2017 and the national energy balance of each year since \
+2010.
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by \
 default its five latest years, or one `table` of the bulletin of a month, by default the newest. \
@@ -57,6 +57,10 @@ agree with the totals beside it is left out and named in `left_out`.
 
 `read_publication_text` returns pages of a law, a report, a brochure or a bulletin. Quote it with \
 the page. The finance law of a year is voted the December before: ask for `2027`, not `2026-12`.
+
+In the energy report of a month every figure runs from January to that month, beside the same months \
+of the year before. Pass `find` with a French word of its tables, such as `solde`, `ventes \
+d'électricité` or `sidi marzoug`, to get the page.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. \
 Totals, shares and growth rates that the files do not name are not computed here.
@@ -303,8 +307,9 @@ pub struct ReadTextArgs {
     /// Which publication, as `list_publications` names it.
     #[schemars(transform = text_ids)]
     pub publication: String,
-    /// Which document: a year such as `2027` for a finance law, or `2021-amending` for the law
-    /// that amended it; a month such as `2024-12` for the others. Omitted, the newest is read.
+    /// Which document: a year such as `2027` for a finance law, `2021-amending` for the law that
+    /// amended it, `2025` for an energy balance and `2025-report` for the report on it; a month
+    /// such as `2024-12` for the others. Omitted, the newest is read.
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub issue: Option<String>,
@@ -491,7 +496,7 @@ struct Read<'a> {
 /// The publications MCP server.
 #[derive(Clone)]
 pub struct PublicationsMcpServer {
-    finances: Arc<FinancesClient>,
+    clients: Arc<[PublisherClient]>,
     files: Arc<Cache<PublishedFile>>,
     series: Arc<Cache<Series>>,
     lists: Arc<Cache<ListPage>>,
@@ -522,34 +527,45 @@ impl PublicationsMcpServer {
     pub fn new() -> Result<Self, CrawlError> {
         let metrics = Arc::new(tn_observability::Metrics::new());
         let observer: Arc<dyn tn_http::TransportObserver> = metrics.clone();
-        let finances = FinancesClient::with_config(tn_http::PortalClientConfig {
-            observer: Some(observer),
-            ..tn_http::PortalClientConfig::default()
-        })?;
-        Ok(Self::assemble(finances, metrics, Arc::new(SystemClock)))
+        let clients = Publisher::ALL
+            .into_iter()
+            .map(|publisher| {
+                let config = tn_http::PortalClientConfig {
+                    observer: Some(Arc::clone(&observer)),
+                    ..tn_http::PortalClientConfig::default()
+                };
+                PublisherClient::with_config(publisher, config)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self::assemble(clients, metrics, Arc::new(SystemClock)))
     }
 
-    /// Build over a client the caller configured itself, such as one for a copy of the
-    /// ministry's site on a local socket ([`FinancesClient::over`]).
+    /// Build over clients the caller configured itself, such as one for a copy of a publisher's
+    /// site on a local socket ([`PublisherClient::over`]). The publications of a publisher
+    /// without a client cannot be read.
     #[must_use]
-    pub fn over(finances: FinancesClient) -> Self {
-        Self::over_with_clock(finances, Arc::new(SystemClock))
+    pub fn over(clients: impl IntoIterator<Item = PublisherClient>) -> Self {
+        Self::over_with_clock(clients, Arc::new(SystemClock))
     }
 
     /// As [`over`](Self::over), with the caches aging on `clock`.
     #[doc(hidden)]
     #[must_use]
-    pub fn over_with_clock(finances: FinancesClient, clock: Arc<dyn tn_cache::Clock>) -> Self {
-        Self::assemble(finances, Arc::new(tn_observability::Metrics::new()), clock)
+    pub fn over_with_clock(
+        clients: impl IntoIterator<Item = PublisherClient>,
+        clock: Arc<dyn tn_cache::Clock>,
+    ) -> Self {
+        let clients = clients.into_iter().collect();
+        Self::assemble(clients, Arc::new(tn_observability::Metrics::new()), clock)
     }
 
     fn assemble(
-        finances: FinancesClient,
+        clients: Vec<PublisherClient>,
         metrics: Arc<tn_observability::Metrics>,
         clock: Arc<dyn tn_cache::Clock>,
     ) -> Self {
         Self {
-            finances: Arc::new(finances),
+            clients: clients.into(),
             files: Arc::new(
                 Cache::in_memory_with_clock(presets::crawl_index(), Arc::clone(&clock))
                     .counted_in(Arc::clone(&metrics)),
@@ -611,20 +627,21 @@ impl PublicationsMcpServer {
     /// List the publications.
     #[tool(
         name = "list_publications",
-        title = "List budget and debt publications",
+        title = "List budget, debt and energy publications",
         annotations(
-            title = "List budget and debt publications",
+            title = "List budget, debt and energy publications",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Lists what this server reads from Tunisia's Ministry of Finance. As tables: \
-            six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, \
-            borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As \
-            text: finance laws, half-yearly budget reports and debt brochures. Each entry gives \
-            what it holds, the tool that reads it, the unit, the first year and the ministry's \
-            page. The list is this server's own and asks the ministry nothing."
+        description = "Lists what this server reads from the sites of Tunisia's ministries of \
+            finance and of energy. As tables: six yearly series since 1986 (deficit and debt \
+            ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the \
+            monthly budget bulletin since 2018. As text: finance laws, half-yearly budget \
+            reports, debt brochures, the monthly energy report and yearly energy balances. Each \
+            entry gives what it holds, the tool that reads it, the unit, the first year and the \
+            ministry's page. The list is this server's own and asks the ministries nothing."
     )]
     pub async fn list_publications(
         &self,
@@ -639,7 +656,7 @@ impl PublicationsMcpServer {
                     "read_publication_text"
                 }
                 .to_owned(),
-                publisher: p.publisher.to_owned(),
+                publisher: p.publisher.to_string(),
                 title: p.title.to_owned(),
                 title_fr: p.title_fr.to_owned(),
                 holds: p.holds.to_owned(),
@@ -648,9 +665,11 @@ impl PublicationsMcpServer {
                     Source::Workbook(_) => HowOften::Yearly,
                     Source::Bulletins(_) => HowOften::Monthly,
                     Source::Texts(kind) => match kind {
-                        Kind::FinanceLaw => HowOften::Yearly,
+                        Kind::FinanceLaw | Kind::EnergyBalance => HowOften::Yearly,
                         Kind::HalfYearReport => HowOften::HalfYearly,
-                        Kind::Bulletin | Kind::DebtBrochure => HowOften::Monthly,
+                        Kind::Bulletin | Kind::DebtBrochure | Kind::EnergyReport => {
+                            HowOften::Monthly
+                        }
                     },
                 },
                 first_year: p.first_year,
@@ -662,7 +681,7 @@ impl PublicationsMcpServer {
                         title: table.title_en.to_owned(),
                     })
                     .collect(),
-                page: format!("{SITE}{}", p.page),
+                page: format!("{}{}", p.publisher.site(), p.page),
                 note: p.note.map(str::to_owned),
                 withheld: self.withheld.get(p.id).cloned(),
             })
@@ -689,10 +708,10 @@ impl PublicationsMcpServer {
             open_world_hint = true
         ),
         description = "Lists the documents of a publication, the latest upload first: monthly \
-            bulletins, finance laws, half-yearly reports or debt brochures, each with its period, \
-            its title and its file. To read one you can name, call the reading tool with `issue` \
-            at once. The ministry has no search, so `year` reads its \
-            whole list, which can take half a minute the first time."
+            bulletins, finance laws, half-yearly reports, debt brochures, energy reports or energy \
+            balances, each with its period, its title and its file. To read one you can name, call \
+            the reading tool with `issue` at once. The finance ministry has no search, so `year` \
+            reads its whole list, which can take half a minute the first time."
     )]
     pub async fn list_publication_issues(
         &self,
@@ -739,7 +758,7 @@ impl PublicationsMcpServer {
         Ok(Json(
             ResultEnvelope::from_cache(
                 data,
-                FINANCES,
+                publication.publisher.token(),
                 page.to_string(),
                 SystemClock.now_unix(),
                 age,
@@ -829,19 +848,21 @@ impl PublicationsMcpServer {
     /// Read some pages of a document.
     #[tool(
         name = "read_publication_text",
-        title = "Read a finance law, report or brochure",
+        title = "Read a law, report or brochure",
         annotations(
-            title = "Read a finance law, report or brochure",
+            title = "Read a law, report or brochure",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
             open_world_hint = true
         ),
         description = "Returns the text of a few pages of a finance law, a half-yearly budget \
-            report, a debt brochure or a monthly bulletin, page by page as the file has it. Give \
-            `issue`, such as `2027` for the finance law of 2027; without it the newest document \
-            is read. For figures, prefer `read_publication_table` where a table has them. A \
-            document that is only pictures is refused: this server does no OCR."
+            report, a debt brochure, a monthly budget bulletin, a monthly energy report or a yearly \
+            energy balance, page by page as the file has it. Give `issue`, such as `2027` for the \
+            finance law of 2027 or `2026-10` for energy to the end of October 2026; without it the \
+            newest document is read. `find` returns only the pages with your words. For figures, \
+            prefer `read_publication_table` where a table has them. A document that is only \
+            pictures is refused: this server does no OCR."
     )]
     pub async fn read_publication_text(
         &self,
@@ -918,7 +939,7 @@ impl PublicationsMcpServer {
         Ok(Json(
             ResultEnvelope::from_cache(
                 data,
-                FINANCES,
+                publication.publisher.token(),
                 address,
                 SystemClock.now_unix(),
                 list_age.older(age),
@@ -935,9 +956,9 @@ impl PublicationsMcpServer {
     /// Search the publications.
     #[tool(
         name = "search",
-        title = "Search budget and debt publications",
+        title = "Search budget, debt and energy publications",
         annotations(
-            title = "Search budget and debt publications",
+            title = "Search budget, debt and energy publications",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -945,7 +966,7 @@ impl PublicationsMcpServer {
         ),
         description = "Use this one-argument search only if your client can call just `search` and \
             `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and \
-            debt series, laws and reports of Tunisia's Ministry of Finance by words in French, \
+            debt series, laws and energy reports of two Tunisian ministries by words in French, \
             Arabic or English. It looks in what they are about, not in their text. \
             Returns documents with ids that `fetch` reads."
     )]
@@ -953,12 +974,13 @@ impl PublicationsMcpServer {
         &self,
         Parameters(args): Parameters<PublicationSearchArgs>,
     ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
-        let (portal, retrieved_at) =
-            tn_mcp_common::SearchHit::provenance(FINANCES, SystemClock.now_unix());
+        let now = SystemClock.now_unix();
         let results = registry::search(&args.query)
             .into_iter()
             .filter_map(|document| {
                 let (p, table) = document;
+                let (portal, retrieved_at) =
+                    tn_mcp_common::SearchHit::provenance(p.publisher.token(), now);
                 let (title, text) = match table {
                     None if !p.has_tables() => (
                         p.title.to_owned(),
@@ -984,10 +1006,10 @@ impl PublicationsMcpServer {
                     id: document_id(document)?.to_string(),
                     title,
                     text,
-                    url: Some(format!("{SITE}{}", p.page)),
-                    terms: tn_mcp_common::terms::SourceTerms::for_portal(FINANCES),
-                    portal: portal.clone(),
-                    retrieved_at: retrieved_at.clone(),
+                    url: Some(format!("{}{}", p.publisher.site(), p.page)),
+                    terms: tn_mcp_common::terms::SourceTerms::for_portal(p.publisher.token()),
+                    portal,
+                    retrieved_at,
                 })
             })
             .collect();
@@ -999,9 +1021,9 @@ impl PublicationsMcpServer {
     /// Read one publication named by a `search` id.
     #[tool(
         name = "fetch",
-        title = "Fetch a budget or debt document",
+        title = "Fetch a budget, debt or energy document",
         annotations(
-            title = "Fetch a budget or debt document",
+            title = "Fetch a budget, debt or energy document",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1017,10 +1039,13 @@ impl PublicationsMcpServer {
         Parameters(args): Parameters<PublicationFetchArgs>,
     ) -> Result<Json<tn_mcp_common::FetchedDocument>, ToolFailure> {
         let id = DocumentId::parse(&args.id)?;
-        if id.portal() != FINANCES || id.kind() != tn_mcp_common::DocumentKind::Sheet {
+        let ours = Publisher::ALL.map(Publisher::token);
+        if !ours.contains(&id.portal()) || id.kind() != tn_mcp_common::DocumentKind::Sheet {
             return Err(ToolFailure::invalid_arguments(format!(
-                "`{id}` does not name a document on this server, which serves \
-                 `{FINANCES}:sheet:<series>`. Ids come from this server's own `search` results."
+                "`{id}` does not name a document on this server, which serves {}. Ids come from \
+                 this server's own `search` results.",
+                ours.map(|token| format!("`{token}:sheet:<series>`"))
+                    .join(" and ")
             )));
         }
         let (publication, table) = registry::documents()
@@ -1064,7 +1089,7 @@ impl PublicationsMcpServer {
         let page = self.page(publication)?;
         let name = publication.id.replace('/', "-");
         let key = tn_mcp_common::cache_key(&format!("publication-file-{name}"))?;
-        let client = Arc::clone(&self.finances);
+        let client = self.client(publication)?.clone();
         let metrics = Arc::clone(&self.metrics);
         let at = page.clone();
         tn_mcp_common::progress::phase("finding the ministry's file");
@@ -1085,7 +1110,7 @@ impl PublicationsMcpServer {
             "publication-{name}-{}",
             tn_tabular::sheet_key(file.url.as_str())
         ))?;
-        let client = Arc::clone(&self.finances);
+        let client = self.client(publication)?.clone();
         let metrics = Arc::clone(&self.metrics);
         let url = file.url.clone();
         tn_mcp_common::progress::phase("downloading and parsing the workbook");
@@ -1145,8 +1170,9 @@ impl PublicationsMcpServer {
         enough: impl Fn(&[Issue]) -> bool,
     ) -> Result<Listed, ToolFailure> {
         self.not_withheld(publication)?;
-        let name = publication.id.replace('/', "-");
         let page = self.page(publication)?;
+        // Publications that stand on one page share it.
+        let list = tn_tabular::sheet_key(page.as_str());
         let mut entries: Vec<Entry> = Vec::new();
         let mut age: Option<CacheAge> = None;
         // The later pages are kept under what the first one held. When a document is added, the
@@ -1155,8 +1181,8 @@ impl PublicationsMcpServer {
         let mut number = 0;
         loop {
             let key =
-                tn_mcp_common::cache_key(&format!("publication-list-{name}-{number}{edition}"))?;
-            let client = Arc::clone(&self.finances);
+                tn_mcp_common::cache_key(&format!("publication-list-{list}-{number}{edition}"))?;
+            let client = self.client(publication)?.clone();
             let metrics = Arc::clone(&self.metrics);
             let at = page.clone();
             tn_mcp_common::progress::phase("reading the ministry's list");
@@ -1234,7 +1260,7 @@ impl PublicationsMcpServer {
             publication.id.replace('/', "-"),
             tn_tabular::sheet_key(issue.url.as_str())
         ))?;
-        let client = Arc::clone(&self.finances);
+        let client = self.client(publication)?.clone();
         let url = issue.url.clone();
         tn_mcp_common::progress::phase("downloading and reading the document");
         let text = self
@@ -1296,7 +1322,7 @@ impl PublicationsMcpServer {
             "publication-{name}-{}",
             tn_tabular::sheet_key(issue.url.as_str())
         ))?;
-        let client = Arc::clone(&self.finances);
+        let client = self.client(publication)?.clone();
         let metrics = Arc::clone(&self.metrics);
         let (url, last) = (issue.url.clone(), issue.period.last);
         tn_mcp_common::progress::phase("downloading and reading the bulletin");
@@ -1369,9 +1395,17 @@ impl PublicationsMcpServer {
 
     /// The address of a publication's page.
     fn page(&self, publication: &Publication) -> Result<url::Url, ToolFailure> {
-        self.finances
+        self.client(publication)?
             .page(publication.page)
             .map_err(|e| failure(&e))
+    }
+
+    /// The client of a publication's publisher.
+    fn client(&self, publication: &Publication) -> Result<&PublisherClient, ToolFailure> {
+        self.clients
+            .iter()
+            .find(|client| client.publisher() == publication.publisher)
+            .ok_or_else(|| ToolFailure::internal("this server has no client for the publisher"))
     }
 
     fn not_withheld(&self, publication: &Publication) -> Result<(), ToolFailure> {
@@ -1511,15 +1545,19 @@ impl PublicationsMcpServer {
             address.push_str("#page=");
             address.push_str(page);
         }
-        Ok(
-            ResultEnvelope::from_cache(data, FINANCES, address, SystemClock.now_unix(), age)
-                .with_caveats(text_caveats(&clean))
-                .with_field_classes(if of.is_some() {
-                    BULLETIN_FIELD_CLASSES
-                } else {
-                    FIELD_CLASSES
-                }),
+        Ok(ResultEnvelope::from_cache(
+            data,
+            publication.publisher.token(),
+            address,
+            SystemClock.now_unix(),
+            age,
         )
+        .with_caveats(text_caveats(&clean))
+        .with_field_classes(if of.is_some() {
+            BULLETIN_FIELD_CLASSES
+        } else {
+            FIELD_CLASSES
+        }))
     }
 }
 
@@ -1575,7 +1613,7 @@ struct Asked {
 
 impl Asked {
     /// Read `issue`. Of a monthly document a year is its December and a day its month; a finance
-    /// law is named by its year alone.
+    /// law and an energy balance are named by their years alone.
     fn read(kind: Kind, issue: &str) -> Result<Self, ToolFailure> {
         let issue = issue.trim();
         let wrong = || {
@@ -1584,34 +1622,47 @@ impl Asked {
                     "`issue` is the year of a finance law, such as `2027`, or `2021-amending` for \
                      the law that amended it, not `{issue}`."
                 ),
-                Kind::Bulletin | Kind::HalfYearReport | Kind::DebtBrochure => {
+                Kind::EnergyBalance => format!(
+                    "`issue` is the year of a balance, such as `2025`, `2025-report` for the \
+                     ministry's report on it, or `2010-2019`, not `{issue}`."
+                ),
+                Kind::Bulletin | Kind::HalfYearReport | Kind::DebtBrochure | Kind::EnergyReport => {
                     format!("`issue` is a month such as `2025-11`, not `{issue}`.")
                 }
             })
         };
-        let (date, amending) = match issue.strip_suffix("-amending") {
-            Some(year) if kind == Kind::FinanceLaw => (year, "-amending"),
-            _ => (issue, ""),
+        let year = |text: &str| {
+            let number = text.parse::<u16>().ok().filter(|_| text.len() == 4)?;
+            Some(Month {
+                year: number,
+                month: 12,
+            })
         };
-        let end = tn_mcp_common::date::read_date(date)
-            .map_err(|_| wrong())?
-            .end();
-        let last = Month {
-            year: end.year,
-            month: end.month,
+        let last = match kind {
+            Kind::FinanceLaw => year(issue.strip_suffix("-amending").unwrap_or(issue)),
+            Kind::EnergyBalance => match issue.strip_suffix("-report") {
+                Some(of) => year(of),
+                None => issue
+                    .split_once('-')
+                    .map_or_else(|| year(issue), |(first, last)| year(first).and(year(last))),
+            },
+            Kind::Bulletin | Kind::HalfYearReport | Kind::DebtBrochure | Kind::EnergyReport => {
+                let end = tn_mcp_common::date::read_date(issue)
+                    .map_err(|_| wrong())?
+                    .end();
+                let last = Month {
+                    year: end.year,
+                    month: end.month,
+                };
+                return Ok(Self {
+                    id: month_id(last),
+                    last,
+                });
+            }
         };
-        if kind != Kind::FinanceLaw {
-            return Ok(Self {
-                id: month_id(last),
-                last,
-            });
-        }
-        if date.len() != 4 {
-            return Err(wrong());
-        }
         Ok(Self {
-            id: format!("{date}{amending}"),
-            last,
+            id: issue.to_owned(),
+            last: last.ok_or_else(wrong)?,
         })
     }
 }
@@ -1698,7 +1749,7 @@ fn no_issue(
         .collect();
     near.sort_unstable();
     near.dedup();
-    let runs = if kind == Kind::Bulletin {
+    let runs = if matches!(kind, Kind::Bulletin | Kind::EnergyReport) {
         " Each runs from January."
     } else {
         ""
@@ -1721,7 +1772,7 @@ fn undated(kind: Kind, entries: &[Entry]) -> Option<Caveat> {
             format!("`{title}` ({})", tn_mcp_security::redact_url(&entry.url))
         })
         .collect();
-    let period = if kind == Kind::FinanceLaw {
+    let period = if matches!(kind, Kind::FinanceLaw | Kind::EnergyBalance) {
         "year"
     } else {
         "month"
@@ -1867,7 +1918,7 @@ fn document(
         text,
         url: table.source.url.clone(),
         metadata: Some(tn_mcp_common::DocumentMetadata {
-            portal: FINANCES.to_owned(),
+            portal: id.portal().to_owned(),
             retrieved_at: table.source.retrieved_at.clone(),
             terms: table.source.terms.clone(),
             caveats,
@@ -1899,7 +1950,7 @@ fn text_document(
         text,
         url: answer.source.url.clone(),
         metadata: Some(tn_mcp_common::DocumentMetadata {
-            portal: FINANCES.to_owned(),
+            portal: id.portal().to_owned(),
             retrieved_at: answer.source.retrieved_at.clone(),
             terms: answer.source.terms.clone(),
             caveats,
@@ -2001,7 +2052,7 @@ impl ServerHandler for PublicationsMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(SERVER, env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia budget and debt publications")
-            .with_description("Read-only access to the budget and public debt tables, finance laws and budget reports of the Tunisian Ministry of Finance.")
+            .with_description("Read-only access to the budget and public debt tables and finance laws of the Tunisian Ministry of Finance, and to the energy reports and balances of the ministry of energy.")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }

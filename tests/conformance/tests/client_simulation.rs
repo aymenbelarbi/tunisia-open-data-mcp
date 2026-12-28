@@ -479,8 +479,8 @@ async fn every_portal_token_a_server_emits_is_one_the_grammar_documents() {
     let documented = documented_portal_tokens();
     assert_eq!(
         documented.len(),
-        8,
-        "the grammar in `id.rs` no longer lists eight portals; if that is deliberate the \
+        9,
+        "the grammar in `id.rs` no longer lists nine portals; if that is deliberate the \
          count here moves with it: {documented:?}"
     );
 
@@ -508,13 +508,13 @@ async fn every_portal_token_a_server_emits_is_one_the_grammar_documents() {
             Ok(result) => text_of(&result),
             Err(other) => panic!("{name} / fetch failed oddly: {other}"),
         };
-        let token = token_in(&message).unwrap_or_else(|| {
-            panic!(
-                "{name} / the refusal no longer names the id shape it serves, so neither a \
-                 model nor this test can learn it: {message}"
-            )
-        });
-        emitted.insert(token);
+        let tokens = tokens_in(&message);
+        assert!(
+            !tokens.is_empty(),
+            "{name} / the refusal no longer names the id shape it serves, so neither a model \
+             nor this test can learn it: {message}"
+        );
+        emitted.extend(tokens);
         let _ = client.cancel().await;
     }
 
@@ -567,9 +567,10 @@ fn documented_portal_tokens() -> std::collections::BTreeSet<String> {
     tokens
 }
 
-/// The portal segment of the `portal:kind:<…>` shape quoted in a refusal.
-fn token_in(message: &str) -> Option<String> {
-    message.split('`').find_map(|span| {
+/// The portal segment of each `portal:kind:<…>` shape quoted in a refusal. A server that reads
+/// several publishers names one for each.
+fn tokens_in(message: &str) -> Vec<String> {
+    let shape = |span: &str| {
         let mut parts = span.split(':');
         let portal = parts.next()?;
         let kind = parts.next()?;
@@ -579,7 +580,8 @@ fn token_in(message: &str) -> Option<String> {
             && !portal.is_empty()
             && portal.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
         .then(|| portal.to_owned())
-    })
+    };
+    message.split('`').filter_map(shape).collect()
 }
 
 /// A client that asks for `2026-07-28` through `initialize` is met at the newest
