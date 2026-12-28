@@ -57,7 +57,7 @@ use crate::error::TabularError;
 use crate::format::TabularFormat;
 use crate::limits::IngestLimits;
 use crate::pdf::{PdfError, PdfText};
-use crate::table::TabularTable;
+use crate::table::{SheetGrid, TabularTable};
 
 /// The hidden first argument that turns a server executable into a parse worker.
 pub const WORKER_ARG: &str = "--tn-parse-worker";
@@ -125,6 +125,11 @@ enum Job {
         format: TabularFormat,
         sheet: Option<String>,
     },
+    /// A workbook's sheet, as cells in their places.
+    Grid {
+        format: TabularFormat,
+        sheet: Option<String>,
+    },
     /// A PDF, as text from `first_page`.
     Pdf { first_page: usize },
 }
@@ -133,6 +138,7 @@ enum Job {
 #[derive(Serialize, Deserialize)]
 enum Answer {
     Table(Box<TabularTable>),
+    Grid(Box<SheetGrid>),
     Pdf(PdfText),
     /// A property of the file, already put in the words the model reads.
     Refused {
@@ -201,6 +207,12 @@ fn answer(input: &[u8]) -> Answer {
         Job::Table { format, sheet } => {
             match crate::parse_sheet(payload, format, &request.limits, sheet.as_deref()) {
                 Ok(table) => Answer::Table(Box::new(table)),
+                Err(error) => table_refusal(error),
+            }
+        }
+        Job::Grid { format, sheet } => {
+            match crate::read_grid(payload, format, &request.limits, sheet.as_deref()) {
+                Ok(grid) => Answer::Grid(Box::new(grid)),
                 Err(error) => table_refusal(error),
             }
         }
@@ -279,6 +291,40 @@ pub fn parse_sheet_isolated(
         "reading the spreadsheet",
     )? {
         Answer::Table(table) => Ok(*table),
+        other => Err(unexpected(&other)),
+    }
+}
+
+/// Read a sheet's cells in place as [`crate::read_grid`] does, in a worker when the format is
+/// legacy XLS and isolation is on.
+///
+/// Blocking: call it inside `tn_mcp_common::off_the_workers`, which holds the parsing slot.
+///
+/// # Errors
+///
+/// As [`parse_sheet_isolated`].
+pub fn read_grid_isolated(
+    bytes: &[u8],
+    format: TabularFormat,
+    limits: &IngestLimits,
+    sheet: Option<&str>,
+) -> Result<SheetGrid, ToolFailure> {
+    let Some((exe, supervision)) = WORKER.get().filter(|_| format == TabularFormat::Xls) else {
+        return crate::read_grid(bytes, format, limits, sheet).map_err(ToolFailure::from);
+    };
+    let job = Job::Grid {
+        format,
+        sheet: sheet.map(str::to_owned),
+    };
+    match ask(
+        exe,
+        supervision,
+        job,
+        limits,
+        bytes,
+        "reading the spreadsheet",
+    )? {
+        Answer::Grid(grid) => Ok(*grid),
         other => Err(unexpected(&other)),
     }
 }

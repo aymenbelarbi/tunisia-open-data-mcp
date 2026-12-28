@@ -227,6 +227,68 @@ pub struct TabularTable {
     pub workbook_cells_cut: usize,
 }
 
+/// One sheet as cells in their places: what [`crate::read_grid`] returns.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SheetGrid {
+    /// The sheet read.
+    pub sheet_name: String,
+    /// Every sheet the workbook has, in order.
+    pub sheet_names: Vec<String>,
+    /// The row of `rows[0]`, counted from 0; a spreadsheet shows it as one more.
+    pub first_row: usize,
+    /// The column of the first cell of each row, counted from 0.
+    pub first_column: usize,
+    /// The rows, from the first that holds anything.
+    pub rows: Vec<Vec<Cell>>,
+    /// Rows or columns past a cap were left out.
+    pub truncated: bool,
+    /// Text cells cut at the cell size limit.
+    pub cells_cut: usize,
+}
+
+impl SheetGrid {
+    /// The cell at `row` and `column`, both counted from 0 in the sheet. `None` outside the
+    /// region that was read; [`Cell::Null`] for an empty cell inside it.
+    #[must_use]
+    pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> {
+        self.rows
+            .get(row.checked_sub(self.first_row)?)?
+            .get(column.checked_sub(self.first_column)?)
+    }
+
+    /// The cell a spreadsheet names `BK8`. `None` when the name is not one, or as [`Self::cell`].
+    #[must_use]
+    pub fn at(&self, place: &str) -> Option<&Cell> {
+        let digits = place.find(|c: char| c.is_ascii_digit())?;
+        let (letters, row) = place.split_at_checked(digits)?;
+        if letters.is_empty() || letters.len() > 3 {
+            return None;
+        }
+        let column = letters.bytes().try_fold(0_usize, |column, letter| {
+            letter
+                .is_ascii_uppercase()
+                .then(|| column * 26 + usize::from(letter - b'A') + 1)
+        })?;
+        let row: usize = row.parse().ok()?;
+        self.cell(row.checked_sub(1)?, column.checked_sub(1)?)
+    }
+}
+
+/// The name a spreadsheet gives a column counted from 0: `A`, `Z`, `AA`, `BM`.
+#[must_use]
+pub fn column_letters(index: usize) -> String {
+    let mut letters = Vec::new();
+    let mut left = index.saturating_add(1);
+    while left > 0 {
+        left -= 1;
+        letters.push(char::from(
+            b'A' + u8::try_from(left % 26).unwrap_or_default(),
+        ));
+        left /= 26;
+    }
+    letters.iter().rev().collect()
+}
+
 /// The start of the text a workbook date cell with an impossible serial number is read as.
 pub(crate) const INVALID_DATE_MARK: &str = "#INVALID_DATE:";
 

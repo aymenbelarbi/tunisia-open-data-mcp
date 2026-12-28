@@ -387,6 +387,7 @@ const PARSERS: &[&str] = &[
     "tn_tabular::extract_pdf_pages(",
     // The worker-process entry points (#369): blocking, so also inside `off_the_workers`.
     "tn_tabular::isolation::parse_sheet_isolated(",
+    "tn_tabular::isolation::read_grid_isolated(",
     "tn_tabular::isolation::extract_pdf_pages_isolated(",
     "parse_listing(",
     "parse_detail_in(",
