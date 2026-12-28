@@ -290,8 +290,7 @@ them like any other dataset. Ask in French:
 The assistant calls `search_tunisian_open_data`, then `get_dataset_metadata`, then
 `read_tabular_resource` on the dataset's CSV. On 2026-12-21 that file started in January 2005.
 The same route reaches natural gas consumption, crude oil production by field, the oil price,
-and primary energy demand and resources. The national energy balances for 2010 to 2013, 2015
-and 2016 are PDF files there, which `read_pdf_resource` reads.
+and primary energy demand and resources.
 
 For this year and last year, `tn-publications-mcp` reads the monthly report of the Observatoire National de
 l'Energie et des Mines, "Conjoncture énergétique", on the ministry's own
@@ -323,7 +322,15 @@ tables are `electricity-sales`, `crude-oil`, `gas`, `gas-demand` and `petroleum-
   figure from it.
 - **The site is slow on some days.** If the answer says it did not respond, ask again later.
 
-The balance of each year from 2010 to 2025 is there too: ask for the energy balance of 2025.
+> Who uses the most energy in Tunisia: industry, transport or homes?
+
+The energy balance of each year from 2010 to 2025 is there too, with a column for each form of energy. In 2025
+transport used 2,806 thousand tonnes of oil equivalent, industry 1,877 and homes 1,826, of 7,846 in all. The assistant
+passes `publication="energiemines/annual-balance"` and the year as `issue`.
+
+- **Some of it is an estimate,** such as biomass and how much diesel went to farms. The answer says so.
+- **Do not set it beside the monthly report.** The two count the gas of the Algerian pipeline differently.
+- **Older copies exist.** Those of 2015 and 2016 in the national catalogue were corrected since.
 
 ## Budget figures
 

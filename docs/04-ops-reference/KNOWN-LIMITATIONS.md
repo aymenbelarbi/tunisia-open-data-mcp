@@ -631,7 +631,9 @@ next section is about. The finance laws, the half-yearly reports and the debt br
 ### Monthly PDF reports: what can be read exactly
 
 Of the energy report ten tables are given: the primary energy balance, trade in three units, crude oil, gas, the
-demand for gas, petroleum products, the electricity produced and the electricity sold. The rest of it is text. No tool reads the
+demand for gas, petroleum products, the electricity produced and the electricity sold. The rest of it is text. The
+[yearly energy balances](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#the-yearly-balance) from 2010 to 2025 are read
+whole; the ministry's reports on them are text. No tool reads the
 rainfall reports yet. These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what is served.
 The layouts are added one by one ([MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#3-what-a-report-holds)
@@ -804,10 +806,10 @@ The portal answers **HTTP 503 on every path**, with a 798-byte generic maintenan
 program is **parked**. The datasets are served through the national catalog:
 `text:industrie` matches 280, and the organisation `ministere-industrie` holds **221**.
 
-The ministry's energy series are among them: electricity, gas, oil, primary energy, and the
-national energy balances for 2010 to 2013, 2015 and 2016. The energy observatory's monthly
-reports and its later balances are on `www.energiemines.gov.tn` only, and
-`tn-publications-mcp` reads them there
+The ministry's energy series are among them: electricity, gas, oil and primary energy. So are the
+national energy balances of 2010 to 2013, as pictures without text, and of 2015 and 2016, in earlier
+editions. The balances of every year from 2010 to 2025 and the energy observatory's monthly reports are on
+`www.energiemines.gov.tn`, and `tn-publications-mcp` reads them there
 ([MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md)).
 
 Corrected 2026-08-17: `/robots.txt` and `/sitemap.xml` return the same 503 as every other

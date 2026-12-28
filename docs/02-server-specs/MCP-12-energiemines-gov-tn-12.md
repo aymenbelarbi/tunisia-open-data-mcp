@@ -7,7 +7,7 @@ it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **and the eight tables of the report that can be read cell by cell** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)). **Planned:** the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
+| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **the eight tables of the report that can be read cell by cell** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)), **and the figures of the yearly balances** ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
 | Publisher | Ministère de l'Industrie, des Mines et de l'Energie, a public body. The report is written by its Observatoire National de l'Energie et des Mines |
 | Site | <https://www.energiemines.gov.tn>, TYPO3. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -41,8 +41,10 @@ it or reviews it.
 | How much energy did industry, transport and homes use in 2025? | `energiemines/annual-balance` |
 
 The older series stay where they are. The ministry files its electricity, gas, oil and demand series in the
-national catalogue, with the balances of 2010 to 2013, 2015 and 2016, and `tn-opendata-mcp` reads them
-([user guide](../04-ops-reference/USER-GUIDE.md#energy-figures)).
+national catalogue, and `tn-opendata-mcp` reads them
+([user guide](../04-ops-reference/USER-GUIDE.md#energy-figures)). The catalogue also has the balances of 2010 to
+2013, 2015 and 2016, all PDF files. The first four are pictures in one file, and the other two are earlier editions
+([§ 3](#the-yearly-balance)).
 
 ## 2. The page and its files
 
@@ -76,8 +78,9 @@ whatever its title says:
 September to December 2017 and December 2019, and nothing of 2018.
 
 **The other 19 files are not offered**: the yearly key figures, four bulletins on the pandemic, the strategy
-for 2035, one issue of a review, guides on renewable energy, and the note on how a balance is made. That
-note comes with [#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583).
+for 2035, one issue of a review, guides on renewable energy, and the
+[note on how a balance is made](https://www.energiemines.gov.tn/fileadmin/docs-u1/Note_Methodologique_sur_le_bilan_%C3%A9nerg%C3%A9tque.pdf).
+An issue is found by the year in its title, and that note has none. What it says about the figures is in the answer.
 
 **The links** are relative, and the page sets `<base href="/">`. They are resolved against the root of the
 site; resolved against the page they answer 404. The 34 reports measured were downloaded through such links.
@@ -196,13 +199,56 @@ unit of the balance, is read.
   so, and `result` otherwise, as in 2017.
 - **Trade is not the customs' trade.** It is built from what the companies declare, as its note (1) says.
 
+### The yearly balance
+
+`read_publication_table(publication="energiemines/annual-balance", issue="2025")` returns the whole balance of a
+year in `ktep`: a row for each use and a column for each form of energy, 5,161 figures in the 16 years. The files
+were examined on 2026-12-28:
+
+| Files | Read as | Where the table is |
+|---|---|---|
+| Balances of 2010 to 2014 | table | page 1, in French |
+| Balances of 2015 to 2025 | table | page 2, in French. The same table follows in English and in Arabic |
+| Reports on the balances of 2020 to 2023 and 2025, and the review of 2010 to 2019 | text | many tables and charts, one for each chapter |
+
+The rows are the same 45 in most years, and the columns 22 to 25. Coke stands in 2011 and 2012, geothermal energy from
+2010 to 2012 and in 2016, other fuels in 2010, and refinery gas in 2010 and from 2016. The liquids drawn from
+natural gas are headed `GPL primaire` until 2015 and `Liquides de gaz` since.
+
+**How it is read.** The headings are drawn in pieces on three lines and stand in the middle of their columns, and the
+figures stand at the right. A figure belongs to the last heading whose middle lies left of its right edge. The
+balance of 2021 is drawn along the side of its page, so the program turns the page first. The table is
+refused, with the reason, when a heading is unknown or missing, the unit is not `ktep`, the year over the table is not
+that of the title, or one of the 13 main rows is gone.
+
+**How it is checked.** Each figure stands in two sums. Across a row the forms of energy add up to all energy. Down a
+column the gross consumption is production, imports and stock changes less exports and bunkers, and so on to the
+statistical difference. On 2026-12-28 every one of these sums held in all 16 years, and Poppler found all 716 rows. A
+row or a figure that fails is left out and named.
+
+**What a reader gets wrong.** The answer says the first three:
+
+- **Some of it is an estimate.** By the ministry's note on method, biomass is a projection from a survey of 1997.
+  Diesel, LPG, kerosene and fuel oil are shared among the sectors by keys drawn from the sales. Gas and electricity by
+  sector come from the national company.
+- **The royalty in gas is an import here,** and a national resource in the first deficit of the monthly report. The
+  balance also has biomass and the fields' own use, which the monthly report leaves out. The two do not compare.
+- **A balance is corrected for years.** Page 1 names the edition since 2015, and `notes` repeats it: that of 2025 is
+  `Version 2 : Novembre 2026`. All years from 2010 to 2022 were changed in 2023, when solar power was estimated anew.
+- **The copies in the national catalogue are older.** Of the 314 figures of 2015, 275 are the same there and 39 differ, by
+  8 ktep at most.
+- **An empty cell is not listed.** The page leaves it empty, and does not say whether it means nothing or not known.
+
 ## 4. Data model
 
 The one of [MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model): an issue has `issue`, `title`,
 `period_start`, `period_end` and `file`. A text has `pages`, each with its number in the file and its
 `text`. Nothing is added to the ministry's words, and no figure is taken out of them.
 
-A table has the fields of a table of the budget bulletin. Its columns run from the oldest, such as
+A yearly balance has columns with a `name`, such as `natural gas`, and each value stands under it. Its `note` says
+what is not measured.
+
+A table of the monthly report has the fields of a table of the budget bulletin. Its columns run from the oldest, such as
 `January-October 2015 result`, `2025 result`, `January-October 2025 result` and `January-October 2026
 provisional`. `at` gives the place on the page: the whole year stands first there. `of` names the row a row is
 part of, `notes` holds the footnotes, and `printed` the row as it stands on the page with its two growth rates,
@@ -214,8 +260,8 @@ in the order of the columns. Two things are lost, so a figure must be checked on
 opens, and the note of each publication says so:
 
 - **An empty cell leaves no trace.** In the trade table the total of the imports in tonnes is not printed, and
-  the row starts with the next unit. A yearly balance is one table of some 25 columns, most of them empty in
-  a given row, and its text does not tell which product a number belongs to.
+  the row starts with the next unit. In the text of a yearly balance nothing tells which form of energy a number
+  belongs to: read its table.
 - **The heading can come after the table**, as on page 17.
 
 ## 5. Query patterns
@@ -229,21 +275,22 @@ is kept for 12 hours and a text for 24.
 | What does the country pay for its energy imports? | `read_publication_table(publication="energiemines/monthly-report", table="trade-value")` | page 8: 15,581 million dinars from January to October 2026, against 11,121 a year earlier |
 | How much crude oil was produced from January to October 2026? | `read_publication_table(publication="energiemines/monthly-report", table="crude-oil")` | page 17: 996 kt, against 1,005 |
 | How much electricity did independent solar producers make? | `read_publication_table(publication="energiemines/monthly-report", table="electricity")` | page 32: 523 GWh from January to October 2026, against 60 a year earlier |
+| How much energy did industry, transport and homes use in 2025? | `read_publication_table(publication="energiemines/annual-balance", issue="2025")` | page 2: 1,877 ktep, 2,806 and 1,826, of 7,846 |
 | What share of electricity came from renewables? | the same with `find="mix de la production électrique"` | page 33: 9% of national production |
 
-Read from the October 2026 report on 2026-12-28.
+Read from the October 2026 report and the balance of 2025 on 2026-12-28.
 
 ## 6. Tools
 
 `list_publications`, `list_publication_issues`, `read_publication_table`, `read_publication_text`, `search` and
 `fetch`, all read-only, described in the
 [tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools).
-There is no tool for this ministry alone. `read_publication_table` reads the tables of § 3, and refuses a
-yearly balance with the name of `read_publication_text`.
+There is no tool for this ministry alone. `read_publication_table` reads the tables of § 3. For a
+report on a balance it names `read_publication_text`.
 
 `fetch` ids are `energiemines:sheet:monthly-report_balance` for a table, by its name in § 3, and
-`energiemines:sheet:monthly-report` and `energiemines:sheet:annual-balance` for the first ten pages of the
-newest document.
+`energiemines:sheet:annual-balance_balance` for the newest yearly balance. `energiemines:sheet:monthly-report` and
+`energiemines:sheet:annual-balance` give the first ten pages of the newest document.
 
 **Forbidden.** Sending anything to the site; its search and forms; keeping a copy of a file beyond the cache;
 subtracting two reports to give the figure of one month; converting between units; returning the hidden
@@ -267,7 +314,7 @@ properties of a file, which name an employee.
 | The page has fewer reports or balances than expected | `upstream_rejected` | the page's address, and how many it found |
 | A month or a year without a document | `not_found` | the newest one, or those of that year |
 | A page after the last | `invalid_arguments` | how many there are |
-| A yearly balance asked for as a table, or a table that is not one of § 3 | `invalid_arguments` | that `read_publication_text` reads it |
+| A report on a balance asked for as a table, or a table that is not one of § 3 | `invalid_arguments` | that `read_publication_text` reads it |
 | A table whose layout changed, or whose figures disagree | `unsupported_resource` | what does not fit, the page, and that its text can be read |
 
 ## 9. Code layout
@@ -276,7 +323,7 @@ In the crate `crates/tn-publications`: `energy.rs` reads the page, `issues.rs` t
 and a period, `publisher.rs` holds the address of each ministry, and `registry.rs` the two publications with
 the words that find them. `energy_layouts.rs` pins the heading, the rows and the sums of each table, and
 `energy_report.rs` reads its head and its rows. The checks and the answer are shared with the budget bulletin, in
-`report_table.rs`. The tools are in `server.rs` and know no ministry.
+`report_table.rs`. `energy_balance.rs` reads the yearly balance. The tools are in `server.rs` and know no ministry.
 
 ## 10. Tests
 
@@ -303,6 +350,14 @@ In `energy_tables.rs`, on the table pages of the reports of October 2026, March 
   their own use.
 - The production under the heading of the sales is read, and the answer says so.
 
+In `energy_balances.rs`, on the balances of 2025, 2021 and 2010:
+
+- Figures typed from the image of the page stand in their row and column, in all three years.
+- Every row is a line that Poppler finds (`second-reader-balances.tsv`), and the English page of 2025 has the same figures.
+- An unknown or missing heading, another unit, another year or a missing main row is refused.
+- A row that does not add up across is left out and named, and the rest of the table stays.
+- Without a year the newest balance is read, not the report on it. The whole table fits one answer.
+
 ## 11. Deployment
 
 On the person's own computer over stdio, or over Streamable HTTP for those who host it, like the other
@@ -310,8 +365,4 @@ programs. No setting is needed.
 
 ## 12. What is still open
 
-- **The other tables**, in the order electricity, gas, oil, trade
-  ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)).
-- **The yearly balances.** Their layouts have not been examined, so they are text
-  ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)).
 - **Reuse.** The site states no terms.

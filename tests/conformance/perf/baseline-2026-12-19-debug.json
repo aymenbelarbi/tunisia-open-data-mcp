@@ -2010,7 +2010,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 20240,
+          "response_bytes": 20490,
           "rows_read": null,
           "rows_returned": 12,
           "upstream_requests": 0
@@ -2019,7 +2019,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 20240,
+          "response_bytes": 20490,
           "rows_read": null,
           "rows_returned": 12,
           "upstream_requests": 0
@@ -2063,7 +2063,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 20666,
+          "response_bytes": 20916,
           "rows_read": null,
           "rows_returned": 12,
           "upstream_requests": 0
@@ -2072,7 +2072,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 20666,
+          "response_bytes": 20916,
           "rows_read": null,
           "rows_returned": 12,
           "upstream_requests": 0
@@ -3122,7 +3122,7 @@
     {
       "counts": {
         "bytes_down": 78924,
-        "response_bytes": 37226,
+        "response_bytes": 37476,
         "rows_read": 18,
         "rows_returned": 30,
         "steps": [
@@ -3131,7 +3131,7 @@
               "bytes_down": 0,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 20240,
+              "response_bytes": 20490,
               "rows_read": null,
               "rows_returned": 12,
               "upstream_requests": 0
@@ -3179,7 +3179,7 @@
     {
       "counts": {
         "bytes_down": 78924,
-        "response_bytes": 38078,
+        "response_bytes": 38328,
         "rows_read": 18,
         "rows_returned": 30,
         "steps": [
@@ -3188,7 +3188,7 @@
               "bytes_down": 0,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 20666,
+              "response_bytes": 20916,
               "rows_read": null,
               "rows_returned": 12,
               "upstream_requests": 0

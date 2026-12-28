@@ -23,7 +23,6 @@ use tn_publications::{
 const LAWS: &str = "finances/finance-laws";
 const REPORTS: &str = "finances/budget-reports";
 const BROCHURES: &str = "finances/debt-brochures";
-const ENERGY: [&str; 2] = ["energiemines/monthly-report", "energiemines/annual-balance"];
 const LAW_2027: &str = "/sites/default/files/2026-12/LF2027_compressed.pdf";
 
 /// A page of one of the ministry's lists, counted from 0.
@@ -500,8 +499,7 @@ async fn each_tool_sends_to_the_one_that_reads_the_publication() {
 
     let list = server.list_publications().await.unwrap().0.data;
     for publication in &list.publications {
-        let texts =
-            [LAWS, REPORTS, BROCHURES, ENERGY[1]].contains(&publication.publication.as_str());
+        let texts = [LAWS, REPORTS, BROCHURES].contains(&publication.publication.as_str());
         let tool = if texts {
             "read_publication_text"
         } else {

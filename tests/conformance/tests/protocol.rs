@@ -944,13 +944,14 @@ fn differences(
 /// brochures as text. 24,980 bytes, of which the tool `read_publication_text` is 4,548. And for
 /// #579: its argument `find` and the pages that have the words, 25,293 bytes. The design allows
 /// this program 30,000 with its three publishers (`docs/05-architecture/publications-program.md`).
-/// Ten tables of the energy report for #582: 26,011 bytes.
+/// Ten tables of the energy report for #582: 26,011 bytes. The yearly energy balance for #583:
+/// 26,275 bytes.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 97_200),
     ("tn-ins-mcp", 24_250),
     ("tn-environnement-mcp", 12_450),
     ("tn-interieur-mcp", 20_500),
-    ("tn-publications-mcp", 26_200),
+    ("tn-publications-mcp", 26_400),
     ("tn-agridata-mcp", 76_450),
     ("tn-datagovtn-mcp", 51_800),
     ("tn-transport-mcp", 62_160),

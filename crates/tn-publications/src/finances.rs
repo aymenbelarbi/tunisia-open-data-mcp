@@ -245,6 +245,7 @@ fn read_columns(
             column,
             SeriesColumn {
                 label: label.join(" "),
+                name: None,
                 year,
                 months: None,
                 status,

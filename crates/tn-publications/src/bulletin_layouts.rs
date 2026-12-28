@@ -27,6 +27,7 @@ pub(crate) const TABLES: &[Table] = &[
                 déficit solde budgétaire financement ressources charges pib عجز الميزانية رصيد \
                 التمويل موارد نفقات توازن",
         unit: MILLIONS,
+        note: None,
         layouts: &[
             Layout {
                 heading: "equilibre du budget",
@@ -89,6 +90,7 @@ pub(crate) const TABLES: &[Table] = &[
                 indirects revenu salaires sociétés douanes tva consommation المداخيل الجبائية \
                 الأداءات الضرائب القيمة المضافة المعاليم الديوانية",
         unit: MILLIONS,
+        note: None,
         layouts: &[Layout {
             heading: "recettes fiscales",
             rows: TAX,
@@ -111,6 +113,7 @@ pub(crate) const TABLES: &[Table] = &[
                 confiscated carburants redevance gazoduc participations dons confisqués \
                 المداخيل غير الجبائية النفط الغاز المساهمات الهبات",
         unit: MILLIONS,
+        note: None,
         layouts: &[
             Layout {
                 heading: "recettes non fiscales",
@@ -149,6 +152,7 @@ pub(crate) const TABLES: &[Table] = &[
                 subventions carburants نفقات الأجور التدخلات الاستثمار الدعم المحروقات المواد \
                 الأساسية",
         unit: MILLIONS,
+        note: None,
         layouts: &[
             Layout {
                 heading: "depenses",
@@ -205,6 +209,7 @@ pub(crate) const TABLES: &[Table] = &[
         words: "treasury deposits net financing trésorerie dépôts financement net \
                 amortissement عمليات الخزينة الإيداعات التمويل الصافي",
         unit: MILLIONS,
+        note: None,
         layouts: &[Layout {
             heading: "operations de tresorerie",
             rows: TREASURY,
@@ -228,6 +233,7 @@ pub(crate) const TABLES: &[Table] = &[
                 emprunt national القروض الاقتراض المقرضون صندوق النقد البنك العالمي رقاع \
                 الخزينة",
         unit: MILLIONS,
+        note: None,
         layouts: &[Layout {
             heading: "ressources d'emprunt",
             rows: BORROWING,
@@ -251,6 +257,7 @@ pub(crate) const TABLES: &[Table] = &[
         words: "debt repayment principal interest outstanding stock service dette \
                 remboursement intérêts encours خدمة الدين العمومي أصل الدين الفوائد حجم الدين",
         unit: MILLIONS,
+        note: None,
         layouts: &[Layout {
             heading: "dette publique",
             rows: DEBT,

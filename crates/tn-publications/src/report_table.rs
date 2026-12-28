@@ -115,6 +115,8 @@ pub(crate) struct Headings {
 
 pub(crate) struct Heading {
     pub piece: PlacedText,
+    /// What the column counts, when it is not a year.
+    pub name: Option<&'static str>,
     pub year: u16,
     /// The last month, for a column that begins in January and ends before the year does or at
     /// its end in a monthly column.
@@ -351,6 +353,7 @@ fn series(
         .filter_map(|index| Some((*index, headings.columns.get(*index)?)))
         .map(|(index, heading)| SeriesColumn {
             label: heading.label.clone(),
+            name: heading.name.map(str::to_owned),
             year: heading.year,
             months: heading.through.map(super::issues::from_january),
             status: heading.status,

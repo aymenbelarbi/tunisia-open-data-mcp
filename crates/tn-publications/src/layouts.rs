@@ -18,6 +18,8 @@ pub(crate) struct Table {
     /// French, Arabic and English words a question may use, beside those of the titles.
     pub words: &'static str,
     pub unit: &'static str,
+    /// What must be known to read its figures, when the page does not say it.
+    pub note: Option<&'static str>,
     /// The forms it has had, the present one first.
     pub layouts: &'static [Layout],
 }

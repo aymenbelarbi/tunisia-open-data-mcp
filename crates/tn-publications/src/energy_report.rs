@@ -355,6 +355,7 @@ impl Head {
                     }
                 };
                 Heading {
+                    name: None,
                     piece: piece.clone(),
                     year: *year,
                     through: (*span != Span::WholeOfLastYear).then_some(self.month),

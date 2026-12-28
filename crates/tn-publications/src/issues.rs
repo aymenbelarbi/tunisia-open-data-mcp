@@ -321,6 +321,17 @@ impl Kind {
         }
     }
 
+    /// Whether an issue holds the table, and not only text. A report on a balance stands beside
+    /// it, and so does the review of ten years.
+    pub(crate) fn has_table(self, id: &str) -> bool {
+        self != Self::EnergyBalance || !id.contains('-')
+    }
+
+    /// Whether there is one for each year.
+    pub(crate) fn is_yearly(self) -> bool {
+        matches!(self, Self::FinanceLaw | Self::EnergyBalance)
+    }
+
     /// One of them, in an answer.
     pub(super) fn noun(self) -> &'static str {
         match self {
