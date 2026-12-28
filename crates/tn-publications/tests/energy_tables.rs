@@ -116,7 +116,44 @@ fn replace(page: u32, from: &str, to: &str) -> Tables {
     tables
 }
 
+/// The report of October 2026 without the line of one page that holds `label`.
+fn without(page: u32, label: &str) -> Tables {
+    let mut placed = placed(OCTOBER_2026.0);
+    placed.pages.retain(|page| !page.pieces.is_empty());
+    let page = placed
+        .pages
+        .iter_mut()
+        .find(|p| p.number == page)
+        .unwrap_or_else(|| panic!("page {page} is not recorded"));
+    let up = page
+        .pieces
+        .iter()
+        .find(|piece| piece.text.trim() == label)
+        .unwrap_or_else(|| panic!("`{label}` is not on the page"))
+        .up;
+    page.pieces.retain(|piece| (piece.up - up).abs() > 4.0);
+    read_energy_report(&placed, OCTOBER_2026.1)
+}
+
 // ------------------------------------------------------------------ the primary energy balance
+
+/// A row typed from the image of a page: what it is part of, its label in French, and its figures
+/// from the left: last year, then the months of a year long ago, of last year and of this one.
+type Typed<'a> = (Option<&'a str>, &'a str, [f64; 4]);
+
+fn same_as_typed(series: &Series, typed: &[Typed<'_>]) {
+    let found = rows(series);
+    let labels: Vec<&str> = found.iter().map(|(_, label, _)| *label).collect();
+    assert_eq!(found.len(), typed.len(), "{labels:?}");
+    for ((of, label, values), (typed_of, typed_label, [year, long_ago, last, this])) in
+        found.into_iter().zip(typed)
+    {
+        assert_eq!((of, label), (*typed_of, *typed_label));
+        // `f64::NAN` stands for a figure that is printed and left out.
+        let typed = [long_ago, year, last, this].map(|v| (!v.is_nan()).then_some(*v));
+        assert_eq!(values, typed, "{label}");
+    }
+}
 
 /// Every figure of page 5, typed from the image of the page, from its left to its right.
 #[test]
@@ -136,42 +173,42 @@ fn the_balance_of_october_2026_is_read() {
     let places: Vec<&str> = balance.columns.iter().map(|c| c.at.as_str()).collect();
     assert_eq!(places, ["2", "1", "3", "4"]);
     let (resources, gas, demand) = (Some("Ressources"), Some("Gaz naturel"), Some("Demande"));
-    let found = rows(balance);
-    let typed: [(Option<&str>, &str, [i32; 4]); 13] = [
-        (None, "Ressources", [3391, 4366, 2851, 2774]),
-        (resources, "Pétrole", [1238, 2023, 1045, 1035]),
-        (resources, "GPL primaire", [131, 196, 109, 97]),
-        (resources, "Gaz naturel", [1926, 2109, 1615, 1505]),
-        (gas, "Production de gaz", [1133, 1844, 948, 955]),
-        (gas, "Redevance", [793, 265, 668, 551]),
-        (resources, "Electricité primaire", [96, 39, 82, 137]),
-        (None, "Demande", [9639, 7525, 8134, 8697]),
+    let typed: [Typed; 13] = [
+        (None, "Ressources", [3391.0, 4366.0, 2851.0, 2774.0]),
+        (resources, "Pétrole", [1238.0, 2023.0, 1045.0, 1035.0]),
+        (resources, "GPL primaire", [131.0, 196.0, 109.0, 97.0]),
+        (resources, "Gaz naturel", [1926.0, 2109.0, 1615.0, 1505.0]),
+        (gas, "Production de gaz", [1133.0, 1844.0, 948.0, 955.0]),
+        (gas, "Redevance", [793.0, 265.0, 668.0, 551.0]),
+        (resources, "Electricité primaire", [96.0, 39.0, 82.0, 137.0]),
+        (None, "Demande", [9639.0, 7525.0, 8134.0, 8697.0]),
         (
             demand,
             "Demande de produits pétroliers",
-            [4702, 3867, 3908, 4254],
+            [4702.0, 3867.0, 3908.0, 4254.0],
         ),
-        (demand, "Demande de gaz naturel", [4842, 3619, 4144, 4307]),
-        (demand, "Demande d'électricité primaire", [96, 39, 82, 137]),
+        (
+            demand,
+            "Demande de gaz naturel",
+            [4842.0, 3619.0, 4144.0, 4307.0],
+        ),
+        (
+            demand,
+            "Demande d'électricité primaire",
+            [96.0, 39.0, 82.0, 137.0],
+        ),
         (
             None,
             "Solde avec comptabilisation de la redevance",
-            [-6248, -3158, -5283, -5923],
+            [-6248.0, -3158.0, -5283.0, -5923.0],
         ),
         (
             None,
             "Solde sans comptabilisation de la redevance",
-            [-7041, -3423, -5950, -6474],
+            [-7041.0, -3423.0, -5950.0, -6474.0],
         ),
     ];
-    assert_eq!(found.len(), typed.len());
-    for ((of, label, values), (typed_of, typed_label, [year, long_ago, last, this])) in
-        found.into_iter().zip(typed)
-    {
-        assert_eq!((of, label), (typed_of, typed_label));
-        let typed = [long_ago, year, last, this].map(|value| Some(f64::from(value)));
-        assert_eq!(values, typed, "{label}");
-    }
+    same_as_typed(balance, &typed);
     assert_eq!(balance.sheet, "page 5");
     assert_eq!(balance.unit.as_deref(), Some("ktep-pci"));
     assert!(balance.left_out.values.is_empty() && balance.left_out.rows.is_empty());
@@ -250,6 +287,243 @@ fn the_older_forms_are_read_too() {
     }
 }
 
+// ------------------------------------------------------------------ electricity
+
+/// Every figure of page 32. What was available to the local market does not follow from the
+/// figures above it in two columns, so those two are left out.
+#[test]
+fn the_electricity_of_october_2026_is_read() {
+    let tables = read(OCTOBER_2026);
+    let electricity = table(&tables, "electricity");
+    let steg = Some("STEG");
+    same_as_typed(
+        electricity,
+        &[
+            (None, "STEG", [19510.0, 12702.0, 16630.0, 17326.0]),
+            (steg, "Fuel et gasoil", [18.0, 874.0, 18.0, 60.0]),
+            (steg, "Gaz naturel", [19183.0, 11375.0, 16346.0, 17110.0]),
+            (steg, "Hydraulique", [13.0, 64.0, 11.0, 14.0]),
+            (steg, "Eolienne", [259.0, 388.0, 224.0, 111.0]),
+            (steg, "Solaire", [37.0, 0.0, 32.0, 32.0]),
+            (None, "IPP, gaz naturel", [0.0, 2719.0, 0.0, 0.0]),
+            (None, "IPP, solaire", [81.0, 0.0, 60.0, 523.0]),
+            (None, "Autoproducteurs, solaire", [721.0, 0.0, 622.0, 910.0]),
+            (None, "Achat tiers", [221.0, 69.0, 177.0, 177.0]),
+            (
+                None,
+                "Production nationale",
+                [20533.0, 15490.0, 17489.0, 18936.0],
+            ),
+            (None, "Echanges", [26.5, -33.0, 24.0, 27.0]),
+            (
+                None,
+                "Achat Sonelgaz (Algérie) et Gecol (Libye)",
+                [2461.0, 0.0, 2188.0, 2331.0],
+            ),
+            (None, "Ventes Gecol (Libye)", [0.0, 47.0, 0.0, 0.0]),
+            (
+                None,
+                "Disponible pour le marché local",
+                [f64::NAN, f64::NAN, 19701.0, 21293.0],
+            ),
+        ],
+    );
+    assert_eq!(electricity.unit.as_deref(), Some("GWh"));
+    assert_eq!(electricity.sheet, "page 32");
+    let left: Vec<&str> = electricity
+        .left_out
+        .values
+        .iter()
+        .map(|value| value.printed.as_str())
+        .collect();
+    assert_eq!(left, ["21810", "15490"]);
+    assert_eq!(
+        electricity.columns[3].key(),
+        "January-October 2026 provisional"
+    );
+}
+
+/// Page 35. The page says that half of the sales at low voltage are estimated.
+#[test]
+fn the_sales_of_electricity_of_october_2026_are_read() {
+    let tables = read(OCTOBER_2026);
+    let sales = table(&tables, "electricity-sales");
+    let total = Some("Total des ventes");
+    same_as_typed(
+        sales,
+        &[
+            (total, "Haute tension", [1351.0, 1169.0, 1126.0, 1092.0]),
+            (total, "Moyenne tension", [7107.0, 5522.0, 5984.0, 6110.0]),
+            (total, "Basse tension", [9068.0, 5813.0, 7267.0, 7658.0]),
+            (
+                None,
+                "Total des ventes",
+                [17526.0, 12504.0, 14378.0, 14859.0],
+            ),
+        ],
+    );
+    let [note] = sales.notes.as_slice() else {
+        panic!("{:?}", sales.notes);
+    };
+    assert_eq!(note.mark, "**");
+    assert_eq!(
+        note.text,
+        "sans tenir compte des ventes à la Libye et hors autoproduction consommée"
+    );
+    assert_eq!(
+        sales.columns[3].status,
+        tn_publications::Status::Provisional
+    );
+}
+
+/// The report of 2017 has fewer producers and no trade with the neighbours.
+#[test]
+fn the_older_electricity_tables_have_fewer_rows() {
+    let labels = |report| -> Vec<String> {
+        let tables = read(report);
+        let series = table(&tables, "electricity");
+        assert!(series.left_out.rows.is_empty(), "{:?}", series.left_out);
+        rows(series)
+            .iter()
+            .map(|(_, label, _)| (*label).to_owned())
+            .collect()
+    };
+    let old = labels(SEPTEMBER_2017);
+    assert_eq!(old.len(), 8, "{old:?}");
+    assert_eq!(old[7], "Production nationale");
+    // The ministry left the line of the national production out of this one.
+    let march = labels(MARCH_2024);
+    assert_eq!(march.len(), 14, "{march:?}");
+    assert!(!march.contains(&"Production nationale".to_owned()));
+}
+
+/// In June 2026 the ministry left out the independent producers' gas, 1554 GWh in 2015. The total
+/// of that year is then more than the rows printed, and still right.
+#[test]
+fn a_total_is_not_held_against_a_row_that_is_not_printed() {
+    let tables = without(32, "IPP (GAZ NATUREL)");
+    let electricity = table(&tables, "electricity");
+    assert_eq!(rows(electricity).len(), 14);
+    let national = row(electricity, "Production nationale");
+    assert_eq!(
+        national.values[0],
+        Some(15490.0),
+        "{:?}",
+        electricity.left_out
+    );
+}
+
+/// Until the end of 2023 the ministry's totals leave out what producers make for their own use.
+/// Both ways of counting are right, and the table says which years are which.
+#[test]
+fn a_total_without_the_own_producers_is_accepted_and_explained() {
+    // 20533 with the 721 GWh of the own producers, 19812 without them.
+    let tables = changed(32, |piece| {
+        let text = piece.text.trim();
+        if text == "20533" {
+            piece.text = "19812".to_owned();
+        }
+    });
+    let electricity = table(&tables, "electricity");
+    let national = row(electricity, "Production nationale");
+    assert_eq!(
+        national.values[1],
+        Some(19812.0),
+        "{:?}",
+        electricity.left_out
+    );
+    let own = row(electricity, "Autoproducteurs, solaire");
+    assert_eq!(own.values[1], Some(721.0));
+    assert!(
+        electricity
+            .notes
+            .iter()
+            .any(|note| note.text.contains("own use") && note.text.contains("January 2024")),
+        "{:?}",
+        electricity.notes
+    );
+}
+
+/// The report of November 2022 prints what was available twice, with two figures for 2021.
+#[test]
+fn a_row_printed_twice_with_other_figures_is_left_out() {
+    let tables = changed(32, |piece| {
+        if piece.text.trim() == "Echanges" {
+            piece.text = "Production nationale".to_owned();
+        }
+    });
+    let electricity = table(&tables, "electricity");
+    assert!(
+        !rows(electricity)
+            .iter()
+            .any(|(_, label, _)| *label == "Production nationale")
+    );
+    let why = electricity
+        .left_out
+        .rows
+        .iter()
+        .find(|row| row.label.contains("Production nationale"))
+        .map(|row| row.why.as_str());
+    assert!(
+        why.is_some_and(|why| why.contains("twice")),
+        "{:?}",
+        electricity.left_out
+    );
+}
+
+/// Five reports, the one of May 2026 among them, print the heading of the sales over this table.
+#[test]
+fn the_production_under_the_heading_of_the_sales_is_read_and_said() {
+    let tables = replace(32, "PRODUCTION D'ELECTRICITE", "VENTES D'ELECTRICITE");
+    let electricity = table(&tables, "electricity");
+    assert_eq!(rows(electricity).len(), 15);
+    assert!(
+        electricity
+            .notes
+            .iter()
+            .any(|note| note.text.contains("headed `Ventes d'électricité`")),
+        "{:?}",
+        electricity.notes
+    );
+    assert_eq!(table(&tables, "electricity-sales").sheet, "page 35");
+    // Under its own heading there is nothing to say.
+    let tables = read(OCTOBER_2026);
+    let notes = &table(&tables, "electricity").notes;
+    assert!(
+        !notes.iter().any(|note| note.text.contains("headed")),
+        "{notes:?}"
+    );
+}
+
+/// From 2020 to 2022 the head of the sales says `VENTES**` once more.
+#[test]
+fn a_heading_that_is_repeated_in_the_head_is_known() {
+    let tables = replace(35, "(a)", "VENTES**");
+    assert_eq!(rows(table(&tables, "electricity-sales")).len(), 4);
+}
+
+/// Until 2023 the first note runs over two lines, and its sense turns on the second.
+#[test]
+fn a_note_that_runs_over_two_lines_is_whole() {
+    let first = "(1)En tenant compte de la production de la centrale de Tozeur uniquement , la production des \
+                 toitures photovoltaiques n'est pas";
+    let tables = changed(32, |piece| {
+        if piece.text.starts_with("(1) la production") {
+            piece.text = first.to_owned();
+        } else if piece.text.starts_with("(2) Production national+") {
+            piece.text = "comptabilisée.".to_owned();
+        }
+    });
+    let notes: Vec<(&str, &str)> = table(&tables, "electricity")
+        .notes
+        .iter()
+        .map(|note| (note.mark.as_str(), note.text.as_str()))
+        .collect();
+    let whole = "En tenant compte de la production de la centrale de Tozeur uniquement , la production des toitures \
+                 photovoltaiques n'est pas comptabilisée.";
+    assert_eq!(notes[..2], [("(1)", whole), ("(3)", "Provisoire")]);
+}
+
 // ------------------------------------------------------------------ against the second reader
 
 #[test]
@@ -266,6 +540,11 @@ fn every_row_is_a_line_the_second_reader_found() {
     let mut figures = 0;
     for report in [OCTOBER_2026, MARCH_2024, SEPTEMBER_2017] {
         for (id, series) in read(report) {
+            // The report of 2017 has no table of sales.
+            if (report.1.year, id) == (2017, "electricity-sales") {
+                assert!(series.is_err());
+                continue;
+            }
             let series = series.unwrap_or_else(|refused| panic!("{id}: {refused:?}"));
             let known = &lines[&(format!("energiemines/{}", report.0), series.sheet.clone())];
             for row in &series.rows {
@@ -285,7 +564,7 @@ fn every_row_is_a_line_the_second_reader_found() {
             }
         }
     }
-    assert!(figures >= 156, "{figures}");
+    assert!(figures >= 330, "{figures}");
 }
 
 fn compact(text: &str) -> String {
@@ -316,6 +595,13 @@ fn a_head_that_is_not_the_pinned_one_is_refused() {
             other => panic!("{from}: {other:?}"),
         }
     }
+}
+
+/// The report of March 2021 writes the word in full.
+#[test]
+fn a_label_written_in_full_is_the_same_row() {
+    let tables = replace(5, "Elec primaire", "Electricité primaire");
+    assert_eq!(rows(table(&tables, "balance")).len(), 13);
 }
 
 /// The figures of January to October 2025 and 2026 change places under heads that stay. Every sum
@@ -504,6 +790,16 @@ async fn a_search_finds_the_table_and_the_report() {
         let ids = found(query).await;
         assert_eq!(ids[0], table, "{query}: {ids:?}");
         assert!(ids.contains(&"energiemines:sheet:monthly-report".to_owned()));
+    }
+    for (query, table) in [
+        ("electricity from the sun and the wind", "electricity"),
+        ("production d'électricité", "electricity"),
+        ("إنتاج الكهرباء", "electricity"),
+        ("ventes d'électricité", "electricity-sales"),
+    ] {
+        let ids = found(query).await;
+        let wanted = format!("energiemines:sheet:monthly-report_{table}");
+        assert_eq!(ids[0], wanted, "{query}: {ids:?}");
     }
     let document = server
         .fetch(Parameters(PublicationFetchArgs {

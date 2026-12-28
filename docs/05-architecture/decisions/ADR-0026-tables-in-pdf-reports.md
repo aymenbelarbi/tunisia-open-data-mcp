@@ -89,7 +89,7 @@ All use the kind `unsupported_resource`.
 | Rainfall | The table of stations | The short list of the last 24 hours |
 
 An issue or a page outside this list is not forbidden for ever. It needs the same three tests first.
-The energy balance of 2017 passed them on 2026-12-28 and is served
+The energy balance and the production of electricity of 2017 passed them on 2026-12-28 and are served
 ([MCP-12](../../02-server-specs/MCP-12-energiemines-gov-tn-12.md#3-what-a-report-holds)).
 
 ## Consequences and trade-offs

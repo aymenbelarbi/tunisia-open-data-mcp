@@ -36,8 +36,8 @@ Tunisia's state budget, public debt and energy, as two ministries publish them o
 sites. From the Ministry of Finance, tables in millions of dinars: six yearly series since 1986, and \
 `finances/monthly-budget`, the bulletin of each month since 2018; and as text the finance laws \
 since 2001, the half-yearly budget reports and the debt brochures. From the ministry of energy: \
-`energiemines/monthly-report` since 2017, its energy balance as a table and all of it as text, and as \
-text the national energy balance of each year since 2010.
+`energiemines/monthly-report` since 2017, its main tables and all of it as text, and as text the \
+national energy balance of each year since 2010.
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by \
 default its five latest years, or one `table` of the report of a month, by default the newest. \
@@ -60,8 +60,9 @@ the page. The finance law of a year is voted the December before: ask for `2027`
 
 In the energy report of a month every figure runs from January to that month, beside the same months \
 of the year before. The deficit is in its table `balance`, twice: with and without the royalty in \
-gas. `ktep-pci` is a thousand tonnes of oil equivalent. For its other tables pass `find` with a French \
-word, such as `ventes d'électricité` or `sidi marzoug`, to `read_publication_text`.
+gas. `ktep-pci` is a thousand tonnes of oil equivalent. Electricity is in `electricity`, by producer \
+and source, and `electricity-sales`. For the rest pass `find` with a French word, such as \
+`prix du brent` or `sidi marzoug`, to `read_publication_text`.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. \
 Totals, shares and growth rates that the files do not name are not computed here.
@@ -643,7 +644,7 @@ impl PublicationsMcpServer {
             finance and of energy. As tables: six yearly series since 1986 (deficit and debt \
             ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the \
             monthly budget bulletin since 2018. As text: finance laws, half-yearly budget \
-            reports, debt brochures, the monthly energy report (its balance also as a table) and \
+            reports, debt brochures, the monthly energy report (its main tables too) and \
             yearly energy balances. Each entry gives what it holds, the tool that reads it, the \
             unit, the first year and the ministry's page. The list asks the ministries nothing."
     )]

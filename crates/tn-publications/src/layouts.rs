@@ -29,7 +29,8 @@ pub(crate) struct Layout {
     pub heading: &'static str,
     /// The rows, from the top.
     pub rows: &'static [Row],
-    /// Each total with its parts, by key.
+    /// Each total with its parts, by key. A part with a minus is taken away. One with a
+    /// question mark is counted in some years and not in others.
     pub sums: &'static [(&'static str, &'static [&'static str])],
     /// Words that begin what stands under the table.
     pub ends: &'static [&'static str],
@@ -47,6 +48,9 @@ pub(crate) struct Row {
     pub of: Of,
     /// Whether a page without it is another table.
     pub required: bool,
+    /// Whether a report can leave it out though it is not nothing. Its totals are then not
+    /// held against the other parts.
+    pub left_out: bool,
 }
 
 /// What a row belongs to.
@@ -99,6 +103,7 @@ pub(crate) const fn row(
         unit: Unit::Table,
         of: Of::Nothing,
         required: true,
+        left_out: false,
     }
 }
 
@@ -117,6 +122,13 @@ impl Row {
     /// A row that some pages leave empty or do not have.
     pub(crate) const fn maybe(mut self) -> Self {
         self.required = false;
+        self
+    }
+
+    /// A row that a report can leave out though it is not nothing.
+    pub(crate) const fn at_times(mut self) -> Self {
+        self.required = false;
+        self.left_out = true;
         self
     }
 

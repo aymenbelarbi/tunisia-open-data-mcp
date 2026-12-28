@@ -7,7 +7,7 @@ it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)). **Planned: the eight tables of the report** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)) and the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
+| Status | **Built: the list and the text of the monthly reports and of the yearly balances** ([#581](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/581)), **and three of the eight tables of the report**. **Planned: the other five tables** ([#582](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/582)) and the figures of the yearly balances ([#583](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/583)) |
 | Publisher | Ministère de l'Industrie, des Mines et de l'Energie, a public body. The report is written by its Observatoire National de l'Energie et des Mines |
 | Site | <https://www.energiemines.gov.tn>, TYPO3. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -87,9 +87,9 @@ changed. The program says so and gives no list.
 
 ## 3. What a report holds
 
-34 of the 86 reports were read on 2026-12-28. The 31 from February 2020 on have the same chapters: the energy
+The 86 reports were read on 2026-12-28. The 82 from December 2019 on have the same chapters: the energy
 balance and its trade, prices, oil and gas production, demand, exploration, electricity and renewable energy.
-In the three of 2017 the balance stands on page 19 or 20, after production and demand.
+In the four of 2017 the balance stands on page 19 or 20, after production and demand.
 
 These are the tables of the October 2026 report, of 39 pages:
 
@@ -119,7 +119,9 @@ electricity and sales. That was measured on 34 reports
 
 | `table` | Table | Unit | Issues read | Rows |
 |---|---|---|---|---|
-| `balance` | Primary energy balance | ktep-pci | all 57 that were tried, from September 2017 to October 2026 | 13 |
+| `balance` | Primary energy balance | ktep-pci | all 86 | 13 |
+| `electricity` | Production by producer and source, trade with Algeria and Libya, what was available to the local market | GWh | all 86 | 8 in 2017, up to 15 since December 2023 |
+| `electricity-sales` | Sales at high, medium and low voltage | GWh | 79. Seven have no such heading: the four of 2017, and February, September and December 2020 | 4 |
 
 The others stay text, and so do the charts, whose numbers stand on the page without their axis.
 
@@ -135,9 +137,26 @@ rates. The program refuses the table, and says why, when
 
 Otherwise each figure is held against the page's own arithmetic. The resources are the sum of oil, LPG, gas
 and primary electricity. Gas is production and royalty. The demand is the sum of its three parts, and the
-balance is resources less demand. Each sum may be off by what rounding allows. A figure that fails is left out and
-named in `left_out`. In the 57 reports none failed: 741 rows, 2,964 figures. Poppler, a program that
-shares no code with this one, finds every one of those rows on the same page.
+balance is resources less demand. The national company's electricity is the sum of its five sources, the national
+production that of the producers, and what was available that production with the trade added. Each sum may be off by
+what rounding allows. A figure that fails is left out and named in `left_out`. Poppler, a program that shares no
+code with this one, finds every row that is given on the same page.
+
+| `table` | Rows given, in all reports | Figures that fail |
+|---|---|---|
+| `balance` | 1,118 | none |
+| `electricity` | 1,100 | 45, all in the last row, what was available to the local market |
+| `electricity-sales` | 316 | none |
+
+**What the ministry prints wrong.** Each of these was seen on the image of the page:
+
+- What was available in 2023, 21,809 GWh, stands again for 2024 in the reports of 2025 and for 2025 in those of 2026.
+- The heading of the sales stands over the production in five reports, that of May 2026 among them. The table is
+  read by its rows, and a note says so.
+- November 2022 has the line of what was available twice, with two figures for 2021. That line and the three of the
+  trade between them are left out.
+- March 2024 has no line for the national production. Eight reports of 2025 and 2026 have none for the independent
+  producers' gas, which was not nothing in 2015. Totals are not held against a line that is missing.
 
 **What a reader gets wrong.** The answer's note, or this page, says each of these:
 
@@ -148,8 +167,10 @@ shares no code with this one, finds every one of those rows on the same page.
 - **The balance is not the whole of energy.** Its notes say that it leaves out biomass, the fields' own use and
   the compression stations of the pipeline. Demand for petroleum products leaves out lubricants, bitumen and
   white spirit.
+- **Electricity for the producers' own use** counts in the national production from January 2024 on. The totals of
+  2022 and 2023 leave it out, though the line is there. A note in the answer says so.
 - **The last month is provisional.** The report marks figures with `(*)`, and calls the last month's demand for
-  products an estimate. The column of this year has the status `provisional` when a note under the table says
+  products and half of the sales at low voltage an estimate. The column of this year has the status `provisional` when a note under the table says
   so, and `result` otherwise, as in 2017.
 - **Trade is not the customs' trade.** It is built from what the companies declare, as its note (1) says.
 
@@ -184,6 +205,7 @@ is kept for 12 hours and a text for 24.
 |---|---|---|
 | How large is the energy deficit so far this year, compared with last year? | `read_publication_table(publication="energiemines/monthly-report", table="balance")` | page 5: −5,923 ktep from January to October 2026, against −5,283 a year earlier. With the royalty left out, −6,474 and −5,950 |
 | How much crude oil was produced from January to October 2026? | `read_publication_text(publication="energiemines/monthly-report", find="principaux champs")` | page 17: 996 kt, against 1,005 |
+| How much electricity did independent solar producers make? | `read_publication_table(publication="energiemines/monthly-report", table="electricity")` | page 32: 523 GWh from January to October 2026, against 60 a year earlier |
 | What share of electricity came from renewables? | the same with `find="mix de la production électrique"` | page 33: 9% of national production |
 
 Read from the October 2026 report on 2026-12-28.
@@ -196,7 +218,7 @@ Read from the October 2026 report on 2026-12-28.
 There is no tool for this ministry alone. `read_publication_table` reads the tables of § 3, and refuses a
 yearly balance with the name of `read_publication_text`.
 
-`fetch` ids are `energiemines:sheet:monthly-report_balance` for the table, and
+`fetch` ids are `energiemines:sheet:monthly-report_balance` for a table, by its name in § 3, and
 `energiemines:sheet:monthly-report` and `energiemines:sheet:annual-balance` for the first ten pages of the
 newest document.
 
@@ -247,12 +269,15 @@ In `crates/tn-publications/tests/energy_reports.rs`, against the page recorded o
 
 In `energy_tables.rs`, on the table pages of the reports of October 2026, March 2024 and September 2017:
 
-- Every figure of the balance of October 2026 is that typed from the image of the page.
-- Every row of the three is a line that Poppler finds (`second-reader-energy.tsv`).
+- Every figure of the three tables of October 2026 is that typed from the image of the page.
+- Every row of the three reports recorded is a line that Poppler finds (`second-reader-energy.tsv`).
 - Eleven changes to the head, the unit or a row are each refused: another year, month or unit, a
   word nobody pinned, a missing row.
 - Two exchanged years are refused, though every sum still holds.
 - A wrong total is left out and named, and the rest of the table stays.
+- A total is not held against a line that the ministry left out, and may leave out what producers make for
+  their own use.
+- The production under the heading of the sales is read, and the answer says so.
 
 ## 11. Deployment
 
