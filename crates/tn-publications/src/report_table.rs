@@ -232,8 +232,17 @@ fn disagreements(layout: &Layout, found: &Found, wrong_rates: &[WrongRate]) -> (
     // By column: how many sums hold, less how many do not.
     let mut holding: BTreeMap<usize, i32> = BTreeMap::new();
     for (total, parts) in layout.sums {
-        // With a part that could not be read there is nothing to compare.
-        if parts.iter().any(|part| found.faulty.contains_key(part)) {
+        // With a part that could not be read, or that the report leaves out, there is nothing to
+        // compare.
+        let key = |part: &&'static str| part.trim_start_matches(['-', '?']);
+        let absent = |key: &str| {
+            !rows.contains_key(key) && layout.rows.iter().any(|row| row.key == key && row.left_out)
+        };
+        if parts
+            .iter()
+            .map(key)
+            .any(|key| found.faulty.contains_key(key) || absent(key))
+        {
             continue;
         }
         for column in 0..count {
@@ -241,11 +250,29 @@ fn disagreements(layout: &Layout, found: &Found, wrong_rates: &[WrongRate]) -> (
                 continue;
             };
             // A part that is not printed is none: most rows are empty in a year without them.
-            let (keys, printed): (Vec<&'static str>, Vec<&PrintedNumber>) = parts
-                .iter()
-                .filter_map(|part| Some((*part, cell(part, column)?)))
-                .unzip();
-            match adds_up(sum, &printed) {
+            let read = |all: bool| -> (Vec<&'static str>, Vec<PrintedNumber>) {
+                parts
+                    .iter()
+                    .filter(|part| all || !part.starts_with('?'))
+                    .filter_map(|part| {
+                        let mut number = cell(key(part), column)?.clone();
+                        if part.starts_with('-') {
+                            number.value = number.value.map(|value| -value);
+                        }
+                        Some((key(part), number))
+                    })
+                    .unzip()
+            };
+            let holds =
+                |printed: &[PrintedNumber]| adds_up(sum, &printed.iter().collect::<Vec<_>>());
+            let (mut keys, mut printed) = read(true);
+            if holds(&printed) == Some(false) {
+                let (fewer, without) = read(false);
+                if holds(&without) == Some(true) {
+                    (keys, printed) = (fewer, without);
+                }
+            }
+            match holds(&printed) {
                 _ if printed.is_empty() => {}
                 Some(true) if printed.len() > 1 => {
                     *holding.entry(column).or_default() += 1;

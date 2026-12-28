@@ -552,7 +552,7 @@
       "readOnlyHint": true,
       "title": "List budget, debt and energy publications"
     },
-    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As text: finance laws, half-yearly budget reports, debt brochures, the monthly energy report (its balance also as a table) and yearly energy balances. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list asks the ministries nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. As text: finance laws, half-yearly budget reports, debt brochures, the monthly energy report (its main tables too) and yearly energy balances. Each entry gives what it holds, the tool that reads it, the unit, the first year and the ministry's page. The list asks the ministries nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -938,7 +938,9 @@
             "expenditure",
             "treasury-operations",
             "borrowing",
-            "public-debt"
+            "public-debt",
+            "electricity",
+            "electricity-sales"
           ],
           "type": [
             "string",

@@ -42,6 +42,14 @@ const RATES: [&str; 2] = ["Var (%)", "TCAM (%)"];
 /// How many complete rows show where the columns stand.
 const COMPLETE_ROWS: usize = 4;
 
+/// The tables whose page says in its text, and not in a note, that the figures of this year are
+/// partly estimated: half of the sales at low voltage.
+const SAID_IN_THE_TEXT: [&str; 1] = ["electricity-sales"];
+
+/// What the page after the table of electricity says of its total, in English.
+const OWN_USE: &str = "the ministry counts what producers make for their own use in the national \
+                       production from January 2024 on, and leaves it out of the totals before";
+
 /// The months as a heading names them, without accents.
 const MONTHS: [&str; 12] = [
     "janvier",
@@ -116,7 +124,7 @@ fn read_page(
         .unwrap_or_default()
         .iter()
         .chain(rest_of_head);
-    let head = read_head(table, head, issue).map_err(unknown)?;
+    let head = read_head(table, layout, head, issue).map_err(unknown)?;
 
     let end = body.iter().position(|line| {
         let text = text_of(line);
@@ -142,13 +150,38 @@ fn read_page(
     complete(layout, &found)?;
     let wrong = wrong_rates(&found, &head).map_err(|why| (0, Why::FailedChecks(vec![why])))?;
     let notes = notes(below);
-    let provisional = notes.iter().any(|note| {
-        let text = plain(&note.text);
+    let says_so = |text: &str| {
+        let text = plain(text);
         text.contains("provisoire") || text.contains("estime")
-    });
+    };
+    let provisional = notes.iter().any(|note| says_so(&note.text))
+        || (SAID_IN_THE_TEXT.contains(&table.id)
+            && below.iter().any(|line| says_so(&text_of(line))));
     let headings = head.headings(provisional);
     let mut series = judged(table, layout, number, &headings, &found, &wrong)?;
     series.notes = notes;
+    if table.id == "electricity" && found.rows.contains_key("own-solar") {
+        series.notes.push(Note {
+            mark: "total".to_owned(),
+            text: OWN_USE.to_owned(),
+            cells: Vec::new(),
+        });
+    }
+    if table
+        .layouts
+        .first()
+        .is_some_and(|first| first.heading != layout.heading)
+    {
+        let printed = TABLES
+            .iter()
+            .find(|other| plain(other.title) == layout.heading)
+            .map_or(layout.heading, |other| other.title);
+        series.notes.push(Note {
+            mark: "heading".to_owned(),
+            text: format!("the page is headed `{printed}`, and its rows are those of this table"),
+            cells: Vec::new(),
+        });
+    }
     // The rates belong to no year, so they are only shown as they are printed.
     let read = layout
         .rows
@@ -220,6 +253,7 @@ impl Head {
 /// Read the head, and refuse whatever is not in the head of every report.
 fn read_head<'a>(
     table: &Table,
+    layout: &Layout,
     lines: impl Iterator<Item = &'a PageLine>,
     issue: Month,
 ) -> Result<Head, String> {
@@ -230,6 +264,10 @@ fn read_head<'a>(
     let mut unit: Option<String> = None;
     for piece in lines.flat_map(|line| &line.words) {
         let text = plain(&piece.text);
+        // `Réalisé 2023`, in one piece in some reports, says both.
+        if text.starts_with("realise") {
+            whole_year = Some(middle(piece));
+        }
         let packed: String = text.chars().filter(|c| !c.is_whitespace()).collect();
         if let Some(year) = year(piece) {
             years.push((year, piece.clone()));
@@ -237,8 +275,10 @@ fn read_head<'a>(
             rates[0] = Some(piece.clone());
         } else if packed == "tcam(%)" || packed == "tcam%)" {
             rates[1] = Some(piece.clone());
-        } else if ["realise en", "realise", "realisation"].contains(&text.as_str()) {
-            whole_year = Some(middle(piece));
+        } else if ["realise en", "realise"].contains(&text.as_str())
+            || layout.heading.split(' ').next() == Some(text.trim_end_matches('*'))
+        {
+            // `VENTES**` under `VENTES D'ELECTRICITE` says nothing new.
         } else if let Some(named) = month_of(&text) {
             month = Some(named);
         } else if let Some(named) = packed.strip_prefix("unite:") {
@@ -249,7 +289,7 @@ fn read_head<'a>(
     }
 
     match unit {
-        Some(unit) if unit == table.unit => {}
+        Some(unit) if unit == plain(table.unit) => {}
         Some(unit) => return Err(format!("the unit is `{unit}`, not `{}`", table.unit)),
         None => return Err("the unit is not printed".to_owned()),
     }
@@ -300,10 +340,11 @@ fn read_head<'a>(
     })
 }
 
-/// A year as a heading writes it, `2025` or `en 2025`.
+/// A year as a heading writes it, `2025`, `en 2025` or `Réalisé 2025`.
 fn year(piece: &PlacedText) -> Option<u16> {
-    let text = piece.text.trim();
-    let text = text.strip_prefix("en ").unwrap_or(text).trim();
+    let text = plain(&piece.text);
+    let text = text.strip_prefix("realise ").unwrap_or(&text);
+    let text = text.strip_prefix("en ").unwrap_or(text);
     let year = text.parse::<u16>().ok().filter(|_| text.len() == 4)?;
     (1990..2100).contains(&year).then_some(year)
 }
@@ -396,7 +437,17 @@ fn walk(layout: &'static Layout, lines: &[PageLine], columns: &Columns, edge: f6
             .skip(next)
             .find(|(_, row)| row.is_named(&label));
         let Some((position, row)) = named else {
-            if latin(&label) {
+            let before = layout.rows.iter().take(next);
+            let again = before.filter(|row| row.is_named(&label)).find(|row| {
+                let first = found.rows.get(row.key).map(|(_, amounts)| amounts);
+                first.is_some_and(|first| cells.as_ref().is_ok_and(|(other, _)| other != first))
+            });
+            if let Some(row) = again {
+                found.rows.remove(row.key);
+                found.rates.remove(row.key);
+                let why = "the page prints it twice, with other figures".to_owned();
+                found.faulty.insert(row.key, why);
+            } else if latin(&label) {
                 found.unknown.push(LeftOutRow {
                     label,
                     why: "this server does not know the row".to_owned(),
@@ -482,17 +533,35 @@ fn wrong_rates(found: &Found, head: &Head) -> Result<Vec<WrongRate>, String> {
 
 // ------------------------------------------------------------------ the notes
 
-/// The notes under a table, each once: `(1) pétrole brut + condensat`.
+/// The notes under a table, each once: `(1) pétrole brut + condensat`, `** hors autoproduction`.
+/// A line that goes on in small letters under a note that has not ended is part of it.
 fn notes(lines: &[PageLine]) -> Vec<Note> {
     let mut notes: Vec<Note> = Vec::new();
+    let mut open = false;
     for line in lines {
         let text = text_of(line);
-        let Some((mark, rest)) = text.trim().split_once(')') else {
+        let text = text.trim();
+        if std::mem::take(&mut open)
+            && text.starts_with(char::is_lowercase)
+            && let Some(note) = notes.last_mut()
+        {
+            note.text = format!("{} {text}", note.text);
             continue;
+        }
+        let inside = text.strip_prefix('(').and_then(|text| text.split_once(')'));
+        let (mark, rest) = match inside {
+            Some((inside, rest)) => (format!("({inside})"), rest),
+            None => {
+                let rest = text.trim_start_matches('*');
+                (text.chars().take_while(|c| *c == '*').collect(), rest)
+            }
         };
-        let is_mark = matches!(mark.strip_prefix('('), Some(inside) if inside == "*"
-            || (inside.len() == 1 && inside.chars().all(|c| c.is_ascii_digit())));
-        let mark = format!("{mark})");
+        let is_mark = match inside {
+            Some((inside, _)) => {
+                inside == "*" || (inside.len() == 1 && inside.chars().all(|c| c.is_ascii_digit()))
+            }
+            None => !mark.is_empty(),
+        };
         if !is_mark || !latin(rest) || notes.iter().any(|note| note.mark == mark) {
             continue;
         }
@@ -501,6 +570,7 @@ fn notes(lines: &[PageLine]) -> Vec<Note> {
             text: rest.split_whitespace().collect::<Vec<_>>().join(" "),
             cells: Vec::new(),
         });
+        open = !text.ends_with(['.', ')']);
     }
     notes
 }

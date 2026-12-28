@@ -302,8 +302,14 @@ release after 1.6.0. Ask in any language:
 
 The assistant calls `read_publication_table` for the table `balance`. In the report of October 2026 the deficit
 is 5,923 thousand tonnes of oil equivalent, against 5,283 a year earlier. For everything else in the
-report, such as the oil fields, electricity or prices, it calls `read_publication_text` with `find` set to words
-of the report, which is in French.
+report, such as the oil fields or prices, it calls `read_publication_text` with `find` set to words of the
+report, which is in French.
+
+> How much of Tunisia's electricity comes from the sun this year?
+
+This is in the table `electricity`, in GWh. From January to October 2026 the national company produced 32 from the
+sun, independent producers 523 and producers for their own use 910, of a national production of 18,936. The table
+`electricity-sales` has what was sold, by voltage.
 
 - **The figures run from January to the month of the report.** They are not those of the month alone.
 - **The deficit has two values.** The other, 6,474, leaves out the gas that Algeria hands over as a royalty for
