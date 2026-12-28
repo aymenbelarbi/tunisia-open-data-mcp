@@ -7,7 +7,7 @@ where it stops. It is written for the person who changes it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: the six workbooks, served by four tools** ([#576](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/576), [#571](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/571)). In no release yet. The PDF files come after them ([#575](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/575)) |
+| Status | **Built: the six workbooks and the monthly bulletins, served by five tools** ([#576](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/576), [#571](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/571), [#577](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/577)). In no release yet. The other PDF files come after them ([#575](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/575)) |
 | Publisher | Ministère des Finances, a public body |
 | Site | <https://www.finances.gov.tn>, Drupal. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -20,6 +20,7 @@ where it stops. It is written for the person who changes it or reviews it.
 - [1. Who asks what](#1-who-asks-what)
 - [2. Pages and files](#2-pages-and-files)
 - [3. How a workbook is read](#3-how-a-workbook-is-read)
+- [How a bulletin is found and read](#how-a-bulletin-is-found-and-read)
 - [4. Data model](#4-data-model)
 - [5. Query patterns](#5-query-patterns)
 - [6. Tools](#6-tools)
@@ -40,6 +41,7 @@ where it stops. It is written for the person who changes it or reviews it.
 | How much does the state borrow at home and abroad? | `finances/borrowing` |
 | What does the state spend on wages, subsidies and investment? | `finances/expenditure` |
 | How much goes to repaying the debt? | `finances/debt-service` |
+| How much has the state collected, spent and borrowed since January? | `finances/monthly-budget` |
 
 The program does not judge the figures, add them up or compare them with another publisher's.
 
@@ -56,13 +58,15 @@ named after a budget law and will be renamed with the next one.
 | `finances/borrowing` | the same | `Série ressources_emprunts_fr.xls` |
 | `finances/expenditure` | `/fr/les-indicateurs/depenses` | `Série repartition_economique_des_depenses_fr_LF2026.xls` |
 | `finances/debt-service` | the same | `Série service de la dette publique.xls` |
+| `finances/monthly-budget` | `/fr/telechargement?field_secteur_et_domaines_target_id=75`, 19 pages | one PDF a month; the newest runs to December 2025 |
 
-A link belongs to a publication when its file name holds the words that do not change:
+A workbook belongs to a publication when its file name holds the words that do not change:
 `indicateurs`, `Recettes_fiscales`, `Recettes_non_fiscales`, `emprunts`, `depenses`, `dette`. A page
 that no longer links the file it should is an error, never an empty answer.
 
 **Not used.** `/fr/les-indicateurs/chiffres-cles` shows no year after 2019. `title=` and
-`items_per_page=` on the download page change nothing.
+`items_per_page=` on the download page change nothing, so the list is read page by page, from the
+newest on.
 
 ## 3. How a workbook is read
 
@@ -110,6 +114,84 @@ non-tax revenue file. There are 11 such numbers.
 **Units.** `En MD` and `( en MDT )` are millions of dinars. `(en % du PIB)` is a share of GDP stored
 as a fraction: `0.055` is 5.5%.
 
+## How a bulletin is found and read
+
+**The list.** Each page of the list holds ten documents, the latest upload first: a title and a link
+whose text is only `Télécharger`. 186 documents stood there on 2026-12-28, and 143 of them are
+monthly bulletins: their title names the provisional results of the execution of the budget. The
+others are half-yearly reports, notes and citizen budgets. A page with fewer than ten documents that
+is not the last, or a full page that links no other, is an error.
+
+**The month.** It comes from the title, never from the file's name or its date of upload. `à fin
+Novembre 2025` is January to November 2025, `à fin Avril et Mai 2018` runs to May, and `à fin 2019`
+is the year. Every bulletin of the list has a period by this rule. If one had none, it would not be
+offered, and every answer that could miss it would say so and give its address. When two bulletins cover one
+period, the later upload is read and the other is marked `replaced`: March, April and May 2017 are there
+twice. Every month from January 2022 to December 2025 is listed. Before that some are missing, mostly
+January.
+
+**The tables.** The seven tables stand one a page, on pages 5 to 11 of the bulletins measured. The
+program looks at pages 5 to 12.
+
+| `table` | Heading on the page | Rows, December 2025 |
+|---|---|---|
+| `balance` | Equilibre du Budget de l'Etat | 29 |
+| `tax-revenue` | Recettes Fiscales | 17 |
+| `non-tax-revenue` | Recettes Non Fiscales | 8 |
+| `expenditure` | Dépenses du Budget de l'Etat | 16 |
+| `treasury-operations` | Opérations de trésorerie | 14 |
+| `borrowing` | Ressources d'emprunt | 24 |
+| `public-debt` | Dette publique | 15 |
+
+Two forms are pinned: the one used since the bulletin of December 2021, when the budget took the
+presentation of the organic budget law, and the one before it. `treasury-operations` exists only in
+the first. The rows of a form, their labels, their totals and their units are in `bulletin_layouts.rs`.
+
+**The columns.** A column is known by what stands over its year, in French or English and in Arabic:
+
+| Over the year | Read as |
+|---|---|
+| `LF` | the budget law |
+| `LFR`, `LFC` | the amended budget law |
+| `Prov` | the provisional figure of a whole year |
+| `End November`, over two years | January to November, provisional, of that year and the one before |
+| `January`, over two years | January, provisional |
+| nothing | the result of a whole year |
+
+A mark nobody pinned stops the reading. So do two marks that contradict each other, a month over two
+years that do not follow each other, years without a mark that do not, and a page where no column ends
+in the month of the title.
+
+**The rows.** A number belongs to the column it stands in ([ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md)).
+A row is named by the ministry's French words. The lines of growth rates are read, used as a check and
+not served. A label of ours spells out what the page abbreviates or repeats: `Dette Intérieure`
+stands twice in `balance`, once under the interest and once under the principal.
+
+**The checks.**
+
+| Check | When it fails |
+|---|---|
+| A total is the sum of its parts, within rounding | the total is left out. When another sum confirms the total, the parts that nothing confirms are left out |
+| Most sums of a column hold | the table is refused |
+| A growth rate fits the two figures it compares | the figure is left out, unless a sum confirms it: the ministry leaves rates of an earlier month under amounts that changed |
+| No year is compared with a later one | the table is refused: two years stand under each other's heading |
+| No more than one figure in ten is left out | the table is refused |
+
+**What was measured.** On 2026-12-28 the reader was run on 35 bulletins, from February 2018 to December
+2025: 222 of 245 tables were read, 4,060 rows and 30,723 figures. Poppler, which shares no code with it,
+finds every one of those rows on its page, with the same numbers in the same order and the same
+French words beside them. 11 tables have a figure or a row left out, and the answer names it.
+
+| Not read | Why |
+|---|---|
+| July 2021, all seven tables | the pages are pictures |
+| `non-tax-revenue` of February and September 2018 | the parser fails on the page |
+| `treasury-operations` of February 2025 | the page heads two columns `January 2024` |
+| `public-debt` of March 2020 | the page heads two columns with the same year |
+| `treasury-operations` before December 2021 | the bulletin has no such table |
+
+The bulletins before 2018 are listed and not read as tables. Their pages have not been examined.
+
 ## 4. Data model
 
 One shape for every publication, described in
@@ -123,16 +205,23 @@ of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on th
 
 | Field | Values here |
 |---|---|
-| `status` | `budget_law`, `amended_budget_law`, `result`, `not_stated` |
+| `status` | `budget_law`, `amended_budget_law`, `result`, `provisional`, `not_stated` |
+| `months` | on a column of a bulletin that is not a whole year: `January-November`. The value then stands under `January-November 2025 provisional` |
 | `unit` | `million TND`; `fraction of GDP`; `fraction`, for a share of the row that `of` names |
-| a value | a number, or `null` where the cell is empty |
+| a value | a number, or `null` where the cell is empty or the figure is left out |
+| `printed` | on a row of a bulletin, the figures as the page prints them, from its left to its right |
+| `issue`, `table` | which bulletin and which of its tables. `sheet` is then the page, and the source address opens on it |
 | `gaps` | the cells of a labelled row that hold something else: `source_error` for an error of the workbook such as `#DIV/0!`, `unreadable` for text that is not a number. The six files hold none |
-| `left_out` | the numbers no label explains: `unlabelled_rows`, by row, and `cells`, one by one |
+| `left_out` | in a workbook, the numbers no label explains: `unlabelled_rows`, by row, and `cells`, one by one. In a bulletin, `rows` and `values` that failed a check, each with its reason |
 | `known_faults` | what is known to be wrong in the ministry's own figures, when the year it is in is shown (section 12) |
 
 **A result is not a final account.** The files do not say whether the accounts of a year are closed.
 The ministry's bulletin for December 2025 calls its own figures provisional, so the answer says that
 a recent result can change.
+
+**A month is a running total.** The bulletin prints January to the end of a month, never the month
+alone. The difference between two bulletins is not the month either when the ministry corrected the
+earlier one: of 6,663 figures that several of the 35 bulletins hold, 5,376 are the same in all.
 
 ## 5. Query patterns
 
@@ -158,17 +247,23 @@ Three sample questions and the requests they cost on an empty cache:
 
 A second question about the same file within 24 hours costs none.
 
+**A month.** `read_publication_table(publication="finances/monthly-budget", issue="2025-11",
+table="tax-revenue")`. Without `issue` it is the newest bulletin, without `table` the `balance`. The
+newest costs two requests, an older month one more for each page of the list before it, up to 31. The
+other tables of a bulletin already read cost none.
+
 ## 6. Tools
 
-`list_publications`, `read_publication_table`, `search` and `fetch`, all read-only, defined in
+`list_publications`, `list_publication_issues`, `read_publication_table`, `search` and `fetch`, all read-only, defined in
 [ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) and
 described in the
-[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-and-public-debt-4-tools).
-There is no tool for this ministry alone. Each of these six publications is one file that the
-ministry replaces, so there is no issue to choose; `list_publication_issues` joins with the monthly
-bulletins.
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-and-public-debt-5-tools).
+There is no tool for this ministry alone. The six yearly publications are one file each, which the
+ministry replaces, so they have no issue to choose. `list_publication_issues` lists the bulletins, those
+before 2018 included.
 
-`fetch` ids are `finances:sheet:<series>`, such as `finances:sheet:tax-revenue`.
+`fetch` ids are `finances:sheet:<series>`, such as `finances:sheet:tax-revenue`, and for a table of the
+newest bulletin `finances:sheet:monthly-budget_<table>`.
 
 **Forbidden.** Sending anything to the site; its login and forms; writing or keeping a copy of a
 file beyond the cache; totals, growth rates and conversions made here; returning the hidden
@@ -181,7 +276,7 @@ properties of a file, which name an employee.
   for renewal on 2027-01-12.
 - No account and no key. One request a second.
 - The files are untrusted input. A workbook is parsed in the worker process with its time and
-  memory limits, like every legacy XLS file
+  memory limits, and so is a bulletin, like every legacy XLS file and every PDF
   ([`parser-worker.md`](../05-architecture/parser-worker.md)).
 - Only `www.finances.gov.tn` may be reached. A link to another host is not followed.
 
@@ -192,13 +287,18 @@ properties of a file, which name an employee.
 | The site does not answer | `portal_unavailable` | the last copy, up to 24 hours after its page was read, marked stale |
 | The page no longer links the file, or links two that fit | `upstream_rejected` | the page's address, and the two names |
 | A header or a row that fits no rule | `unsupported_resource` | the cell, and the file's address |
-| An unknown publication, or a first year after the last column | `invalid_arguments` | the valid ones |
+| A table of a bulletin with an unknown layout, failed checks or a page that is a picture | `unsupported_resource` | the page, the reason, and the file's address with that page |
+| A month that has no bulletin | `not_found` | the newest month, or the months of that year that have one |
+| A month before 2018 | `unsupported_resource` | that its file is in `list_publication_issues` |
+| An unknown publication or table, a first year after the last column, or an argument of the other kind of publication | `invalid_arguments` | the valid ones |
 | A publication that is withheld | `unsupported_resource` | why, and the ministry's page |
 
 ## 9. Code layout
 
 The module `publications` of `crates/tn-html-crawl` holds the registry (`registry.rs`), this
-publisher's adapter (`finances.rs`) and the tools (`server.rs`). The adapter knows the pages, the file names and the rules of section 3. `tn-http`
+publisher's adapter (`finances.rs`) and the tools (`server.rs`). The adapter knows the pages, the file
+names and the rules of section 3. `issues.rs` reads the list and the titles, `bulletin.rs` a bulletin, and
+`bulletin_layouts.rs` holds what is pinned. `tn-http`
 makes the requests and `tn-tabular` parses the files. The program is `servers/tn-publications-mcp`.
 
 ## 10. Tests
@@ -222,8 +322,15 @@ makes the requests and `tn-tabular` parses the files. The program is `servers/tn
   answer.
 - The ministry's own totals: in 373 of 378 columns the parts add up to the total within a million
   dinars, or the two ratios imply the same GDP within 4%. Section 12 has the other five.
-- **Live**, every Monday and by hand: `publications_live.rs` reads all six from the site and checks
-  the same totals. On 2026-12-28 it found nothing in 12 requests and 12 seconds.
+- **The bulletins.** Two are recorded, December 2025 and March 2019, one of each form. Every row read
+  from them is a line that Poppler finds on the page. Their budget laws and results equal the yearly
+  workbooks in 24 cells, within a tenth of a million dinars. Changed pages show each check failing
+  once: a total, a part, a column, two years exchanged, a mark lost or unknown, a missing row, a picture.
+- **The list.** Four of its pages are recorded. All 183 different titles have the period a second program
+  reads in them, and every month of 2024 and 2025 is there.
+- **Live**, every Monday and by hand: `publications_live.rs` reads the six workbooks and the newest
+  bulletin from the site and checks the same totals. On 2026-12-28 it found nothing in 14 requests and
+  22 seconds.
   [What to do about a finding](../06-runbooks/smoke-tests.md#publishers-of-files).
 
 ## 11. Deployment
@@ -249,9 +356,9 @@ other programs. No setting is needed.
 
 **In this specification.**
 
-- **The PDF files**: 186 monthly bulletins, the finance laws, and debt brochures that stop at
-  December 2021. Whether their tables are returned as figures or as page text is decided in
-  [#557](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/557), after a measurement.
+- **The other PDF files**: the half-yearly reports, the finance laws, and debt brochures that stop at
+  December 2021. Their text is planned ([#578](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/578)).
+- **The bulletins before 2018**: their addresses are listed, and their layouts have not been looked at.
 - **`Act`**, the second header of 2012 in the indicators file: the file does not explain it. The debt
   under it, 31,420.3 million dinars, is the result of 2012 in the debt file, so it probably marks a
   result. The answer keeps `not_stated`, and the ministry has not been asked.

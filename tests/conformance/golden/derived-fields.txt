@@ -32,10 +32,17 @@ get_ins_observations series[].region_iso_code merged
 list_climate_stations stations[] merged
 list_climate_stations stations[].measurements[] calculated
 list_climate_stations stations[].measurements[].unit_not_stated calculated
+list_publication_issues issues[].issue transformed
+list_publication_issues issues[].period_start transformed
+list_publication_issues issues[].period_end transformed
 query_tabular_dataset columns[].value_states calculated
 read_environment_inventory column_types calculated
+read_publication_table columns[].months transformed
 read_publication_table columns[].status transformed
 read_publication_table columns[].year transformed
+read_publication_table issue.period_start transformed
+read_publication_table issue.period_end transformed
+read_publication_table rows[].label transformed
 read_publication_table rows[].of calculated
 read_publication_table rows[].unit transformed
 read_publication_table unit transformed

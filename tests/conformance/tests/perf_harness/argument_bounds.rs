@@ -180,6 +180,9 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
         .filter_map(Value::as_str)
         .map(|name| {
             let value = match name {
+                "publication" if tool.name == "list_publication_issues" => {
+                    json!("finances/monthly-budget")
+                }
                 "indicators" => json!(["27523489"]),
                 "resource_id" => json!("11111111-1111-4111-8111-111111111111"),
                 // An id of a source the program reads: another's is refused for that.

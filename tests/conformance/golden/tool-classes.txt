@@ -34,6 +34,7 @@ list_environment_inventories domain
 list_ins_cubes domain
 list_organizations platform
 list_portals platform
+list_publication_issues domain
 list_publications domain
 list_themes platform
 query_tabular_dataset platform

@@ -507,9 +507,20 @@ async fn the_publications_search_and_fetch_agree_with_the_list_and_the_table() {
     let generic: BTreeSet<&str> = strings(hits, "url").into_iter().collect();
     let typed: BTreeSet<&str> = strings(listed, "page").into_iter().collect();
     assert_eq!(generic, typed, "the two doors link to different pages");
-    let named: Vec<String> = strings(listed, "publication")
-        .into_iter()
-        .map(|id| id.replacen('/', ":sheet:", 1))
+    // A bulletin is found table by table.
+    let named: Vec<String> = listed
+        .iter()
+        .flat_map(|publication| {
+            let id = publication["publication"].as_str().expect("an id");
+            let id = id.replacen('/', ":sheet:", 1);
+            match publication["tables"].as_array() {
+                Some(tables) if !tables.is_empty() => tables
+                    .iter()
+                    .map(|table| format!("{id}_{}", table["table"].as_str().expect("a table")))
+                    .collect(),
+                _ => vec![id],
+            }
+        })
         .collect();
     assert_eq!(
         strings(hits, "id"),

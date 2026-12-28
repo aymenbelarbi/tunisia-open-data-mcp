@@ -119,8 +119,8 @@ Behavioural tests enforce the cleaning for all four kinds of server.
 carries a bidi override, a tag character and a zero-width space, with its resources in the
 DataStore and a second pass with every DataStore resource empty.
 `sanitisation_behaviour_others.rs` does the same to the INS portal's XML, the interior
-ministry's pages, the environment ministry's page and workbooks, and the finance ministry's page and
-workbook. Each calls every tool the
+ministry's pages, the environment ministry's page and workbooks, and the finance ministry's pages,
+workbook and list of bulletins. Each calls every tool the
 server lists, with arguments built from its own schema, and fails if any of the three
 characters comes back, raw or escaped, in any result, tool error or protocol error.
 

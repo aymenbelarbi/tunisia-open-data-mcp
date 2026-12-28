@@ -527,10 +527,9 @@ a child past the limit, add a `query` below the same parent.
 
 ### State budget: six yearly workbooks, and what they leave out
 
-`tn-publications-mcp` reads six workbooks of the finance ministry and nothing else on that site. The
-monthly bulletins, the finance laws and the debt brochures are PDF files, and no tool reads them
-yet. A question about a month, or about the text of a law, has no answer here. What will be read, and
-what will not, is in the next section.
+`tn-publications-mcp` reads six workbooks of the finance ministry and its monthly bulletins, which the
+next section is about. The finance laws, the half-yearly reports and the debt brochures are PDF files
+that no tool reads yet. A question about the text of a law has no answer here.
 
 - **A result can still change.** The workbooks do not say whether the accounts behind a result are
   closed. The server tells the assistant so when it connects.
@@ -546,12 +545,34 @@ what will not, is in the next section.
 - **A new layout stops the answer.** If the ministry moves a header or a unit, the tool refuses the
   file and gives its address. No figure is guessed.
 
-### Monthly PDF reports: what can be read exactly, once a tool reads them
+### Monthly budget bulletins: which months, and what is left out
 
-No tool reads the budget bulletins, the energy reports or the rainfall reports yet. Their tables were
+`read_publication_table` reads seven tables of each bulletin from 2018 on. In 35 bulletins tried on
+2026-12-28 it read 222 of 245 tables.
+
+- **A month is a running total.** The figures run from January to the end of the month. The ministry does
+  not print the month alone, and the program does not work it out.
+- **The ministry is late.** On 2026-12-28 the newest bulletin was the one for December 2025. No month of
+  2026 was there.
+- **Months that are missing on the ministry's list**, before 2022: January of 2018 to 2021, April and
+  October 2018 (the bulletin of May 2018 covers April), February, October and November 2019, and February
+  2020.
+- **Bulletins before 2018** are listed with their address and not read.
+- **July 2021** is made of pictures: no table of it is read.
+- **Single tables that are not read:** non-tax revenue of February and September 2018, treasury
+  operations of February 2025, public debt of March 2020. Bulletins that were not tried may have others.
+- **Treasury operations** begin with the bulletin of December 2021. The earlier ones have no such table.
+- **Figures that disagree with their totals** are left out and named, one by one. In the borrowing table the
+  budget law of 2022 is an example: its parts do not make the printed total.
+- **An older month takes longer the first time.** The program reads the ministry's list from the newest page
+  on, one request a second, and up to 19 pages for the oldest.
+
+### Monthly PDF reports: what can be read exactly
+
+No tool reads the energy reports or the rainfall reports yet. Their tables, and those of the bulletins, were
 measured on 2026-12-28 on 102 files, and
-[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what will be served.
-The code that reads a page by position exists; the layouts of the reports are added to it one by one.
+[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what is served.
+The layouts of the reports are added one by one, and the bulletins were the first.
 These parts cannot be read as figures:
 
 - **Issues that are pictures.** 27 of the 30 pages of the budget bulletin of July 2021.

@@ -2,8 +2,8 @@
 
 Files that three publishers put on their own sites, for the offline tests of the publications
 module ([#553](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/553)). Each was
-downloaded on 2026-12-27 and again on 2026-12-28, with the same bytes both times, except the finance
-ministry's three pages, which were saved on 2026-12-28 only. The evidence
+downloaded on 2026-12-27 and again on 2026-12-28, with the same bytes both times, except the pages
+with a date in their name, which were saved on 2026-12-28 only. The evidence
 is in [`RECON-2026-12-27.md`](../../docs/07-reference/RECON-2026-12-27.md).
 
 "Whole" means the complete file, "page" one page cut from a longer report. The hash is that of
@@ -19,6 +19,11 @@ the file the publisher serves, not of the recording, because each recording was 
 - **The finance ministry's three pages** are cut to their title, headings and links. The pages print
   error messages of the site's software, with folders of its server in them, which have no place
   here. Every link to a workbook is as it was, and in its order.
+- **The two whole bulletins** keep only the pages the tests read, 5 to 11 of December 2025 and 5, 7 and 9 of
+  March 2019. The pages before and between them are blank, so that every page keeps its number, and those
+  after them are cut. Page 2, which names a contact, is a blank one.
+- **The four pages of the ministry's list of documents** and the energy ministry's page are cut to their
+  title, their documents and their links.
 - `bir-el-kassaa-2026-07.html` is unchanged.
 
 | File | Part | SHA-256 of what the publisher serves | Published at |
@@ -33,6 +38,13 @@ the file the publisher serves, not of the recording, because each recording was 
 | `finances/page-ressources-2026-12-28.html` | its links | `4844e0cb12d9ffbd228f3c17fb8207cd8603da1bc6f5e3f43c033275f4fd9d3b` | [finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources) |
 | `finances/page-depenses-2026-12-28.html` | its links | `764b65981361f472dfa4e39b2c09123b629466391ecac13c505bd6609f97b4c3` | [finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/depenses) |
 | `finances/bulletin-2025-12-page-6.pdf` | page 6 | `d37ade1e5673b35a2dc10b65fb02853eac80e6cd13fcc5a5484de4ce29fc227f` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/2026-02/R%C3%A9sultats%20provisoires%20de%20l%27ex%C3%A9cution%20du%20Budget%20%C3%A0%20fin%20D%C3%A9cembre%202025.pdf) |
+| `finances/bulletin-2025-12.pdf` | pages 5 to 11 | `d37ade1e5673b35a2dc10b65fb02853eac80e6cd13fcc5a5484de4ce29fc227f` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/2026-02/R%C3%A9sultats%20provisoires%20de%20l%27ex%C3%A9cution%20du%20Budget%20%C3%A0%20fin%20D%C3%A9cembre%202025.pdf) |
+| `finances/bulletin-2019-03.pdf` | pages 5, 7 and 9 | `84af44f522b6192989f5478fc00a7d1a7eeae3c9590ae0331465612cbd33ff0d` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/2019-08/rsultats_provisoires_de_lexcution_de_budget__fin_mars_2019_0.pdf) |
+| `finances/list-2026-12-28-page-0.html` | its documents | `72aa014475ac3b28c3de904e5586e66ef4a4f77b112fe0cb8c9ec8c9a6fccb94` | [finances.gov.tn](https://www.finances.gov.tn/fr/telechargement?field_secteur_et_domaines_target_id=75) |
+| `finances/list-2026-12-28-page-1.html` | its documents | `131f7816e2b0dd671a87f67d4976c4279069019f8593a50f6af0cb6007066ed0` | the same, `&page=1` |
+| `finances/list-2026-12-28-page-2.html` | its documents | `e20eefbe317f04c96eb53055a8a0dc62dbe8e9cea6db249d7e93db6b40224779` | the same, `&page=2` |
+| `finances/list-2026-12-28-page-18.html` | its documents | `b1b2533a2b454e8769e9e9d9f98488be0a067990ce2fb217ab6e09aecfb9dd8e` | the same, `&page=18`, the last |
+| `energiemines/page-publications-2026-12-28.html` | its links | `5eb1695137412c0027ca306a99f925b27d37cd2993080dfcf5c703efa187626e` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fr/tc/publications/) |
 | `energiemines/conjoncture-2026-10-page-5.pdf` | page 5 | `d0ea92e864cf97b55617fe94b5f95e9e989fadc61ac1d3fe3b5d75cdd0cd4a09` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf) |
 | `onagri/pluviometrie-2026-12-25.pdf` | whole | `a5f92adb61fe5761cf07298ad58b9a84b01f6f98ff3c60f9cdb8317620c3477c` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798188576_733c65d2679804b41327.pdf) |
 | `onagri/bir-el-kassaa-2026-07.html` | whole | `ba395bbad6d26326bc4a50b24367cb8e2208137cab00d34ac1f8461d5583167d` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1785832234_ae8a0db03f6b114c96cc.html) |
@@ -42,6 +54,9 @@ the file the publisher serves, not of the recording, because each recording was 
 `second-reader.py` writes it again. The tests compare every number with it, cell by cell.
 `second-reader-places.tsv` does the same for the three recorded PDF pages: 1,462 numbers with their
 places, as Poppler 24.02 reads them, written by `second-reader-places.py`.
+`second-reader-bulletins.tsv` holds the lines of numbers of the two bulletins, from the same script with
+`lines`, and `second-reader-titles.tsv` the 183 different titles of the ministry's whole list, each with the
+period a Python program reads in it.
 
 The date in the name of a finance workbook is the day the server says it last changed. The
 publishers state no terms of reuse for these files.

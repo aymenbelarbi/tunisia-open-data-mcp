@@ -23,7 +23,7 @@ The four single-portal programs are for debugging a portal and have none.
 | `tn-ins-mcp-<version>-<platform>-<processor>.mcpb` | The National Institute of Statistics |
 | `tn-environnement-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Environment's data inventories |
 | `tn-interieur-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of the Interior's catalogue |
-| `tn-publications-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Finance's six yearly budget and debt series |
+| `tn-publications-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Finance's six yearly budget and debt series, and its monthly budget bulletin |
 
 A bundle holds one program for one operating system and one processor.
 

@@ -7,7 +7,7 @@
       "readOnlyHint": true,
       "title": "Fetch a budget or debt table"
     },
-    "description": "Read one publication returned by `search`, as text with its five latest years. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Read one table returned by `search`, as text: the five latest years of a yearly series, or the newest month of the bulletin. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -205,9 +205,348 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
+      "title": "List the months of a budget bulletin"
+    },
+    "description": "Lists the issues of a monthly publication, the latest upload first: the month each runs to, its title and its file. Use it to see which months exist; to read a month, call `read_publication_table` with `issue` at once. The ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "default": 12,
+          "description": "Issues to return, 1–200. Defaults to 12. A value outside 1 to 200 is brought into range, and the result says so.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Issues to skip.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "publication": {
+          "description": "Which publication, as `list_publications` names it. Only a monthly one has issues.",
+          "enum": [
+            "finances/public-finance-indicators",
+            "finances/tax-revenue",
+            "finances/non-tax-revenue",
+            "finances/borrowing",
+            "finances/expenditure",
+            "finances/debt-service",
+            "finances/monthly-budget"
+          ],
+          "type": "string"
+        },
+        "year": {
+          "description": "Only the issues that end in this year. The publisher's whole list is then read.",
+          "maximum": 2100,
+          "minimum": 1950,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "publication"
+      ],
+      "type": "object"
+    },
+    "name": "list_publication_issues",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "issues": {
+              "items": {
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "issue": {
+                    "type": "string"
+                  },
+                  "period_end": {
+                    "type": "string"
+                  },
+                  "period_start": {
+                    "type": "string"
+                  },
+                  "read_as_tables": {
+                    "type": "boolean"
+                  },
+                  "replaced": {
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "issue",
+                  "title",
+                  "period_start",
+                  "period_end",
+                  "file",
+                  "read_as_tables"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "next_offset": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "page": {
+              "type": "string"
+            },
+            "publication": {
+              "type": "string"
+            },
+            "returned": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "total": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "publication",
+            "page",
+            "issues",
+            "returned"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "List the months of a budget bulletin"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
       "title": "List budget and debt publications"
     },
-    "description": "Lists the six yearly budget and debt series this server reads, published by Tunisia's Ministry of Finance: deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. Each entry gives what the rows are, the unit, the first year and the ministry's page. The list is this server's own and asks the ministry nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from Tunisia's Ministry of Finance: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service) and the monthly budget bulletin since 2018. Each entry gives its tables, what the rows are, the unit, the first year and the ministry's page. The list is this server's own and asks the ministry nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -256,6 +595,13 @@
                   "holds": {
                     "type": "string"
                   },
+                  "how_often": {
+                    "enum": [
+                      "yearly",
+                      "monthly"
+                    ],
+                    "type": "string"
+                  },
                   "page": {
                     "type": "string"
                   },
@@ -264,6 +610,24 @@
                   },
                   "publisher": {
                     "type": "string"
+                  },
+                  "tables": {
+                    "items": {
+                      "properties": {
+                        "table": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "table",
+                        "title"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
                   },
                   "title": {
                     "type": "string"
@@ -288,6 +652,7 @@
                   "title_fr",
                   "holds",
                   "unit",
+                  "how_often",
                   "first_year",
                   "page"
                 ],
@@ -493,17 +858,25 @@
       "readOnlyHint": true,
       "title": "Read a budget or debt table"
     },
-    "description": "Returns one of the ministry's yearly budget or debt tables, as published: for each year the budget law, the amended law where there is one, and the result, with the unit and the cell of every value. Shows the five latest years unless `first_year` is given. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns one of the ministry's budget or debt tables, as published, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` has several tables, chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "first_year": {
-          "description": "The first year to show. Omitted, the five latest years are shown.",
+          "description": "The first year to show of a yearly series. Omitted, the five latest years are shown.",
           "maximum": 2100,
           "minimum": 1950,
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "issue": {
+          "description": "The month a bulletin runs to, as `2025-11`: its figures are those from January. Only for a\nmonthly publication. Omitted, the newest is read.",
+          "maxLength": 256,
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -532,9 +905,26 @@
             "finances/non-tax-revenue",
             "finances/borrowing",
             "finances/expenditure",
-            "finances/debt-service"
+            "finances/debt-service",
+            "finances/monthly-budget"
           ],
           "type": "string"
+        },
+        "table": {
+          "description": "Which table of a monthly publication. Omitted, `balance`: the totals and how the deficit\nis financed.",
+          "enum": [
+            "balance",
+            "tax-revenue",
+            "non-tax-revenue",
+            "expenditure",
+            "treasury-operations",
+            "borrowing",
+            "public-debt"
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -579,11 +969,18 @@
                   "label": {
                     "type": "string"
                   },
+                  "months": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "status": {
                     "enum": [
                       "budget_law",
                       "amended_budget_law",
                       "result",
+                      "provisional",
                       "not_stated"
                     ],
                     "type": "string"
@@ -650,6 +1047,43 @@
               },
               "type": "array"
             },
+            "issue": {
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "issue": {
+                  "type": "string"
+                },
+                "period_end": {
+                  "type": "string"
+                },
+                "period_start": {
+                  "type": "string"
+                },
+                "read_as_tables": {
+                  "type": "boolean"
+                },
+                "replaced": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "issue",
+                "title",
+                "period_start",
+                "period_end",
+                "file",
+                "read_as_tables"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "known_faults": {
               "items": {
                 "type": "string"
@@ -664,10 +1098,54 @@
                   },
                   "type": "array"
                 },
+                "rows": {
+                  "items": {
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "why": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "why"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "unlabelled_rows": {
                   "items": {
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "values": {
+                  "items": {
+                    "properties": {
+                      "column": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "printed": {
+                        "type": "string"
+                      },
+                      "why": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "column",
+                      "printed",
+                      "why"
+                    ],
+                    "type": "object"
                   },
                   "type": "array"
                 }
@@ -738,6 +1216,12 @@
                       "null"
                     ]
                   },
+                  "printed": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "unit": {
                     "type": [
                       "string",
@@ -765,6 +1249,12 @@
             },
             "sheet": {
               "type": "string"
+            },
+            "table": {
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "title": {
               "type": "string"

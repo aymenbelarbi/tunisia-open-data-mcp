@@ -2,7 +2,7 @@
 
 This page is the design of `tn-publications-mcp`, the program for public bodies that publish files on
 their own sites. It is for the person who changes or reviews it. **Built so far: the six yearly
-workbooks of the finance ministry**, with four of the six tools. What is planned is marked so;
+workbooks of the finance ministry and its monthly bulletins**, with five of the six tools. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -27,20 +27,22 @@ Each requirement has a way to check it. The tests named without a folder are in
 
 | Requirement | Checked by |
 |---|---|
-| **Correct.** Two independent readers agree on every number served. Refusing is allowed, misreading is not | `every_number_is_served_or_named_as_not_served` in `finances_workbooks.rs`, against a second reader's values |
+| **Correct.** Two independent readers agree on every number served. Refusing is allowed, misreading is not | `every_number_is_served_or_named_as_not_served` in `finances_workbooks.rs` and `every_row_is_a_line_the_second_reader_found` in `finances_bulletins.rs`, against a second reader's values |
 | **Traceable.** Every value has an address, a place in the file and the time it was read | `one_call_gives_the_plan_and_the_result_of_2025_and_the_plan_of_2026` in `publications_server.rs` |
 | **Quick.** Under one second from the cache | The performance harness ([`PERFORMANCE.md`](../04-ops-reference/PERFORMANCE.md)) |
-| **Gentle.** One request a second to one site, and no more requests than the table below | `no_tool_causes_more_requests_than_its_ceiling` and `two_calls_at_once_cause_one_download` in `publications_server.rs` |
-| **Short.** A default answer under 60,000 characters, any answer under 150,000 | `five_years_are_the_default_and_the_rest_is_announced` in `publications_server.rs`: under 9,000 characters by default and under 36,000 for every year |
-| **Current.** Every answer gives its newest column and the time the file was read | `the_last_copy_is_served_with_its_age_and_then_no_more` in `publications_server.rs`. The newest issue of a monthly publication is planned |
+| **Gentle.** One request a second to one site, and no more requests than the table below | `no_tool_causes_more_requests_than_its_ceiling` and `two_calls_at_once_cause_one_download` in `publications_server.rs`, `the_longest_list_stays_under_the_ceilings` in `publications_monthly.rs` |
+| **Short.** A default answer under 60,000 characters, any answer under 150,000 | `five_years_are_the_default_and_the_rest_is_announced` in `publications_server.rs`: under 9,000 characters by default and under 36,000 for every year. `every_table_fits_in_an_answer` in `publications_monthly.rs`: under 20,000 for a table of a bulletin |
+| **Current.** Every answer gives its newest column and the time the file was read | `the_last_copy_is_served_with_its_age_and_then_no_more` in `publications_server.rs`. `one_call_gives_the_newest_month_beside_the_year_before` in `publications_monthly.rs` |
 | **Reversible.** One publication can be withheld without touching the others | `a_withheld_publication_says_why_and_the_others_go_on` in `publications_server.rs` |
 | **Safe.** The files are untrusted: limits on size, time and memory, a separate process, no other host | The limits of [`parser-worker.md`](parser-worker.md), the tests of the allowlist, and a hostile site in `tests/conformance/tests/sanitisation_behaviour_others.rs` |
-| **Small.** The tool list stays under 25,000 bytes | The budget in `tests/conformance/tests/protocol.rs`: 14,100 bytes today |
+| **Small.** The tool list stays under 25,000 bytes | The budget in `tests/conformance/tests/protocol.rs`: 20,100 bytes today |
 
 The first answer about a file waits for the publisher. On 2026-12-28 a page and its workbook took
 about four seconds, and the energy page and one report about the same. The energy site is not always
 that quick: a day earlier, four of nine reports were not complete after 14 seconds. Claude's apps wait
-three to four minutes for a tool, depending on the app (its documentation, read on 2026-12-28).
+three to four minutes for a tool, depending on the app (its documentation, read on 2026-12-28). A month on
+the second page of the bulletins once took 130 seconds that day, because the ministry's server left two
+requests without an answer for a minute each. The next months took ten seconds.
 
 ## Who does what
 
@@ -59,12 +61,16 @@ A new publisher is one adapter, one specification and its recorded files.
 
 **A file that is replaced.** The six workbooks have no issues: each is one file, named after the
 budget law it was made for. Its page is read, and the one link whose file name holds the
-publication's word is taken. No such link, or two of them, is an error. The rest of this section is
-planned, for publications that come out by the month or the day.
+publication's word is taken. No such link, or two of them, is an error.
+
+**A list of issues.** The bulletins stand on a list of several pages, the latest upload first. The pages
+are read from the first on, until the month asked for is found. A month later than the newest one on
+the first page needs no other page. One call reads at most 30 pages; there were 19 on 2026-12-28.
 
 **The link.** A link on a page is resolved as a browser does it: against the page's `<base href>` when
 it has one, and against the page's own address otherwise. The result must be on the publisher's host.
-The energy ministry's page has such a base, and without this rule every link on it answers 404.
+The energy ministry's page has such a base, and without this rule every link on it answers 404. The
+rule holds for every page this project reads links from. A link that leads to another host is left out.
 
 **The period.** It is read from the title and from nothing else.
 
@@ -77,7 +83,9 @@ The energy ministry's page has such a base, and without this rule every link on 
 
 French and Tunisian Arabic month names are read, whatever the accents and capitals. A title with no
 readable period keeps its words and has no period: it is never guessed from an upload time or a file
-name. When two files cover one period, both are listed, the newer upload first.
+name. An answer that could miss it, such as the newest month, says so in a caveat. When two files cover
+one period, both are listed, the newer upload first, and the older is marked
+`replaced`.
 
 **Fewer issues than there should be** is an error. A page that changed its shape must not look like a
 publisher that stopped.
@@ -89,12 +97,14 @@ Nothing is stored on disk and no history is kept
 
 | Kept in memory | Fresh for | Then served as stale for | Key |
 |---|---|---|---|
-| Where a publication's file is, and later its list of issues | 12 hours | 12 hours | `publication-file-{publication}` |
+| Where a yearly publication's file is | 12 hours | 12 hours | `publication-file-{publication}` |
+| A page of a list of issues | 12 hours | 12 hours | `publication-list-{publication}-{number}`, and for every page after the first a hash of the first one's files |
 | A parsed file | 24 hours | 24 hours | `publication-{publication}-{address}`, the last part a hash of the file's address |
 
 Each publication has its own entry, so one page that fails stops one publication. The file's address
 is read from the page first, so a copy is never served longer than the page's answer allows: 24
-hours. A file changed under the same address is read again after 24 hours. The `ETag` and
+hours. When a document is added, the ones below it move down a page; the hash makes the later pages new
+with the first. A file changed under the same address is read again after 24 hours. The `ETag` and
 `Last-Modified` of the sites are not used.
 
 A stale answer says so and gives its age. A list that could not be read to the end is never kept. Two
@@ -108,10 +118,12 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | Call | Requests | Why |
 |---|---|---|
 | A yearly budget series | 2 | the page and the workbook |
-| The newest bulletin, energy report, rainfall report or price list | 2 | the list and the file |
-| The budget bulletin of a named month | 2 to 20 | the ministry lists ten a page on 19 pages, and its search has no effect. Reading stops when the month is found |
-| The rainfall of a named day | 2 | the site's search finds the day |
-| The rainfall reports of one year | 2 to 4 | the title search takes a year, 100 a page |
+| The newest bulletin | 2 | the list and the file |
+| The budget bulletin of a named month | 2 to 20 | the ministry lists ten a page on 19 pages, and its search has no effect. Reading stops when the month is found, and at 30 pages |
+| The bulletins of one year | 19 | the whole list. It is not in the order of the months everywhere |
+| The newest energy report, rainfall report or price list (planned) | 2 | the list and the file |
+| The rainfall of a named day (planned) | 2 | the site's search finds the day |
+| The rainfall reports of one year (planned) | 2 to 4 | the title search takes a year, 100 a page |
 
 ## When something goes wrong
 
@@ -120,13 +132,15 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | The site does not answer | The last copy, up to 24 hours after its page was read, marked stale; otherwise an error that names the site |
 | The page changed its shape | An error that says so, with the page's address |
 | The file's layout is unknown | No figure, the place that does not fit, and the file's address |
-| A published total does not match its parts | No figure from that table, and the reason |
+| A total in a bulletin does not match its parts | The total is left out and named, and the rest of the table is given. When most totals of a column fail, no figure from that table |
 | A figure we served turns out wrong | The publication is withheld with its reason, the others go on, and a patch release follows. A copy already installed keeps the fault until it is updated, which is why an unknown layout is refused |
 
 ## When this design has to change
 
 - More than ten publishers, or a tool list over 25,000 bytes: look for a second program.
-- The module passes 4,000 lines or a second program needs it: it becomes a crate.
+- A second program needs the module, or the next publisher joins: it becomes a crate. It passed 4,000
+  lines with the bulletins, and a third of them are the pinned layouts
+  ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)).
 - A publisher opens an interface: its adapter reads that instead, and the tools stay the same.
 - Many people share one hosted server: the pace per site becomes the limit, and a copy on disk has to
   be discussed, which ADR-0010 rules out today.

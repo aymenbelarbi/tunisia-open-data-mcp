@@ -29,13 +29,13 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 
 ## Three publishers of files
 
-`tn-publications-mcp` reads the six workbooks of the first. Nothing else here is read yet. The sites
+`tn-publications-mcp` reads the six workbooks and the monthly bulletins of the first. Nothing else here is read yet. The sites
 were examined on 2026-12-27 and 2026-12-28
 ([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
 
 | Site | Source type | Reachable | Files | Newest | Main risk |
 |---|---|---|---|---|---|
-| `www.finances.gov.tn` | Drupal, files on pages | Yes, with the TunTrust anchor | 6 XLS (read), 186 PDF bulletins (not read) | budget law of 2026; bulletin of December 2025 | no 2026 bulletin; a year written in several ways |
+| `www.finances.gov.tn` | Drupal, files on pages | Yes, with the TunTrust anchor | 6 XLS (read), 186 PDF: 143 monthly bulletins (seven tables read, from 2018 on) and 43 others (not read) | budget law of 2026; bulletin of December 2025 | no 2026 bulletin; a year written in several ways |
 | `www.energiemines.gov.tn` | TYPO3, files on one page | Yes | 86 monthly PDF | October 2026 | tables inside PDF; slow on some days |
 | `www.onagri.nat.tn` | own PHP, lists and a search | Yes | about 4,050 rainfall PDF; monthly price HTML | 28 December 2026; July 2026 | missing days; prices stop in July 2026 |
 

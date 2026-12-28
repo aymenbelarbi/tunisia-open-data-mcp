@@ -129,6 +129,13 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
         (
             Family::Publications,
             step(
+                "list_publication_issues",
+                json!({"publication": "finances/monthly-budget"}),
+            ),
+        ),
+        (
+            Family::Publications,
+            step(
                 "read_publication_table",
                 json!({"publication": "finances/tax-revenue"}),
             ),
@@ -252,6 +259,20 @@ pub(crate) fn workflows() -> Vec<Workflow> {
             ],
         },
         Workflow {
+            name: "from the list of months to one table of the newest month",
+            family: Family::Publications,
+            steps: vec![
+                step(
+                    "list_publication_issues",
+                    json!({"publication": "finances/monthly-budget"}),
+                ),
+                step(
+                    "read_publication_table",
+                    json!({"publication": "finances/monthly-budget", "table": "tax-revenue"}),
+                ),
+            ],
+        },
+        Workflow {
             name: "from the list of publications to one yearly series",
             family: Family::Publications,
             steps: vec![
@@ -276,10 +297,12 @@ fn text(path: &str) -> Vec<u8> {
 }
 
 /// The finance ministry's pages, by the start of the last part of their path.
-const FINANCES_PAGES: [(&str, &str); 3] = [
+const FINANCES_PAGES: [(&str, &str); 5] = [
     ("/synthese", "page-synthese-2026-12-28.html"),
     ("/ressources", "page-ressources-2026-12-28.html"),
     ("/depenses", "page-depenses-2026-12-28.html"),
+    ("&page=1", "list-2026-12-28-page-1.html"),
+    ("/telechargement", "list-2026-12-28-page-0.html"),
 ];
 
 /// Its workbooks, by a word of the name the page links them under.
@@ -365,10 +388,14 @@ pub(crate) fn handler(family: Family) -> Handler {
             let read = |name: &str| bytes(&format!("fixtures/publications/finances/{name}"));
             let pages = FINANCES_PAGES.map(|(path, name)| (path, read(name)));
             let books = FINANCES_WORKBOOKS.map(|(word, name)| (word, read(name)));
+            let bulletin = read("bulletin-2025-12.pdf");
             Arc::new(move |line, _| {
                 let path = line.split_whitespace().nth(1).unwrap_or_default();
                 if let Some((_, book)) = books.iter().find(|(word, _)| path.contains(word)) {
                     return (200, "application/vnd.ms-excel", book.clone());
+                }
+                if path.ends_with(".pdf") {
+                    return (200, "application/pdf", bulletin.clone());
                 }
                 let page = pages.iter().find(|(part, _)| path.contains(part));
                 page.map_or((404, "text/plain", Vec::new()), |(_, html)| {

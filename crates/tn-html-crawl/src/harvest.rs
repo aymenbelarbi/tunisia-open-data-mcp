@@ -56,7 +56,22 @@ impl Link {
     }
 }
 
-/// Collect links matching a CSS selector, resolved against `base`.
+/// The address a document's links are resolved against: its `<base href>` when it has one, as a
+/// browser does it, and the page's own address otherwise.
+///
+/// The energy ministry's page has `<base href="/">`. Without this rule every report it links
+/// would answer 404 (#565).
+#[must_use]
+pub(crate) fn base_of(document: &Html, page: &Url) -> Url {
+    Selector::parse("base[href]")
+        .ok()
+        .and_then(|selector| document.select(&selector).next()?.value().attr("href"))
+        .and_then(|href| page.join(href).ok())
+        .unwrap_or_else(|| page.clone())
+}
+
+/// Collect links matching a CSS selector, resolved against `page` or against the address its
+/// `<base>` gives.
 ///
 /// # Errors
 ///
@@ -68,11 +83,12 @@ impl Link {
 /// failing the harvest: one malformed href should not lose the other six.
 pub fn harvest_links(
     html: &str,
-    base: &Url,
+    page: &Url,
     selector: &str,
     expect: &Expectation,
 ) -> Result<Vec<Link>, CrawlError> {
     let document = Html::parse_document(html);
+    let base = base_of(&document, page);
     let parsed = Selector::parse(selector).map_err(|e| CrawlError::BadSelector {
         selector: selector.to_owned(),
         detail: e.to_string(),

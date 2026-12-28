@@ -101,3 +101,10 @@ path = "fuzz_targets/finances_workbook.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "finances_bulletin"
+path = "fuzz_targets/finances_bulletin.rs"
+test = false
+doc = false
+bench = false

@@ -427,6 +427,17 @@ and change the rule and its test together. A new year needs no change.
 If the message says instead that the page no longer links the file, or links two that fit, the
 ministry renamed or moved it. The address of the page is in the message.
 
+### A budget bulletin is refused, not found or slow
+
+| The answer | Why | What to do |
+|---|---|---|
+| "not found", with the newest month or the months of that year | The ministry's list has no bulletin for that month. Some months of 2018 to 2021 are missing there, and no month of 2026 was published on 2026-12-28 | Ask for a month of the list `list_publication_issues` returns |
+| A table is refused, with a page and a reason | The page is a picture, heads two columns with the same year, or has figures that do not add up | Open the address in the message. It opens the PDF on that page |
+| A table is refused because its layout is new | The ministry changed the bulletin | Compare the page with the [rules](../02-server-specs/MCP-11-finances-gov-tn-11.md#how-a-bulletin-is-found-and-read), record the new form in `bulletin_layouts.rs` and add its test |
+| The list of bulletins is refused | The page of the ministry changed: documents without a link, or a full page without links to the next | Open the page, then correct `issues.rs` and record the page again |
+| "names no month", in a caveat | The title of a bulletin in the list is written in a new way, so its month cannot be read. It may be the newest | Open the address in the caveat. Then teach `period_of` in `issues.rs` the new wording and add the title to its test |
+| An old month takes half a minute | The program reads the ministry's list page by page, one request a second | Ask again. The pages are kept for 12 hours and the bulletin for 24 |
+
 ### One column containing whole lines
 
 A known upstream defect. Transport's `taxis-collectifs` table consumed its header row as a

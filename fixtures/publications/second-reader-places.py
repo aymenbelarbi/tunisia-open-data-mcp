@@ -2,6 +2,11 @@
 
     python3 fixtures/publications/second-reader-places.py > fixtures/publications/second-reader-places.tsv
 
+    python3 fixtures/publications/second-reader-places.py lines > fixtures/publications/second-reader-bulletins.tsv
+
+The second form gives the recorded pages of two bulletins, one line of figures a line: the file, the
+page, and the numbers from left to right.
+
 Needs Poppler's `pdftotext` (24.02 was used), which shares no code with lopdf and pdf-extract.
 One line per number: the file, its left and right edges and its foot in points from the left and
 from the bottom of the page, and the number as printed. Poppler gives words, so `14` and `390,0`
@@ -13,6 +18,7 @@ import html
 import pathlib
 import re
 import subprocess
+import sys
 
 FILES = [
     "energiemines/conjoncture-2026-10-page-5.pdf",
@@ -24,12 +30,20 @@ WORD = re.compile(
 )
 MARKS = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\x00-\x1f]")
 NUMBER = re.compile(r"-?(\d+|\d{1,3}( \d{3})+)([.,]\d+)?%?")
+BULLETINS = {
+    "finances/bulletin-2025-12.pdf": [5, 6, 7, 8, 9, 10, 11],
+    "finances/bulletin-2019-03.pdf": [5, 7, 9],
+}
 
 here = pathlib.Path(__file__).parent
-print("# file\tleft\tright\tfoot\tnumber")
-for name in FILES:
+
+
+def pieces(name, number):
+    """The words of a page, with the parts of one number put together."""
     page = subprocess.run(
-        ["pdftotext", "-bbox", "-l", "1", here / name, "-"], check=True, capture_output=True
+        ["pdftotext", "-bbox", "-f", str(number), "-l", str(number), here / name, "-"],
+        check=True,
+        capture_output=True,
     ).stdout.decode("utf-8", "replace")
     height = float(re.search(r'<page width="[\d.]+" height="([\d.]+)"', page)[1])
     words = []
@@ -50,6 +64,29 @@ for name in FILES:
             last[1], last[3] = word[1], f"-{word[3]}"
         else:
             joined.append(word)
+    return joined
+
+
+if sys.argv[1:] == ["lines"]:
+    print("# file\tpage\tnumbers")
+    for name, numbers in BULLETINS.items():
+        for number in numbers:
+            lines = []
+            for left, _, foot, text in pieces(name, number):
+                text = text.strip("()")
+                if not NUMBER.fullmatch(text):
+                    continue
+                if lines and abs(lines[-1][0] - foot) < 2.6:
+                    lines[-1][1].append((left, text))
+                else:
+                    lines.append((foot, [(left, text)]))
+            for _, line in lines:
+                print(name, number, "|".join(text for _, text in sorted(line)), sep="\t")
+    sys.exit()
+
+print("# file\tleft\tright\tfoot\tnumber")
+for name in FILES:
+    joined = pieces(name, 1)
     for left, right, foot, text in joined:
         in_a_sentence = any(
             abs(other[2] - foot) < 1

@@ -1,9 +1,11 @@
-Tunisia's state budget and public debt, as the Ministry of Finance publishes them: six yearly series since 1986, one workbook each, in millions of dinars.
+Tunisia's state budget and public debt, as the Ministry of Finance publishes them, in millions of dinars: six yearly series since 1986, and `finances/monthly-budget`, the bulletin of each month since 2018.
 
-`list_publications` says what each series holds. `read_publication_table` reads one, by default its five latest years; `first_year` goes further back. One call answers a usual question.
+`list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by default its five latest years, or one `table` of the bulletin of a month, by default the newest. Pass `issue` as `2025-11` for the figures to the end of November 2025. One call answers a usual question. For a full year, the yearly series are the better source.
 
-A year can have up to three columns. `budget_law` is the budget as voted, `amended_budget_law` the budget as changed during the year, and `result` what was collected or spent. The ministry does not say whether the accounts behind a result are closed, so a recent one can still change. A value's cell is its column's letters and its row's number: `BL` and 8 is BL8.
+A year can have up to three columns. `budget_law` is the budget as voted, `amended_budget_law` the budget as changed during the year, and `result` what was collected or spent. The ministry does not say whether the accounts behind a result are closed, so a recent one can still change. `provisional` is what the ministry itself calls provisional; every figure since January is. A later bulletin often corrects it. A month's own figure is not printed: the columns run from January.
 
-A search in English, French or Arabic finds a series, so there is nothing to translate first. The labels in an answer are French, as in the files. Totals, shares and growth rates that the files do not name are not computed here.
+In a workbook a value's cell is its column's letters and its row's number: `BL` and 8 is BL8. A bulletin is a PDF: the answer names its page and gives each row as printed. A figure that does not agree with the totals beside it is left out and named in `left_out`.
+
+A search in English, French or Arabic finds a table, so there is nothing to translate first. Totals, shares and growth rates that the files do not name are not computed here.
 
 Current view only: these tools read what the ministry publishes now. They keep no earlier versions, and there are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.

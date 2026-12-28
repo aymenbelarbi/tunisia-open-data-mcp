@@ -219,7 +219,7 @@ are in [`examples/prompts/flagship-path.md`](examples/prompts/flagship-path.md).
 
 ## Which program to install
 
-There are nine programs. The first five are the servers; between them they list **thirty-nine tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
+There are nine programs. The first five are the servers; between them they list **forty tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
 
 ![Which program reads which portal: tn-opendata-mcp reads the national catalog and the agriculture, transport and culture portals; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
 
@@ -229,7 +229,7 @@ There are nine programs. The first five are the servers; between them they list 
 | `tn-ins-mcp` | National Institute of Statistics (INS) | 6 | you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
-| `tn-publications-mcp` | Ministry of Finance's own site | 4 | you want the state budget and the public debt, year by year since 1986. From version 1.5.0 |
+| `tn-publications-mcp` | Ministry of Finance's own site | 5 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018. From version 1.5.0, the months after it |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |
@@ -252,7 +252,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 | [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only; **answered `IncorrectRequest` to every request from the development network on 2026-12-11 and 2026-12-21, and to GitHub's runners on 2026-12-21**; `tn-ins-mcp` then lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-03-ins--refused-every-request-from-the-development-network-on-2026-12-11)) |
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-12-21 | HTTPS |
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-12-21 | HTTPS |
-| [www.finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources), the ministry's site, not a portal | State budget and public debt, year by year since 1986 | 6 workbooks | 2026-12-28 | HTTPS |
+| [www.finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources), the ministry's site, not a portal | State budget and public debt, year by year since 1986, and monthly bulletins | 6 workbooks, 143 bulletins | 2026-12-28 | HTTPS |
 
 - `list_portals` returns the first four counts with their dates. The interior server quotes its total as counted on 2026-12-21; the portal had held the same 210 on 2026-08-17. The measurements behind every row are in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md) and, on the day of this release, [`REVERIFY-2026-12-21.md`](docs/07-reference/REVERIFY-2026-12-21.md).
 - The dataset counts add up to about 4,800, and some datasets are counted twice: the national catalog also carries what the sector portals publish. A keyword count in 2026-08 found 232 culture, 148 transport and 43 agriculture datasets there, which is an upper bound ([`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md)).
@@ -279,7 +279,7 @@ You do not call a tool yourself: the assistant picks one from its description. T
 | `search_ins_indicators` | `tn-ins-mcp` | you want a national statistic: it returns the key the next tool needs |
 | `get_ins_observations` | `tn-ins-mcp` | you have that key and want the figures by year and region |
 | `get_administrative_divisions` | `tn-interieur-mcp` | you want governorates, delegations and their counts |
-| `read_publication_table` | `tn-publications-mcp` | you want the deficit, taxes, spending, borrowing or debt service of the state, planned and actual |
+| `read_publication_table` | `tn-publications-mcp` | you want the deficit, taxes, spending, borrowing or debt service of the state, planned and actual, for a year or to the end of a month |
 
 An assistant that supports MCP Apps also shows the rows `read_tabular_resource` returns as a
 [table you can sort](docs/04-ops-reference/TABLE-PREVIEW.md). No assistant has been tried with it yet.
@@ -291,7 +291,7 @@ These are the tools the table leaves out; the count beside each server is its to
 - `tn-ins-mcp` (6 tools): `list_ins_cubes`, `describe_ins_cube`
 - `tn-environnement-mcp` (4 tools): `list_environment_inventories`, `read_environment_inventory`
 - `tn-interieur-mcp` (5 tools): `search_interior_datasets`, `get_interior_dataset`
-- `tn-publications-mcp` (4 tools): `list_publications`
+- `tn-publications-mcp` (5 tools): `list_publications`, `list_publication_issues`
 
 Each server also has `search` and `fetch`, for clients that can call only those two. Tool
 names are part of the public interface: a test pins them, and

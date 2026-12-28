@@ -27,6 +27,8 @@ pub enum Status {
     /// What was collected or spent, as opposed to planned. It does not say that the year's
     /// accounts are closed.
     Result,
+    /// As `Result`, where the publisher itself calls the figure provisional.
+    Provisional,
     /// The file marks the column in a way it does not explain.
     NotStated,
 }
@@ -38,6 +40,7 @@ impl std::fmt::Display for Status {
             Self::BudgetLaw => "budget_law",
             Self::AmendedBudgetLaw => "amended_budget_law",
             Self::Result => "result",
+            Self::Provisional => "provisional",
             Self::NotStated => "not_stated",
         })
     }
@@ -50,17 +53,26 @@ pub struct SeriesColumn {
     pub label: String,
     /// The year the figures are for.
     pub year: u16,
+    /// The months of the year the figures cover, such as `January-November`. Absent for a whole
+    /// year.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub months: Option<String>,
     /// Plan or result.
     pub status: Status,
-    /// The column's letters in the workbook, such as `BL`.
+    /// The column's letters in the workbook, such as `BL`. In a PDF, its place among the columns
+    /// of figures, counted from the left.
     pub at: String,
 }
 
 impl SeriesColumn {
-    /// The name of this column's values in an answer, such as `2025 result`.
+    /// The name of this column's values in an answer, such as `2025 result` or
+    /// `January-November 2025 provisional`.
     #[must_use]
     pub fn key(&self) -> String {
-        format!("{} {}", self.year, self.status)
+        match &self.months {
+            Some(months) => format!("{months} {} {}", self.year, self.status),
+            None => format!("{} {}", self.year, self.status),
+        }
     }
 }
 
@@ -80,6 +92,8 @@ pub struct SeriesRow {
     /// One value per column, in the columns' order; `None` where the cell is empty. Empty for a
     /// heading, which has no figures.
     pub values: Vec<Option<f64>>,
+    /// The row as the page prints it, from left to right. Only for a table read from a page.
+    pub printed: Option<String>,
 }
 
 /// One row of figures, as an answer gives it.
@@ -101,6 +115,9 @@ pub struct TableRow {
     /// The values by year and status, such as `2025 result`, one for each column; `null` where
     /// the cell is empty. Empty for a heading, which has no figures.
     pub values: BTreeMap<String, Option<f64>>,
+    /// The row as the page of a PDF prints it, from left to right, with a bar between two columns.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub printed: Option<String>,
 }
 
 /// A note the file prints under the table.
@@ -156,6 +173,28 @@ pub struct Series {
     pub left_out: LeftOut,
 }
 
+/// A row of figures that is printed and not given.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LeftOutRow {
+    /// The row.
+    pub label: String,
+    /// Why, such as two numbers that stand in one column.
+    pub why: String,
+}
+
+/// One figure that is printed and not given: its value in the row is `null`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LeftOutValue {
+    /// The row.
+    pub label: String,
+    /// The column, as the row's values name it.
+    pub column: String,
+    /// The figure as printed.
+    pub printed: String,
+    /// Why, such as a total that is not the sum of its parts.
+    pub why: String,
+}
+
 /// Numbers that stand in the sheet without a label of their own. A figure nobody named is not
 /// given as one.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -168,4 +207,10 @@ pub struct LeftOut {
     /// Single cells with a number that no label explains.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cells: Vec<String>,
+    /// Rows of a PDF table that are printed and not given, each with the reason.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub rows: Vec<LeftOutRow>,
+    /// Single figures of a PDF table that do not agree with what is printed around them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub values: Vec<LeftOutValue>,
 }
