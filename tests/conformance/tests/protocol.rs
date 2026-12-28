@@ -939,12 +939,16 @@ fn differences(
 /// (`tn-datagovtn-mcp`), 62,066 (`tn-transport-mcp`) and 62,057 (`tn-openculture-mcp`); their
 /// budgets rose by 94 to 120 bytes above that. The dated entry is in
 /// `docs/01-program/COMPATIBILITY.md`.
+///
+/// Raised again for #578: `tn-publications-mcp` reads finance laws, half-yearly reports and debt
+/// brochures as text. 24,980 bytes, of which the tool `read_publication_text` is 4,548. The
+/// design allows this program 25,000 (`docs/05-architecture/publications-program.md`).
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 97_200),
     ("tn-ins-mcp", 24_250),
     ("tn-environnement-mcp", 12_450),
     ("tn-interieur-mcp", 20_500),
-    ("tn-publications-mcp", 20_100),
+    ("tn-publications-mcp", 25_000),
     ("tn-agridata-mcp", 76_450),
     ("tn-datagovtn-mcp", 51_800),
     ("tn-transport-mcp", 62_160),

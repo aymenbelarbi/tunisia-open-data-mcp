@@ -814,6 +814,10 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   `tn-opendata-mcp` to 97,100, `tn-environnement-mcp` to 12,356, `tn-agridata-mcp` to 76,337,
   `tn-datagovtn-mcp` to 51,680, `tn-transport-mcp` to 62,066 and `tn-openculture-mcp` to 62,057
   bytes; their budgets rose by 94 to 120 bytes above that.
+- 2026-12-28, #578: `tn-publications-mcp` reads finance laws, half-yearly reports and debt brochures as
+  text. The new tool `read_publication_text` takes 4,548 bytes. Its list goes from 20,016 to 24,980
+  bytes, and its budget to 25,000, which is what the design allows. The other programs' lists are
+  unchanged.
 
 ## Paging
 

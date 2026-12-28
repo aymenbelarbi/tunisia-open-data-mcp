@@ -14,6 +14,8 @@ number each one carried before.
 
 - A seventh caveat, `transformed_text`, says that text in the answer is not letter for letter what the file holds. `read_pdf_resource` uses it to name the pages whose Arabic was put in reading order (#570).
 - The Ministry of Finance's monthly budget bulletin can be read, from 2018 on. `read_publication_table` takes `issue`, such as `2025-11`, and `table`, and gives revenue, expenditure, borrowing or debt from January to the end of that month, beside the same months of the year before, the budget law and earlier results. Each figure is checked against the totals and growth rates printed around it, and one that does not agree is left out and named (#577).
+- `read_publication_text` returns pages of a finance law (`2027`), a half-yearly budget report or a debt brochure (`2024-12`), or a monthly bulletin, as text. 17 of the 32 finance laws on the ministry's page can be read. The others are scans or have fonts that name the wrong letters, and are refused with their address (#578).
+- `list_publications` names the tool that reads each publication (`read_with`) and what to know about it (`note`) (#578).
 - `list_publication_issues` lists the bulletins the ministry has published, with the month each runs to and its file, those before 2018 included (#577).
 - `search` and `fetch` on `tn-publications-mcp` find and read the seven tables of the newest bulletin (#577).
 

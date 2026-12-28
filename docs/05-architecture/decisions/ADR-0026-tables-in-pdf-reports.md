@@ -67,8 +67,8 @@ arithmetic the publisher prints, or by two numbers falling into one column.
 6. **Each value keeps the text as printed** beside the number read from it, with its page.
 7. **The text of a page is built from the same separated pieces.** A table that was refused must not come
    back with its numbers glued together.
-8. **A refusal says what to do next.** It names the page and offers `read_publication_text`. Until that
-   tool exists (#578) it gives the file's address, opened on the page.
+8. **A refusal says what to do next.** It names the page, gives the file's address opened
+   on it, and offers `read_publication_text` with that page (#578).
 
 ### The refusals
 

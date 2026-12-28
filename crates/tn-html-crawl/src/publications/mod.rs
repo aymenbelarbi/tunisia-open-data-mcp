@@ -1,4 +1,4 @@
-//! Public bodies that publish files on their own sites, read as tables (ADR-0025).
+//! Public bodies that publish files on their own sites, read as tables or as text (ADR-0025).
 //!
 //! An adapter knows one publisher: its pages, its files and how a sheet is laid out. It opens no
 //! socket and parses no file: `tn-http` fetches and `tn-tabular` parses.
@@ -13,11 +13,12 @@ mod table;
 
 pub use bulletin::{Month, PAGES, Refused, Why, read_bulletin};
 pub use finances::{FinancesClient, HOST, LayoutError, PublishedFile, SITE, read_series};
-pub use issues::{Entry, Issue, ListPage, Period, bulletins, period_of, read_list};
+pub use issues::{Entry, Issue, Kind, ListPage, Period, issues_of, period_of, read_list};
 pub use server::{
-    ColumnsLeftOut, HowOften, IssueSummary, ListIssuesArgs, PublicationFetchArgs,
+    ColumnsLeftOut, HowOften, IssueSummary, ListIssuesArgs, PageText, PublicationFetchArgs,
     PublicationIssues, PublicationList, PublicationSearchArgs, PublicationSummary,
-    PublicationTable, PublicationsMcpServer, ReadTableArgs, TableSummary, derived_field_inventory,
+    PublicationTable, PublicationText, PublicationsMcpServer, ReadTableArgs, ReadTextArgs,
+    TableSummary, derived_field_inventory,
 };
 pub use table::{
     Gap, GapReason, LeftOut, LeftOutRow, LeftOutValue, Note, Series, SeriesColumn, SeriesRow,

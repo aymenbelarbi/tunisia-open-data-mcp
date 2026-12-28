@@ -55,4 +55,5 @@ tn-publications-mcp fetch single-entity 2 whole
 tn-publications-mcp list_publication_issues single-entity 30 whole
 tn-publications-mcp list_publications single-entity 0 whole
 tn-publications-mcp read_publication_table single-entity 31 whole
+tn-publications-mcp read_publication_text single-entity 31 whole
 tn-publications-mcp search single-entity 0 whole

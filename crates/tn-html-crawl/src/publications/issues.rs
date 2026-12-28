@@ -1,4 +1,4 @@
-//! The issues of a publication that comes out by the month: its list, and what a title says (#565).
+//! The issues of a publication: the list they stand on, and what a title says (#565, #578).
 //!
 //! `docs/05-architecture/publications-program.md` states both rules: a link is resolved as a
 //! browser does it, and a period is read from the title and from nothing else.
@@ -215,52 +215,150 @@ fn said(element: ElementRef<'_>) -> String {
 /// One issue of a publication.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Issue {
+    /// What a caller passes: `2025-11`, or for a finance law `2027` or `2021-amending`.
+    pub id: String,
     /// The title, as the page gives it.
     pub title: String,
     /// The file.
     pub url: Url,
+    /// Earlier uploads with the same title.
+    pub also_at: Vec<Url>,
     /// What it covers.
     pub period: Period,
     /// Whether a later upload covers the same period.
     pub replaced: bool,
 }
 
-/// Whether a document is a monthly bulletin, by its title.
-fn is_bulletin(entry: &Entry) -> bool {
-    let title = fold(&entry.title);
-    title.contains("resultats provisoir") && title.contains("execution")
+/// The documents that one publication takes from a list, which holds others too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// The monthly bulletin of provisional results.
+    Bulletin,
+    /// The finance law of a year, and the one that amends it.
+    FinanceLaw,
+    /// The report on half a year of the budget.
+    HalfYearReport,
+    /// The brochure on the State's debt.
+    DebtBrochure,
 }
 
-/// The bulletins whose title names no month this reader knows. They are not offered as issues,
-/// and an answer that could miss one of them says so.
+impl Kind {
+    /// Whether a document is one of these, by its title.
+    fn names(self, title: &str) -> bool {
+        match self {
+            Self::Bulletin => {
+                let title = fold(title);
+                title.contains("resultats provisoir") && title.contains("execution")
+            }
+            // A draft, a presentation or a report on the law begins with another word.
+            Self::FinanceLaw => {
+                let words = words(title);
+                let words: Vec<&str> = words.iter().map(String::as_str).collect();
+                let law = words
+                    .strip_prefix(&["la", "version", "mise", "a", "jour", "de", "la"])
+                    .unwrap_or(&words);
+                matches!(law, ["loi", "de" | "des", "finances", ..])
+            }
+            Self::HalfYearReport => fold(title).contains("rapport semestriel"),
+            Self::DebtBrochure => words(title).iter().any(|word| word == "brochure"),
+        }
+    }
+
+    /// The issue a title names and what it covers.
+    fn read(self, title: &str) -> Option<(String, Period)> {
+        if self == Self::FinanceLaw {
+            let words = words(title);
+            let year = words.iter().rev().find_map(|word| year(word))?;
+            let amends = words
+                .iter()
+                .any(|word| word == "complementaire" || word == "rectificative");
+            let id = format!("{year}{}", if amends { "-amending" } else { "" });
+            return Some((id, months(year, 1, 12)));
+        }
+        let period = period_of(title).or_else(|| half_year(title))?;
+        Some((month_id(period.last), period))
+    }
+
+    /// One of them, in an answer.
+    pub(super) fn noun(self) -> &'static str {
+        match self {
+            Self::Bulletin => "monthly bulletin",
+            Self::FinanceLaw => "finance law",
+            Self::HalfYearReport => "half-yearly report",
+            Self::DebtBrochure => "debt brochure",
+        }
+    }
+}
+
+/// A month as an issue: `2025-11`.
+pub(super) fn month_id(Month { year, month }: Month) -> String {
+    format!("{year:04}-{month:02}")
+}
+
+fn months(year: u16, first: u8, last: u8) -> Period {
+    Period {
+        first: Month { year, month: first },
+        last: Month { year, month: last },
+        day: None,
+    }
+}
+
+/// `premier semestre 2024`, `deuxième semestre de l'année 2018`.
+fn half_year(title: &str) -> Option<Period> {
+    let words = words(title);
+    let at = words.iter().position(|word| word == "semestre")?;
+    let year = words.get(at..)?.iter().rev().find_map(|word| year(word))?;
+    match words.get(at.checked_sub(1)?)?.as_str() {
+        "premier" => Some(months(year, 1, 6)),
+        "deuxieme" | "second" => Some(months(year, 7, 12)),
+        _ => None,
+    }
+}
+
+/// The documents of this kind whose title names no period this reader knows. They are not
+/// offered as issues, and an answer that could miss one of them says so.
 #[must_use]
-pub(super) fn undated(entries: &[Entry]) -> Vec<&Entry> {
+pub(super) fn undated(kind: Kind, entries: &[Entry]) -> Vec<&Entry> {
     entries
         .iter()
-        .filter(|entry| is_bulletin(entry) && period_of(&entry.title).is_none())
+        .filter(|entry| kind.names(&entry.title) && kind.read(&entry.title).is_none())
         .collect()
 }
 
-/// The monthly bulletins among the documents of a list, in the list's order.
+/// The issues of one kind among the documents of a list, in the list's order.
 ///
-/// The half-yearly reports, notes and citizen budgets of the same list are other documents.
 /// A document that stands on two pages, because one was added while they were read, counts once.
+/// A second bulletin for a month is an issue that a later one replaced, since the ministry
+/// corrects them. Of any other document, a second upload with the same title is another address
+/// of the same issue.
 #[must_use]
-pub fn bulletins(entries: &[Entry]) -> Vec<Issue> {
+pub fn issues_of(kind: Kind, entries: &[Entry]) -> Vec<Issue> {
     let mut files = BTreeSet::new();
-    let mut periods = BTreeSet::new();
-    entries
-        .iter()
-        .filter(|entry| is_bulletin(entry))
-        .filter_map(|entry| Some((entry, period_of(&entry.title)?)))
-        .filter(|(entry, _)| files.insert(entry.url.clone()))
-        .map(|(entry, period)| Issue {
+    let mut issues: Vec<Issue> = Vec::new();
+    for entry in entries.iter().filter(|entry| kind.names(&entry.title)) {
+        let Some((id, period)) = kind.read(&entry.title) else {
+            continue;
+        };
+        if !files.insert(entry.url.clone()) {
+            continue;
+        }
+        let same = issues
+            .iter_mut()
+            .find(|issue| kind != Kind::Bulletin && issue.title == entry.title);
+        if let Some(issue) = same {
+            issue.also_at.push(entry.url.clone());
+            continue;
+        }
+        issues.push(Issue {
+            replaced: issues.iter().any(|issue| issue.id == id),
+            id,
             title: entry.title.clone(),
             url: entry.url.clone(),
+            also_at: Vec::new(),
             period,
-            replaced: !periods.insert(period),
-        })
-        .collect()
+        });
+    }
+    issues
 }
 
 /// The months of a column that begins in January, such as `January-November`.

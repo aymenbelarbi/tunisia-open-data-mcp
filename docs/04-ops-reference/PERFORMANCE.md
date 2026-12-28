@@ -476,6 +476,11 @@ measurement.
   measured again, because their lists now hold the monthly bulletin. Reading the recorded bulletin of
   December 2025 (11 pages, 683 KB) takes the workflow 60 ms, 54 of them for parsing. The other rows
   and counts did not change, except 12 bytes of `read_publication_table` over HTTP.
+- On 2026-12-28, for #578: the rows of `read_publication_text` were added, and the other rows of
+  `tn-publications-mcp` measured again. The `response_bytes` of `list_publications` rose from 8,606 to
+  13,962 and those of `search` from 4,786 to 6,188, because the list has three more publications. The first
+  three pages of the recorded finance law of 2027 take 28 ms, 26 of them for parsing. No count of another
+  program changed.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -492,9 +497,10 @@ measurement.
 | `search_interior_datasets` | 2.68 / 7.76 / 21.49 | 0.21 / 0.25 / 9.62 | 1 / 0 | 51,944 | 8,738 |
 | `get_interior_dataset` | 17.46 / 25.36 / 36.86 | 7.57 / 12.78 / 19.94 | 2 / 0 | 161,970 | 119,050 |
 | `get_administrative_divisions` | 42.51 / 60.73 / 89.62 | 21.36 / 32.43 / 55.95 | 4 / 0 | 391,879 | 27,876 |
-| `list_publications` | 0.34 / 0.41 / 0.47 | 0.29 / 0.36 / 0.42 | 0 / 0 | 0 | 8,606 |
-| `list_publication_issues` | 2.04 / 2.19 / 2.54 | 0.64 / 0.69 / 0.81 | 2 / 0 | 17,569 | 10,710 |
-| `read_publication_table` | 2.75 / 3.11 / 4.33 | 0.67 / 0.82 / 1.04 | 2 / 0 | 78,924 | 16,986 |
+| `list_publications` | 0.42 / 0.52 / 0.63 | 0.40 / 0.49 / 0.73 | 0 / 0 | 0 | 13,962 |
+| `list_publication_issues` | 2.51 / 2.80 / 3.14 | 0.85 / 0.99 / 1.61 | 2 / 0 | 17,569 | 10,710 |
+| `read_publication_table` | 2.74 / 3.01 / 3.45 | 0.67 / 0.77 / 1.00 | 2 / 0 | 78,924 | 16,986 |
+| `read_publication_text` | 27.43 / 28.03 / 29.66 | 0.85 / 0.94 / 1.08 | 2 / 0 | 121,463 | 30,261 |
 
 The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment,
 interior and publications tools answer a repeat from the cache with no request, except `get_ins_observations`,

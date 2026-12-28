@@ -68,6 +68,7 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `list_publications` | | | | | | | | server: its own fixed list, no request | none |
 | `list_publication_issues` | `publication` | | | | | `year` | `limit`, `offset` | server: the publisher's list is read page by page from the newest on; `year` reads it whole | `limit` ≤ 200 (default 12); at most 30 pages of the list |
 | `read_publication_table` | `publication`, `issue`, `table` | | | | | `first_year`, for a yearly series | `limit`, `offset` | server: the file is downloaded and parsed, then the columns of a yearly series are cut at `first_year` and the rows windowed | `limit` ≤ 500 (default 50); five years of columns unless `first_year` is given |
+| `read_publication_text` | `publication`, `issue` | | | | | | `from_page`, `pages` | server: the document is found in the publisher's list, downloaded and its text extracted, then windowed by page | `pages` ≤ 10 (default 3) |
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | | | | | | | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |
 
@@ -76,11 +77,14 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 `tn-publications-mcp` reads the first of three PDF publications.
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) fixes what each one gives:
 
-| Publication | As a table | As text only, planned |
+| Publication | As a table | As text only |
 |---|---|---|
-| Monthly budget bulletin (finance ministry), **available** | seven tables, issues from 2018, with `issue` and `table` | half-yearly reports and other documents |
-| Monthly energy report (energy ministry), planned | eight tables, issues from March 2020 | the rest of the report, and the issues of 2017 |
-| Rainfall (agriculture observatory), planned | the table of stations: day, month and season | the short list of the last 24 hours |
+| Monthly budget bulletin (finance ministry), **available** | seven tables, issues from 2018, with `issue` and `table` | the bulletins before 2018, with `read_publication_text` |
+| Monthly energy report (energy ministry), planned | eight tables, issues from March 2020 | planned: the rest of the report, and the issues of 2017 |
+| Rainfall (agriculture observatory), planned | the table of stations: day, month and season | planned: the short list of the last 24 hours |
+
+Three more publications of the finance ministry are read as text: the finance laws, the half-yearly
+budget reports and the debt brochures.
 
 ## Arguments that share a name but not a meaning
 

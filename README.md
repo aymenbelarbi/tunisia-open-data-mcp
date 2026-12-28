@@ -219,7 +219,7 @@ are in [`examples/prompts/flagship-path.md`](examples/prompts/flagship-path.md).
 
 ## Which program to install
 
-There are nine programs. The first five are the servers; between them they list **forty tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
+There are nine programs. The first five are the servers; between them they list **forty-one tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
 
 ![Which program reads which portal: tn-opendata-mcp reads the national catalog and the agriculture, transport and culture portals; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
 
@@ -229,7 +229,7 @@ There are nine programs. The first five are the servers; between them they list 
 | `tn-ins-mcp` | National Institute of Statistics (INS) | 6 | you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
-| `tn-publications-mcp` | Ministry of Finance's own site | 5 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018. From version 1.5.0, the months after it |
+| `tn-publications-mcp` | Ministry of Finance's own site | 6 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, or the text of a finance law. From version 1.5.0, the months and the texts after it |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |
@@ -291,7 +291,7 @@ These are the tools the table leaves out; the count beside each server is its to
 - `tn-ins-mcp` (6 tools): `list_ins_cubes`, `describe_ins_cube`
 - `tn-environnement-mcp` (4 tools): `list_environment_inventories`, `read_environment_inventory`
 - `tn-interieur-mcp` (5 tools): `search_interior_datasets`, `get_interior_dataset`
-- `tn-publications-mcp` (5 tools): `list_publications`, `list_publication_issues`
+- `tn-publications-mcp` (6 tools): `list_publications`, `list_publication_issues`, `read_publication_text`
 
 Each server also has `search` and `fetch`, for clients that can call only those two. Tool
 names are part of the public interface: a test pins them, and

@@ -22,8 +22,10 @@ the file the publisher serves, not of the recording, because each recording was 
 - **The two whole bulletins** keep only the pages the tests read, 5 to 11 of December 2025 and 5, 7 and 9 of
   March 2019. The pages before and between them are blank, so that every page keeps its number, and those
   after them are cut. Page 2, which names a contact, is a blank one.
-- **The four pages of the ministry's list of documents** and the energy ministry's page are cut to their
+- **The pages of the ministry's lists of documents** and the energy ministry's page are cut to their
   title, their documents and their links.
+- **The finance law of 2027 and the brochure of December 2021** hold the pages named in the table and none
+  of the file's properties.
 - **The three rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
   their properties, which name an employee. The text and the place of each word are the same.
 - `bir-el-kassaa-2026-07.html` is unchanged.
@@ -45,6 +47,12 @@ the file the publisher serves, not of the recording, because each recording was 
 | `finances/list-2026-12-28-page-0.html` | its documents | `72aa014475ac3b28c3de904e5586e66ef4a4f77b112fe0cb8c9ec8c9a6fccb94` | [finances.gov.tn](https://www.finances.gov.tn/fr/telechargement?field_secteur_et_domaines_target_id=75) |
 | `finances/list-2026-12-28-page-1.html` | its documents | `131f7816e2b0dd671a87f67d4976c4279069019f8593a50f6af0cb6007066ed0` | the same, `&page=1` |
 | `finances/list-2026-12-28-page-2.html` | its documents | `e20eefbe317f04c96eb53055a8a0dc62dbe8e9cea6db249d7e93db6b40224779` | the same, `&page=2` |
+| `finances/laws-2026-12-28-page-0.html` | its documents | `7bd79b3339920b49e370ff9851734f55b125676029bab27304c96f4ecfb8f0ba` | [finances.gov.tn](https://www.finances.gov.tn/fr/telechargement?field_secteur_et_domaines_target_id=80) |
+| `finances/laws-2026-12-28-page-3.html` | its documents | `41021f98a3294e8a9f2db5054207b4719f8ccc229073fb98d0434741b76d4628` | the same, `&page=3` |
+| `finances/laws-2026-12-28-page-10.html` | its documents | `f4b0249f214291affa5965938bf43db39458e6dc9fc8bebef064b032679fa9c0` | the same, `&page=10`, the last |
+| `finances/debt-2026-12-28-page-0.html` | its documents | `841f3803bdae8d2f096e3d0c7295d944e6ba413d8bb6dbb4f8e3045b42722f4a` | [finances.gov.tn](https://www.finances.gov.tn/fr/telechargement?field_secteur_et_domaines_target_id=76) |
+| `finances/loi-2027-pages-1-4.pdf` | pages 1 to 4 | `a2caeec817f809268a22518e2c76ff2868b2cf9e7485ecf8aa99bdb94b900a72` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/2026-12/LF2027_compressed.pdf) |
+| `finances/brochure-2021-12-page-2.pdf` | page 2 | `835f0405e0dd8bbbf3620b58ad3c79761799cad0dafcec5f50c552b0c8633bcc` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/2022-04/Brochure%20Mensuelle%20de%20la%20Dette%20de%20l%27Etat%20dec%202021%20v%20Fr_0.pdf) |
 | `finances/list-2026-12-28-page-18.html` | its documents | `b1b2533a2b454e8769e9e9d9f98488be0a067990ce2fb217ab6e09aecfb9dd8e` | the same, `&page=18`, the last |
 | `energiemines/page-publications-2026-12-28.html` | its links | `5eb1695137412c0027ca306a99f925b27d37cd2993080dfcf5c703efa187626e` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fr/tc/publications/) |
 | `energiemines/conjoncture-2026-10-page-5.pdf` | page 5 | `d0ea92e864cf97b55617fe94b5f95e9e989fadc61ac1d3fe3b5d75cdd0cd4a09` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf) |
@@ -61,7 +69,8 @@ the file the publisher serves, not of the recording, because each recording was 
 places, as Poppler 24.02 reads them, written by `second-reader-places.py`.
 `second-reader-bulletins.tsv` holds the lines of numbers of the two bulletins, from the same script with
 `lines`, and `second-reader-titles.tsv` the 183 different titles of the ministry's whole list, each with the
-period a Python program reads in it.
+period a Python program reads in it. `second-reader-documents.tsv` does so for the 261 titles of the laws,
+the half-yearly reports and the debt brochures, 135 of which name a document that is offered.
 
 The date in the name of a finance workbook is the day the server says it last changed. The
 publishers state no terms of reuse for these files.
