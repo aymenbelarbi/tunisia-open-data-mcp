@@ -137,6 +137,12 @@ pub(crate) enum Refusal {
         /// Codes the map's ranges span.
         codes: u64,
     },
+    /// A font gives glyph widths to more codes than any font has, and the ranges are written
+    /// out one by one.
+    FontWidths {
+        /// Codes the ranges span.
+        codes: u64,
+    },
     /// A font's character map writes a string for each code that is longer than any real
     /// one, and the parser writes it out again for every glyph a page draws with it.
     FontDestination {
@@ -176,6 +182,10 @@ impl Refusal {
                  unparsed"
                     .to_owned()
             }
+            Self::FontWidths { codes } => format!(
+                "a font's width ranges span {codes} codes, more than any font has; refused \
+                 before they were written out"
+            ),
             Self::FontDestination { bytes } => format!(
                 "a font's character map has a destination of {bytes} bytes for one code, and the \
                  parser writes it out again for every glyph drawn; refused before the font \
@@ -242,7 +252,7 @@ impl Meter {
         }
     }
 
-    fn charge(&mut self, bytes: usize) -> Result<(), Refusal> {
+    pub(crate) fn charge(&mut self, bytes: usize) -> Result<(), Refusal> {
         self.charge_u64(u64::try_from(bytes).unwrap_or(u64::MAX))
     }
 

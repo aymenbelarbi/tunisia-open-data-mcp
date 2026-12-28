@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+### Fixed
+
+- `read_pdf_resource` and `fetch` keep the numbers of neighbouring columns apart in a PDF's text. Glyph widths that a file writes as ranges, which `pdf-extract` 0.12.1 ignores, are now read, so `20,8` then `64%` no longer comes back as `20,864%`. Columns drawn from right to left, rows turned on their side and condensed type keep their gaps too. Only spaces and line breaks in the text change (#615).
+
 ## v1.4.0 — 2026-12-23
 
 Version 1.4.0 closes the statements of the specification that version 1.3.0 left open: of 319 that bind a server, 226 are met and 6 are met in part, where 24 were not fully met. In remote mode a server can take OAuth 2.1 access tokens, and a client of a revision before `2026-07-28` works in a session. Both transports ping such a client and give up one that does not answer. No tool was added or removed and each argument does what it did; a result's own metadata keys have new names, and the old ones stay until the next major version.

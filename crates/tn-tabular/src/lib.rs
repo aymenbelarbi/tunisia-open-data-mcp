@@ -72,6 +72,8 @@ pub mod mcp;
 mod parse;
 mod pdf;
 mod pdf_guard;
+mod pdf_text;
+mod pdf_widths;
 mod table;
 mod xls_guard;
 

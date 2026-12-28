@@ -26,17 +26,19 @@
 //! a quality conversation this project has not had; pretending otherwise by
 //! returning blank pages would hide the gap rather than close it.
 //!
-//! No layout or table reconstruction. The text comes out in reading order as
-//! the producer wrote it. A PDF table is a visual arrangement, not a structure,
-//! and inferring one would produce rows nobody can check against the source.
+//! No layout or table reconstruction. The text comes out in the order the producer drew
+//! it, with a space wherever the page shows a gap (`pdf_text`), so two numbers of a row
+//! stay two numbers. A PDF table is a visual arrangement, not a structure, and inferring
+//! one would produce rows nobody can check against the source.
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 use lopdf::Document;
 
 use crate::limits::IngestLimits;
 use crate::pdf_guard::{self, Meter, PagePlan, Refusal};
+use crate::pdf_text::PageText;
+use crate::pdf_widths;
 
 /// Why a PDF could not be read.
 ///
@@ -320,54 +322,6 @@ fn finish_page(text: &str, writer_stopped: bool, page_cap: usize) -> String {
 /// What a cut page ends with.
 const TRUNCATION_MARKER: &str = "\n[… page truncated]";
 
-/// A writer that keeps at most `cap` bytes and then fails every write.
-///
-/// pdf-extract writes into whatever it is given and stops the page at the first write that
-/// fails. A font's character map can turn one glyph into a very long string, and a content
-/// stream can draw a hundred thousand glyphs in a few bytes, so the text of a page is the
-/// product of the two: 1.96 GB from a 1,151-byte file (#208). Stopping the writer stops the
-/// page, and [`Self::stopped`] says it was the cap and not a failure.
-struct CappedText {
-    text: String,
-    cap: usize,
-    stopped: bool,
-}
-
-impl CappedText {
-    fn new(cap: usize) -> Self {
-        Self {
-            text: String::new(),
-            cap,
-            stopped: false,
-        }
-    }
-}
-
-impl fmt::Write for CappedText {
-    fn write_str(&mut self, s: &str) -> fmt::Result {
-        let room = self.cap.saturating_sub(self.text.len());
-        if s.len() <= room {
-            self.text.push_str(s);
-            return Ok(());
-        }
-        let mut end = room;
-        while end > 0 && !s.is_char_boundary(end) {
-            end -= 1;
-        }
-        self.text.push_str(s.get(..end).unwrap_or_default());
-        self.stopped = true;
-        Err(fmt::Error)
-    }
-}
-
-impl<'a> pdf_extract::ConvertToFmt for &'a mut CappedText {
-    type Writer = &'a mut CappedText;
-
-    fn convert(self) -> Self::Writer {
-        self
-    }
-}
-
 /// Load, decrypt and read the pages asked for, measuring what the raw scan could not see.
 ///
 /// This is `pdf_extract::extract_text_from_mem_by_pages` taken apart, so a check can sit
@@ -402,6 +356,7 @@ fn read_pages(
     if encrypted {
         pdf_guard::check_loaded_streams(&doc, meter).map_err(refused)?;
     }
+    pdf_widths::write_out_ranges(&mut doc, meter).map_err(refused)?;
     let plan = pdf_guard::check_pages(&doc, budget).map_err(refused)?;
 
     let mut total_pages = doc.get_pages().len();
@@ -437,24 +392,21 @@ fn read_pages(
             read.texts.insert(number, String::new());
             continue;
         }
-        let mut writer = CappedText::new(window.page_cap.saturating_add(PAGE_SLACK_BYTES));
-        let outcome = {
-            let mut output = pdf_extract::PlainTextOutput::new(&mut writer);
-            pdf_extract::output_doc_page(&doc, &mut output, page_num)
-        };
+        let mut page = PageText::new(window.page_cap.saturating_add(PAGE_SLACK_BYTES));
+        let outcome = pdf_extract::output_doc_page(&doc, &mut page, page_num);
         read.parsed += 1;
-        if outcome.is_err() && !writer.stopped {
+        if outcome.is_err() && !page.stopped {
             // The first page that fails ends the document, as it always did.
             total_pages = number - 1;
             break;
         }
-        if writer.stopped {
+        if page.stopped {
             read.cut.push(number);
         }
         if in_window {
-            kept = kept.saturating_add(writer.text.len().min(window.page_cap));
+            kept = kept.saturating_add(page.text.len().min(window.page_cap));
         }
-        read.texts.insert(number, writer.text);
+        read.texts.insert(number, page.text);
     }
     read.total_pages = total_pages;
     read.texts.retain(|&number, _| number <= total_pages);

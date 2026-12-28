@@ -435,7 +435,7 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Six later changes replaced counts in that file and in the debug baseline. Every time, CPU and
+Seven later changes replaced counts in that file and in the debug baseline. Every time, CPU and
 memory figure is still the 2026-12-19 measurement.
 
 - On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
@@ -459,6 +459,8 @@ memory figure is still the 2026-12-19 measurement.
   every result names the server. The `response_bytes` over HTTP, which is at that revision, rose
   by 332 on the CKAN server, 322 on INS, 317 on the environment server and 356 on the interior
   one, and by the same for each call of a workflow. Over stdio they did not change.
+- On 2026-12-28, for #615: the six handshake `tools_list_bytes` rose by 73 (the description of
+  `read_pdf_resource` says that numbers are kept apart and no table is rebuilt).
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
