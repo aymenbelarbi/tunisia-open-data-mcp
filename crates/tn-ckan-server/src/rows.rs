@@ -1172,6 +1172,23 @@ fn pdf_window(
             ),
         });
     }
+    // A page the parser failed on, said for the same reason.
+    let failed: Vec<u32> = text
+        .failed_pages
+        .iter()
+        .copied()
+        .filter(|n| window.contains(&(*n as usize)))
+        .collect();
+    if !failed.is_empty() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "page(s) {} could not be read: the PDF parser of this server fails on them. \
+                 The file itself has them.",
+                page_list(&failed)
+            ),
+        });
+    }
+    let skipped = [skipped, failed].concat();
     // Pages in this window with no text to speak of. Whether a document is a scan is
     // decided from the window and the first pages, not page by page, so a report with a
     // scanned annex passes and `from_page` into the annex would come back as pages of
@@ -1929,6 +1946,7 @@ mod tests {
             total_pages: total,
             truncated: first + count <= total,
             skipped_pages: Vec::new(),
+            failed_pages: Vec::new(),
             page_limit_bytes: 64 << 20,
             pages_parsed: count,
         }
@@ -2016,6 +2034,26 @@ mod tests {
         assert!(
             !notes.iter().any(|d| d.contains("no text")),
             "a skipped page was also called textless: {notes:?}"
+        );
+    }
+
+    /// A page the parser failed on is named, in its window only, and is not called textless.
+    #[test]
+    fn a_failed_page_is_named_only_in_its_window() {
+        let mut text = window(1, 10, 60, &[2]);
+        text.failed_pages = vec![2, 42];
+        let (caveats, _) = pdf_window(&text, 1, 10).unwrap();
+        let notes = details(&caveats);
+        assert!(
+            notes
+                .iter()
+                .any(|d| d.starts_with("page(s) 2 could not be read")),
+            "{notes:?}"
+        );
+        assert!(!notes.iter().any(|d| d.contains("42")), "{notes:?}");
+        assert!(
+            !notes.iter().any(|d| d.contains("no text")),
+            "a failed page was also called textless: {notes:?}"
         );
     }
 

@@ -669,3 +669,26 @@ What the run showed:
   that covers versions 1.0.0, 1.1.0, 1.2.0, 1.2.1 and 1.3.0 and replaces the guides sent
   before it. Publishing them is item OA-01 of the
   [owner page](../01-program/OWNER-ACTIONS.md).
+
+## The 1.5.0 run on 2026-12-28
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `a95cf60`, the
+commit that carries version 1.5.0.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.5.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps. Both archives were built: x86_64 (65,720,560 bytes) and ARM (60,200,229 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Five bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- The x86_64 archive was unpacked in an empty folder and its `tn-publications-mcp` was asked for
+  the deficit on the ministry's live site. It answered -9,249.06 million dinars for 2025, a
+  result, and -11,365.0 for 2026, a budget law.
+- The same program was asked for the six series, every year and every row. The 5,040 values it
+  returned were compared with what `xlrd` reads in the files it named, downloaded the same day.
+  None differed, and no number of a served row and column was missing.
+- The live look (`publications_live`) passed the same day, against the source of the release.
+- The official conformance suite and the SDK clients were not run again for this version.
+- The ARM programs were not run on ARM hardware.
+- The run tagged and uploaded nothing. Its files went to the owner in one folder with a
+  `RELEASE-GUIDE.md` for this version.

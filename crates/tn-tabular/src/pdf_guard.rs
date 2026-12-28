@@ -31,6 +31,11 @@
 //! xref points. The total work of the scan is capped, the bytes each decoder consumes
 //! included, so a file built to make the scan itself expensive is refused.
 //!
+//! Pictures hold no text, and a report can hold a thousand of them. [`blank_pictures`] overwrites
+//! their data first, so that neither the scan nor lopdf ever sees any to inflate. The scan
+//! still charges every stream of what is left, so nothing rests on what a stream calls
+//! itself.
+//!
 //! # Parsing without a limit
 //!
 //! A parsed value costs lopdf far more than its bytes: measured in a release build on
@@ -67,7 +72,8 @@
 //!   character maps and Type 1 programs. [`check_pages`] reads each content stream as
 //!   lopdf would, without building it, and charges a page for what all of that holds; a
 //!   page that would hold more than the budget is skipped, and reported, rather than read.
-//!   An image costs its decoded size: lopdf stops at its first byte.
+//!   A picture costs its size in the file: its data was overwritten, and lopdf stops at its
+//!   first byte.
 //!
 //! # Recursion without a bottom
 //!
@@ -95,6 +101,7 @@
 //!   measurement. Running the parser in a child process under an address-space limit is
 //!   the complete answer, and an owner decision (#68).
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::Write;
 use std::rc::Rc;
@@ -640,6 +647,7 @@ fn is_kept(key: &[u8]) -> bool {
         key,
         b"Filter"
             | b"DecodeParms"
+            | b"Subtype"
             | b"Length"
             | b"W"
             | b"Index"
@@ -1458,6 +1466,87 @@ fn object_at(bytes: &[u8], position: usize, work: &mut u64) -> Result<Option<Loa
         _ => {}
     }
     Ok(Some(loaded))
+}
+
+/// What a picture's data is overwritten with.
+///
+/// No decoder accepts it as a first byte: not zlib, and not the raw deflate lopdf falls back
+/// to, whose block type 3 does not exist; not LZW, whose first code would be 511; not
+/// ASCII85. Read as page operations, where data that fails to decode ends up, it stops the
+/// parser at once.
+const BLANK: u8 = 0xFF;
+
+/// The file with the data of its pictures overwritten, at the same length, so that every
+/// offset in it still holds.
+///
+/// No text comes from a picture, and a report can hold a thousand of them: 14 of 29 monthly
+/// energy reports were refused for what theirs expand to (#558).
+///
+/// Leaving pictures out of the count would not do. lopdf inflates whatever `startxref` or a
+/// compressed entry points at, before it looks at what the stream calls itself, so a bomb
+/// that calls itself a picture took 1 GiB in a test. Here both this guard and lopdf are given
+/// the overwritten file, and [`scan_raw`] charges every stream of it, pictures included. A
+/// stream that is not a picture but says it is loses its data, whatever it is used for.
+///
+/// # Errors
+///
+/// [`Refusal`] when looking for the pictures costs more than eight times the file plus a
+/// mebibyte.
+pub(crate) fn blank_pictures(bytes: &[u8]) -> Result<Cow<'_, [u8]>, Refusal> {
+    let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
+    let mut work = len.saturating_mul(8).saturating_add(1 << 20);
+    let mut pictures: Vec<std::ops::Range<usize>> = Vec::new();
+    let mut from = 0;
+    while let Some(at) = find(bytes, from, b"obj") {
+        from = at + 3;
+        if at >= 3 && bytes.get(at - 3..at) == Some(b"end") {
+            continue;
+        }
+        let mut cursor = Cursor::new(bytes, at + 3, &mut work);
+        let Some(entries) = dictionary_after(&mut cursor)? else {
+            continue;
+        };
+        if !matches!(get(&entries, b"Subtype"), Some(Value::Name(name)) if name == b"Image") {
+            continue;
+        }
+        let Some(start) = stream_data_start(&mut cursor)? else {
+            continue;
+        };
+        // To the length the dictionary gives when `endstream` follows it, and otherwise to the
+        // first `endstream`: a wrong length must not blank the objects after the picture.
+        let given = start + stream_data(bytes, start, &entries).len();
+        let end = if ends_a_stream(bytes, given) {
+            given
+        } else {
+            let end = find(bytes, start, b"endstream").unwrap_or(bytes.len());
+            spend(&mut work, end - start)?;
+            end
+        };
+        pictures.push(start..end);
+        from = end;
+    }
+    if pictures.is_empty() {
+        return Ok(Cow::Borrowed(bytes));
+    }
+    let mut blanked = bytes.to_vec();
+    for picture in pictures {
+        if let Some(data) = blanked.get_mut(picture) {
+            data.fill(BLANK);
+        }
+    }
+    Ok(Cow::Owned(blanked))
+}
+
+/// Whether `endstream` stands at `at`, after the end of line a writer puts before it.
+fn ends_a_stream(bytes: &[u8], at: usize) -> bool {
+    let rest = bytes.get(at..).unwrap_or_default();
+    let blank = rest
+        .iter()
+        .take(4)
+        .take_while(|c| is_whitespace(**c))
+        .count();
+    rest.get(blank..)
+        .is_some_and(|rest| rest.starts_with(b"endstream"))
 }
 
 /// Charge every stream in the raw file to `meter`, as lopdf would decode it, and every
@@ -2710,6 +2799,19 @@ mod tests {
     /// The guard's memory model is a set of constants measured on one version of each
     /// library (#271). A version change makes every constant unproven, so this fails until
     /// the model is measured again and the recorded versions are updated.
+    /// What a picture is overwritten with decodes to nothing, whatever filter the picture
+    /// names, in lopdf as in the guard.
+    #[test]
+    fn an_overwritten_picture_decodes_to_nothing() {
+        for filter in ["FlateDecode", "LZWDecode", "ASCII85Decode"] {
+            let mut dict = lopdf::Dictionary::new();
+            dict.set("Filter", lopdf::Object::Name(filter.as_bytes().to_vec()));
+            let stream = lopdf::Stream::new(dict, vec![BLANK; 4096]);
+            let decoded = stream.decompressed_content().unwrap_or_default();
+            assert!(decoded.is_empty(), "{filter}: {} bytes", decoded.len());
+        }
+    }
+
     #[test]
     fn pdf_guard_model_was_measured_on_the_locked_library_versions() {
         for (name, measured) in [

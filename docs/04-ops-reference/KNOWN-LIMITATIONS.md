@@ -337,8 +337,15 @@ empty in its place, and the answer says which pages were left out. A page is cha
 content, every form it draws and every character map and Type 1 program its fonts make the
 parser read, at about 600 bytes per drawing operation: 4 MiB of text operators parses to
 280 MB, and 4 MiB of `q Q` to 1.2 GB. Text pages are tens of kilobytes, so this catches maps
-and engraved drawings, not text. An image costs its size: the parser stops at its first
-byte. A document whose every page is skipped is refused.
+and engraved drawings, not text. A document whose every page is skipped is refused.
+
+**Pictures cost nothing.** Their data is overwritten before the file is measured or read, because
+no text comes from them. Until 2026-12-28 what they expand to was counted, and 14 of 29 monthly
+energy reports were refused for it. All 29 are now read, in under half a second and at most
+50 MB each.
+
+**A page the parser fails on is left out and named.** It comes back empty in its place, and the
+other pages are read. Page 26 of the energy report of March 2020 is one.
 
 Measured on 2026-12-07 against 38 real PDFs (35 from the national catalog, an arXiv paper,
 the PDF specification and a W3C sample): no page was skipped and no file was refused as too

@@ -103,6 +103,10 @@ worker or in-process. The files the guards let through peak at 263 MiB (XLS) and
 document measured on 2026-12-07 (22 MB), took 268 MB to parse
 (`crates/tn-tabular/src/limits.rs`).
 
+Twenty-nine monthly energy reports, from September 2017 to October 2026, were read on 2026-12-28
+with their pictures overwritten (#558). They are 1.2 to 5 MB each and hold 33 to 1,090 pictures.
+Each took under half a second and at most 50 MB in a release build. Before, 14 were refused.
+
 ## The ceiling
 
 The ceiling is **512 MiB** (`MEMORY_CEILING_BYTES`). That is about twice the worst

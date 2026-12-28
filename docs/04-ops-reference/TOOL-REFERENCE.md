@@ -1023,7 +1023,8 @@ How numbers, dates and units are read is in
 ### How `read_pdf_resource` limits what it extracts
 
 Only the pages asked for are extracted, plus the first eight, which the tool reads to tell a
-scan from text. A page's text stops at 32 KiB and is marked `[… page truncated]`.
+scan from text. A page's text stops at 32 KiB and is marked `[… page truncated]`. A page that
+costs too much to read, or on which the parser fails, comes back empty and a caveat names it.
 
 The text comes in the order the file draws it, which is not always the order it is read in: a
 producer may write the columns of a table from right to left. Read a table's figures beside its

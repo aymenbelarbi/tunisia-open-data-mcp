@@ -183,7 +183,12 @@ fn classic(mut doc: lopdf::Document) -> lopdf::Document {
 }
 
 /// A document encrypted for viewing with the empty password, as owner-restricted PDFs are.
-fn encrypted(mut doc: lopdf::Document) -> lopdf::Document {
+fn encrypted(doc: lopdf::Document) -> lopdf::Document {
+    encrypted_with(doc, false)
+}
+
+/// The same, with RC4 or, as writers since PDF 1.6 do, with AES.
+fn encrypted_with(mut doc: lopdf::Document, aes: bool) -> lopdf::Document {
     doc.trailer.set(
         "ID",
         vec![
@@ -191,14 +196,29 @@ fn encrypted(mut doc: lopdf::Document) -> lopdf::Document {
             Object::string_literal(b"0123456789abcdef".to_vec()),
         ],
     );
-    let state = lopdf::EncryptionState::try_from(lopdf::EncryptionVersion::V2 {
-        document: &doc,
-        owner_password: "owner",
-        user_password: "",
-        key_length: 128,
-        permissions: lopdf::Permissions::default(),
-    })
-    .unwrap();
+    let filter: std::sync::Arc<dyn lopdf::encryption::crypt_filters::CryptFilter> =
+        std::sync::Arc::new(lopdf::encryption::crypt_filters::Aes128CryptFilter);
+    let version = if aes {
+        lopdf::EncryptionVersion::V4 {
+            document: &doc,
+            encrypt_metadata: true,
+            crypt_filters: [(b"StdCF".to_vec(), filter)].into(),
+            stream_filter: b"StdCF".to_vec(),
+            string_filter: b"StdCF".to_vec(),
+            owner_password: "owner",
+            user_password: "",
+            permissions: lopdf::Permissions::default(),
+        }
+    } else {
+        lopdf::EncryptionVersion::V2 {
+            document: &doc,
+            owner_password: "owner",
+            user_password: "",
+            key_length: 128,
+            permissions: lopdf::Permissions::default(),
+        }
+    };
+    let state = lopdf::EncryptionState::try_from(version).unwrap();
     doc.encrypt(&state).unwrap();
     doc
 }
@@ -276,6 +296,249 @@ fn a_page_that_draws_a_large_image_still_reads() {
     let text = extract_pdf_text(&pdf.bytes(), &one_mib_budget()).expect("the page reads");
     assert!(text.skipped_pages.is_empty(), "{:?}", text.skipped_pages);
     assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
+}
+
+/// A dictionary that calls its stream a picture.
+fn picture() -> lopdf::Dictionary {
+    dictionary! {
+        "Type" => "XObject",
+        "Subtype" => "Image",
+        "Width" => 4096,
+        "Height" => 4096,
+        "ColorSpace" => "DeviceGray",
+        "BitsPerComponent" => 8,
+        "Filter" => "FlateDecode",
+    }
+}
+
+/// A page of text that draws `count` pictures of 16 MiB each.
+fn illustrated(count: usize) -> Builder {
+    let mut pdf = Builder::new();
+    pdf.helvetica("F1");
+    let mut operations = show(
+        "F1",
+        win_ansi("Ministère de l'Agriculture — rapport annuel 2024"),
+        false,
+    );
+    for n in 0..count {
+        let image = pdf.stream(picture(), zlib_spaces(16));
+        let name = format!("Im{n}");
+        pdf.xobjects.set(name.as_bytes().to_vec(), image);
+        operations.push(lopdf::content::Operation::new(
+            "Do",
+            vec![Object::Name(name.into_bytes())],
+        ));
+    }
+    pdf.page(operations);
+    pdf
+}
+
+/// Pictures are not read, so what they would expand to does not count (#558).
+///
+/// The monthly energy report of October 2026 draws pictures 629 times and was refused for
+/// their size, though its text is 47,000 characters.
+#[test]
+fn the_text_of_a_page_full_of_pictures_is_read() {
+    let bytes = illustrated(3).bytes();
+    let text = extract_pdf_text(&bytes, &one_mib_budget()).expect("the page reads");
+    assert!(text.skipped_pages.is_empty(), "{:?}", text.skipped_pages);
+    assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
+
+    // Encrypted, a picture's data is overwritten as ciphertext, and what it decrypts to, or
+    // that it does not decrypt at all, is nobody's concern.
+    for aes in [false, true] {
+        let bytes = save(encrypted_with(classic(illustrated(3).finish()), aes));
+        let text = extract_pdf_text(&bytes, &one_mib_budget()).expect("so does an encrypted one");
+        assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
+    }
+}
+
+/// A bomb that calls itself a picture and is used as a page's text is never inflated: it is
+/// overwritten like any picture, and the page has no text.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_bomb_dressed_as_a_picture_is_never_inflated() {
+    let mut pdf = Builder::new();
+    readable_page(&mut pdf);
+    let bomb = pdf.stream(picture(), zlib_spaces(1024));
+    pdf.page_with_contents(Object::Reference(bomb));
+
+    let text = extract_pdf_text(&pdf.bytes(), &IngestLimits::default()).expect("page 1 reads");
+    assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
+    assert!(text.pages[1].is_empty(), "{:?}", text.pages);
+    assert!(
+        peak_kib() < 300 * 1024,
+        "a 1 GiB bomb dressed as a picture peaked at {} KiB",
+        peak_kib()
+    );
+}
+
+/// The guard and lopdf could disagree on what a stream is: a dictionary may give its subtype
+/// twice. The overwritten file is the one both read, so neither order of the two gets a bomb
+/// past the budget.
+#[test]
+fn a_stream_with_two_subtypes_is_refused_or_overwritten() {
+    for subtypes in [
+        "/Subtype /Image /Subtype /Form",
+        "/Subtype /Form /Subtype /Image",
+    ] {
+        let mut pdf = ByHand::new();
+        let text =
+            b"BT /F1 12 Tf 72 700 Td (Ministere de l'Agriculture, rapport annuel) Tj ET /X Do";
+        let entries = [
+            (1, pdf.object(1, b"<< /Type /Catalog /Pages 2 0 R >>")),
+            (2, pdf.object(2, b"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 595 842] >>")),
+            (
+                3,
+                pdf.object(
+                    3,
+                    b"<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /XObject << /X 6 0 R >> >> >>",
+                ),
+            ),
+            (4, pdf.stream(4, "", text)),
+            (
+                5,
+                pdf.object(5, b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),
+            ),
+            (
+                6,
+                pdf.stream(
+                    6,
+                    &format!("/Type /XObject {subtypes} /BBox [0 0 1 1] /Filter /FlateDecode"),
+                    &zlib_spaces(16),
+                ),
+            ),
+        ];
+        match extract_pdf_text(&pdf.table(&entries, 1), &one_mib_budget()) {
+            Ok(text) => assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages),
+            Err(PdfError::DecompressionBomb { .. }) => {}
+            Err(other) => panic!("{subtypes}: {other}"),
+        }
+    }
+}
+
+/// lopdf inflates two kinds of stream while it loads, and it takes them from where the
+/// cross-references point, not from their type: whatever `startxref` names, and whatever a
+/// compressed entry names as its container. A picture in either place is a bomb too.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_picture_that_lopdf_reads_while_it_loads_is_never_inflated() {
+    let bomb = zlib_spaces(1024);
+    let dress = "/Type /XObject /Subtype /Image /Filter /FlateDecode";
+
+    // As the cross-reference stream.
+    let mut pdf = ByHand::new();
+    let offset = pdf.stream(1, dress, &bomb);
+    let mut bytes = pdf.bytes;
+    bytes.extend_from_slice(format!("startxref\n{offset}\n%%EOF\n").as_bytes());
+    assert!(extract_pdf_text(&bytes, &IngestLimits::default()).is_err());
+
+    // As the container of the catalogue, which a cross-reference stream says is object 0 of
+    // object 2: type 2, container 2, index 0.
+    let mut pdf = ByHand::new();
+    let container = pdf.stream(2, dress, &bomb);
+    let mut entries = vec![0, 0, 0, 0];
+    entries.extend_from_slice(&[2, 0, 2, 0]);
+    entries.push(1);
+    entries.extend_from_slice(&u16::try_from(container).unwrap().to_be_bytes());
+    entries.push(0);
+    let offset = pdf.stream(3, "/Type /XRef /Size 3 /W [1 2 1] /Root 1 0 R", &entries);
+    let mut bytes = pdf.bytes;
+    bytes.extend_from_slice(format!("startxref\n{offset}\n%%EOF\n").as_bytes());
+    assert!(extract_pdf_text(&bytes, &IngestLimits::default()).is_err());
+
+    // As an object stream that nothing needs. The page is read.
+    let mut pdf = Builder::new();
+    readable_page(&mut pdf);
+    let mut dict = flate();
+    dict.set("Type", "ObjStX");
+    dict.set("Subtype", "Image");
+    dict.set("N", 1);
+    dict.set("First", 4);
+    pdf.stream(dict, bomb);
+    let bytes = as_object_stream(pdf.bytes());
+    let text = extract_pdf_text(&bytes, &IngestLimits::default()).expect("the page reads");
+    assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
+
+    assert!(
+        peak_kib() < 300 * 1024,
+        "a 1 GiB bomb read while loading peaked at {} KiB",
+        peak_kib()
+    );
+}
+
+/// A picture whose dictionary gives a length past its end does not take the objects after it
+/// with it.
+#[test]
+fn a_picture_with_a_wrong_length_leaves_the_page_after_it_alone() {
+    let mut pdf = ByHand::new();
+    let data = zlib_spaces(1);
+    let mut picture = format!(
+        "<< /Type /XObject /Subtype /Image /Filter /FlateDecode /Length {} >>\nstream\n",
+        data.len() + 400
+    )
+    .into_bytes();
+    picture.extend_from_slice(&data);
+    picture.extend_from_slice(b"\nendstream");
+    let entries = [
+        (6, pdf.object(6, &picture)),
+        (
+            4,
+            pdf.stream(
+                4,
+                "",
+                b"BT /F1 12 Tf 72 700 Td (Ministere de l'Agriculture, rapport annuel) Tj ET",
+            ),
+        ),
+        (1, pdf.object(1, b"<< /Type /Catalog /Pages 2 0 R >>")),
+        (
+            2,
+            pdf.object(
+                2,
+                b"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 595 842] >>",
+            ),
+        ),
+        (
+            3,
+            pdf.object(
+                3,
+                b"<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            ),
+        ),
+        (
+            5,
+            pdf.object(
+                5,
+                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            ),
+        ),
+    ];
+    let text = extract_pdf_text(&pdf.table(&entries, 1), &one_mib_budget()).expect("it reads");
+    assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
+}
+
+/// One page the parser fails on is named, and the pages around it are read (#558).
+///
+/// The energy report of September 2017 has 31 pages, and pdf-extract panics on the second.
+#[test]
+fn a_page_the_parser_fails_on_is_named_and_the_others_are_read() {
+    let mut pdf = Builder::new();
+    readable_page(&mut pdf);
+    pdf.bogus_encoding_font("F2");
+    pdf.page(show("F2", win_ansi("Ministère de l'Agriculture"), false));
+    pdf.page(show(
+        "F1",
+        win_ansi("Production nationale de pétrole brut, en milliers de tonnes"),
+        false,
+    ));
+
+    let text = extract_pdf_text(&pdf.bytes(), &IngestLimits::default()).expect("two pages read");
+    assert_eq!(text.failed_pages, vec![2]);
+    assert_eq!(text.total_pages, 3);
+    assert!(!text.truncated);
+    assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
+    assert!(text.pages[1].is_empty());
+    assert!(text.pages[2].contains("pétrole brut"), "{:?}", text.pages);
 }
 
 #[test]
