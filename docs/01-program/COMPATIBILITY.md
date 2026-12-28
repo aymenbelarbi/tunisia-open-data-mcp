@@ -304,7 +304,7 @@ takes a major version and a migration note, as the table says.
 
 ### Arabic from a PDF in the order it is read (#570)
 
-No call that worked is refused, with one exception, and no field is removed or retyped. It is a minor
+No call that gave a right answer is refused, and no field is removed or retyped. It is a minor
 version.
 
 - `pages[].text` of `read_pdf_resource`, and the text `fetch` gives for a PDF, hold Arabic in the order
@@ -312,6 +312,8 @@ version.
   client that turned the text itself must stop. The caveat `transformed_text` names the pages.
 - A word whose font names no letters is `[unreadable]`. Before, it came as unrelated Latin letters and
   signs.
+- A PDF whose fonts name other letters than they draw, or lack the letters of most words, is refused
+  too. Before, a page of the finance law of 2019 gave `111 111 219 01` for `10 702 000 000`.
 - A letter that a font draws and does not name is `�` in its word. Before, it was left out without a
   word about it.
 - A PDF in which no word can be read is refused. Before, its unrelated letters were an answer.

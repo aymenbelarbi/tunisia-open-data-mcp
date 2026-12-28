@@ -317,6 +317,10 @@ Most of the others are words that one reader splits or joins and the other does 
   reports of June 2022, December 2022 and June 2023 lack a letter, and some words of the same three
   bulletins. `�` stands for each missing letter, as in `الب�انات`, and the answer counts these words. A sign
   too narrow for a letter is taken for a dot or a vowel mark and leaves no trace.
+- **Fonts that name other letters than they draw.** The text of the finance law of 2019 has `ة` for `ا`, and
+  `111 111 219 01` for the `10 702 000 000` on its page. A document is refused when a fifth of its Arabic words
+  have `ة` or `ى` before another letter, where Arabic never puts them, or when more than half of its words lack
+  letters, as in the draft law of 2017. Of 149 PDFs kept from the publishers these are the only two.
 - **Fonts that say it wrongly for single letters.** In the half-yearly reports of December 2023, June 2024
   and December 2024, `في` comes as `ي زف`.
   Nothing in the file tells, so nothing is marked.

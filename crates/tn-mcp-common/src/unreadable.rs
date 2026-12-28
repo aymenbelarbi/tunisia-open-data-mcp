@@ -97,6 +97,29 @@ pub fn readable(page: &str) -> Readable<'_> {
     }
 }
 
+/// Arabic words of two letters or more on a page, and how many of them have `ة` or `ى` before
+/// another letter.
+///
+/// Both only end a word. A few words have one inside because the producer ran two words together.
+/// Many have when the font's map gives other letters than it draws, and then its figures can be
+/// wrong as well: the finance law of 2019 has `10 702 000 000` on the page and `111 111 219 01` in
+/// its text.
+#[must_use]
+pub fn misplaced_endings(page: &str) -> (usize, usize) {
+    let letter = |c: char| matches!(c, '\u{0621}'..='\u{063A}' | '\u{0641}'..='\u{064A}');
+    let (mut words, mut misplaced) = (0, 0);
+    for word in page.split(|c: char| !letter(c)) {
+        let mut letters = word.chars();
+        if word.chars().count() < 2 {
+            continue;
+        }
+        words += 1;
+        letters.next_back();
+        misplaced += usize::from(letters.any(|c| matches!(c, 'ة' | 'ى')));
+    }
+    (words, misplaced)
+}
+
 /// A sign that its font gives no letter: as such a font has it, or as this project marks it.
 fn is_missing(c: char) -> bool {
     matches!(c, '\0' | MISSING_LETTER)
@@ -227,7 +250,7 @@ fn is_stray_sign(c: char) -> bool {
 mod tests {
     use std::borrow::Cow;
 
-    use super::{Readable, readable};
+    use super::{Readable, misplaced_endings, readable};
 
     fn read(page: &str) -> (String, usize) {
         let read = readable(page);
@@ -247,6 +270,16 @@ mod tests {
                 5
             )
         );
+    }
+
+    #[test]
+    fn a_letter_that_ends_words_is_counted_where_it_does_not() {
+        assert_eq!(misplaced_endings("موارد ميزانية الدولة على مستوى"), (5, 0));
+        assert_eq!(misplaced_endings("ةلمتعلق بقانون ةلمـالية"), (4, 2));
+        // One letter alone, a vowel mark after the ending, and the lines of a page.
+        assert_eq!(misplaced_endings("ة ى سنةٍ\nسنة\nكما"), (3, 0));
+        assert_eq!(misplaced_endings("ميزانية2027الدولة loi"), (2, 0));
+        assert_eq!(misplaced_endings("مصطفىالطيب"), (1, 1));
     }
 
     /// A name of several words is one gap. The next line is another.

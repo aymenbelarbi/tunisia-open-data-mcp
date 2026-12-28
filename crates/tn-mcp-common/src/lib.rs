@@ -120,7 +120,7 @@ pub use text::{
     lacks_arabic_letters, no_arabic_letters_caveat, no_match_caveat, no_match_hint, script_label,
     text_caveats,
 };
-pub use unreadable::{MISSING_LETTER, Readable, UNREADABLE, readable};
+pub use unreadable::{MISSING_LETTER, Readable, UNREADABLE, misplaced_endings, readable};
 pub use window::{
     PastTheEnd, Window, cell_rows, check_offset, documented, next_offset, slice_page,
 };

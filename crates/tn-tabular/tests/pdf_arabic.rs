@@ -290,6 +290,58 @@ fn a_document_that_cannot_be_read_at_all_is_refused_for_what_it_is() {
     );
 }
 
+/// The finance law of 2019 as its file holds it. The font writes `ة` for `ا`, and its figures are
+/// wrong too: `10 702 000 000` on the page comes as `111 111 219 01`.
+const LAW_OF_2019: &str = "ةلمقابي ةلملية ما ةاءةتةو وةلم ما وةا اوةو وةلمـمةخنل ةلمصلئة \
+    وةلقروض بما جمل ي ءينا موة ء ةلعنوة ةاول ءينا موة ء ةلعنوة ةلثا ي ءينا موة ء ةلحساباو \
+    ةلصاصة ف ةلصيينة ءينا وزع هذه ةلممةخنل وفقا لجمول";
+
+/// `ة` and `ى` end a word. A document whose font puts them elsewhere cannot be read, however
+/// much of it looks like Arabic, and the reader cannot tell its right figures from its wrong ones.
+#[test]
+fn a_document_whose_font_names_other_letters_is_refused() {
+    let drawn = |text: &str| -> String { text.chars().rev().collect() };
+    let document = |text: &str| document(&[(20, 700, &drawn(text))]);
+    let read = |text: &str| extract_pdf_text(&document(text), &IngestLimits::default());
+    let refused = read(LAW_OF_2019).unwrap_err();
+    assert!(
+        matches!(refused, PdfError::UnreadableFonts { pages: 1 }),
+        "{refused}"
+    );
+    assert!(refused.to_string().contains("figures"), "{refused}");
+
+    // Two words that the producer ran together have such a letter inside, and are no fault of
+    // the font: three in 36 on a page of the half-yearly report of December 2023.
+    let mut right = "ميزانية الدولة لسنة كما يلي ".repeat(6);
+    right.push_str("ميزانيةالدولة ميزانيةالدولة");
+    assert!(read(&right).is_ok());
+}
+
+/// The draft of the finance law of 2017: most of its words have no letters, and the others are
+/// pieces of words between signs. What is left of it is no text.
+#[test]
+fn a_document_with_most_of_its_words_missing_is_refused() {
+    let mut lines: Vec<(i64, i64, &str)> = Vec::new();
+    for y in 0..12 {
+        lines.push((300, 700 - 20 * y, "\0\0ةن\0"));
+        lines.push((200, 700 - 20 * y, "\0\0\0\0"));
+        lines.push((100, 700 - 20 * y, "13700"));
+    }
+    let refused = extract_pdf_text(&document(&lines), &IngestLimits::default()).unwrap_err();
+    assert!(
+        matches!(refused, PdfError::UnreadableFonts { pages: 1 }),
+        "{refused}"
+    );
+    // A list of places in such a font, with its figures and headings, is still worth reading.
+    for (at, line) in lines.iter_mut().enumerate() {
+        if at % 3 == 0 {
+            line.2 = "ةنسل";
+        }
+    }
+    let list = extract_pdf_text(&document(&lines), &IngestLimits::default()).expect("a list");
+    assert_eq!(list.unreadable_words, [(1, 12)]);
+}
+
 /// A vowel mark with a code of its own that stands alone in an Arabic line is not a word.
 #[test]
 fn a_mark_drawn_on_its_own_leaves_no_trace() {

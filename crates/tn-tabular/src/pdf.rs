@@ -102,11 +102,11 @@ pub enum PdfError {
         pages: usize,
     },
 
-    /// The document has text, and its fonts do not say which letters it is.
+    /// The document has text, and its fonts do not say which letters it is, or say it wrongly.
     #[error(
         "this PDF has {pages} page(s) of text in fonts that do not say which letters they \
-         draw, so none of it can be read here. A person can read it: the file itself is at \
-         the resource's download URL."
+         draw, or name the wrong ones. It cannot be read here: even its figures could come out \
+         wrong. A person can read it: the file itself is at the resource's download URL."
     )]
     UnreadableFonts {
         /// How many pages the document has.
@@ -208,8 +208,8 @@ pub fn reads_as_text(page: &str) -> bool {
 /// - [`PdfError::Malformed`] when the bytes are not a PDF, or the parser cannot
 ///   read them.
 /// - [`PdfError::NoTextLayer`] when the document parses but carries no text.
-/// - [`PdfError::UnreadableFonts`] when it carries text and not one page of it can be read.
-///   That is the scanned-image case, and it is an error on purpose: an empty
+/// - [`PdfError::UnreadableFonts`] when it carries text that its fonts do not let anyone read.
+///   [`PdfError::NoTextLayer`] is the scanned-image case, and it is an error on purpose: an empty
 ///   success would be indistinguishable from an empty document.
 pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfError> {
     extract_pages(bytes, limits, 1)
@@ -280,6 +280,10 @@ pub fn extract_pages(
         }));
     }
 
+    if misread(&read) {
+        return Err(PdfError::UnreadableFonts { pages: total_pages });
+    }
+
     let mut kept: Vec<String> = Vec::new();
     for number in first_page..=total_pages.min(skip.saturating_add(window.count)) {
         let Some(page) = read.texts.get(&number) else {
@@ -302,6 +306,33 @@ pub fn extract_pages(
         page_limit_bytes: plan.page_budget,
         pages_parsed: read.parsed,
     })
+}
+
+/// Whether the fonts of a document keep its text from being read, although some of it looks like
+/// words: more than half of the words lack letters, or at least a fifth of the Arabic ones have a
+/// letter where Arabic never puts it.
+///
+/// Measured on the 147 readable files of a set of 149, most of them from the ministries of finance and
+/// energy and the agriculture observatory. The finance law of 2019 has such a letter in 37 Arabic
+/// words of 100, and no other file in more than two. The draft law of 2017 lacks letters in more
+/// than half of its words, and no other file in more than 41 of 100.
+fn misread(read: &Read) -> bool {
+    const A_SAMPLE: usize = 20;
+    let (mut arabic, mut misplaced, mut words) = (0, 0, 0);
+    for page in read.texts.values() {
+        let (of_page, wrong) = tn_mcp_common::misplaced_endings(page);
+        arabic += of_page;
+        misplaced += wrong;
+        words += page
+            .replace(tn_mcp_common::UNREADABLE, "")
+            .split_whitespace()
+            .count();
+    }
+    let count = |pages: &[(u32, usize)]| pages.iter().map(|(_, words)| words).sum::<usize>();
+    let unreadable = count(&read.unreadable);
+    let lacking = unreadable + count(&read.with_gaps);
+    (arabic >= A_SAMPLE && misplaced * 5 >= arabic)
+        || (lacking >= A_SAMPLE && lacking * 2 > words + unreadable)
 }
 
 /// A file the guard let through, with what is left of its budget.
