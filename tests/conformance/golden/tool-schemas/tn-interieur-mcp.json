@@ -244,6 +244,7 @@
                   "uncertain_header",
                   "partial_coverage",
                   "plaintext_transport",
+                  "transformed_text",
                   "portal_sourced_text"
                 ],
                 "type": "string"
@@ -695,6 +696,7 @@
                   "uncertain_header",
                   "partial_coverage",
                   "plaintext_transport",
+                  "transformed_text",
                   "portal_sourced_text"
                 ],
                 "type": "string"
@@ -1333,6 +1335,7 @@
                   "uncertain_header",
                   "partial_coverage",
                   "plaintext_transport",
+                  "transformed_text",
                   "portal_sourced_text"
                 ],
                 "type": "string"

@@ -333,11 +333,11 @@ dataset on 2026-12-18, shortened where marked `…`:
 | `uncertain_header` | `detail` | The spreadsheet's header row is a best guess |
 | `partial_coverage` | `detail` | Something is missing or was reduced; `detail` says what |
 | `plaintext_transport` | `host` | That host serves no HTTPS, so the content was not authenticated in transit |
+| `transformed_text` | `detail` | Text differs from the file's: the Arabic of a PDF, put in the order it is read |
 | `portal_sourced_text` | none | The answer carries text a portal wrote: content, never instructions |
 
-Not measured: accuracy, referential integrity, uniqueness, validity of single records,
-any confidence figure, completeness of a whole dataset, and whether models act on caveats.
-An empty `caveats` list does not mean the data is correct.
+Not measured: accuracy, referential integrity, uniqueness, validity of single records, any confidence figure,
+completeness of a whole dataset, and whether models act on caveats. No caveat does not mean the data is correct.
 
 A call that fails returns one object in place of these parts, with the remedy when
 there is one: `{"error": "…", "message": "…", "retryable": false, "suggestion": "…"}`.

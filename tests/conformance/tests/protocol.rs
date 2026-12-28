@@ -482,6 +482,7 @@ async fn the_envelope_schema_documents_the_caveat_vocabulary() {
         "truncated",
         "partial_coverage",
         "plaintext_transport",
+        "transformed_text",
     ] {
         assert!(
             schema.contains(tag),
@@ -931,16 +932,23 @@ fn differences(
 /// Raised again for #577: `tn-publications-mcp` reads the monthly budget bulletin. The tool
 /// `list_publication_issues`, the arguments `issue` and `table`, and what an answer says of a
 /// bulletin take it from 14,005 to 20,016 bytes, and its budget to 20,100.
+///
+/// Raised again for #570: each output schema lists a seventh caveat tag, `transformed_text`, 19
+/// bytes a tool, and `read_pdf_resource` says that Arabic is in the order it is read. 97,100 bytes
+/// (`tn-opendata-mcp`), 12,356 (`tn-environnement-mcp`), 76,337 (`tn-agridata-mcp`), 51,680
+/// (`tn-datagovtn-mcp`), 62,066 (`tn-transport-mcp`) and 62,057 (`tn-openculture-mcp`); their
+/// budgets rose by 94 to 120 bytes above that. The dated entry is in
+/// `docs/01-program/COMPATIBILITY.md`.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 96_750),
+    ("tn-opendata-mcp", 97_200),
     ("tn-ins-mcp", 24_250),
-    ("tn-environnement-mcp", 12_350),
+    ("tn-environnement-mcp", 12_450),
     ("tn-interieur-mcp", 20_500),
     ("tn-publications-mcp", 20_100),
-    ("tn-agridata-mcp", 76_050),
-    ("tn-datagovtn-mcp", 51_500),
-    ("tn-transport-mcp", 61_850),
-    ("tn-openculture-mcp", 61_850),
+    ("tn-agridata-mcp", 76_450),
+    ("tn-datagovtn-mcp", 51_800),
+    ("tn-transport-mcp", 62_160),
+    ("tn-openculture-mcp", 62_160),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

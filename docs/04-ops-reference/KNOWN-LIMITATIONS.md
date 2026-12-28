@@ -271,7 +271,7 @@ structure behind it; inferring one would produce rows nobody can check against t
 
 ### The text of a PDF table keeps its numbers apart, and not its columns
 
-The text of a page comes in the order the file draws it, with a space where the page shows a
+The pieces of a page's text come in the order the file draws them, with a space where the page shows a
 gap. Two consequences for a table:
 
 - **The order can differ from the page.** The budget bulletin of December 2025 draws its columns
@@ -293,6 +293,34 @@ its reports 195 pieces of text that ran into their neighbour are now apart. The 
 numbers and loses six lone digits, which now belong to their word: the exponents of `km2` and
 `Nm3`, and the `3` of `3ème`, which a line break used to cut off. The second reader is Poppler's
 `pdftotext`.
+
+### Arabic in a PDF is read, with a few exceptions
+
+Until 2026-12-28 most Arabic from a PDF came with its letters in reverse, because that is how the
+file holds a line drawn from the left. It is now given in the order it is read (#570). On
+85 reports in Arabic (41 monthly and half-yearly budget reports, 40 rainfall and dam reports, 4 other
+finance ministry files) the words were compared, page by page, with those of Poppler's `pdftotext`:
+
+| | Words |
+|---|---|
+| Arabic words of two letters or more in the second reader | 159,420 |
+| The same word in our text, before | 799 |
+| The same word in our text, now | 149,880 |
+| The same letters in another order, now | 4,459, most of them words with `لا`, whose two letters Poppler writes the wrong way round |
+
+Most of the others are words that one reader splits or joins and the other does not. What stays wrong:
+
+- **Fonts that do not say which letters they draw.** Names in 6 of the 40 rainfall reports, all lists of the
+  last 24 hours, and parts of the budget bulletins of January-February 2018, September 2018 and March 2019 stand as
+  `[unreadable]`, and the answer counts them.
+- **Fonts that say it wrongly for single letters.** In the budget reports for the end of 2022 and of 2023, `في` comes as `ي زف`.
+  Nothing in the file tells, so nothing is marked.
+- **The order of words set far apart.** Each run of words is read from the right. Runs with a wide space between
+  them, such as the cells of a table or a heading spread over the page, follow each other as the file draws them.
+- **A few brackets.** Of 6,284 brackets that touch a word on one side, in lines with Arabic, 84 face the wrong
+  way, most of them because the ministry typed them so.
+
+A caveat names the pages whose Arabic was turned. Compare a quotation with the page itself.
 
 ### Some PDFs are refused before they are read
 

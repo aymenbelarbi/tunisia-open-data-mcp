@@ -79,12 +79,12 @@ impl Builder {
         );
         cmap.push_str(&format!("{} beginbfchar\n", chars.len()));
         for c in &chars {
-            let mut units = [0_u16; 2];
-            let encoded: String = c
-                .encode_utf16(&mut units)
-                .iter()
-                .map(|u| format!("{u:04X}"))
-                .collect();
+            let sign = if *c == LAM_ALEF {
+                "لا".to_owned()
+            } else {
+                c.to_string()
+            };
+            let encoded: String = sign.encode_utf16().map(|u| format!("{u:04X}")).collect();
             cmap.push_str(&format!("<{:04X}> <{encoded}>\n", code(*c)));
         }
         cmap.push_str(
@@ -272,6 +272,10 @@ pub(crate) fn save(mut doc: Document) -> Vec<u8> {
 }
 
 /// Draw `text` (bytes in the font's encoding) at the top of the page.
+/// Stands, in a text given to [`Builder::composite_font`], for the one sign that is drawn for lam
+/// and alef together, whose character map gives both letters.
+pub(crate) const LAM_ALEF: char = '\u{E000}';
+
 pub(crate) fn show(font: &str, text: Vec<u8>, hex: bool) -> Vec<Operation> {
     let string = if hex {
         Object::String(text, lopdf::StringFormat::Hexadecimal)

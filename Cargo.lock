@@ -2677,6 +2677,8 @@ dependencies = [
  "tn-observability",
  "tokio",
  "tracing",
+ "unicode-bidi",
+ "unicode-normalization",
 ]
 
 [[package]]

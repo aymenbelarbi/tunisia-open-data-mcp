@@ -121,6 +121,10 @@ flate2 = "1"
 weezl = "0.1"
 csv = "1"
 encoding_rs = "0.8"
+# Arabic from a PDF is drawn from left to right and read from right to left. Both are already in
+# the tree, under lopdf.
+unicode-bidi = "0.3"
+unicode-normalization = "0.1"
 
 # --- html ------------------------------------------------------------------
 scraper = "0.29"

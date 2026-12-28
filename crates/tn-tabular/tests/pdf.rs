@@ -20,7 +20,9 @@ const ARABIC: &str = "وزارة الفلاحة والموارد المائية 
 fn a_text_pdf_reads_page_by_page_in_french_and_arabic() {
     let mut pdf = Builder::new();
     pdf.helvetica("F1");
-    let arabic = pdf.unicode_font("F2", ARABIC);
+    // A producer draws the letters of a line from its left edge.
+    let drawn: String = ARABIC.chars().rev().collect();
+    let arabic = pdf.unicode_font("F2", &drawn);
     pdf.page(show("F1", win_ansi(FRENCH), false));
     pdf.page(show("F2", arabic, true));
     let bytes = pdf.bytes();

@@ -1,0 +1,240 @@
+//! Words that no one can read, because their font does not say which letters it draws (#570).
+//!
+//! A PDF's font can carry a map from its signs to letters, and the map can be missing or wrong.
+//! The page looks right and its text is `íè÷çÖ]l^` for the name of a town, or a row of zero bytes.
+//! Passed on, such a word reads as a fault of the reader's own, or worse: with its zero bytes
+//! taken out, what is left of it looks like a short Arabic word.
+
+use std::borrow::Cow;
+
+/// What stands in a page's text for words that cannot be read. Neighbours share one.
+pub const UNREADABLE: &str = "[unreadable]";
+
+/// A page's text with [`UNREADABLE`] in place of the words that cannot be read, and how many
+/// words that is.
+///
+/// A word cannot be read when
+///
+/// - signs without any code make up a third of it, or stand in it beside Arabic letters. One
+///   such sign on its own is a bullet;
+/// - or its page is one where a font has a wrong map, and it has a letter that neither Arabic,
+///   nor French, nor English writes, or a sign such as `‡` or `^` beside Latin letters. Such a
+///   page has at least three words with both. A name in another language has the letter and not
+///   the sign, and a formula has the sign and not the letter.
+#[must_use]
+pub fn without_unreadable(page: &str) -> (Cow<'_, str>, usize) {
+    let wrong_map = page
+        .split_whitespace()
+        .filter(|word| is_garbled(word))
+        .count()
+        >= 3;
+    let unreadable = |word: &str| lacks_codes(word) || (wrong_map && has_wrong_codes(word));
+    if !page.split_whitespace().any(unreadable) {
+        return (Cow::Borrowed(page), 0);
+    }
+    let mut text = String::with_capacity(page.len());
+    let mut words = 0;
+    // Where the last mark ends, while nothing but blanks has followed it.
+    let mut mark: Option<usize> = None;
+    for piece in page.split_inclusive(char::is_whitespace) {
+        let word = piece.trim_end();
+        if word.is_empty() {
+            text.push_str(piece);
+        } else if unreadable(word) {
+            words += 1;
+            let same_line = mark.filter(|end| {
+                text.get(*end..)
+                    .is_some_and(|blanks| !blanks.contains('\n'))
+            });
+            match same_line {
+                Some(end) => text.truncate(end),
+                None => text.push_str(UNREADABLE),
+            }
+            mark = Some(text.len());
+            text.push_str(piece.get(word.len()..).unwrap_or_default());
+        } else {
+            mark = None;
+            text.push_str(piece);
+        }
+    }
+    (Cow::Owned(text), words)
+}
+
+/// Whether signs without a code make up a third of a word, or stand beside Arabic letters.
+fn lacks_codes(word: &str) -> bool {
+    let missing = word
+        .chars()
+        .filter(|c| matches!(c, '\0' | '\u{FFFD}'))
+        .count();
+    let signs = word.chars().count();
+    missing > 0
+        && signs > 1
+        && (missing * 3 >= signs || word.chars().any(|c| matches!(c, '\u{0621}'..='\u{064A}')))
+}
+
+/// Whether a word of a page with a wrong map comes from it.
+fn has_wrong_codes(word: &str) -> bool {
+    let latin = |c: char| c.is_alphabetic() && c < '\u{0250}';
+    word.chars().any(is_foreign_letter)
+        || (word.chars().any(is_stray_sign) && word.chars().any(latin))
+}
+
+/// Whether a word mixes letters and signs as only a wrong map does.
+fn is_garbled(word: &str) -> bool {
+    word.chars().any(is_foreign_letter) && word.chars().any(is_stray_sign)
+}
+
+/// A letter from the upper half of the Western code pages that French does not use. A font with a
+/// wrong map draws Arabic with these codes.
+fn is_foreign_letter(c: char) -> bool {
+    matches!(
+        c,
+        'Á' | 'Ã'
+            | 'Å'
+            | 'Ì'
+            | 'Í'
+            | 'Ð'
+            | 'Ñ'
+            | 'Ò'
+            | 'Ó'
+            | 'Õ'
+            | 'Ö'
+            | 'Ø'
+            | 'Ú'
+            | 'Ý'
+            | 'Þ'
+            | 'ß'
+            | 'á'
+            | 'ã'
+            | 'å'
+            | 'ì'
+            | 'í'
+            | 'ð'
+            | 'ñ'
+            | 'ò'
+            | 'ó'
+            | 'õ'
+            | 'ö'
+            | 'ø'
+            | 'ú'
+            | 'ý'
+            | 'þ'
+            | 'Ş'
+            | 'ş'
+            | 'Š'
+            | 'š'
+            | 'Ž'
+            | 'ž'
+            | 'ƒ'
+    )
+}
+
+/// A sign from the same codes that no language writes inside a word.
+fn is_stray_sign(c: char) -> bool {
+    matches!(
+        c,
+        '^' | ']'
+            | '['
+            | '{'
+            | '}'
+            | '<'
+            | '>'
+            | '|'
+            | '‡'
+            | '†'
+            | 'ˆ'
+            | '‰'
+            | '‚'
+            | '„'
+            | '…'
+            | '÷'
+            | '×'
+            | '¢'
+            | '¤'
+            | '¥'
+            | '¬'
+            | '¶'
+            | '·'
+            | '¦'
+            | '¸'
+    ) || matches!(c, '\u{F100}'..='\u{F8FF}')
+}
+
+#[cfg(test)]
+mod tests {
+    use std::borrow::Cow;
+
+    use super::without_unreadable;
+
+    fn read(page: &str) -> (String, usize) {
+        let (text, words) = without_unreadable(page);
+        (text.into_owned(), words)
+    }
+
+    /// Two lines of the rainfall list of 6 November 2026: the towns in a font with a wrong map,
+    /// the millimetres and the governorate in others.
+    #[test]
+    fn the_names_of_a_font_with_a_wrong_map_are_left_out() {
+        assert_eq!(
+            read("‡]ˆÇÖ]<Ý^· 31 <íéfé×Î 28 <íè…]ç] 1 باجة\ná^ßr‰ 4,1 <‚·_<ë‚é‰ 1,6 بنزرت"),
+            (
+                "[unreadable] 31 [unreadable] 28 [unreadable] 1 باجة\n[unreadable] 4,1 \
+                 [unreadable] 1,6 بنزرت"
+                    .to_owned(),
+                5
+            )
+        );
+    }
+
+    /// A name of several words is one gap. The next line is another.
+    #[test]
+    fn neighbours_share_one_mark() {
+        assert_eq!(
+            read("íè÷çÖ] l^Þ] ‚ŠÒ 12\nl^éÛÒ °Þ‚Ú\náæ‚ÛÂ"),
+            ("[unreadable] 12\n[unreadable]\n[unreadable]".to_owned(), 6)
+        );
+    }
+
+    /// The budget report of a year ago has letters without a code between letters that have one.
+    /// Without the zero bytes the first word would read `ات`.
+    #[test]
+    fn a_word_with_missing_codes_is_left_out() {
+        assert_eq!(
+            read("ا\0\0\0\0ت 14 390,0 \0\0\0\0"),
+            ("[unreadable] 14 390,0 [unreadable]".to_owned(), 2)
+        );
+    }
+
+    /// Many fonts give no code to the one sign for `ff` or `ffi`. The word can still be told.
+    #[test]
+    fn a_french_word_that_lacks_one_sign_stays() {
+        let page = "L'e\0ectif des e\0acements";
+        assert_eq!(read(page), (page.to_owned(), 0));
+    }
+
+    /// The monthly energy reports before 2020 begin a list's entries with such a sign.
+    #[test]
+    fn a_bullet_without_a_code_is_no_word() {
+        let page = "\0  Champ Hasdrubal : baisse de la production de 27%.";
+        assert_eq!(read(page), (page.to_owned(), 0));
+    }
+
+    #[test]
+    fn a_page_that_can_be_read_is_not_touched() {
+        for page in [
+            "Recettes fiscales (1) 14 390,0 -12,5 % <3> {a} n° 5 — « Œuvre »",
+            "كميات الأمطار (مم) 31",
+            // Letters of other languages, without the signs.
+            "Köln, Übergröße, Łódź, İstanbul, Señor Ibáñez, São Tomé, Århus, Þingvellir",
+            // The signs, without the letters.
+            "x^2 + y^2 = z^2 ‡ a^b‡ {x}^{n} 5‰ 3×4 n÷2",
+            // Both, in fewer than three words.
+            "Þ^·x Ý^·y",
+        ] {
+            assert!(
+                matches!(without_unreadable(page), (Cow::Borrowed(same), 0) if same == page),
+                "{page}"
+            );
+        }
+    }
+}

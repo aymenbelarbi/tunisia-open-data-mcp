@@ -478,7 +478,7 @@ impl CkanMcpServer {
         description = "Extract the text of a PDF resource, page by page. Most Tunisian government \
             PDFs are reports, decrees and price lists with a real text layer — 23 of 35 sampled on \
             2026-12-07 — and this reads those. Two numbers of a row are kept apart by a space, \
-            and no table is rebuilt. A PDF that is a scanned image is refused with a clear reason \
+            Arabic is given in the order it is read, and no table is rebuilt. A PDF that is a scanned image is refused with a clear reason \
             rather than returned empty, because there is no text in it to find. Use \
             read_tabular_resource for XLSX, XLS and CSV."
     )]

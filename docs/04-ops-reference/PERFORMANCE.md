@@ -435,7 +435,7 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Nine later changes replaced counts in that file and in the debug baseline, and two added
+Ten later changes replaced counts in that file and in the debug baseline, and two added
 rows. Every time, CPU and memory figure of the rows that were there is still the 2026-12-19
 measurement.
 
@@ -462,6 +462,9 @@ measurement.
   one, and by the same for each call of a workflow. Over stdio they did not change.
 - On 2026-12-28, for #615: the six handshake `tools_list_bytes` rose by 73 (the description of
   `read_pdf_resource` says that numbers are kept apart and no table is rebuilt).
+- On 2026-12-28, for #570: the six handshake `tools_list_bytes` rose by 212 (the caveat tag
+  `transformed_text` in each tool's output schema, and the order of Arabic in the description of
+  `read_pdf_resource`).
 - On 2026-12-28, for #571: the rows of `tn-publications-mcp` were added, measured that day on the
   4-core Intel Xeon machine type the table below gives, with the same command. No count of another
   program changed.

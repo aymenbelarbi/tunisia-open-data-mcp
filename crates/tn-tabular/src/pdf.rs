@@ -101,6 +101,17 @@ pub enum PdfError {
         /// How many pages the scan holds.
         pages: usize,
     },
+
+    /// The document has text, and its fonts do not say which letters it is.
+    #[error(
+        "this PDF has {pages} page(s) of text in fonts that do not say which letters they \
+         draw, so none of it can be read here. A person can read it: the file itself is at \
+         the resource's download URL."
+    )]
+    UnreadableFonts {
+        /// How many pages the document has.
+        pages: usize,
+    },
 }
 
 /// Text extracted from one PDF.
@@ -129,6 +140,12 @@ pub struct PdfText {
     /// Pages the parser failed on, numbered from 1, each present in [`Self::pages`] as an
     /// empty page. Only pages it was asked to read are here.
     pub failed_pages: Vec<u32>,
+    /// Pages whose Arabic is in another order than in the file: the one it is read in, by
+    /// [`tn_mcp_common::reading_order`].
+    pub turned_pages: Vec<u32>,
+    /// Pages with words that no one can read, and how many. In [`Self::pages`] these words are
+    /// [`tn_mcp_common::UNREADABLE`].
+    pub unreadable_words: Vec<(u32, usize)>,
     /// What reading one page may hold, in bytes.
     pub page_limit_bytes: u64,
     /// Pages whose text was extracted: the window asked for, and the first few pages read
@@ -179,6 +196,7 @@ pub fn reads_as_text(page: &str) -> bool {
 /// - [`PdfError::Malformed`] when the bytes are not a PDF, or the parser cannot
 ///   read them.
 /// - [`PdfError::NoTextLayer`] when the document parses but carries no text.
+/// - [`PdfError::UnreadableFonts`] when it carries text and not one page of it can be read.
 ///   That is the scanned-image case, and it is an error on purpose: an empty
 ///   success would be indistinguishable from an empty document.
 pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfError> {
@@ -231,7 +249,7 @@ pub fn extract_pages(
     let readable = read
         .texts
         .values()
-        .filter(|page| reads_as_text(page))
+        .filter(|page| reads_as_text(&page.replace(tn_mcp_common::UNREADABLE, "")))
         .count();
 
     if readable == 0 {
@@ -239,6 +257,9 @@ pub fn extract_pages(
         if plan.too_large.is_empty() {
             if !read.failed.is_empty() {
                 return Err(parser_failed());
+            }
+            if !read.unreadable.is_empty() {
+                return Err(PdfError::UnreadableFonts { pages: total_pages });
             }
             return Err(PdfError::NoTextLayer { pages: total_pages });
         }
@@ -263,6 +284,8 @@ pub fn extract_pages(
         truncated,
         skipped_pages: plan.too_large.into_iter().collect(),
         failed_pages: read.failed,
+        turned_pages: read.turned,
+        unreadable_words: read.unreadable,
         page_limit_bytes: plan.page_budget,
         pages_parsed: read.parsed,
     })
@@ -346,6 +369,9 @@ struct Read {
     parsed: usize,
     /// Pages the parser failed on, from 1.
     failed: Vec<u32>,
+    /// As in [`PdfText`].
+    turned: Vec<u32>,
+    unreadable: Vec<(u32, usize)>,
 }
 
 /// A page as the caller reads it: trimmed, and cut at the cell cap with a marker.
@@ -389,6 +415,8 @@ fn read_pages(checked: Checked<'_>, window: &Window) -> Result<(Read, PagePlan),
         cut: Vec::new(),
         parsed: 0,
         failed: Vec::new(),
+        turned: Vec::new(),
+        unreadable: Vec::new(),
     };
     let mut kept: usize = 0;
     for number in 1..=total_pages {
@@ -424,13 +452,22 @@ fn read_pages(checked: Checked<'_>, window: &Window) -> Result<(Read, PagePlan),
             read.texts.insert(number, String::new());
             continue;
         }
+        let page = page.finish();
         if page.stopped {
             read.cut.push(number);
         }
-        if in_window {
-            kept = kept.saturating_add(page.text.len().min(window.page_cap));
+        if page.turned {
+            read.turned.push(page_num);
         }
-        read.texts.insert(number, page.text);
+        let (text, words) = tn_mcp_common::without_unreadable(&page.text);
+        let text = text.into_owned();
+        if words > 0 {
+            read.unreadable.push((page_num, words));
+        }
+        if in_window {
+            kept = kept.saturating_add(text.len().min(window.page_cap));
+        }
+        read.texts.insert(number, text);
     }
     Ok((read, plan))
 }

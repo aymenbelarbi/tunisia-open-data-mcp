@@ -114,7 +114,7 @@ fn shape_only(root: &mut Map<String, Value>) {
     drop_rust_formats(root, false);
 }
 
-/// `caveats.items`' six-variant union to `{"caveat": one of the six tags}`.
+/// `caveats.items`' seven-variant union to `{"caveat": one of the seven tags}`.
 ///
 /// Validation stays true: each variant is an object with a `caveat` tag, and the
 /// collapsed schema admits every one of them. It admits more — any extra field — which
