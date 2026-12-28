@@ -165,6 +165,7 @@ tenants and billing is missing.
 | `fetch` on `tn-ins-mcp` | `documents` |
 | `fetch` on `tn-interieur-mcp` | `documents` |
 | `fetch` on `tn-opendata-mcp` | `documents` |
+| `fetch` on `tn-publications-mcp` | `documents` |
 | `find_agricultural_cooperatives` | `catalogue records` |
 | `find_crop_production_data` | `catalogue records` |
 | `find_cultural_events` | `places and lines` |
@@ -183,15 +184,18 @@ tenants and billing is missing.
 | `list_ins_cubes` | `ins catalogue` |
 | `list_organizations` | `catalogue records` |
 | `list_portals` | `catalogue records` |
+| `list_publications` | `yearly series` |
 | `list_themes` | `catalogue records` |
 | `query_tabular_dataset` | `datastore rows` |
 | `read_environment_inventory` | `spreadsheet tables` |
 | `read_pdf_resource` | `pdf text` |
+| `read_publication_table` | `yearly series` |
 | `read_tabular_resource` | `spreadsheet tables` |
 | `search` on `tn-environnement-mcp` | `documents` |
 | `search` on `tn-ins-mcp` | `documents` |
 | `search` on `tn-interieur-mcp` | `documents` |
 | `search` on `tn-opendata-mcp` | `documents` |
+| `search` on `tn-publications-mcp` | `documents` |
 | `search_ins_indicators` | `ins catalogue` |
 | `search_interior_datasets` | `crawled pages` |
 | `search_tunisian_open_data` | `catalogue records` |
@@ -236,6 +240,19 @@ column with none carries nothing (ADR-0002 item 8; see [value-states.md](value-s
 Each returned column with a blank cell or a marker such as `n/a` carries `value_states`, a
 count of its returned cells in each state; a blank cell is `empty` there (see
 [value-states.md](value-states.md)).
+
+### `yearly series`
+
+`read_publication_table`, and `list_publications`, which lists them. A finance ministry workbook read by the rules of [MCP-11](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read): one column for each year and status, one row for each label.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | `rows[].values` holds one number or `null` for each entry of `columns`. A label, a note and a header are text. | implemented | `crates/tn-html-crawl/src/publications/table.rs#SeriesRow`, `crates/tn-html-crawl/src/publications/table.rs#SeriesColumn` | `crates/tn-html-crawl/tests/finances_workbooks.rs#the_worked_examples_of_the_specification` |
+| Null and empty | An empty cell is `null`. A cell that holds something other than a number is `null` too, and `gaps` names it and why. A number no label explains is not served, and `left_out` says where it is. | implemented | `crates/tn-html-crawl/src/publications/finances.rs#read_series` | `crates/tn-html-crawl/tests/finances_workbooks.rs#a_cell_that_is_not_a_number_is_a_gap_and_not_a_zero`, `crates/tn-html-crawl/tests/finances_workbooks.rs#every_number_is_served_or_named_as_not_served` |
+| Decimal and thousands | Only numeric cells are figures. A number written as text is `unreadable`, never parsed. | implemented | `crates/tn-html-crawl/src/publications/finances.rs#figure` | `crates/tn-html-crawl/tests/finances_workbooks.rs#a_cell_that_is_not_a_number_is_a_gap_and_not_a_zero` |
+| Precision and rounding | None applied: the double the workbook stores, not the rounded number it shows. The deficit of 2025 is `-9249.05999999999` where the sheet shows −9,249.06. | implemented | `crates/tn-html-crawl/src/publications/finances.rs#figure` | `crates/tn-html-crawl/tests/finances_workbooks.rs#every_number_is_served_or_named_as_not_served` |
+| Dates and periods | `columns[].year` is a calendar year read from the header, and `label` is the header as written. `status` says what the figure is: `budget_law`, `amended_budget_law`, `result` or `not_stated`. | implemented | `crates/tn-html-crawl/src/publications/finances.rs#read_columns` | `crates/tn-html-crawl/tests/finances_workbooks.rs#sixty_three_columns_from_1986_to_the_budget_law_of_2026` |
+| Unit and scale | `million TND`, `fraction of GDP` (`0.055` is 5.5%) or `fraction`, read from the sheet and written out in English. Nothing is converted or scaled. | implemented | `crates/tn-html-crawl/src/publications/finances.rs#unit_of` | `crates/tn-html-crawl/tests/finances_workbooks.rs#units_come_from_the_sheet` |
 
 ### `ins observations`
 

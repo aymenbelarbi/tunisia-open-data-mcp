@@ -84,6 +84,18 @@
         "cpu_ms": 200,
         "peak_rss_growth_kib": 32768
       },
+      "tool-list_publications": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-read_publication_table": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-publications": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
       "csv-at-the-cell-cap": {
         "cpu_ms": 30000,
         "peak_rss_growth_kib": 623616
@@ -171,6 +183,18 @@
         "peak_rss_growth_kib": 32768
       },
       "tool-search-interior": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_publications": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-read_publication_table": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-publications": {
         "cpu_ms": 200,
         "peak_rss_growth_kib": 32768
       },

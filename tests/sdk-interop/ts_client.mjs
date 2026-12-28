@@ -31,7 +31,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PROGRAMS = ['tn-agridata-mcp', 'tn-datagovtn-mcp', 'tn-environnement-mcp', 'tn-ins-mcp',
-  'tn-interieur-mcp', 'tn-openculture-mcp', 'tn-opendata-mcp', 'tn-transport-mcp'];
+  'tn-interieur-mcp', 'tn-openculture-mcp', 'tn-opendata-mcp', 'tn-publications-mcp',
+  'tn-transport-mcp'];
 const CLIENT = 'ts';
 const CALL_TIMEOUT = 120_000;
 const UNLISTED_URI = 'ui://tn-gov-data/not-listed.html';

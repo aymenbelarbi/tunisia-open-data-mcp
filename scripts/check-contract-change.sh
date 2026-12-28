@@ -8,7 +8,7 @@
 #   ./scripts/check-contract-change.sh --skip-ok          # a skipped comparison exits 0 (the gate), still says SKIPPED
 #
 # It compares the golden contract record (`tests/conformance/golden/`: every tool object of the
-# eight binaries and every `instructions` string) at the last release with the record now, and
+# nine binaries and every `instructions` string) at the last release with the record now, and
 # requires a `### Breaking` or `### Deprecated` entry in the changelog for each removed tool,
 # removed or retyped argument or output field, newly required argument and newly deprecated
 # tool. An argument whose type only gains `null` is listed and needs no entry: every call that

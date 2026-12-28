@@ -19,7 +19,7 @@ copy is how the last three drift defects in this repository started.
 | stdio | JSON-RPC over stdin and stdout | Claude Desktop, Cursor, a local CLI. The default and the primary install story |
 | Streamable HTTP | HTTP, authenticated at the MCP edge | Team and shared deployments |
 
-`Transport::from_env` reads `TN_MCP_TRANSPORT` and all eight binaries call it. Only the value
+`Transport::from_env` reads `TN_MCP_TRANSPORT` and all nine binaries call it. Only the value
 `http` selects Streamable HTTP; anything unrecognised falls back to stdio, the mode that
 cannot be exposed to a network by accident. A typo must not open a port.
 

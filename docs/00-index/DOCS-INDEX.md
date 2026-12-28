@@ -76,7 +76,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`MCP-08-data-industrie-gov-tn-8.md`](../02-server-specs/MCP-08-data-industrie-gov-tn-8.md) | Why no server was built for the industry portal: the portal is dead. |
 | [`MCP-09-registre-data-gov-tn-9.md`](../02-server-specs/MCP-09-registre-data-gov-tn-9.md) | Why no server was built for the public data inventory register: it holds almost nothing. |
 | [`MCP-10-openbaladiati-10.md`](../02-server-specs/MCP-10-openbaladiati-10.md) | Why the municipal portal is parked: the domain no longer publishes municipal data. |
-| [`MCP-11-finances-gov-tn-11.md`](../02-server-specs/MCP-11-finances-gov-tn-11.md) | The finance ministry's budget and debt workbooks: which files, how a year and its status are read, what is answered. Not built yet. |
+| [`MCP-11-finances-gov-tn-11.md`](../02-server-specs/MCP-11-finances-gov-tn-11.md) | The finance ministry's budget and debt workbooks: which files, how a year and its status are read, what is answered. |
 | [`DATA-MODEL-REFERENCE.md`](../04-ops-reference/DATA-MODEL-REFERENCE.md) | The data shapes the portals return and the domain models built from them. |
 | [`value-conventions.md`](../07-reference/value-conventions.md) | Per result family: types, nulls, number and date reading, units, each tied to code. |
 | [`value-states.md`](../07-reference/value-states.md) | The five value states, which code emits each, and the fixture that shows it. |
@@ -115,7 +115,7 @@ the current facts.
 | [`repo-architecture.md`](../05-architecture/repo-architecture.md) | The crates, binaries, tools, tests, scripts and workflows, regenerated from the tree. |
 | [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) | Where state lives, and what callers are told about the age of what they get. |
 | [`parser-worker.md`](../05-architecture/parser-worker.md) | How legacy XLS and PDF files are parsed in a worker process, killed, and memory-capped. |
-| [`publications-program.md`](../05-architecture/publications-program.md) | How the program for publishers of files finds an issue, reads it and answers with a cell, and what it does when it cannot. Not built yet. |
+| [`publications-program.md`](../05-architecture/publications-program.md) | How the program for publishers of files finds an issue, reads it and answers with a cell, and what it does when it cannot. |
 | [`ins-request-checks.md`](../05-architecture/ins-request-checks.md) | How an INS answer is checked against what was asked before it is returned. |
 
 ### Decision records
@@ -147,7 +147,7 @@ the current facts.
 | [`ADR-0022`](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md) | Over HTTP a client of a revision before `2026-07-28` works in a session; a `2026-07-28` request has none. |
 | [`ADR-0023`](../05-architecture/decisions/ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) | Over stdio a faulty line is answered, a program stops within a stated time after its input ends, and pings are sent; results name the server, metadata keys have a reverse DNS prefix, and the end of a subscription is announced. |
 | [`ADR-0024`](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md) | Any public source about Tunisia that passes five tests is admitted, whoever publishes it. The answer names the kind of publisher and relays the terms of reuse it states, or that it states none. |
-| [`ADR-0025`](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) | Publishers that put files on their own sites are read by one program, `tn-publications-mcp`, with one adapter per publisher and six tools. Not built yet. |
+| [`ADR-0025`](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) | Publishers that put files on their own sites are read by one program, `tn-publications-mcp`, with one adapter per publisher and six tools, four of them in the first release. |
 
 ## Change the code
 

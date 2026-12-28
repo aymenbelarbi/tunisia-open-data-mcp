@@ -70,17 +70,16 @@ one-portal server crate that would exist only for symmetry.
    (`crates/tn-observability/src/drift.rs`). Release tooling writes to `dist/`, which is not
    committed and is outside the crate graph.
 4. Nothing depends on `servers/`. Anything two binaries need moves down into a crate, which
-   is why five binaries are about 20 lines long. The rule is about the `servers/` directory,
+   is why the CKAN binaries are about 20 lines long. The rule is about the `servers/` directory,
    not about the word "server": the crate named `tn-ckan-server` lives in `crates/` so that
    it can be depended upon.
 5. No cycles, including through features. `tn-http/mcp` enables `tn-mcp-common`, so
    `tn-mcp-common` must never depend on `tn-http`.
 
-### Planned: `tn-publications-mcp`
+### `tn-publications-mcp`
 
-Not built. The program for publishers of files will depend on `tn-html-crawl`, like
-`tn-interieur-mcp` and `tn-environnement-mcp`, and adds no crate and no edge between crates. Its module moves to a
-crate when a second program needs it or when it passes 4,000 lines
+The program for publishers of files depends on `tn-html-crawl`, like `tn-interieur-mcp` and
+`tn-environnement-mcp`. It added no crate and no edge between crates. Its module moves to a crate when a second program needs it or when it passes 4,000 lines
 ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)).
 
 ## The `mcp` feature, and why it exists
@@ -96,7 +95,7 @@ So the mapping lives in the client crates behind an optional `mcp` feature, off 
 Servers turn it on. `tn-ckan-client/mcp` enables `tn-http/mcp` transitively, so the two
 mappings cannot be pulled in separately and drift apart.
 
-The alternative is for each of the eight binaries to map transport errors to tool errors
+The alternative is for each of the nine binaries to map transport errors to tool errors
 itself. That is the drift the shared crates exist to prevent, and it would be invisible: a
 portal outage misclassified as a protocol error still compiles and returns, and stops the
 model from ever learning the portal is down.

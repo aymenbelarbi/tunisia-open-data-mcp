@@ -130,7 +130,7 @@ fn merging_two_routers_in_either_order_yields_the_same_catalog() {
 //
 // The real check is `every_tool_name_is_lowercase_snake_case` in
 // `tests/conformance/tests/protocol.rs`, which runs the same predicate over
-// `surfaces()` — every name all four servers actually publish.
+// `surfaces()` — every name all five servers actually publish.
 
 #[test]
 fn an_envelope_serializes_into_the_shape_a_tool_returns() {

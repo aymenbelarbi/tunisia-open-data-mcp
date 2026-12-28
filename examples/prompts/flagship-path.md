@@ -145,6 +145,16 @@ Search works in French or Arabic: `sécurité routière` or `السلامة ال
 catalogue was published between 2013 and 2015, and the answers give the years each dataset
 covers.
 
+### State budget (`tn-publications-mcp`)
+
+> How large was the state budget deficit in 2025, and what does the 2026 budget plan?
+
+The assistant calls `read_publication_table` once, with `finances/public-finance-indicators`. The
+answer gives the budget law and the result of 2025 and the budget law of 2026, each with its unit
+and its cell in the ministry's workbook.
+
+A plan and a result are different figures. If the assistant gives one number, ask which it is.
+
 ## What every answer carries
 
 Every result is wrapped in the same envelope: the data, where it came from, when it was

@@ -1,6 +1,6 @@
 # The official conformance suite and the MCP Inspector
 
-On 2026-12-22 the protocol's own conformance suite ran against all eight programs and a test
+On 2026-12-22 the protocol's own conformance suite ran against every program built then and a test
 fixture, at two revisions of the specification, with no network. It made 1,575 checks:
 984 passed, 539 are in the baseline as not applying, and 52 are information only. None
 failed or warned outside the baseline, and no baseline entry was left over. The MCP Inspector's
@@ -41,7 +41,7 @@ official SDK clients are in [SECOND-CLIENT-RUN.md](SECOND-CLIENT-RUN.md).
 
 Both versions are pinned in `tests/official-conformance/package.json`, with a lock file.
 
-The subjects are the eight programs and `tn-conformance-fixture`. The suite cannot send a
+The subjects are the programs and `tn-conformance-fixture`. The suite cannot send a
 bearer token, and a program refuses to serve HTTP without one. So the script starts each
 subject on `127.0.0.1` with a random token and puts a local pass-through proxy in front of it
 that adds the token. The proxy changes nothing else.
@@ -74,7 +74,7 @@ every baseline entry, and the fixture's answers.
 
 ## Recorded run, version 1.3.0
 
-Run on 2026-12-22 from 20:38:39 to 20:39:21 UTC, on Linux, against the eight programs of
+Run on 2026-12-22 from 20:38:39 to 20:39:21 UTC, on Linux, against the programs of
 the 1.3.0 release archive (static `x86_64-unknown-linux-musl`) and the test fixture built
 from the same commit. Node 22.23.5. Result: pass.
 
@@ -171,7 +171,7 @@ and still is.
 ## The test fixture
 
 The suite checks tool calls by calling tools with fixed names, such as `test_simple_text`
-and `test_tool_with_progress`. The eight programs serve Tunisian open data and have no such
+and `test_tool_with_progress`. The programs serve Tunisian open data and have no such
 tools, so against them those checks can only report a missing tool.
 
 `tn-conformance-fixture` has those tools and nothing else of its own. It is built from the

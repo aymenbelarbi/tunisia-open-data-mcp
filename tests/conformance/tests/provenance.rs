@@ -85,6 +85,10 @@ const MODULES: &[Module] = &[
         source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
     },
     Module {
+        path: "crates/tn-html-crawl/src/publications/server.rs",
+        source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+    },
+    Module {
         path: "crates/tn-ins-client/src/server.rs",
         source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
     },
@@ -210,11 +214,13 @@ fn every_module_that_builds_a_result_uses_a_named_constructor() {
 }
 
 #[test]
-fn for_server_is_used_by_exactly_one_tool() {
+fn for_server_is_used_by_two_tools() {
     // The exemption, pinned. `list_portals` reports which portals answered,
     // from measurements this process took — there is no upstream document to
-    // cite. A second use of `for_server` means a second tool has decided its
-    // answer has no source, which is worth a reviewer looking at.
+    // cite. `list_publications` returns the list that program holds in its own
+    // code, and asks the ministry nothing (#571). A third use of `for_server`
+    // means a third tool has decided its answer has no source, which is worth a
+    // reviewer looking at.
     let users: Vec<&str> = MODULES
         .iter()
         .filter(|m| m.source.contains("ResultEnvelope::for_server"))
@@ -223,7 +229,10 @@ fn for_server_is_used_by_exactly_one_tool() {
 
     assert_eq!(
         users,
-        ["crates/tn-ckan-server/src/server.rs"],
+        [
+            "crates/tn-ckan-server/src/server.rs",
+            "crates/tn-html-crawl/src/publications/server.rs"
+        ],
         "`for_server` means \"this answer has no upstream document\". Adding a \
          use of it is a claim about a tool, not a convenience."
     );

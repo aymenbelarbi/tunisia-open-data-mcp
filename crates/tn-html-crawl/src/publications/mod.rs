@@ -4,7 +4,14 @@
 //! socket and parses no file: `tn-http` fetches and `tn-tabular` parses.
 
 mod finances;
+mod registry;
+mod server;
 mod table;
 
-pub use finances::{LayoutError, read_series};
-pub use table::{Gap, GapReason, Note, Series, SeriesColumn, SeriesRow, Status};
+pub use finances::{FinancesClient, HOST, LayoutError, PublishedFile, SITE, read_series};
+pub use server::{
+    ColumnsLeftOut, PublicationFetchArgs, PublicationList, PublicationSearchArgs,
+    PublicationSummary, PublicationTable, PublicationsMcpServer, ReadTableArgs,
+    derived_field_inventory,
+};
+pub use table::{Gap, GapReason, LeftOut, Note, Series, SeriesColumn, SeriesRow, Status};

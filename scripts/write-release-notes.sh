@@ -55,7 +55,7 @@ if [ "$(chars "$PAGE")" -gt "$LIMIT" ]; then
     echo
     echo "## The files"
     echo
-    echo "- \`tunisia-open-data-mcp-$VERSION-<target>.tar.gz\`: the eight servers for one platform, one archive"
+    echo "- \`tunisia-open-data-mcp-$VERSION-<target>.tar.gz\`: the nine servers for one platform, one archive"
     echo "  per target built and smoke-tested on the release machine (see \`release-manifest.txt\`)."
     echo "- \`SHA256SUMS\` and one \`.sha256\` per archive."
     echo "- \`workspace.cdx.json\` and the per-crate \`*.cdx.json\`: the software bill of materials."

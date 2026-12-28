@@ -104,7 +104,12 @@ fn domain_modules() -> Vec<PathBuf> {
         ("tn-ins-client", &["server.rs"][..]),
         (
             "tn-html-crawl",
-            &["environnement_server.rs", "interieur_server.rs"][..],
+            &[
+                "environnement_server.rs",
+                "interieur_server.rs",
+                // `publications/server.rs`.
+                "server.rs",
+            ][..],
         ),
     ] {
         let src = root.join("crates").join(partly).join("src");

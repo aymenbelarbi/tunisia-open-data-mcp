@@ -1,6 +1,6 @@
 # Architecture overview
 
-This document answers one question for a contributor: what do the eight programs share, and
+This document answers one question for a contributor: what do the nine programs share, and
 what differs from portal to portal? Each property below can be checked, and where a test
 checks it, the test is named. The inventory (which crates exist, which binaries, how many
 tools, where the caches are) is in
@@ -8,26 +8,27 @@ tools, where the caches are) is in
 the tree in eight marked regions, so its numbers are the ones to trust. This document does
 not restate it.
 
-Ten portals are specified in [`../02-server-specs/`](../02-server-specs/). Eight binaries
+Eleven sources are specified in [`../02-server-specs/`](../02-server-specs/). Nine binaries
 are built, from three server-side crates.
 [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) records why the rest are not.
 
-![Each program is served by one of four server implementations. All of them share the same dispatch, result envelope, transport entry point and HTTP client, and only the HTTP client reaches a portal.](../assets/diagrams/server-implementations.svg)
+![Each program is served by one of five server implementations. All of them share the same dispatch, result envelope, transport entry point and HTTP client, and only the HTTP client reaches a portal.](../assets/diagrams/server-implementations.svg)
 
 ## The shape of the problem
 
-Seven upstream data sources are served. Four run CKAN's Action API (three of them answer,
+Eight upstream data sources are served. Four run CKAN's Action API (three of them answer,
 on three different CKAN versions), one is a Prognoz BI box answering plain XML over HTTP,
-and two have no API at all and are read as HTML. The transport portal has not answered since
+and three have no API at all: two are read as HTML, and the finance ministry's workbooks are
+found on its pages. The transport portal has not answered since
 2026-10-12. Two portals serve no HTTPS. One ships a broken TLS chain. Three are
 intermittently flaky ([`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) has the
 dated measurements).
 
-A model asking a question should not have to know any of that. The architecture makes seven
+A model asking a question should not have to know any of that. The architecture makes eight
 unlike, unreliable sources answer in one shape, and shows in each answer the ways in which
 they differ.
 
-## What is identical in all eight binaries
+## What is identical in all nine binaries
 
 Each property in this table holds today and lives in one place:
 
@@ -81,9 +82,9 @@ table, and when a file or a name in the table no longer exists.
 | `tests/conformance/tests/protocol.rs` | `LIST_BUDGET` | The size budget of the new program's tool list |
 | `tests/conformance/golden/single-portal-surface.txt` | The tool names each single-portal program lists | The new program's tools, with golden files beside it under `tool-schemas/` and `instructions/` |
 
-## The four server implementations
+## The five server implementations
 
-Four server implementations stand behind the eight binaries. They differ in the state each
+Five server implementations stand behind the nine binaries. They differ in the state each
 holds:
 
 | Implementation | Binaries | State it holds |
@@ -92,23 +93,25 @@ holds:
 | `tn-ins-client`'s server | `tn-ins-mcp` | Catalogue and dimension-element caches. Only the catalogue goes to disk when `TN_INS_CACHE_DIR` is set; the dimension elements (the indicator dictionary) stay in memory. The two are 67 KB and 2.3 MB, from a slow portal. The program also ships the catalogue recorded on 2026-08-02, used when the portal refuses or does not answer and no cached copy is left. |
 | `tn-html-crawl`'s interior server | `tn-interieur-mcp` | A dataset index and a page cache. The portal has no API, so the index is the product. |
 | `tn-html-crawl`'s environment server | `tn-environnement-mcp` | A workbook list and parsed workbooks. |
+| `tn-html-crawl`'s publications server | `tn-publications-mcp` | The address of each finance workbook and the series parsed from it. |
 
-The four share one cache policy, in
+The five share one cache policy, in
 [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md): a single owner,
 complete-versus-partial publication, and staleness shown as a caveat, never swallowed.
 
 The server layer (layer C in [`repo-architecture.md`](../05-architecture/repo-architecture.md))
 is deliberately not uniform. The four CKAN portals differ only by profile, so one server
-crate serves all four. INS and the environment ministry have a single consumer each, so
-their tools live in their own client crate, and no one-portal server crate exists for
-symmetry.
+crate serves all four. INS, the two ministries read as HTML and the publishers of files have a single
+consumer each, so their tools live in their own client crate, and no one-portal server crate
+exists for symmetry.
 
-### Planned: a program for publishers of files
+### The program for publishers of files
 
-Not built. [ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)
-decides a program, `tn-publications-mcp`, for public bodies that put workbooks, PDF reports and
-tables on their own sites, starting with the state budget, the energy report, rainfall and
-wholesale prices. Its code goes in a module of `tn-html-crawl`, with one adapter per publisher.
+`tn-publications-mcp` is for public bodies that put workbooks, PDF reports and tables on their own
+sites ([ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)). It
+reads one so far, the finance ministry, and the energy report, rainfall and wholesale prices are
+next. Its code is a module of `tn-html-crawl`, with one adapter per publisher
+([design](../05-architecture/publications-program.md)).
 [Roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order.
 
 ## What the design excludes, and the evidence

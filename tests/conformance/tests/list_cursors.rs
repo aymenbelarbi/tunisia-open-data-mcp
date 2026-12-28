@@ -4,7 +4,7 @@
 //! invalid. The specification: "Invalid cursors SHOULD result in an error with code -32602
 //! (Invalid params)."
 //!
-//! The eight programs are built as their `main` functions build them and asked over an
+//! The nine programs are built as their `main` functions build them and asked over an
 //! in-memory pipe that carries the stdio framing, with no portal reachable.
 
 #![allow(clippy::expect_used, clippy::panic)]

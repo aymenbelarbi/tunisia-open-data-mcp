@@ -42,7 +42,7 @@ async fn ckan() -> tn_ckan_server::CkanMcpServer {
 #[tokio::test]
 async fn resources_are_declared_bare_and_only_beside_the_previewed_tool() {
     let surfaces = common::all_surfaces().await;
-    assert_eq!(surfaces.len(), 8, "all eight programs are checked");
+    assert_eq!(surfaces.len(), 9, "all nine programs are checked");
     let mut with_preview = 0;
     for surface in surfaces {
         let has_tool = surface.tools.iter().any(|tool| tool.name == PREVIEWED_TOOL);

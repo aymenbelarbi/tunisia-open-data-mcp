@@ -30,6 +30,15 @@ pub enum CrawlError {
         expected: usize,
     },
 
+    /// A page links more than one file where one was expected, and nothing says which is meant.
+    #[error("{describing} links more than one file that fits: {}", names.join(", "))]
+    Ambiguous {
+        /// The page.
+        describing: &'static str,
+        /// The files.
+        names: Vec<String>,
+    },
+
     /// The portal answered 200 with a page that is not the one requested.
     ///
     /// `opendata.interieur.gov.tn` returns its home page — complete, valid, in

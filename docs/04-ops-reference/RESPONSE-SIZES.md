@@ -74,4 +74,9 @@ diff to review.
 | interior | `get_interior_dataset` | recorded answer | 119050 | 58289 | 58289 | 56106 | 594 | 748 | 799 | 0 |
 | interior | `get_administrative_divisions` | recorded answer | 27876 | 13120 | 13120 | 10997 | 579 | 700 | 741 | 44 |
 | interior | `search` | recorded answer | 840 | 374 | 374 | 0 | 0 | 349 | 0 | 2 |
+| publications | `list_publications` | recorded answer | 6272 | 2992 | 2992 | 2759 | 214 | 0 | 0 | 0 |
+| publications | `read_publication_table` | first_year 2026 | 5358 | 2470 | 2470 | 1592 | 456 | 34 | 105 | 224 |
+| publications | `read_publication_table` | first_year 2016 | 16422 | 7813 | 7813 | 6935 | 456 | 34 | 105 | 224 |
+| publications | `read_publication_table` | first_year 1986 | 31550 | 15135 | 15135 | 14257 | 456 | 34 | 105 | 224 |
+| publications | `search` | recorded answer | 3248 | 1523 | 1523 | 0 | 0 | 0 | 0 | 1511 |
 <!-- response-sizes:end -->

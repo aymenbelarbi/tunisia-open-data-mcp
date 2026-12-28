@@ -321,7 +321,7 @@ fn the_release_workflow_attests_the_merged_bill_of_materials() {
     assert!(
         workflow.contains("merge-sbom.sh"),
         "release.yml no longer merges the per-member documents, so whatever it attests \
-         covers one crate and the archives hold eight binaries"
+         covers one crate and the archives hold nine binaries"
     );
     assert!(
         workflow.contains("sbom-path: sbom/workspace.cdx.json"),
@@ -335,7 +335,7 @@ fn the_release_workflow_attests_the_merged_bill_of_materials() {
         assert!(
             !workflow.contains(member),
             "release.yml attests `{member}`, one member's dependency graph, against \
-             archives that contain all eight binaries"
+             archives that contain all nine binaries"
         );
     }
 }

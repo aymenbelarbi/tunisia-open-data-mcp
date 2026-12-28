@@ -77,6 +77,18 @@ const KEY_SITES: &[KeySite] = &[
         names: "the list of published workbooks",
     },
     KeySite {
+        file: "crates/tn-html-crawl/src/publications/server.rs",
+        source: "\"publication-file-{name}\"",
+        doc: "publication-file-{publication}",
+        names: "where one publication's file is",
+    },
+    KeySite {
+        file: "crates/tn-html-crawl/src/publications/server.rs",
+        source: "\"publication-{name}-{}\"",
+        doc: "publication-{publication}-{address}",
+        names: "one parsed file: the publication, and a hash of the file's address",
+    },
+    KeySite {
         file: "crates/tn-ins-client/src/server.rs",
         source: "\"ins-catalogue\"",
         doc: "ins-catalogue",

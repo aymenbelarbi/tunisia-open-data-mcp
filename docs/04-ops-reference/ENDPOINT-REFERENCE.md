@@ -18,7 +18,7 @@ The rule: no spec may state a base URL that is not listed as verified here.
 - [Transport security per host](#transport-security-per-host)
 - [Maintainer note](#maintainer-note)
 
-![Four server programs cover the seven portals. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and one ministry's site. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Verified CKAN bases
 
@@ -252,7 +252,8 @@ Custom CakePHP, no API. Named-parameter routes:
 
 ### Publishers of files: finance, energy, agriculture observatory
 
-No program reads these addresses yet. All answered 200 on 2026-12-28
+`tn-publications-mcp` reads the first three, and the workbook each links. No program reads the
+others yet. All answered 200 on 2026-12-28
 ([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
 
 ```

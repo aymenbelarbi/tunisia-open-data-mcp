@@ -211,6 +211,43 @@ async fn the_recorded_environment_answer_is_pinned() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_publications_answer_is_pinned() {
+    let recorded = |name: &str| {
+        std::fs::read(
+            tn_conformance::root()
+                .join("fixtures/publications/finances")
+                .join(name),
+        )
+        .expect("fixture")
+    };
+    let address = serve_routes(vec![
+        (
+            "synthese",
+            recorded("page-synthese-2026-12-28.html"),
+            "text/html; charset=utf-8",
+        ),
+        (
+            "indicateurs%20des",
+            recorded("indicateurs-2026-09-01.xls"),
+            "application/vnd.ms-excel",
+        ),
+    ]);
+    let client = tn_html_crawl::publications::FinancesClient::over(
+        loopback_http(&address),
+        url::Url::parse(&format!("http://{address}/")).expect("url"),
+    );
+    let server = tn_html_crawl::publications::PublicationsMcpServer::over(client);
+    let answer = record(
+        server,
+        &address,
+        "read_publication_table",
+        json!({"publication": "finances/public-finance-indicators", "first_year": 2024}),
+    )
+    .await;
+    matches_golden("publications-read_publication_table", &answer);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_recorded_interior_answer_is_pinned() {
     let page = std::fs::read_to_string(
         tn_conformance::root()

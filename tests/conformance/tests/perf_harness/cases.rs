@@ -1,6 +1,6 @@
 //! The workload: which tool is called with which arguments against which recorded bytes.
 //!
-//! Four families, one fake portal each. A case is one tool call; a workflow is a short
+//! Five families, one fake portal each. A case is one tool call; a workflow is a short
 //! sequence a client would make for one question. Every body is a fixture from the
 //! repository. Tools with no recorded fixture are listed in [`UNMEASURED`] with the reason,
 //! so a gap shows in the report instead of looking like a fast tool.
@@ -23,14 +23,17 @@ pub(crate) enum Family {
     Environment,
     /// The interior ministry's recorded listing and detail pages.
     Interior,
+    /// The finance ministry's recorded pages and its six workbooks.
+    Publications,
 }
 
 impl Family {
-    pub(crate) const ALL: [Family; 4] = [
+    pub(crate) const ALL: [Family; 5] = [
         Family::Ckan,
         Family::Ins,
         Family::Environment,
         Family::Interior,
+        Family::Publications,
     ];
 
     pub(crate) fn label(self) -> &'static str {
@@ -39,6 +42,7 @@ impl Family {
             Family::Ins => "ins",
             Family::Environment => "environment",
             Family::Interior => "interior",
+            Family::Publications => "publications",
         }
     }
 }
@@ -121,6 +125,18 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
             step("get_administrative_divisions", json!({})),
         ),
         (Family::Interior, step("search", json!({"query": "eau"}))),
+        (Family::Publications, step("list_publications", json!({}))),
+        (
+            Family::Publications,
+            step(
+                "read_publication_table",
+                json!({"publication": "finances/tax-revenue"}),
+            ),
+        ),
+        (
+            Family::Publications,
+            step("search", json!({"query": "dette"})),
+        ),
     ]
 }
 
@@ -235,6 +251,17 @@ pub(crate) fn workflows() -> Vec<Workflow> {
                 step("get_interior_dataset", json!({"slug": PLACEHOLDER_SLUG})),
             ],
         },
+        Workflow {
+            name: "from the list of publications to one yearly series",
+            family: Family::Publications,
+            steps: vec![
+                step("list_publications", json!({})),
+                step(
+                    "read_publication_table",
+                    json!({"publication": "finances/tax-revenue"}),
+                ),
+            ],
+        },
     ]
 }
 
@@ -247,6 +274,26 @@ pub(crate) fn bytes(path: &str) -> Vec<u8> {
 fn text(path: &str) -> Vec<u8> {
     bytes(path)
 }
+
+/// The finance ministry's pages, by the start of the last part of their path.
+const FINANCES_PAGES: [(&str, &str); 3] = [
+    ("/synthese", "page-synthese-2026-12-28.html"),
+    ("/ressources", "page-ressources-2026-12-28.html"),
+    ("/depenses", "page-depenses-2026-12-28.html"),
+];
+
+/// Its workbooks, by a word of the name the page links them under.
+const FINANCES_WORKBOOKS: [(&str, &str); 6] = [
+    ("indicateurs%20des", "indicateurs-2026-09-01.xls"),
+    ("Recettes_fiscales", "recettes-fiscales-2026-07-31.xls"),
+    (
+        "Recettes_non_fiscales",
+        "recettes-non-fiscales-2026-07-31.xls",
+    ),
+    ("ressources_emprunts", "emprunts-2026-07-31.xls"),
+    ("repartition_economique", "depenses-2026-08-04.xls"),
+    ("service%20de%20la%20dette", "service-dette-2026-07-31.xls"),
+];
 
 /// The fake portal's answers for `family`.
 pub(crate) fn handler(family: Family) -> Handler {
@@ -312,6 +359,21 @@ pub(crate) fn handler(family: Family) -> Handler {
                 } else {
                     (200, "text/html; charset=utf-8", page.clone())
                 }
+            })
+        }
+        Family::Publications => {
+            let read = |name: &str| bytes(&format!("fixtures/publications/finances/{name}"));
+            let pages = FINANCES_PAGES.map(|(path, name)| (path, read(name)));
+            let books = FINANCES_WORKBOOKS.map(|(word, name)| (word, read(name)));
+            Arc::new(move |line, _| {
+                let path = line.split_whitespace().nth(1).unwrap_or_default();
+                if let Some((_, book)) = books.iter().find(|(word, _)| path.contains(word)) {
+                    return (200, "application/vnd.ms-excel", book.clone());
+                }
+                let page = pages.iter().find(|(part, _)| path.contains(part));
+                page.map_or((404, "text/plain", Vec::new()), |(_, html)| {
+                    (200, "text/html; charset=utf-8", html.clone())
+                })
             })
         }
         Family::Interior => {

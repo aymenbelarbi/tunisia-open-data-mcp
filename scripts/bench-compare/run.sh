@@ -4,7 +4,7 @@
 #   run.sh [PROGRAMS_DIR] [OUT_DIR] [extra bench.py options, e.g. --quick]
 #
 # PROGRAMS_DIR  directory holding tn-{agridata,datagovtn,environnement,ins,interieur,
-#               openculture,opendata,transport}-mcp   (default: target/x86_64-unknown-linux-musl/release)
+#               openculture,opendata,publications,transport}-mcp   (default: target/x86_64-unknown-linux-musl/release)
 # OUT_DIR       receives results.json, report.md, capture.json, http.json  (default: bench-out)
 # PYTHON        interpreter with the official `mcp` SDK 2.x for the reference server (default: python3)
 #
@@ -20,7 +20,7 @@ py=${PYTHON:-python3}
 
 command -v unshare >/dev/null || { echo "unshare is required" >&2; exit 1; }
 unshare -rn true || { echo "unshare -rn does not work here (user namespaces disabled?)" >&2; exit 1; }
-for p in agridata datagovtn environnement ins interieur openculture opendata transport; do
+for p in agridata datagovtn environnement ins interieur openculture opendata publications transport; do
   [ -x "$programs/tn-$p-mcp" ] || { echo "missing $programs/tn-$p-mcp" >&2; exit 1; }
   unshare -rn "$programs/tn-$p-mcp" --version
 done

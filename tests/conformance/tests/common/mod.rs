@@ -168,16 +168,22 @@ pub(crate) fn single_portal_server(
 /// `routes` are tried in order; the first whose needle occurs in the request line (method,
 /// path and query) is answered with its body. Nothing matched is a 404, which a client reads
 /// as the portal not having the page. Returns the `host:port` it listens on.
-pub(crate) fn serve_routes(routes: Vec<(&'static str, String, &'static str)>) -> String {
+pub(crate) fn serve_routes<B: Into<Vec<u8>>>(
+    routes: Vec<(&'static str, B, &'static str)>,
+) -> String {
     serve_routes_logged(routes).0
 }
 
 /// [`serve_routes`], also returning every request line the portal was asked, in order, so a
 /// test can say what a tool asked for and not only what it answered.
-pub(crate) fn serve_routes_logged(
-    routes: Vec<(&'static str, String, &'static str)>,
+pub(crate) fn serve_routes_logged<B: Into<Vec<u8>>>(
+    routes: Vec<(&'static str, B, &'static str)>,
 ) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
     use std::io::{Read as _, Write as _};
+    let routes: Vec<(&str, Vec<u8>, &str)> = routes
+        .into_iter()
+        .map(|(needle, body, content_type)| (needle, body.into(), content_type))
+        .collect();
     let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = std::sync::Arc::clone(&log);
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
@@ -226,16 +232,16 @@ pub(crate) fn serve_routes_logged(
                 seen.push(line.to_owned());
             }
             let answer = routes.iter().find(|(needle, _, _)| line.contains(needle));
-            let response = match answer {
-                Some((_, body, content_type)) => format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
-                     Connection: close\r\n\r\n{body}",
-                    body.len()
-                ),
-                None => "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                    .to_owned(),
+            let (status, content_type, body) = match answer {
+                Some((_, body, content_type)) => ("200 OK", *content_type, body.as_slice()),
+                None => ("404 Not Found", "text/plain", &[][..]),
             };
-            let _ = stream.write_all(response.as_bytes());
+            let head = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
+                 Connection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = stream.write_all(&[head.as_bytes(), body].concat());
         }
     });
     (address, log)
@@ -263,7 +269,7 @@ pub(crate) fn fixture(path: &str) -> String {
         .unwrap_or_else(|e| panic!("fixture {path}: {e}"))
 }
 
-/// The four recommended servers and the four single-portal binaries, as the suites that
+/// The five recommended servers and the four single-portal binaries, as the suites that
 /// check every advertised tool read them (#173).
 ///
 /// `tn_conformance::surfaces()` builds the first four; the single-portal ones are built here
@@ -321,7 +327,7 @@ where
     }
 }
 
-/// The eight programs, built as their `main` functions build them, each connected at
+/// The nine programs, built as their `main` functions build them, each connected at
 /// `version` over an in-memory pipe, with no portal reachable.
 pub(crate) async fn every_program(version: &ProtocolVersion) -> Vec<(&'static str, Client)> {
     let mut all = Vec::new();
@@ -344,7 +350,13 @@ pub(crate) async fn every_program(version: &ProtocolVersion) -> Vec<(&'static st
     ));
     let interior = tn_html_crawl::InterieurMcpServer::new().expect("interior server builds");
     all.push(("tn-interieur-mcp", connect(interior, version.clone()).await));
-    assert_eq!(all.len(), 8);
+    let publications =
+        tn_html_crawl::publications::PublicationsMcpServer::new().expect("publications server");
+    all.push((
+        "tn-publications-mcp",
+        connect(publications, version.clone()).await,
+    ));
+    assert_eq!(all.len(), 9);
     all
 }
 
@@ -447,7 +459,7 @@ impl Wire {
     }
 }
 
-/// The eight programs as [`every_program`] builds them, each on a [`Wire`].
+/// The nine programs as [`every_program`] builds them, each on a [`Wire`].
 pub(crate) async fn every_program_on_the_wire() -> Vec<(&'static str, Wire)> {
     let bundle = tn_ckan_server::CkanMcpServer::new(
         "tn-opendata-mcp",
@@ -464,6 +476,9 @@ pub(crate) async fn every_program_on_the_wire() -> Vec<(&'static str, Wire)> {
     all.push(("tn-environnement-mcp", Wire::to(environment)));
     let interior = tn_html_crawl::InterieurMcpServer::new().expect("interior server builds");
     all.push(("tn-interieur-mcp", Wire::to(interior)));
-    assert_eq!(all.len(), 8);
+    let publications =
+        tn_html_crawl::publications::PublicationsMcpServer::new().expect("publications server");
+    all.push(("tn-publications-mcp", Wire::to(publications)));
+    assert_eq!(all.len(), 9);
     all
 }

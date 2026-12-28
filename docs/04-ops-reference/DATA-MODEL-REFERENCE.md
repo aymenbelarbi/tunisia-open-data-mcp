@@ -125,6 +125,7 @@ provenance and caveats alongside the data.
 | Pages from a PDF | `rows::PdfResult` | `read_pdf_resource` |
 | An agency inventory | `tn_html_crawl::InventoryTable`, and the list of them as `WorkbookList` | `read_environment_inventory`, `list_environment_inventories` |
 | An interior dataset | `InteriorDatasetDetail`, in `DatasetSearch` for a search; `AdministrativeDivisions` for the division hierarchy | `get_interior_dataset`, `search_interior_datasets`, `get_administrative_divisions` |
+| A yearly budget or debt series | `tn_html_crawl::publications::PublicationTable`, with a `SeriesColumn` per year and status and a `SeriesRow` per label; the list of them as `PublicationList` | `read_publication_table`, `list_publications` |
 | Portals, themes, organisations | `PortalReport` (a list), `ThemeList`, `OrganizationList` | `list_portals`, `list_themes`, `list_organizations` |
 | A generic search hit and document | `tn_mcp_common::SearchHits` (each `SearchHit` has `id`, `title`, `text`, `url`, `terms`, `portal`, `retrieved_at`) and `FetchedDocument`; not wrapped in an envelope | `search`, `fetch` on every server |
 | An INS series | `observations::AttributedLine` (attribution once, coordinates and their names, `Point`s), in `AttributedSeries` | `get_ins_observations` |

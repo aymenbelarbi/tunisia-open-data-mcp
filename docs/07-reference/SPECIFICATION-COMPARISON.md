@@ -1,6 +1,6 @@
 # The servers against the specification's text
 
-The eight programs are compared here with the normative text of the MCP specification,
+The programs are compared here with the normative text of the MCP specification,
 statement by statement. This record is for a reviewer who wants to know where the servers
 follow the specification, where they do not, and why. It describes version 1.4.0.
 
@@ -582,7 +582,7 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 
 | # | Revision | Level | The specification says | Verdict | Reason and proof |
 |---|---|---|---|---|---|
-| F-28 | both | MUST | Servers that support resources MUST declare the `resources` capability: | met | Five of the eight programs list the preview page, and each declares resources with no option; the other three do not. Proof: `resources_are_declared_bare_and_only_beside_the_previewed_tool` in `tests/conformance/tests/table_preview.rs` |
+| F-28 | both | MUST | Servers that support resources MUST declare the `resources` capability: | met | Five programs list the preview page, and each declares resources with no option; the other three do not. Proof: `resources_are_declared_bare_and_only_beside_the_previewed_tool` in `tests/conformance/tests/table_preview.rs` |
 | F-29 | 2026-07-28 | MUST | Servers that declare the `resources` capability MUST respond to `resources/list` requests with the set of resources currently available to the … | met | resources/list returns the one page at every revision. Proof: `a_client_is_served_the_one_page_and_nothing_else` in `tests/conformance/tests/table_preview.rs` |
 | F-30 | 2026-07-28 | MUST NOT | This set MAY be empty and MAY change over time (see List Changed Notification), but MUST NOT vary per-connection or as a side effect of other … | met | The list is a constant built from compiled-in values. Proof: `crates/tn-ckan-server/src/widget.rs` resource_list |
 | F-31 | 2026-07-28 | SHOULD | When the list of available resources changes, servers that declared the `listChanged` capability SHOULD send a notification to clients that have … | n/a | listChanged is not declared. |

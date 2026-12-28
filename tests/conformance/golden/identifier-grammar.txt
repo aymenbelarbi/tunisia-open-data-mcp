@@ -1,6 +1,7 @@
 "data-gov-tn:dataset:987a03fc-e505-4e8a-acd2-5de181daa2d3"	ok portal=data-gov-tn kind=dataset key=987a03fc-e505-4e8a-acd2-5de181daa2d3 display=data-gov-tn:dataset:987a03fc-e505-4e8a-acd2-5de181daa2d3
 "agridata:resource:189f21af-6c29-458f-bcef-8597bd82b526"	ok portal=agridata kind=resource key=189f21af-6c29-458f-bcef-8597bd82b526 display=agridata:resource:189f21af-6c29-458f-bcef-8597bd82b526
 "environnement:sheet:anged_2024"	ok portal=environnement kind=sheet key=anged_2024 display=environnement:sheet:anged_2024
+"finances:sheet:tax-revenue"	ok portal=finances kind=sheet key=tax-revenue display=finances:sheet:tax-revenue
 "ins:cube:A1"	ok portal=ins kind=cube key=A1 display=ins:cube:A1
 "interieur:dataset:route-securite"	ok portal=interieur kind=dataset key=route-securite display=interieur:dataset:route-securite
 "x:dataset:k"	ok portal=x kind=dataset key=k display=x:dataset:k

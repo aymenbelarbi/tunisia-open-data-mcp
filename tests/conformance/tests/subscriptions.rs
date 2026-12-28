@@ -8,7 +8,7 @@
 //! to reconnect. These servers announce no change, so the acknowledged filter is empty and
 //! the subscription ends straight away. Earlier revisions have no such method.
 //!
-//! The eight programs are built as their `main` functions build them and asked over an
+//! The nine programs are built as their `main` functions build them and asked over an
 //! in-memory pipe that carries the stdio framing, with no portal reachable.
 
 #![allow(clippy::expect_used, clippy::panic, clippy::indexing_slicing)]

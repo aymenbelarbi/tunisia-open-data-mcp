@@ -5,7 +5,7 @@
 ships, and it must not move when the shipped surface does. Its "three tools" is likewise a
 statement about one spec's § 5, not about this repository. -->
 
-This page tells an integrator or an operator what a new version of the eight programs can
+This page tells an integrator or an operator what a new version of the nine programs can
 change, which behaviours it promises to keep, which it does not, and how a breaking change is
 announced. Tool names, input schemas, output fields, `error` and caveat tags and environment
 variables are the public contract: removing, renaming, narrowing or retyping one is a major
@@ -102,7 +102,7 @@ type or a dropped output field fails the build with the JSON path that changed, 
 accepts it. The table above decides whether accepting the change is a major, minor or patch
 change; the test only reports it.
 
-All eight binaries are held this way, the four single-portal ones included
+All nine binaries are held this way, the four single-portal ones included
 (`tn-agridata-mcp.json`, `tn-datagovtn-mcp.json`, `tn-transport-mcp.json` and
 `tn-openculture-mcp.json`, whose descriptions and `instructions` differ from the bundle's).
 Each binary's `instructions` string is kept whole in
@@ -237,7 +237,7 @@ A commit the list gives to another version is never taken for a subject that nam
 number. When the newest heading is a version the list marks `pending`, cut and not built yet,
 the release before it is the one compared with.
 It compares the golden contract record at that commit (`tests/conformance/golden/`: the tool
-objects of all eight binaries, and each `instructions` string) with the record now.
+objects of all nine binaries, and each `instructions` string) with the record now.
 
 It requires the entries above for each removed tool, removed or retyped argument or output
 field, newly required argument and newly deprecated tool. Added tools and reworded
@@ -514,6 +514,7 @@ of its other fields are the portal's own values. Declared as of 2026-12-21:
 | `read_tabular_resource` | `columns[].inferred_type` and `columns[].value_states` calculated |
 | `query_tabular_dataset` | `columns[].value_states` calculated |
 | `read_environment_inventory` | `column_types` calculated |
+| `read_publication_table` (since 2026-12-28, #571) | `columns[].year`, `columns[].status`, `unit` and `rows[].unit` transformed; `rows[].of` calculated |
 
 The boolean `source.terms.derived` is unchanged. The per-column counts are described in
 [value-states](../07-reference/value-states.md).
@@ -784,6 +785,8 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   24,155, `tn-agridata-mcp` to 75,957, `tn-datagovtn-mcp` to 51,395, `tn-transport-mcp` to
   61,743 and `tn-openculture-mcp` to 61,734 bytes; their budgets rose by 93 to 116 bytes above
   that.
+- 2026-12-28, #571: `tn-publications-mcp` is new, with four tools. Its list takes 13,986 bytes and
+  its budget is 14,100. The other programs' lists are unchanged.
 
 ## Paging
 
@@ -994,11 +997,11 @@ argument declares none, and the specification reads a schema with no `$schema` a
 The golden files under `tests/conformance/golden/tool-schemas/` pin every schema.
 
 Other implementations are run by script, with no network. `tests/sdk-interop/run.sh` drives
-the official Python SDK client and the official TypeScript client against all eight programs
+the official Python SDK client and the official TypeScript client against all nine programs
 over stdio and over HTTP, and `tests/second-client/run.mjs` drives the earlier TypeScript SDK
 against one of them ([record](../07-reference/SECOND-CLIENT-RUN.md)).
 `tests/official-conformance/run.sh` runs the protocol's official conformance suite and the MCP
-Inspector command line against all eight
+Inspector command line against all nine
 ([record](../07-reference/OFFICIAL-CONFORMANCE-RUN.md)). They back no label below.
 
 Neither can check a specific product's behaviour, so the Status column records what
@@ -1536,8 +1539,8 @@ commit `a2a7bc5`:
   `RUSTFLAGS="-D warnings" cargo check --locked --target x86_64-pc-windows-gnu --workspace --all-targets`.
   It passed in 49 seconds with MinGW GCC 13. Until then the gate skipped that leg on this
   machine for want of the compiler.
-- `cargo build --locked --release --target x86_64-pc-windows-gnu` built and linked the eight
-  programs. Each is a 64-bit console executable of 11,259,392 to 15,469,568 bytes.
+- `cargo build --locked --release --target x86_64-pc-windows-gnu` built and linked the programs
+  of that day. Each is a 64-bit console executable of 11,259,392 to 15,469,568 bytes.
 - No Windows program was started. Wine 9.0 was installed to start them, and on this machine
   it aborts before it starts any program, its own command shell included.
 - The macOS type-check is

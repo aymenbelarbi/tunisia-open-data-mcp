@@ -161,10 +161,10 @@ caller; a preset with none is deleted rather than kept for later (CODE-17):
 
 | Surface | TTL | Grace | Why |
 |---|---|---|---|
-| Parsed tabular files | 24 h | 24 h | Parsing is the expensive step; the environment ministry publishes seven workbooks. A CKAN entry also holds the resource record's download URL and format, and ages with the file (ADR-0010). |
+| Parsed tabular files | 24 h | 24 h | Parsing is the expensive step; the environment ministry publishes seven workbooks and the finance ministry six. A CKAN entry also holds the resource record's download URL and format, and ages with the file (ADR-0010). |
 | Per-item reads of the climate, agridata and taxi fan-outs | 10 min | none | One cached, single-flighted DataStore read per station vocabulary, table schema and taxi line resource, so identical concurrent calls make one set of requests (#160). No grace: DataStore rows are live (ADR-0010), so a failed read is reported with its kind, never answered from an old value. |
 | INS catalogue (78 cubes) | 24 h | 12 h | Metadata only. |
-| HTML crawl indices | 12 h | 12 h | The interior catalogue (210 datasets, 21 pages in each language). The host is flaky. |
+| HTML crawl indices | 12 h | 12 h | The interior catalogue (210 datasets, 21 pages in each language). The host is flaky. Also where each finance workbook is: its address is read from its page, because it changes with the budget law in its name. |
 | Merged place listings (`find_*` tools, one per portal and collection) | 5 min | none | Following `next_offset` through a listing would otherwise repeat the whole read of every pinned resource on every page (#157). A chosen default, not measured (ADR-0010). Never served stale: a read that fails or stops short is not held, and the next call reads again. The answer carries the listing's age. |
 | Downloaded PDF files (`read_pdf_resource`, by resource id) | 24 h | 24 h | The parsed-file window. Paging a document downloads it once; the text of the requested pages is extracted from the held file on each call. |
 | INS observations | never | none | MCP-03 requires downtime to fail clearly rather than serve old statistics. No cache exists for them, and no continuation token is issued (ADR-0006 adds none in v1), so each page of a long answer is a fresh fetch and parse. Recorded as the reason in #157; a window with the age reported would hold old statistics through an outage, which MCP-03 forbids. |
@@ -188,6 +188,7 @@ caller chooses and holds large values has a byte budget as well.
 | CKAN servers' downloaded PDF files (resource id) | 16 | 256 MiB | A report can run to hundreds of pages and tens of megabytes. |
 | CKAN servers' place listings (portal and collection) | 16 | 32 MiB | The largest, the transport stops, is 10,902 rows and about a megabyte; there are five collections. |
 | INS dimensions (cube and dimension) | 256 | 128 MiB | 78 cubes; the indicator tree is 2.3 MB on the wire. |
+| Publications' parsed series and file addresses | 256 | none | Six of each, and the caller chooses from that closed list. The largest series is 27 rows of 63 columns. |
 | Single-key caches: INS catalogue, crawl indices | 256 | none | One value each. |
 
 A budgeted cache weighs each value as it is stored, with `TabularTable::approximate_bytes`,
@@ -308,6 +309,8 @@ request's transport, token or client:
 | `interieur-{locale}-{slug}` | One dataset page: the locale and the portal's own slug (without the locale the Arabic page overwrote the French one) |
 | `env-{agency}`, `env-{agency}-sheet-{sheet}` | One agency's workbook, or one sheet of it |
 | `env-workbooks` | The list of published workbooks |
+| `publication-file-{publication}` | Where one publication's file is |
+| `publication-{publication}-{address}` | One parsed file: the publication, and a hash of the file's address |
 | `ins-catalogue` | The INS catalogue |
 | `ins-dim-{cube}-{dimension}` | One dimension of one cube |
 | `tabular-{portal}-{resource}`, `tabular-{portal}-{resource}-sheet-{sheet}` | One parsed file, or one sheet of it, of one portal |

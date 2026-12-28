@@ -18,7 +18,7 @@ qualified legal reviewer (ADR-0004; the review is item OA-07 of
 
 | Field | Meaning |
 |---|---|
-| `id` | Stable id. A source uses its portal id: `data-gov-tn`, `agridata`, `transport`, `openculture`, `ins`, `interieur`, `environnement`. A host entry is `host:<name>`. Ids are not renamed, because results refer to them. |
+| `id` | Stable id. A source uses its portal id: `data-gov-tn`, `agridata`, `transport`, `openculture`, `ins`, `interieur`, `environnement`, `finances`. A host entry is `host:<name>`. Ids are not renamed, because results refer to them. |
 | `kind` | `source`, `resource_host` (contacted only to download a resource) or `other_allowlisted_host`. |
 | `name`, `publisher` | A human name, and the publisher as the source names it (`null` where not established). |
 | `hosts` | The hosts the entry covers. |

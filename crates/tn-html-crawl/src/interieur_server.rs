@@ -567,7 +567,7 @@ impl InterieurMcpServer {
 
     /// The tool surface, for the conformance suite.
     ///
-    /// Four servers carry this method with identical bodies, and it is left that
+    /// Five servers carry this method with identical bodies, and it is left that
     /// way on purpose. `tool_router` is a private field on all four structs, so
     /// a shared free function cannot reach it, and a trait would replace four
     /// one-line bodies with four one-line accessors plus a trait definition —

@@ -49,24 +49,28 @@ the issue, download it, read its table, say where the figure came from.
 ## Decision
 
 1. **One program.** `tn-publications-mcp` serves every publisher of files, over stdio on the
-   person's own computer first, or over Streamable HTTP for those who host it, like the other
-   eight.
+   person's own computer first, or over Streamable HTTP for those who host it, like the others.
 2. **One module, one adapter per publisher.** The module holds the registry of publications, the
    adapters and the tools. An adapter knows its pages, its titles and its table layouts. It never
    opens a socket and never parses a file itself. The module moves to a crate of its own when a
    second program needs it or when it passes 4,000 lines.
-3. **Six read-only tools, five of them in the first release.**
+3. **Six read-only tools, four of them in the first release.**
 
    | Tool | Returns |
    |---|---|
    | `list_publications` | what is published: id, publisher, what it measures, how often, first and last period, newest issue |
-   | `list_publication_issues` | the issues of one publication, newest period first |
+   | `list_publication_issues` | the issues of one publication, newest period first; it joins with the first publication that has more than one issue |
    | `read_publication_table` | one table of one issue, with units, periods, status and the place of each cell |
    | `search`, `fetch` | the pair a research client expects |
    | `read_publication_text` | the text of a few pages, when a table cannot be read safely; it joins with the first PDF publication |
 
    `publication` is a closed list in the schema and `issue` is a date the assistant can write
    itself, so a usual question takes one call.
+
+   Until the server was built, this item said five tools in the first release. The six yearly
+   workbooks have one issue each, so a tool that lists issues, and the arguments `issue` and `table`,
+   would have had one valid value. They are added with the monthly bulletins (#575), and adding them
+   changes nothing for a client.
 4. **No tool per subject.** There is no `get_budget` and no `get_rainfall`.
    [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md) admits one only
    when the general tools cannot give the same answer.

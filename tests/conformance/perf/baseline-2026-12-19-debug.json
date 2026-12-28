@@ -2003,6 +2003,328 @@
       },
       "tool": "search",
       "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 6272,
+          "rows_read": null,
+          "rows_returned": 6,
+          "upstream_requests": 0
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 6272,
+          "rows_read": null,
+          "rows_returned": 6,
+          "upstream_requests": 0
+        }
+      },
+      "family": "publications",
+      "timing": {
+        "cold_call": {
+          "max_ms": 3.44,
+          "min_ms": 2.31,
+          "p50_ms": 2.53,
+          "p90_ms": 3.09
+        },
+        "connect": {
+          "max_ms": 2.8,
+          "min_ms": 0.89,
+          "p50_ms": 1.04,
+          "p90_ms": 1.09
+        },
+        "cpu_ms_per_cold_call": 4.0,
+        "iterations": 15,
+        "peak_rss_growth_kib": 6460,
+        "repeat_call": {
+          "max_ms": 3.4,
+          "min_ms": 2.23,
+          "p50_ms": 2.51,
+          "p90_ms": 3.11
+        },
+        "stage_us_one_cold_call": {
+          "serialise": 411,
+          "size_check": 17,
+          "validate": 181
+        }
+      },
+      "tool": "list_publications",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 6622,
+          "rows_read": null,
+          "rows_returned": 6,
+          "upstream_requests": 0
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 6622,
+          "rows_read": null,
+          "rows_returned": 6,
+          "upstream_requests": 0
+        }
+      },
+      "family": "publications",
+      "timing": {
+        "cold_call": {
+          "max_ms": 10.31,
+          "min_ms": 6.18,
+          "p50_ms": 6.84,
+          "p90_ms": 9.19
+        },
+        "connect": {
+          "max_ms": 38.09,
+          "min_ms": 23.13,
+          "p50_ms": 23.67,
+          "p90_ms": 24.1
+        },
+        "cpu_ms_per_cold_call": 8.0,
+        "iterations": 15,
+        "peak_rss_growth_kib": 6224,
+        "repeat_call": {
+          "max_ms": 4.92,
+          "min_ms": 3.85,
+          "p50_ms": 4.26,
+          "p90_ms": 4.86
+        },
+        "stage_us_one_cold_call": {
+          "serialise": 418,
+          "size_check": 18,
+          "validate": 248
+        }
+      },
+      "tool": "list_publications",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 78924,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 15196,
+          "rows_read": 18,
+          "rows_returned": 18,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 15196,
+          "rows_read": 18,
+          "rows_returned": 18,
+          "upstream_requests": 0
+        }
+      },
+      "family": "publications",
+      "timing": {
+        "cold_call": {
+          "max_ms": 24.2,
+          "min_ms": 18.24,
+          "p50_ms": 19.38,
+          "p90_ms": 23.13
+        },
+        "connect": {
+          "max_ms": 1.21,
+          "min_ms": 0.87,
+          "p50_ms": 1.02,
+          "p90_ms": 1.2
+        },
+        "cpu_ms_per_cold_call": 22.67,
+        "iterations": 15,
+        "peak_rss_growth_kib": 6420,
+        "repeat_call": {
+          "max_ms": 5.98,
+          "min_ms": 4.77,
+          "p50_ms": 5.26,
+          "p90_ms": 5.63
+        },
+        "stage_us_one_cold_call": {
+          "parse": 10467,
+          "serialise": 1134,
+          "size_check": 22,
+          "upstream_fetch": 2765,
+          "validate": 214
+        }
+      },
+      "tool": "read_publication_table",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 78924,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 15546,
+          "rows_read": 18,
+          "rows_returned": 18,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 15546,
+          "rows_read": 18,
+          "rows_returned": 18,
+          "upstream_requests": 0
+        }
+      },
+      "family": "publications",
+      "timing": {
+        "cold_call": {
+          "max_ms": 27.25,
+          "min_ms": 21.8,
+          "p50_ms": 23.38,
+          "p90_ms": 25.18
+        },
+        "connect": {
+          "max_ms": 47.15,
+          "min_ms": 23.6,
+          "p50_ms": 24.16,
+          "p90_ms": 38.6
+        },
+        "cpu_ms_per_cold_call": 28.0,
+        "iterations": 15,
+        "peak_rss_growth_kib": 6428,
+        "repeat_call": {
+          "max_ms": 9.22,
+          "min_ms": 6.84,
+          "p50_ms": 7.19,
+          "p90_ms": 8.59
+        },
+        "stage_us_one_cold_call": {
+          "parse": 10692,
+          "serialise": 1081,
+          "size_check": 31,
+          "upstream_fetch": 2590,
+          "validate": 223
+        }
+      },
+      "tool": "read_publication_table",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 3248,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 0
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 3248,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 0
+        }
+      },
+      "family": "publications",
+      "timing": {
+        "cold_call": {
+          "max_ms": 4.34,
+          "min_ms": 2.89,
+          "p50_ms": 3.1,
+          "p90_ms": 3.32
+        },
+        "connect": {
+          "max_ms": 1.23,
+          "min_ms": 0.84,
+          "p50_ms": 0.96,
+          "p90_ms": 1.18
+        },
+        "cpu_ms_per_cold_call": 5.33,
+        "iterations": 15,
+        "peak_rss_growth_kib": 5984,
+        "repeat_call": {
+          "max_ms": 4.31,
+          "min_ms": 2.74,
+          "p50_ms": 3.0,
+          "p90_ms": 3.2
+        },
+        "stage_us_one_cold_call": {
+          "serialise": 380,
+          "size_check": 25,
+          "validate": 226
+        }
+      },
+      "tool": "search",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 3598,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 0
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 3598,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 0
+        }
+      },
+      "family": "publications",
+      "timing": {
+        "cold_call": {
+          "max_ms": 9.79,
+          "min_ms": 6.73,
+          "p50_ms": 7.24,
+          "p90_ms": 9.53
+        },
+        "connect": {
+          "max_ms": 45.42,
+          "min_ms": 22.98,
+          "p50_ms": 23.7,
+          "p90_ms": 41.11
+        },
+        "cpu_ms_per_cold_call": 8.0,
+        "iterations": 15,
+        "peak_rss_growth_kib": 6244,
+        "repeat_call": {
+          "max_ms": 7.13,
+          "min_ms": 4.39,
+          "p50_ms": 4.89,
+          "p90_ms": 6.26
+        },
+        "stage_us_one_cold_call": {
+          "serialise": 252,
+          "size_check": 18,
+          "validate": 204
+        }
+      },
+      "tool": "search",
+      "transport": "http"
     }
   ],
   "unmeasured_tools": {
@@ -2462,6 +2784,120 @@
       },
       "transport": "http",
       "workflow": "from the dataset listing to one dataset page"
+    },
+    {
+      "counts": {
+        "bytes_down": 78924,
+        "response_bytes": 21468,
+        "rows_read": 18,
+        "rows_returned": 24,
+        "steps": [
+          {
+            "counts": {
+              "bytes_down": 0,
+              "bytes_up": 0,
+              "is_error": false,
+              "response_bytes": 6272,
+              "rows_read": null,
+              "rows_returned": 6,
+              "upstream_requests": 0
+            },
+            "tool": "list_publications"
+          },
+          {
+            "counts": {
+              "bytes_down": 78924,
+              "bytes_up": 0,
+              "is_error": false,
+              "response_bytes": 15196,
+              "rows_read": 18,
+              "rows_returned": 18,
+              "upstream_requests": 2
+            },
+            "tool": "read_publication_table"
+          }
+        ],
+        "tool_calls": 2,
+        "upstream_requests": 2
+      },
+      "family": "publications",
+      "timing": {
+        "cpu_ms_per_run": 22.67,
+        "iterations": 15,
+        "peak_rss_growth_kib": 6572,
+        "stage_us_one_run": {
+          "parse": 10090,
+          "serialise": 813,
+          "size_check": 23,
+          "upstream_fetch": 2640,
+          "validate": 177
+        },
+        "wall": {
+          "max_ms": 22.45,
+          "min_ms": 20.53,
+          "p50_ms": 21.8,
+          "p90_ms": 22.03
+        }
+      },
+      "transport": "stdio",
+      "workflow": "from the list of publications to one yearly series"
+    },
+    {
+      "counts": {
+        "bytes_down": 78924,
+        "response_bytes": 22168,
+        "rows_read": 18,
+        "rows_returned": 24,
+        "steps": [
+          {
+            "counts": {
+              "bytes_down": 0,
+              "bytes_up": 0,
+              "is_error": false,
+              "response_bytes": 6622,
+              "rows_read": null,
+              "rows_returned": 6,
+              "upstream_requests": 0
+            },
+            "tool": "list_publications"
+          },
+          {
+            "counts": {
+              "bytes_down": 78924,
+              "bytes_up": 0,
+              "is_error": false,
+              "response_bytes": 15546,
+              "rows_read": 18,
+              "rows_returned": 18,
+              "upstream_requests": 2
+            },
+            "tool": "read_publication_table"
+          }
+        ],
+        "tool_calls": 2,
+        "upstream_requests": 2
+      },
+      "family": "publications",
+      "timing": {
+        "cpu_ms_per_run": 28.67,
+        "iterations": 15,
+        "peak_rss_growth_kib": 6868,
+        "stage_us_one_run": {
+          "parse": 10313,
+          "serialise": 751,
+          "size_check": 18,
+          "upstream_fetch": 2273,
+          "validate": 180
+        },
+        "wall": {
+          "max_ms": 27.69,
+          "min_ms": 24.91,
+          "p50_ms": 25.88,
+          "p90_ms": 26.84
+        }
+      },
+      "transport": "http",
+      "workflow": "from the list of publications to one yearly series"
     }
   ],
   "worst_cases": [
@@ -2663,6 +3099,36 @@
       "note": "",
       "parse_ms": null,
       "peak_rss_growth_kib": 4276,
+      "tool": "search"
+    },
+    {
+      "call": "the server's own list",
+      "cpu_ms": 3.33,
+      "id": "tool-list_publications",
+      "input_bytes": 0,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 3372,
+      "tool": "list_publications"
+    },
+    {
+      "call": "the recorded tax-revenue workbook (66 KB), every year",
+      "cpu_ms": 30.0,
+      "id": "tool-read_publication_table",
+      "input_bytes": 78924,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 9348,
+      "tool": "read_publication_table"
+    },
+    {
+      "call": "generic search over the server's own list",
+      "cpu_ms": 0.0,
+      "id": "tool-search-publications",
+      "input_bytes": 0,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 4300,
       "tool": "search"
     },
     {

@@ -19,11 +19,11 @@
 //! put to, is the kind of duplication that produces a confusing message on the
 //! day something else is already broken.
 //!
-//! # And now the four servers' surfaces
+//! # And now the five servers' surfaces
 //!
 //! Splitting `protocol.rs` — 994 lines, with a seam its own banner had already
 //! marked — left `surfaces()` needed on both sides of the cut. It builds all
-//! four servers in-process with nothing to connect to, which is a supported
+//! five servers in-process with nothing to connect to, which is a supported
 //! state rather than a compromise: `PortalRegistry::connect(&[])` must serve
 //! when every portal is down, so the tool surface, schemas and identity are all
 //! reachable without a single request. A conformance suite that needed live
@@ -172,8 +172,8 @@ pub const SINGLE_PORTAL_BINARIES: [&str; 4] = [
     "tn-openculture-mcp",
 ];
 
-/// The golden tool-schema files of the four recommended servers, which the documents describe
-/// tool by tool. All eight binaries are pinned in `golden/tool-schemas/` (#201); the four
+/// The golden tool-schema files of the five recommended servers, which the documents describe
+/// tool by tool. All nine binaries are pinned in `golden/tool-schemas/` (#201); the four
 /// single-portal ones are compared by `the_tool_schemas_match_the_golden_record` and are left
 /// out here, as they are from the tool counts.
 ///
@@ -208,7 +208,7 @@ pub struct Surface {
     pub info: rmcp::model::ServerConfig,
 }
 
-/// Build all four servers in-process and read their surfaces.
+/// Build all five servers in-process and read their surfaces.
 ///
 /// # Panics
 ///
@@ -224,6 +224,8 @@ pub async fn surfaces() -> Vec<Surface> {
     let ins = tn_ins_client::InsMcpServer::new().expect("INS server");
     let env = tn_html_crawl::EnvironnementMcpServer::new().expect("environment server");
     let interieur = tn_html_crawl::InterieurMcpServer::new().expect("interior server");
+    let publications =
+        tn_html_crawl::publications::PublicationsMcpServer::new().expect("publications server");
 
     vec![
         Surface {
@@ -245,6 +247,11 @@ pub async fn surfaces() -> Vec<Surface> {
             server: "tn-interieur-mcp",
             tools: interieur.tool_router_surface(),
             info: interieur.get_info(),
+        },
+        Surface {
+            server: "tn-publications-mcp",
+            tools: publications.tool_router_surface(),
+            info: publications.get_info(),
         },
     ]
 }

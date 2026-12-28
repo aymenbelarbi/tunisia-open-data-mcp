@@ -47,7 +47,7 @@ struct Contract {
     capabilities: serde_json::Value,
 }
 
-/// All eight shipped binaries: the four recommended servers, then the four single-portal
+/// All nine shipped binaries: the five recommended servers, then the four single-portal
 /// ones, which are the bundle's router with routes removed and instructions rewritten.
 async fn contracts() -> Vec<Contract> {
     use rmcp::ServerHandler as _;
@@ -103,7 +103,7 @@ async fn tool_names_are_unique_within_and_across_servers() {
     // The bundled server may one day compose these routers. Two tools sharing a
     // name would silently shadow one another at that point.
     //
-    // `search` and `fetch` are declared by all four servers and are exempt,
+    // `search` and `fetch` are declared by all five servers and are exempt,
     // because their names are not this project's to choose: the deep-research
     // contract fixes them. **The hazard above is not thereby resolved, only
     // recorded.** If these routers are ever composed, four `search` tools
@@ -617,7 +617,7 @@ async fn the_tool_surface_matches_the_golden_record() {
 }
 
 /// Every tool's whole advertised shape — title, description, both schemas and
-/// annotations — matches a reviewed record, for all eight binaries (CODE-18, #201).
+/// annotations — matches a reviewed record, for all nine binaries (CODE-18, #201).
 ///
 /// `tool-surface.txt` pins names, and a name is only half of what a client binds to.
 /// Renaming an argument, narrowing its type, dropping an output field or rewording the
@@ -932,6 +932,7 @@ const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-ins-mcp", 24_250),
     ("tn-environnement-mcp", 12_350),
     ("tn-interieur-mcp", 20_500),
+    ("tn-publications-mcp", 14_100),
     ("tn-agridata-mcp", 76_050),
     ("tn-datagovtn-mcp", 51_500),
     ("tn-transport-mcp", 61_850),
@@ -1061,7 +1062,7 @@ fn capability_register() -> BTreeMap<String, bool> {
 
 /// ADR-0011 decision 6, the tripwire. A capability beyond tools, or a server-to-client
 /// request (sampling, elicitation, roots), appears only with a register row that says
-/// `declared`. Checked against what all eight binaries advertise and against the source.
+/// `declared`. Checked against what all nine binaries advertise and against the source.
 #[tokio::test]
 async fn the_capability_register_matches_what_is_declared_and_called() {
     let register = capability_register();
@@ -1147,7 +1148,7 @@ const VERBS: &[&str] = &[
 ];
 
 /// Every tool name is one of the allowed verbs, alone (`search`, `fetch`) or followed by
-/// `_` and a noun, across all eight binaries.
+/// `_` and a noun, across all nine binaries.
 #[tokio::test]
 async fn every_tool_name_starts_with_an_allowed_verb() {
     let mut bad = Vec::new();
@@ -1180,6 +1181,7 @@ fn the_identifier_grammar_matches_the_golden_record() {
         "data-gov-tn:dataset:987a03fc-e505-4e8a-acd2-5de181daa2d3",
         "agridata:resource:189f21af-6c29-458f-bcef-8597bd82b526",
         "environnement:sheet:anged_2024",
+        "finances:sheet:tax-revenue",
         "ins:cube:A1",
         "interieur:dataset:route-securite",
         "x:dataset:k",

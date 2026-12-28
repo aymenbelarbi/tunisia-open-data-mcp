@@ -374,7 +374,7 @@ column has no other source, and an empty cell is a list that has started lying"
 # How many tools a binary advertises.
 #
 # Column 1 of the golden surfaces is the server name, so every binary resolves
-# directly: the four recommended servers from tool-surface.txt, and the four
+# directly: the five recommended servers from tool-surface.txt, and the four
 # single-portal CKAN binaries from single-portal-surface.txt, since each lists
 # only the tools its portal serves (TOOL-06). A binary in neither resolves
 # through its internal dependency set: one with a byte-identical set to a

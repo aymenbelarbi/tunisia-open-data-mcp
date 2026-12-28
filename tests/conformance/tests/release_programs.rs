@@ -37,11 +37,12 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-const PROGRAMS: [&str; 8] = [
+const PROGRAMS: [&str; 9] = [
     "tn-opendata-mcp",
     "tn-ins-mcp",
     "tn-environnement-mcp",
     "tn-interieur-mcp",
+    "tn-publications-mcp",
     "tn-datagovtn-mcp",
     "tn-agridata-mcp",
     "tn-transport-mcp",

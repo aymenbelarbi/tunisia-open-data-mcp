@@ -1,6 +1,6 @@
 //! `search` and `fetch` return the same facts as the typed tools they sit beside (#217).
 //!
-//! Four servers declare the generic pair for clients that can call nothing else. The pair is a
+//! Five servers declare the generic pair for clients that can call nothing else. The pair is a
 //! second door to what the typed tools already read, and nothing compared the two: a change to
 //! the window or the matching rule of one side could not fail a test. These cases ask both
 //! sides the same question of one offline fixture, served from a local socket, and compare the
@@ -227,7 +227,7 @@ async fn search_and_the_typed_catalogue_search_return_the_same_datasets() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_search_with_no_answering_portal_is_an_error_not_an_empty_list() {
     // The other half of the window: a portal that did not answer is named, never dropped.
-    let address = serve_routes(Vec::new());
+    let address = serve_routes::<String>(Vec::new());
     let client = common::connect(ckan_server(&address), ProtocolVersion::V_2025_06_18).await;
     let result = client
         .call_tool(
@@ -459,6 +459,81 @@ async fn the_environment_search_and_the_listing_name_the_same_inventories() {
     let generic: BTreeSet<&str> = strings(hits, "url").into_iter().collect();
     let typed: BTreeSet<&str> = strings(listed, "url").into_iter().collect();
     assert_eq!(generic, typed, "the two doors link to different workbooks");
+}
+
+// ------------------------------------------------------------------------- finance ministry
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_publications_search_and_fetch_agree_with_the_list_and_the_table() {
+    let recorded = |name: &str| {
+        std::fs::read(
+            tn_conformance::root()
+                .join("fixtures/publications/finances")
+                .join(name),
+        )
+        .expect("fixture")
+    };
+    let address = serve_routes(vec![
+        (
+            "depenses",
+            recorded("page-depenses-2026-12-28.html"),
+            "text/html; charset=utf-8",
+        ),
+        (
+            "service%20de%20la%20dette",
+            recorded("service-dette-2026-07-31.xls"),
+            "application/vnd.ms-excel",
+        ),
+    ]);
+    let client = tn_html_crawl::publications::FinancesClient::over(
+        loopback_http(&address),
+        url::Url::parse(&format!("http://{address}/")).expect("url"),
+    );
+    let answers = call(
+        tn_html_crawl::publications::PublicationsMcpServer::over(client),
+        vec![
+            ("search", json!({ "query": "" })),
+            ("list_publications", json!({})),
+            ("fetch", json!({ "id": "finances:sheet:debt-service" })),
+            (
+                "read_publication_table",
+                json!({ "publication": "finances/debt-service" }),
+            ),
+        ],
+    )
+    .await;
+    let hits = array(&answers[0], "/results");
+    let listed = array(&answers[1], "/data/publications");
+    let generic: BTreeSet<&str> = strings(hits, "url").into_iter().collect();
+    let typed: BTreeSet<&str> = strings(listed, "page").into_iter().collect();
+    assert_eq!(generic, typed, "the two doors link to different pages");
+    let named: Vec<String> = strings(listed, "publication")
+        .into_iter()
+        .map(|id| id.replacen('/', ":sheet:", 1))
+        .collect();
+    assert_eq!(
+        strings(hits, "id"),
+        named,
+        "the two doors name different series"
+    );
+
+    // Every figure and every label of the typed table is in the fetched text, and it says
+    // the same source and the same first year.
+    let text = answers[2]["text"].as_str().expect("text");
+    let table = &answers[3]["data"];
+    for row in table["rows"].as_array().expect("rows") {
+        assert!(
+            text.contains(row["label"].as_str().expect("label")),
+            "{row}"
+        );
+        for value in row["values"].as_array().expect("values") {
+            // The document writes 5825 where JSON writes 5825.0.
+            if let Some(number) = value.as_f64() {
+                assert!(text.contains(&number.to_string()), "{number} of {row}");
+            }
+        }
+    }
+    assert_eq!(answers[2]["url"], answers[3]["source"]["url"]);
 }
 
 // ------------------------------------------------------------------------------------- INS

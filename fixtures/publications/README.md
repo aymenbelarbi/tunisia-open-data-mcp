@@ -2,7 +2,8 @@
 
 Files that three publishers put on their own sites, for the offline tests of the publications
 module ([#553](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/553)). Each was
-downloaded on 2026-12-27 and again on 2026-12-28, with the same bytes both times. The evidence
+downloaded on 2026-12-27 and again on 2026-12-28, with the same bytes both times, except the finance
+ministry's three pages, which were saved on 2026-12-28 only. The evidence
 is in [`RECON-2026-12-27.md`](../../docs/07-reference/RECON-2026-12-27.md).
 
 "Whole" means the complete file, "page" one page cut from a longer report. The hash is that of
@@ -15,6 +16,9 @@ the file the publisher serves, not of the recording, because each recording was 
   `conjoncture-2026-10-page-5.pdf` also lost its embedded fonts and picture data, to go from
   1.3 MB to 43 KB: the text and the position of each word are the same in this project's reader
   and in Poppler's.
+- **The finance ministry's three pages** are cut to their title, headings and links. The pages print
+  error messages of the site's software, with folders of its server in them, which have no place
+  here. Every link to a workbook is as it was, and in its order.
 - `bir-el-kassaa-2026-07.html` is unchanged.
 
 | File | Part | SHA-256 of what the publisher serves | Published at |
@@ -25,6 +29,9 @@ the file the publisher serves, not of the recording, because each recording was 
 | `finances/emprunts-2026-07-31.xls` | whole | `7b2e9dc91a0b0e78b738dc5533cf886f6f4a100cd7d31691b19e59f2279eaff7` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/S%C3%A9rie%20ressources_emprunts_fr.xls) |
 | `finances/depenses-2026-08-04.xls` | whole | `16bd17b320a85b48f1e538b177a19326659ad2ef0db17ac669a76a8c7a62fb71` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/S%C3%A9rie%20repartition_economique_des_depenses_fr_LF2026.xls) |
 | `finances/service-dette-2026-07-31.xls` | whole | `bb0b1c4aca4972ec4a7c7d8508153c5d113e9da114bb4abbddb279e4138fb7f5` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/users/user93/S%C3%A9rie%20service%20de%20la%20dette%20publique.xls) |
+| `finances/page-synthese-2026-12-28.html` | its links | `f2e566eb16467d09cc0947a6d3c31f6fe4c07bab02b14f4004f8ecc6712da8c7` | [finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/synthese-des-resultats-des-finances-publiques-budget-de-letat) |
+| `finances/page-ressources-2026-12-28.html` | its links | `4844e0cb12d9ffbd228f3c17fb8207cd8603da1bc6f5e3f43c033275f4fd9d3b` | [finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources) |
+| `finances/page-depenses-2026-12-28.html` | its links | `764b65981361f472dfa4e39b2c09123b629466391ecac13c505bd6609f97b4c3` | [finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/depenses) |
 | `finances/bulletin-2025-12-page-6.pdf` | page 6 | `d37ade1e5673b35a2dc10b65fb02853eac80e6cd13fcc5a5484de4ce29fc227f` | [finances.gov.tn](https://www.finances.gov.tn/sites/default/files/2026-02/R%C3%A9sultats%20provisoires%20de%20l%27ex%C3%A9cution%20du%20Budget%20%C3%A0%20fin%20D%C3%A9cembre%202025.pdf) |
 | `energiemines/conjoncture-2026-10-page-5.pdf` | page 5 | `d0ea92e864cf97b55617fe94b5f95e9e989fadc61ac1d3fe3b5d75cdd0cd4a09` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__octobre_2026.pdf) |
 | `onagri/pluviometrie-2026-12-25.pdf` | whole | `a5f92adb61fe5761cf07298ad58b9a84b01f6f98ff3c60f9cdb8317620c3477c` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798188576_733c65d2679804b41327.pdf) |

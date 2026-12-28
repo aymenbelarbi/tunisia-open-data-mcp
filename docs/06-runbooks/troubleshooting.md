@@ -412,6 +412,20 @@ download link and point at `read_tabular_resource`.
 If the tool returns an error in place of that structured response, the degradation path has
 regressed.
 
+### A budget table is refused: "does not have the layout this reader knows"
+
+The finance ministry changed a workbook that `tn-publications-mcp` reads. The message names the
+sheet and the cell, and gives the file's address, so you can open the file and read the figure
+there. The program returns nothing for that table, because a figure under the wrong year looks like
+a right one. The other five tables still answer.
+
+To repair it, record the new file under `fixtures/publications/finances/`, compare it with the
+[rules for reading a workbook](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read),
+and change the rule and its test together. A new year needs no change.
+
+If the message says instead that the page no longer links the file, or links two that fit, the
+ministry renamed or moved it. The address of the page is in the message.
+
 ### One column containing whole lines
 
 A known upstream defect. Transport's `taxis-collectifs` table consumed its header row as a

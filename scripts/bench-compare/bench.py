@@ -48,7 +48,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REFERENCE_PY = os.path.join(HERE, "reference_server.py")
 PROGRAMS = [
     "tn-agridata-mcp", "tn-datagovtn-mcp", "tn-environnement-mcp", "tn-ins-mcp",
-    "tn-interieur-mcp", "tn-openculture-mcp", "tn-opendata-mcp", "tn-transport-mcp",
+    "tn-interieur-mcp", "tn-openculture-mcp", "tn-opendata-mcp", "tn-publications-mcp",
+    "tn-transport-mcp",
 ]
 REF = "reference-python-sdk"
 PAYLOAD = {}     # subject name -> {"tools_list": line, "list_portals": line}, written out by do_all

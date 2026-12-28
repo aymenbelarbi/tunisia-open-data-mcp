@@ -25,6 +25,18 @@ pub enum Status {
     NotStated,
 }
 
+impl std::fmt::Display for Status {
+    /// The word the answers use.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::BudgetLaw => "budget_law",
+            Self::AmendedBudgetLaw => "amended_budget_law",
+            Self::Result => "result",
+            Self::NotStated => "not_stated",
+        })
+    }
+}
+
 /// One column of figures.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct SeriesColumn {
@@ -44,15 +56,14 @@ pub struct SeriesRow {
     /// The number the file gives the row, such as `1.1`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
-    /// The row's label as the file writes it. Absent when the file gives none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub label: Option<String>,
+    /// The row's label as the file writes it.
+    pub label: String,
     /// The row's number in the workbook.
     pub at: usize,
     /// The unit, when the rows of the table do not share one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
-    /// The row this one is about: its change from the year before, or its share.
+    /// The row this one is a share of, or whose share of GDP it gives.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub of: Option<usize>,
     /// One value per column, in the columns' order; `null` where the cell is empty. Empty for a
@@ -109,6 +120,20 @@ pub struct Series {
     /// Cells of a labelled row that hold something other than a number.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gaps: Vec<Gap>,
-    /// Cells that hold a number no label explains. They are not given as figures.
-    pub not_served: Vec<String>,
+    /// Numbers of the sheet that are not given as figures.
+    pub left_out: LeftOut,
+}
+
+/// Numbers that stand in the sheet without a label of their own. A figure nobody named is not
+/// given as one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LeftOut {
+    /// Rows without a label under a labelled one. They hold rates of change, and the file does
+    /// not say against what: in most columns it is the result of the year before, in others an
+    /// amended budget law, the plan of the same year or an older result.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unlabelled_rows: Vec<usize>,
+    /// Single cells with a number that no label explains.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cells: Vec<String>,
 }

@@ -12,6 +12,7 @@ and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
 - [Why these servers read files](#why-these-servers-read-files)
 - [A worked example](#a-worked-example)
 - [Energy figures](#energy-figures)
+- [Budget figures](#budget-figures)
 - [Citing what you found](#citing-what-you-found)
 
 ## What MCP is
@@ -297,6 +298,23 @@ The monthly report of the Observatoire National de l'Energie et des Mines, "Conj
 [publications page](https://www.energiemines.gov.tn/fr/tc/publications/), which no server
 here reads
 ([why](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md)).
+
+## Budget figures
+
+The finance ministry keeps six yearly tables on its own site, and `tn-publications-mcp` reads them:
+deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. It
+is newer than version 1.4.0, so build it from source and give it its own entry. Ask in any
+language:
+
+> How large was the state budget deficit in 2025, and what does the 2026 budget plan?
+
+The assistant calls `read_publication_table` once. The file read on 2026-12-28 gives, in millions
+of dinars, −10,150.0 for the budget law of 2025, −9,249.06 for its result and −11,365.0 for the
+budget law of 2026.
+
+Ask which of the three a figure is. A budget law is a plan, an amended law changes it during the
+year, and a result is what happened. The ministry does not say when a result is final, so quote the
+date you read it.
 
 ## Citing what you found
 

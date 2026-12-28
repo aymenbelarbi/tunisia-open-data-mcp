@@ -113,7 +113,7 @@ first, and the busiest cell used 25 percent of it. The script writes its tables 
 time per request to a folder that is not kept in the repository; the figures of this section are
 transcribed from the runs of 2026-12-21.
 
-Since version 1.4.0 the harness starts each of the eight programs with pings off
+Since version 1.4.0 the harness starts each program with pings off
 (`TN_MCP_PING_INTERVAL_SECS=0`) and, over HTTP, with sessions off (`TN_MCP_LEGACY_SESSIONS=0`), so
 that every run times the same exchange as the runs before it. What a session costs in memory is
 in [DEPLOYMENT.md](DEPLOYMENT.md#sessions-for-clients-of-earlier-revisions).
@@ -379,7 +379,7 @@ describes, once with `--streams pipes` and once with `--streams sockets`.
 
 On 2026-12-22 every program of 1.3.0 started faster than every reference server, held less
 memory and had a lower median `ping`. The harness, the counts and the reference servers are
-those of the table above. The programs are the eight programs of the 1.3.0 release archive
+those of the table above. The programs are those of the 1.3.0 release archive
 (static `x86_64-unknown-linux-musl`). Each cell is the range over two runs made back to back,
 over pipes; a single value means both runs gave it.
 
@@ -435,8 +435,9 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Seven later changes replaced counts in that file and in the debug baseline. Every time, CPU and
-memory figure is still the 2026-12-19 measurement.
+Seven later changes replaced counts in that file and in the debug baseline, and an eighth added
+rows. Every time, CPU and memory figure of the rows that were there is still the 2026-12-19
+measurement.
 
 - On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
   `tools_list_bytes`, and the `response_bytes` of the CKAN search and dataset metadata cases and
@@ -461,6 +462,9 @@ memory figure is still the 2026-12-19 measurement.
   one, and by the same for each call of a workflow. Over stdio they did not change.
 - On 2026-12-28, for #615: the six handshake `tools_list_bytes` rose by 73 (the description of
   `read_pdf_resource` says that numbers are kept apart and no table is rebuilt).
+- On 2026-12-28, for #571: the rows of `tn-publications-mcp` were added, measured that day on the
+  4-core Intel Xeon machine type the table below gives, with the same command. No count of another
+  program changed.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -477,10 +481,16 @@ memory figure is still the 2026-12-19 measurement.
 | `search_interior_datasets` | 2.68 / 7.76 / 21.49 | 0.21 / 0.25 / 9.62 | 1 / 0 | 51,944 | 8,738 |
 | `get_interior_dataset` | 17.46 / 25.36 / 36.86 | 7.57 / 12.78 / 19.94 | 2 / 0 | 161,970 | 119,050 |
 | `get_administrative_divisions` | 42.51 / 60.73 / 89.62 | 21.36 / 32.43 / 55.95 | 4 / 0 | 391,879 | 27,876 |
+| `list_publications` | 0.34 / 0.44 / 0.57 | 0.28 / 0.46 / 0.56 | 0 / 0 | 0 | 6,272 |
+| `read_publication_table` | 2.75 / 3.11 / 4.33 | 0.67 / 0.82 / 1.04 | 2 / 0 | 78,924 | 15,196 |
 
-The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment
-and interior tools answer a repeat from the cache with no request, except `get_ins_observations`,
+The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment,
+interior and publications tools answer a repeat from the cache with no request, except `get_ins_observations`,
 which asks again for the observations.
+
+The harness parses in its own process. The program itself reads each workbook of
+`read_publication_table` in a separate worker process, which costs about 15 ms more
+([parser worker](../05-architecture/parser-worker.md)).
 
 Over Streamable HTTP through the hosted edge, the cold median of a tool lies between 4.6 ms
 below the pipe's (`search_ins_indicators`) and 4.3 ms above it (`list_ins_cubes`) on loopback. The
@@ -509,14 +519,14 @@ recorded fixtures are small, so the generated inputs give the throughput.
 | `fixtures/xlsx/inventaire_ANGED.xlsx`, the largest recorded XLSX | XLSX | 22,923 | 63 | 1.16 / 1.19 / 5.31 | 19.3 |
 | generated, 10,000 rows by 10 columns | XLSX | 324,217 | 10,000 | 53.3 / 65.6 / 77.4 | 4.9 |
 | generated, 100,000 rows by 10 columns (the row cap) | XLSX | 3,314,655 | 100,000 | 654.6 / 716.1 / 849.9 | 4.6 |
-| `crates/tn-tabular/fixtures/far-cell.xls`, the only recorded XLS | XLS | 5,632 | refused | 0.007 / 0.007 / 0.012 | n/a |
+| `fixtures/publications/finances/service-dette-2026-07-31.xls`, the largest recorded XLS, measured on 2026-12-28 | XLS | 76,288 | 39 | 0.22 / 0.24 / 0.29 | 318.1 |
+| `crates/tn-tabular/fixtures/far-cell.xls`, a hostile file | XLS | 5,632 | refused | 0.007 / 0.007 / 0.012 | n/a |
 | `fixtures/pdf/rapport_minimal_2026-12-18.pdf`, the largest recorded PDF | PDF | 779 | 1 | 0.14 / 0.14 / 0.36 | 5.5 |
 | generated, 20 text pages | PDF | 40,513 | 20 | 5.0 / 6.8 / 10.7 | 5.9 |
 | generated, 200 text pages | PDF | 402,845 | 200 | 64.0 / 72.2 / 80.0 | 5.6 |
 
-XLSX throughput is per compressed byte. XLS throughput is not measured: the only XLS in the
-repository is a hostile file refused before expansion, and nothing in the workspace writes the
-format. Ten times the input costs about ten times the time for each measured reader (CSV 12.1,
+XLSX throughput is per compressed byte. How XLS time grows with size is not measured: the recorded
+files are small, and nothing in the workspace writes the format. Ten times the input costs about ten times the time for each measured reader (CSV 12.1,
 XLSX 10.9, PDF 10.6 from the medians above). The heaviest parse, the CSV at the cell cap, uses
 1.5 s of the 30-second parse limit.
 

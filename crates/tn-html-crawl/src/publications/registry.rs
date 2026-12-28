@@ -1,0 +1,239 @@
+//! The fixed list of publications, and the words that find one (#566).
+//!
+//! What stands here was read in the files, and `publications_server.rs` checks it against them.
+//! A publication that must not be served for now gets its reason in `withheld`; the others are
+//! not touched by it.
+
+use std::collections::BTreeSet;
+
+use tn_mcp_common::fold;
+
+/// One series of one publisher.
+#[derive(Debug)]
+pub(crate) struct Publication {
+    /// `publisher/series`: what a caller passes.
+    pub id: &'static str,
+    /// Who publishes it.
+    pub publisher: &'static str,
+    /// What it is, in English.
+    pub title: &'static str,
+    /// The publisher's own title, as it stands on the page.
+    pub title_fr: &'static str,
+    /// The rows, in English.
+    pub holds: &'static str,
+    /// The unit of its figures.
+    pub unit: &'static str,
+    /// The first year with a column.
+    pub first_year: u16,
+    /// The page that links the file, as a path of the publisher's site.
+    pub page: &'static str,
+    /// What the file's name holds from one year to the next, in lower case.
+    pub file_word: &'static str,
+    /// French, Arabic and English words a question may use, beside those of the titles.
+    pub words: &'static str,
+    /// What is wrong in the publisher's own figures, with the year it stands in.
+    pub known_faults: &'static [(u16, &'static str)],
+    /// Why it is not served for now.
+    pub withheld: Option<&'static str>,
+}
+
+const MINISTRY: &str = "Ministère des Finances";
+const RESOURCES: &str = "fr/les-indicateurs/ressources";
+const SPENDING: &str = "fr/les-indicateurs/depenses";
+
+/// Every publication this program reads.
+pub(crate) const PUBLICATIONS: &[Publication] = &[
+    Publication {
+        id: "finances/public-finance-indicators",
+        publisher: MINISTRY,
+        title: "Budget deficit, tax burden and public debt",
+        title_fr: "Synthèse des Résultats des Finances Publiques (Budget de l'Etat)",
+        holds: "The budget deficit, the tax burden (`Pression Fiscale`) and the outstanding \
+                public debt, with their share of GDP.",
+        unit: "million TND, and fraction of GDP",
+        first_year: 1986,
+        page: "fr/les-indicateurs/synthese-des-resultats-des-finances-publiques-budget-de-letat",
+        file_word: "indicateurs",
+        words: "budget deficit surplus balance gdp ratio debt indicators \
+                déficit budgétaire solde pression fiscale encours dette publique pib indicateurs \
+                عجز الميزانية الضغط الجبائي الدين العمومي الناتج المحلي مؤشرات المالية العمومية",
+        known_faults: &[(
+            2014,
+            "In the budget law of 2014 the ministry's deficit in dinars (cell AF8) and as a \
+             share of GDP (AF10) do not agree: with the GDP that the debt in the same column \
+             implies, the first would be 6.9% of GDP and not 5.7%.",
+        )],
+        withheld: None,
+    },
+    Publication {
+        id: "finances/tax-revenue",
+        publisher: MINISTRY,
+        title: "Tax revenue by tax",
+        title_fr: "Recettes Fiscales",
+        holds: "Direct taxes (wages, other income, oil companies, other companies), indirect \
+                taxes (customs duties, VAT, consumption duties, others), the total, and its split \
+                between domestic and customs collection.",
+        unit: "million TND",
+        first_year: 1986,
+        page: RESOURCES,
+        file_word: "recettes_fiscales",
+        words: "tax taxes revenue receipts income corporate wages customs duties vat excise \
+                recettes fiscales impôts directs indirects revenu salaires sociétés droits douanes \
+                tva consommation \
+                المداخيل الجبائية الأداءات الضرائب الأداء على القيمة المضافة الضريبة على الدخل \
+                الشركات المعاليم الديوانية معلوم الاستهلاك",
+        known_faults: &[],
+        withheld: None,
+    },
+    Publication {
+        id: "finances/non-tax-revenue",
+        publisher: MINISTRY,
+        title: "Non-tax revenue",
+        title_fr: "Recettes Non Fiscales (*)",
+        holds: "Oil revenue, the gas pipeline fee, income from state holdings, foreign grants, \
+                privatisation, repaid principal, confiscated assets and other non-tax revenue.",
+        unit: "million TND",
+        first_year: 1986,
+        page: RESOURCES,
+        file_word: "recettes_non_fiscales",
+        words: "non tax revenue oil petroleum gas pipeline fee dividends state companies grants \
+                privatisation privatization confiscated \
+                recettes non fiscales revenus pétroliers redevance gazoduc participations dons \
+                privatisation confisqués \
+                المداخيل غير الجبائية النفط البترول أنبوب الغاز المساهمات الهبات التخصيص المصادرة",
+        known_faults: &[],
+        withheld: None,
+    },
+    Publication {
+        id: "finances/borrowing",
+        publisher: MINISTRY,
+        title: "State borrowing at home and abroad",
+        title_fr: "Ressources d'emprunt",
+        holds: "Domestic borrowing (Treasury bills and bonds, the national loan, others), foreign \
+                borrowing (budget loans, loans tied to projects, loans passed on), and the total.",
+        unit: "million TND",
+        first_year: 1986,
+        page: RESOURCES,
+        file_word: "emprunts",
+        words: "borrowing borrow loans treasury bills bonds national loan foreign domestic external \
+                ressources emprunt emprunts intérieurs extérieurs bons de trésor assimilables \
+                emprunt national tirages prêts \
+                القروض الداخلية الخارجية الاقتراض رقاع الخزينة القرض الرقاعي الوطني",
+        known_faults: &[],
+        withheld: None,
+    },
+    Publication {
+        id: "finances/expenditure",
+        publisher: MINISTRY,
+        title: "State expenditure by economic type",
+        title_fr: "Répartition Economique des Dépenses",
+        holds: "Operating expenditure (public wages, running costs of services, `Interventions \
+                Publiques`), capital expenditure, loans and the total. No row is named after \
+                subsidies.",
+        unit: "million TND",
+        first_year: 1986,
+        page: SPENDING,
+        file_word: "depenses",
+        words: "expenditure spending expenses wages salaries wage bill payroll public sector \
+                investment capital operating subsidies \
+                dépenses fonctionnement rémunérations masse salariale salaires publiques \
+                interventions équipement investissements développement subventions compensation \
+                نفقات الدولة المصاريف الأجور كتلة الأجور التدخلات العمومية الاستثمار التنمية الدعم",
+        known_faults: &[],
+        withheld: None,
+    },
+    Publication {
+        id: "finances/debt-service",
+        publisher: MINISTRY,
+        title: "Public debt service and outstanding debt",
+        title_fr: "Service de la Dette Publique",
+        holds: "Debt service, split into principal and interest and into domestic and foreign \
+                debt; the outstanding debt, its share of GDP and its domestic and foreign parts.",
+        unit: "million TND",
+        first_year: 1986,
+        page: SPENDING,
+        file_word: "dette",
+        words: "debt service repayment repay principal interest outstanding stock domestic foreign \
+                external service dette publique remboursement principal intérêts intérieure \
+                extérieure encours structure \
+                خدمة الدين العمومي تسديد أصل الدين الفوائد الدين الداخلي الخارجي",
+        known_faults: &[],
+        withheld: None,
+    },
+];
+
+/// The publication with this id.
+pub(crate) fn find(id: &str) -> Option<&'static Publication> {
+    PUBLICATIONS.iter().find(|p| p.id == id.trim())
+}
+
+/// Every id, for a refusal and for the schema.
+pub(crate) fn ids() -> Vec<&'static str> {
+    PUBLICATIONS.iter().map(|p| p.id).collect()
+}
+
+/// The publications a question is about, best first.
+///
+/// Each word of the question counts for more the fewer publications it fits, so that "debt" in
+/// "debt repayment" does not outweigh "repayment". A question none of whose words is known
+/// matches nothing, and an empty one everything, as on the other servers.
+pub(crate) fn search(query: &str) -> Vec<&'static Publication> {
+    if query.trim().is_empty() {
+        return PUBLICATIONS.iter().collect();
+    }
+    let vocabulary: Vec<BTreeSet<String>> = PUBLICATIONS
+        .iter()
+        .map(|p| words(&format!("{} {} {} {}", p.id, p.title, p.title_fr, p.words)))
+        .collect();
+    let mut scores = vec![0.0_f64; PUBLICATIONS.len()];
+    for word in words(query) {
+        let fits: Vec<bool> = vocabulary
+            .iter()
+            .map(|known| known.iter().any(|k| same_word(k, &word)))
+            .collect();
+        let count = u32::try_from(fits.iter().filter(|fit| **fit).count()).unwrap_or(u32::MAX);
+        for (score, _) in scores.iter_mut().zip(&fits).filter(|(_, fit)| **fit) {
+            *score += 1.0 / f64::from(count);
+        }
+    }
+    let mut found: Vec<(f64, &'static Publication)> = scores
+        .into_iter()
+        .zip(PUBLICATIONS)
+        .filter(|(score, _)| *score > 0.0)
+        .collect();
+    // Stable: equal scores keep the order of the list.
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
+    found
+        .into_iter()
+        .map(|(_, publication)| publication)
+        .collect()
+}
+
+/// The words of a text that can tell one publication from another.
+fn words(text: &str) -> BTreeSet<String> {
+    /// In every title or in every question.
+    const COMMON: [&str; 16] = [
+        "finances", "the", "and", "for", "des", "les", "sur", "aux", "how", "much", "what", "does",
+        "state", "etat", "tunisia", "tunisie",
+    ];
+    fold(text)
+        .split(|c: char| !c.is_alphanumeric())
+        // The Arabic article is written with its noun.
+        .map(|word| word.strip_prefix("ال").unwrap_or(word))
+        .filter(|word| word.chars().count() >= 3 && !COMMON.contains(word))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// `wage` and `wages`, `emprunt` and `emprunts`: one begins with the other and adds little.
+fn same_word(one: &str, other: &str) -> bool {
+    let (short, long) = if one.len() <= other.len() {
+        (one, other)
+    } else {
+        (other, one)
+    };
+    short == long
+        || (short.chars().count() >= 4
+            && long.starts_with(short)
+            && long.chars().count() - short.chars().count() <= 2)
+}

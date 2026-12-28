@@ -1,7 +1,7 @@
 //! The official conformance run: its pins, its baseline and its fixture (#511).
 //!
 //! `tests/official-conformance/run.sh` runs the official MCP conformance suite and the MCP
-//! Inspector command line against the eight programs and against `tn-conformance-fixture`.
+//! Inspector command line against the nine programs and against `tn-conformance-fixture`.
 //! It needs Node and two packages from the npm registry, so it is a pre-release step and
 //! not part of `cargo test`. What can be held without Node is held here:
 //!

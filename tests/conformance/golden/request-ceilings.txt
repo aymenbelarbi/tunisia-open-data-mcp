@@ -51,3 +51,7 @@ tn-opendata-mcp read_pdf_resource single-entity 3 whole
 tn-opendata-mcp read_tabular_resource single-entity 3 whole
 tn-opendata-mcp search composes 4 per-item
 tn-opendata-mcp search_tunisian_open_data single-entity 2 whole
+tn-publications-mcp fetch single-entity 2 whole
+tn-publications-mcp list_publications single-entity 0 whole
+tn-publications-mcp read_publication_table single-entity 2 whole
+tn-publications-mcp search single-entity 0 whole

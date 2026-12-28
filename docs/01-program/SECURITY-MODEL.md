@@ -119,11 +119,12 @@ Behavioural tests enforce the cleaning for all four kinds of server.
 carries a bidi override, a tag character and a zero-width space, with its resources in the
 DataStore and a second pass with every DataStore resource empty.
 `sanitisation_behaviour_others.rs` does the same to the INS portal's XML, the interior
-ministry's pages and the environment ministry's page and workbooks. Each calls every tool the
+ministry's pages, the environment ministry's page and workbooks, and the finance ministry's page and
+workbook. Each calls every tool the
 server lists, with arguments built from its own schema, and fails if any of the three
 characters comes back, raw or escaped, in any result, tool error or protocol error.
 
-Every sweep, for all four servers, also runs with every optional argument supplied. The hostile
+Every sweep, for all five servers, also runs with every optional argument supplied. The hostile
 text also includes bidi isolates, a byte-order mark and a soft hyphen, and the environment
 sweep plants a raw right-to-left override in a workbook link of the scraped page.
 `sanitisation.rs` stays as a quick per-module check: it accepts a module only if it builds or
@@ -167,7 +168,7 @@ Three public bodies' own websites are on a third list, `HostAllowlist::publisher
 [ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). The list is
 kept apart so that neither side can lead to the other: an address in a portal's metadata still
 cannot send a program to a ministry's website, and a link on a ministry's page cannot send the
-publications program to a portal. No program uses the list yet. All three are HTTPS only, asked once
+publications program to a portal. `tn-publications-mcp` uses the list, and no other program does. All three are HTTPS only, asked once
 a second, and matched by their exact name.
 
 A host is contacted on its scheme's default port only. A family name whose DNS answer holds

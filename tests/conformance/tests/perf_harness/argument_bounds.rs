@@ -62,7 +62,7 @@ const PROVED_IN_THE_SERVER_CRATE: &[(&str, &str)] = &[
 /// A closed port on the loopback interface.
 const NOWHERE: &str = "127.0.0.1:9";
 
-/// The eight programs, none able to reach a portal.
+/// The nine programs, none able to reach a portal.
 async fn programs() -> Vec<(&'static str, Client)> {
     let version = Transport::Stdio.revision();
     let clients: BTreeMap<_, _> = [
@@ -94,7 +94,15 @@ async fn programs() -> Vec<(&'static str, Client)> {
         common::connect(environment, version.clone()).await,
     ));
     let interior = run::interior_server(NOWHERE);
-    all.push(("tn-interieur-mcp", common::connect(interior, version).await));
+    all.push((
+        "tn-interieur-mcp",
+        common::connect(interior, version.clone()).await,
+    ));
+    let publications = run::publications_server(NOWHERE);
+    all.push((
+        "tn-publications-mcp",
+        common::connect(publications, version).await,
+    ));
     all
 }
 
@@ -178,6 +186,8 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
                 "id" if program == "tn-ins-mcp" => json!("ins:cube:C_NSO"),
                 "id" if program == "tn-interieur-mcp" => json!("interieur:dataset:eau"),
                 "id" if program == "tn-environnement-mcp" => json!("environnement:sheet:anged"),
+                "id" if program == "tn-publications-mcp" => json!("finances:sheet:borrowing"),
+                "publication" => json!("finances/borrowing"),
                 "id" => {
                     let portal = common::BINARIES
                         .iter()

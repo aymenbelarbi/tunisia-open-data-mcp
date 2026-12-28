@@ -79,7 +79,7 @@ fn the_worked_examples_of_the_specification() {
         ),
     ] {
         let series = series(file);
-        assert_eq!(row(&series, at).label.as_deref(), Some(label), "{file}");
+        assert_eq!(row(&series, at).label, label, "{file}");
         for (column, year, status, expected) in [
             ("BK", 2025, Status::BudgetLaw, law),
             ("BL", 2025, Status::Result, result),
@@ -106,7 +106,7 @@ fn the_worked_examples_of_the_specification() {
 #[test]
 fn every_number_is_served_or_named_as_not_served() {
     let second = std::fs::read_to_string(fixtures().join("second-reader.tsv")).unwrap();
-    let mut served = 0;
+    let (mut served, mut unlabelled) = (0, 0);
     for file in FILES {
         let series = series(file);
         let first_row = series.rows.iter().map(|r| r.at).min().unwrap();
@@ -127,27 +127,32 @@ fn every_number_is_served_or_named_as_not_served() {
                     let theirs: f64 = number.parse().unwrap();
                     assert_eq!(ours.to_bits(), theirs.to_bits(), "{file} {column}{at}");
                     served += 1;
+                } else if series.left_out.unlabelled_rows.contains(&at) {
+                    unlabelled += 1;
                 } else {
                     not_served.insert(format!("{column}{at}"));
                 }
             }
         }
-        let listed: BTreeSet<String> = series.not_served.iter().cloned().collect();
+        let listed: BTreeSet<String> = series.left_out.cells.iter().cloned().collect();
         assert_eq!(listed, not_served, "{file}");
     }
-    assert!(served > 5_800, "only {served} figures served");
+    assert_eq!((served, unlabelled), (4_318, 1_688));
 }
 
 /// The working figures the ministry left in two of its sheets.
 #[test]
 fn numbers_without_a_label_are_not_figures() {
-    assert_eq!(series(FILES[4]).not_served, ["AS49", "AU49"]);
+    assert_eq!(series(FILES[4]).left_out.cells, ["AS49", "AU49"]);
     let non_tax = series(FILES[2]);
-    assert_eq!(non_tax.not_served.first().map(String::as_str), Some("AX30"));
-    assert!(non_tax.not_served.contains(&"S48".to_owned()));
-    assert_eq!(non_tax.not_served.len(), 9);
+    assert_eq!(
+        non_tax.left_out.cells.first().map(String::as_str),
+        Some("AX30")
+    );
+    assert!(non_tax.left_out.cells.contains(&"S48".to_owned()));
+    assert_eq!(non_tax.left_out.cells.len(), 9);
     for file in [FILES[0], FILES[1], FILES[3], FILES[5]] {
-        assert!(series(file).not_served.is_empty(), "{file}");
+        assert!(series(file).left_out.cells.is_empty(), "{file}");
     }
 }
 
@@ -209,42 +214,50 @@ fn units_come_from_the_sheet() {
     );
 }
 
-/// The row under a value has no label in the file. It is the value's change from the result of
-/// the year before.
+/// The row under a value has no label. It holds a rate of change, and what it is measured
+/// against differs from column to column, so a label of ours would be wrong for some of them.
 #[test]
-fn an_unlabelled_row_is_the_change_of_the_row_above() {
+fn a_row_the_file_does_not_name_is_left_out_and_said_so() {
     let spending = series(FILES[4]);
-    let change = row(&spending, 51);
-    assert_eq!((change.label.as_deref(), change.of), (None, Some(50)));
-    assert_eq!(
-        change.unit.as_deref(),
-        Some("change from the year before, as a fraction")
-    );
-    let result = |year| {
-        spending
-            .columns
-            .iter()
-            .position(|c| c.year == year && c.status == Status::Result)
-            .and_then(|i| row(&spending, 50).values[i])
-            .unwrap()
-    };
-    let expected = result(2025) / result(2024) - 1.0;
-    assert!((value(&spending, 51, "BL").unwrap() - expected).abs() < 1e-9);
-    // A share is about the row above it too.
+    assert!(spending.rows.iter().all(|row| !row.label.is_empty()));
+    assert_eq!(spending.left_out.unlabelled_rows.first(), Some(&13));
+    assert!(spending.left_out.unlabelled_rows.contains(&51));
+
+    let debt = grid(FILES[5]);
+    let number = |at: &str| debt.at(at).and_then(Cell::as_f64).unwrap();
+    let rate = |of: &str, against: &str| number(of) / number(against) - 1.0;
+    // Row 25 is the rate of row 24. For the result of 2025 it is against the result of 2024.
+    assert!((number("BL25") - rate("BL24", "BJ24")).abs() < 1e-9);
+    // For the budget law of 2023 it is against the amended law of 2022, and for the result of
+    // 2020 against the plan of 2020.
+    assert!((number("BF25") - rate("BF24", "BD24")).abs() < 1e-9);
+    assert!((number("AY25") - rate("AY24", "AW24")).abs() < 1e-9);
+}
+
+/// A share says which row it is a share of.
+#[test]
+fn a_share_names_the_row_above_it() {
     let debt = series(FILES[5]);
     let share = row(&debt, 44);
-    assert_eq!(share.label.as_deref(), Some("En %"));
+    assert_eq!(share.label, "En %");
     assert_eq!(
         (share.unit.as_deref(), share.of),
         (Some("fraction"), Some(43))
     );
+    // The sheet's own arithmetic: domestic debt over the total, in every column.
+    for (index, column) in debt.columns.iter().enumerate() {
+        let at = |place| row(&debt, place).values[index];
+        if let (Some(part), Some(total), Some(share)) = (at(43), at(39), at(44)) {
+            assert!((part / total - share).abs() < 1e-4, "{}", column.at);
+        }
+    }
 }
 
 #[test]
 fn headings_and_notes_are_kept() {
     let borrowing = series(FILES[3]);
     let heading = row(&borrowing, 7);
-    assert_eq!(heading.label.as_deref(), Some("Dont :"));
+    assert_eq!(heading.label, "Dont :");
     assert!(heading.values.is_empty());
     assert_eq!(row(&borrowing, 8).number.as_deref(), Some("1.1"));
 

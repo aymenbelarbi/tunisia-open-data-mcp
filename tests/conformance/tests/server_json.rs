@@ -17,11 +17,12 @@ use std::process::Command;
 use serde_json::Value;
 use tn_conformance::root;
 
-const PROGRAMS: [&str; 4] = [
+const PROGRAMS: [&str; 5] = [
     "tn-opendata-mcp",
     "tn-ins-mcp",
     "tn-environnement-mcp",
     "tn-interieur-mcp",
+    "tn-publications-mcp",
 ];
 
 fn script(args: &[&std::ffi::OsStr]) -> std::process::Output {

@@ -295,7 +295,7 @@ Run on the development machine (Linux x86_64, with `musl-tools` installed and
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.0.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,402 tests passed, 0 failed. The x86_64 archive was built (48,969,340 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**: `aarch64-linux-musl-gcc` was not found while compiling `aws-lc-sys` (#395; see "The Linux ARM archive"). The manifest says `releasable: yes`. |
+| `release-local.sh 1.0.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,402 tests passed, 0 failed. The x86_64 archive was built (48,969,340 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**: `aarch64-linux-musl-gcc` was not found while compiling `aws-lc-sys` (#395; see "The Linux ARM archive"). The manifest says `releasable: yes`. |
 
 Two things the run showed:
 
@@ -311,7 +311,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.1.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,554 tests passed, 0 failed. The x86_64 archive was built (50,316,559 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as in the 0.7.0 run (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.1.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,554 tests passed, 0 failed. The x86_64 archive was built (50,316,559 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as in the 0.7.0 run (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -326,7 +326,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.2.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,626 tests passed, 0 failed. The x86_64 archive was built (50,582,120 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.2.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,626 tests passed, 0 failed. The x86_64 archive was built (50,582,120 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -344,7 +344,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.3.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,678 tests passed, 0 failed. The x86_64 archive was built (50,786,883 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.3.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,678 tests passed, 0 failed. The x86_64 archive was built (50,786,883 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -360,7 +360,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.4.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,759 tests passed, 0 failed. The x86_64 archive was built (50,895,007 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.4.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,759 tests passed, 0 failed. The x86_64 archive was built (50,895,007 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -377,7 +377,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.5.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,803 tests passed, 0 failed. The x86_64 archive was built (50,977,314 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.5.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,803 tests passed, 0 failed. The x86_64 archive was built (50,977,314 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -397,7 +397,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.5.1 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,886 tests passed, 0 failed. The x86_64 archive was built (50,967,933 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.5.1 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,886 tests passed, 0 failed. The x86_64 archive was built (50,967,933 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -416,7 +416,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.6.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,964 tests passed, 0 failed. The x86_64 archive was built (51,884,512 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. Four bundles were packed, one per server (5,411,581 to 7,169,783 bytes). `SHA256SUMS` verified for the archive and the four bundles. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.6.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,964 tests passed, 0 failed. The x86_64 archive was built (51,884,512 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. Four bundles were packed, one per server (5,411,581 to 7,169,783 bytes). `SHA256SUMS` verified for the archive and the four bundles. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -436,7 +436,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.7.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,978 tests passed, 0 failed. The x86_64 archive was built (52,276,315 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. Four bundles were packed, one per server (5,415,811 to 7,256,115 bytes). `SHA256SUMS` verified for the archive and the four bundles. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.7.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,978 tests passed, 0 failed. The x86_64 archive was built (52,276,315 bytes). Every binary started with no network, answered `initialize` and `tools/list` and exited. Four bundles were packed, one per server (5,415,811 to 7,256,115 bytes). `SHA256SUMS` verified for the archive and the four bundles. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -456,7 +456,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.8.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps, 2,186 tests passed, 0 failed. Both archives were built: x86_64 (52,684,101 bytes) and ARM (48,267,414 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+| `release-local.sh 1.8.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps, 2,186 tests passed, 0 failed. Both archives were built: x86_64 (52,684,101 bytes) and ARM (48,267,414 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -483,7 +483,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.9.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps, 2,214 tests passed, 0 failed. Both archives were built: x86_64 (52,797,432 bytes) and ARM (48,376,034 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+| `release-local.sh 1.9.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps, 2,214 tests passed, 0 failed. Both archives were built: x86_64 (52,797,432 bytes) and ARM (48,376,034 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -507,7 +507,7 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.10.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (52,823,113 bytes) and ARM (48,395,873 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+| `release-local.sh 1.10.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (52,823,113 bytes) and ARM (48,395,873 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -527,7 +527,7 @@ commit that merged version 1.0.0.
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.0.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (52,820,524 bytes) and ARM (48,387,817 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+| `release-local.sh 1.0.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (52,820,524 bytes) and ARM (48,387,817 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -546,7 +546,7 @@ commit that merged version 1.1.0.
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.1.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (53,206,946 bytes) and ARM (48,768,309 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+| `release-local.sh 1.1.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (53,206,946 bytes) and ARM (48,768,309 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -565,7 +565,7 @@ commit that merged version 1.2.0.
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.2.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (54,079,632 bytes) and ARM (49,622,859 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+| `release-local.sh 1.2.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (54,079,632 bytes) and ARM (49,622,859 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -597,7 +597,7 @@ commit that merged version 1.2.1.
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.2.1 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (54,185,897 bytes) and ARM (49,726,737 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+| `release-local.sh 1.2.1 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (54,185,897 bytes) and ARM (49,726,737 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
 
 What the run showed:
 
@@ -636,7 +636,7 @@ commit that merged version 1.3.0.
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.3.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (54,312,282 bytes) and ARM (49,861,197 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+| `release-local.sh 1.3.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (54,312,282 bytes) and ARM (49,861,197 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
 
 What the run showed:
 

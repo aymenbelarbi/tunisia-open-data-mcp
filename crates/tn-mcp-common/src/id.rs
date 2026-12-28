@@ -23,7 +23,7 @@
 //! ```text
 //! id     = portal ":" kind ":" key
 //! portal = "data-gov-tn" / "agridata" / "transport" / "openculture"
-//!        / "environnement" / "interieur" / "ins"
+//!        / "environnement" / "interieur" / "ins" / "finances"
 //! kind   = "dataset" / "resource" / "sheet" / "cube"
 //! key    = 1*( ALPHA / DIGIT / "-" / "_" )      ; never ":", "/", "%" or space
 //! ```
@@ -83,7 +83,7 @@ pub enum DocumentKind {
     Dataset,
     /// One CKAN resource: the file itself, read.
     Resource,
-    /// One environment-ministry agency's inventory workbook.
+    /// One environment-ministry agency's inventory workbook, or one of the finance ministry's.
     Sheet,
     /// One INS statistical cube.
     Cube,

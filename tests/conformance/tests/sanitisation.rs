@@ -270,6 +270,23 @@ const ASSEMBLERS: &[Assembler] = &[
         }],
         portal_text: true,
     },
+    // ---- tn-publications-mcp ---------------------------------------------
+    Assembler {
+        tool: "list_publications",
+        modules: &[Module {
+            path: "crates/tn-html-crawl/src/publications/server.rs",
+            source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "read_publication_table",
+        modules: &[Module {
+            path: "crates/tn-html-crawl/src/publications/server.rs",
+            source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
+        }],
+        portal_text: true,
+    },
     // ---- tn-ins-mcp ------------------------------------------------------
     Assembler {
         tool: "list_ins_cubes",
@@ -364,7 +381,7 @@ const ASSEMBLERS: &[Assembler] = &[
         portal_text: true,
     },
     // The deep-research pair. One entry each rather than four, because the
-    // ledger is keyed by tool *name* and all four servers publish these two
+    // ledger is keyed by tool *name* and all five servers publish these two
     // names — so every module that assembles either is listed together, and a
     // server that added `search` without cleaning would be caught by the module
     // it was added to being absent from this list.
@@ -382,6 +399,10 @@ const ASSEMBLERS: &[Assembler] = &[
             Module {
                 path: "crates/tn-html-crawl/src/interieur_server.rs",
                 source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
+            },
+            Module {
+                path: "crates/tn-html-crawl/src/publications/server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
             },
             Module {
                 path: "crates/tn-ins-client/src/server.rs",
@@ -404,6 +425,10 @@ const ASSEMBLERS: &[Assembler] = &[
             Module {
                 path: "crates/tn-html-crawl/src/interieur_server.rs",
                 source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
+            },
+            Module {
+                path: "crates/tn-html-crawl/src/publications/server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/publications/server.rs"),
             },
             Module {
                 path: "crates/tn-ins-client/src/server.rs",

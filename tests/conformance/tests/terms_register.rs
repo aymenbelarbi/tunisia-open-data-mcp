@@ -20,13 +20,13 @@ use tn_ckan_server::PortalId;
 use tn_mcp_common::terms::{ReviewStatus, TermsRegister, register};
 
 /// Every source a server in this repository serves: the four CKAN portals (ids from
-/// `PortalId`) and the three servers that are not CKAN.
+/// `PortalId`) and the sources that are not CKAN.
 fn served_sources() -> BTreeSet<String> {
     let mut ids: BTreeSet<String> = PortalId::ALL
         .iter()
         .map(|p| p.as_str().to_owned())
         .collect();
-    ids.extend(["ins", "interieur", "environnement"].map(str::to_owned));
+    ids.extend(["ins", "interieur", "environnement", "finances"].map(str::to_owned));
     ids
 }
 

@@ -20,7 +20,7 @@ Ask an AI assistant about Tunisian government open data, and get answers that na
 
 | | |
 |---|---|
-| **What it is** | Eight small programs called MCP servers. The Model Context Protocol (MCP) is an open standard for giving an assistant tools, and the assistant can be Claude Desktop, Claude Code, Cursor or any other program that speaks it. The assistant starts a server on your computer and calls its tools to read seven public portals. |
+| **What it is** | Nine small programs called MCP servers. The Model Context Protocol (MCP) is an open standard for giving an assistant tools, and the assistant can be Claude Desktop, Claude Code, Cursor or any other program that speaks it. The assistant starts a server on your computer and calls its tools to read seven public portals and the state budget on the finance ministry's site. |
 | **What you get** | Answers that name their source. Every result carries the data, the portal and the exact call it came from, when it was fetched, the terms the source states and any caveats. |
 | **How much data** | When [counted in 2026](#the-portals) the portals held roughly **4,800 datasets** and **78 statistical cubes** (tables of official statistics). |
 | **What it needs** | One program and one entry in the assistant's configuration. No account, no key and no port. |
@@ -32,6 +32,7 @@ Questions you can ask:
 - "Which museums and archaeological sites are within 20 km of Sousse?"
 - "Find datasets about water resources, and show me the rows of one."
 - "What was Tunisia's population each year from 2000 to 2014?"
+- "How large was the state budget deficit in 2025, and what does the 2026 budget plan?"
 - "How many delegations does each governorate have?"
 - "What does this PDF report on the agriculture portal say?"
 
@@ -117,7 +118,7 @@ sudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/
 The first build is slow; its time has not been measured. It fetches the compiler version the repository pins
 (1.94; the oldest supported is 1.89) and builds the current code: the last release plus the
 changes listed under *Unreleased* in [`CHANGELOG.md`](CHANGELOG.md). On Linux on 2026-12-18,
-building all eight programs left 0.8 GB in `target/`; once the program is installed
+building all the programs left 0.8 GB in `target/`; once the program is installed
 elsewhere, that folder can be deleted.
 
 To build another server, name it, as in `--bin tn-ins-mcp`; `cargo build --release` builds
@@ -218,11 +219,9 @@ are in [`examples/prompts/flagship-path.md`](examples/prompts/flagship-path.md).
 
 ## Which program to install
 
-There are eight programs. The first four are the servers; between them they list
-**thirty-five tools**. The last four each serve one portal with a subset of
-`tn-opendata-mcp`'s tools.
+There are nine programs. The first five are the servers; between them they list **thirty-nine tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
 
-![Which program reads which portal: tn-opendata-mcp reads the national catalog and the agriculture, transport and culture portals; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
+![Which program reads which portal: tn-opendata-mcp reads the national catalog and the agriculture, transport and culture portals; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
 
 | Program | Portals it reads | Tools | Install it when |
 |---|---|---|---|
@@ -230,16 +229,13 @@ There are eight programs. The first four are the servers; between them they list
 | `tn-ins-mcp` | National Institute of Statistics (INS) | 6 | you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
+| `tn-publications-mcp` | Ministry of Finance's own site | 4 | you want the state budget and the public debt, year by year since 1986. It is newer than version 1.4.0: [build it from source](#option-b--build-from-source) |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |
 | `tn-openculture-mcp` | Culture only | 13 | you are debugging that portal |
 
-You can install several: each is a separate process with its own entry in step 2. To add
-national statistics, install `tn-ins-mcp` and add
-`"tn-ins": { "command": "/usr/local/bin/tn-ins-mcp" }` beside the first entry: the two
-together give the assistant 26 tools. `tn-opendata-mcp` can often answer from the national
-catalog's copy when a sector portal is down; a single-portal program cannot.
+You can install several: each is a separate process with its own entry in step 2. To add national statistics, install `tn-ins-mcp` and add `"tn-ins": { "command": "/usr/local/bin/tn-ins-mcp" }` beside the first entry: the two together give the assistant 26 tools. `tn-opendata-mcp` can often answer from the national catalog's copy when a sector portal is down; a single-portal program cannot.
 
 ## The portals
 
@@ -256,6 +252,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 | [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only; **answered `IncorrectRequest` to every request from the development network on 2026-12-11 and 2026-12-21, and to GitHub's runners on 2026-12-21**; `tn-ins-mcp` then lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-03-ins--refused-every-request-from-the-development-network-on-2026-12-11)) |
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-12-21 | HTTPS |
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-12-21 | HTTPS |
+| [www.finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources), the ministry's site, not a portal | State budget and public debt, year by year since 1986 | 6 workbooks | 2026-12-28 | HTTPS |
 
 - `list_portals` returns the first four counts with their dates. The interior server quotes its total as counted on 2026-12-21; the portal had held the same 210 on 2026-08-17. The measurements behind every row are in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md) and, on the day of this release, [`REVERIFY-2026-12-21.md`](docs/07-reference/REVERIFY-2026-12-21.md).
 - The dataset counts add up to about 4,800, and some datasets are counted twice: the national catalog also carries what the sector portals publish. A keyword count in 2026-08 found 232 culture, 148 transport and 43 agriculture datasets there, which is an upper bound ([`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md)).
@@ -282,6 +279,7 @@ You do not call a tool yourself: the assistant picks one from its description. T
 | `search_ins_indicators` | `tn-ins-mcp` | you want a national statistic: it returns the key the next tool needs |
 | `get_ins_observations` | `tn-ins-mcp` | you have that key and want the figures by year and region |
 | `get_administrative_divisions` | `tn-interieur-mcp` | you want governorates, delegations and their counts |
+| `read_publication_table` | `tn-publications-mcp` | you want the deficit, taxes, spending, borrowing or debt service of the state, planned and actual |
 
 An assistant that supports MCP Apps also shows the rows `read_tabular_resource` returns as a
 [table you can sort](docs/04-ops-reference/TABLE-PREVIEW.md). No assistant has been tried with it yet.
@@ -293,6 +291,7 @@ These are the tools the table leaves out; the count beside each server is its to
 - `tn-ins-mcp` (6 tools): `list_ins_cubes`, `describe_ins_cube`
 - `tn-environnement-mcp` (4 tools): `list_environment_inventories`, `read_environment_inventory`
 - `tn-interieur-mcp` (5 tools): `search_interior_datasets`, `get_interior_dataset`
+- `tn-publications-mcp` (4 tools): `list_publications`
 
 Each server also has `search` and `fetch`, for clients that can call only those two. Tool
 names are part of the public interface: a test pins them, and
@@ -454,7 +453,7 @@ cargo test --workspace --locked    # the tests; none contacts a portal (live sui
 ./scripts/ci-local.sh              # the gate: every step the CI workflows run
 ```
 
-The code is 11 library crates in `crates/`, 8 binaries in `servers/` and the conformance
+The code is 11 library crates in `crates/`, 9 binaries in `servers/` and the conformance
 suite in `tests/conformance/`. The tests read recorded answers;
 [`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md) records when each portal was last
 probed live. A change merges only when the gate passes every step on the exact commit, and
@@ -480,11 +479,12 @@ It is not legal advice and no qualified lawyer has reviewed it.
 | `interieur` | "licence Creative Commons Attribution 3.0 non transposé", "sauf mention contraire" (unless stated otherwise) | page footer, `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` | 2026-08-15 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/deed.fr) |
 | `environnement` | "Tous droits réservés" (all rights reserved); no reuse licence stated | page footer, `fixtures/html/environnement_open_data.html` | not recorded; in the repository since 2026-12-08 | [open-data page](https://www.environnement.gov.tn/open-data) |
 | `ins` | not established: the institute's [conditions of use](https://www.ins.tn/conditions-utilisation) were not read, and whether they cover the data portal is unknown | none | none | [conditions of use](https://www.ins.tn/conditions-utilisation) |
+| `finances` | not stated: no licence and no terms page was found | the ministry's site; `/fr/mentions-legales` answers 404 | 2026-12-27 | none |
 
 One sample record per CKAN portal was checked, so the spread of licences across a portal's
 datasets is not established. The tools return what each source states, in `source.terms`:
 the record's own licence on the four CKAN portals, the footer's licence title and link for
 Interior, `stated: false` for Environment (its footer is a copyright notice naming no
-licence) and a `null` licence for INS. The
+licence) and a `null` licence for INS and Finance. The
 [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records where
 and when each was read; every entry in it is still unreviewed.
