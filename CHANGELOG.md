@@ -16,7 +16,7 @@ number each one carried before.
 
 ### Changed
 
-- Any public source about Tunisia that passes five tests can now be added, whoever publishes it (ADR-0024, #554). This settles OA-46 and supersedes ADR-0018. Publishers of files will share one program, `tn-publications-mcp`, which is not built yet (ADR-0025, #555).
+- Any public source about Tunisia that passes five tests can now be added, whoever publishes it (ADR-0024, #554). This settles OA-46 and supersedes ADR-0018. Publishers of files will share one program, `tn-publications-mcp`, which is not built yet (ADR-0025, #555). Its design is in `docs/05-architecture/publications-program.md` (#562) and its first specification, for the state budget and debt, in `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` (#559).
 
 ### Fixed
 
