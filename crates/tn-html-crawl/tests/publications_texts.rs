@@ -569,3 +569,32 @@ async fn search_finds_the_texts_and_fetch_reads_the_newest() {
     assert_eq!(site.asked(), 2);
     assert!(2 <= ceiling("fetch"));
 }
+
+/// What `tests/assistant-questions/questions.json` expects of the law of 2027 is printed on its
+/// recorded pages (#579).
+#[tokio::test]
+async fn the_questions_about_a_law_expect_what_it_prints() {
+    let server = site().server();
+    let asked = ReadTextArgs {
+        pages: Some(4),
+        ..args(LAWS, Some("2027"))
+    };
+    let law = read(&server, asked).await.expect("read").data;
+    let text: String = law.pages.iter().map(|page| page.text.as_str()).collect();
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/assistant-questions/questions.json");
+    let file: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let mut checked = 0;
+    for question in file["questions"].as_array().unwrap() {
+        if question["group"] != "law" {
+            continue;
+        }
+        assert_eq!(question["publication"], LAWS, "{}", question["id"]);
+        for printed in question["printed"].as_array().unwrap() {
+            let printed = printed.as_str().unwrap();
+            assert!(text.contains(printed), "{}: {printed}", question["id"]);
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 10);
+}

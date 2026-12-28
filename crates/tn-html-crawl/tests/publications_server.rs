@@ -741,9 +741,10 @@ async fn the_assistants_questions_expect_the_files_figures() {
     let file: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let mut checked = 0;
     for question in file["questions"].as_array().unwrap() {
-        let Some(publication) = question["publication"].as_str() else {
+        if question["group"] != "budget" {
             continue;
-        };
+        }
+        let publication = question["publication"].as_str().unwrap();
         let table = read(&server, publication, Some(1986)).await.unwrap().data;
         let statuses = question["status"].as_array().unwrap();
         for (n, figure) in question["figures"].as_array().unwrap().iter().enumerate() {

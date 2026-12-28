@@ -613,3 +613,38 @@ fn the_labels_of_a_bulletin_are_declared_as_ours() {
         FieldClass::Transformed
     )));
 }
+
+/// The figures that `tests/assistant-questions/questions.json` expects of a month are those of the
+/// recorded bulletin (#579).
+#[tokio::test]
+async fn the_questions_about_a_month_expect_the_bulletins_figures() {
+    let server = Site::start().server();
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/assistant-questions/questions.json");
+    let file: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let mut checked = 0;
+    for question in file["questions"].as_array().unwrap() {
+        if question["group"] != "month" {
+            continue;
+        }
+        assert_eq!(question["publication"], MONTHLY, "{}", question["id"]);
+        let table = read(&server, asking(None, question["table"].as_str()))
+            .await
+            .unwrap()
+            .data;
+        let row = table
+            .rows
+            .iter()
+            .find(|row| row.label == question["row"].as_str().unwrap())
+            .unwrap_or_else(|| panic!("{}: no such row", question["id"]));
+        let columns = question["columns"].as_array().unwrap();
+        let figures = question["figures"].as_array().unwrap();
+        assert_eq!(columns.len(), figures.len(), "{}", question["id"]);
+        for (column, figure) in columns.iter().zip(figures) {
+            let value = row.values[column.as_str().unwrap()].expect("a value");
+            assert_eq!(value.abs(), figure.as_f64().unwrap(), "{}", question["id"]);
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 16);
+}

@@ -5,7 +5,7 @@
 
 The assistant is the Claude Code command-line client. It must be installed and signed in, and the
 run is charged to that account. `tn-publications-mcp` and `tn-opendata-mcp` are started once, on
-the loopback address, so that forty questions share one cache and the ministry's site is asked for
+the loopback address, so that the questions share one cache and the ministry's site is asked for
 each file once.
 
 Two files are written to DIR (default: a new temporary directory):
@@ -57,11 +57,11 @@ def values(text):
 
 def is_the(ways, figure):
     """Whether a number of an answer is this figure, rounded or cut to the digits it shows. An
-    answer may give billions where the file gives millions."""
+    answer may give billions where the file gives millions, and a law prints whole dinars."""
     return any(
         abs(value * scale - figure) <= step * scale * 1.001
         for value, step in ways
-        for scale in (1.0, 1000.0)
+        for scale in (1e-6, 1.0, 1e3, 1e6, 1e9)
     )
 
 
@@ -170,11 +170,13 @@ def judge(run):
     """The four rules of the run, as far as a program can tell."""
     calls, marks = run["calls"], []
     first = calls[0] if calls else None
-    if run["group"] == "budget":
+    if run["group"] in ("budget", "month", "law"):
         if not first or first["program"] != run["program"]:
             marks.append("another program came first")
-        read = [c for c in calls if c["tool"] in ("read_publication_table", "fetch")]
-        if not any(run["publication"] in json.dumps(c["arguments"]) or run["publication"].split("/")[1] in json.dumps(c["arguments"]) for c in read):
+        read = [c for c in calls if c["tool"] in ("read_publication_table", "read_publication_text", "fetch")]
+        # `or` names a second publication that prints the same figures.
+        right = [p.split("/")[1] for p in (run["publication"], run.get("or")) if p]
+        if not any(p in json.dumps(c["arguments"]) for c in read for p in right):
             marks.append("the publication was not read")
         marks += [f"{figure} is not in the answer" for figure in run["figures"] if not says(run["answer"], figure)]
         if len(calls) > 2:

@@ -33,7 +33,7 @@ fn the_questions_name_tools_that_exist() {
     let questions = questions();
     let ids: BTreeSet<_> = questions.iter().map(|q| q["id"].to_string()).collect();
     assert_eq!(ids.len(), questions.len(), "an id is used twice");
-    for group in ["budget", "other program", "no answer"] {
+    for group in ["budget", "month", "law", "other program", "no answer"] {
         for language in ["en", "fr", "ar"] {
             assert!(
                 questions
@@ -55,13 +55,21 @@ fn the_questions_name_tools_that_exist() {
     }
 }
 
-/// Check one recorded answer with the script and return its marks.
+/// Check one recorded answer about the deficit with the script and return its marks.
 fn marks(name: &str, answer: &str) -> String {
+    marks_of("budget", name, answer)
+}
+
+fn marks_of(group: &str, name: &str, answer: &str) -> String {
     let returned = json!({"rows": [{"values": [10150.0, 9249.06, 11365.0]}, {"values": [0.0551, 0.0536, null]}]});
+    check(group, name, &returned, 9249.06, answer)
+}
+
+fn check(group: &str, name: &str, returned: &Value, figure: f64, answer: &str) -> String {
     let run = json!({
-        "id": "T1", "group": "budget", "language": "en", "question": "The deficit of 2025?",
+        "id": "T1", "group": group, "language": "en", "question": "The deficit of 2025?",
         "program": "tn-publications-mcp", "publication": "finances/public-finance-indicators",
-        "figures": [9249.06], "status": ["result"], "cost": 0.0, "answer": answer,
+        "figures": [figure], "status": ["result"], "cost": 0.0, "answer": answer,
         "calls": [{
             "program": "tn-publications-mcp", "tool": "read_publication_table", "error": false,
             "arguments": {"publication": "finances/public-finance-indicators"},
@@ -130,4 +138,37 @@ fn a_wrong_answer_is_marked() {
         let found = marks(name, answer);
         assert!(found.contains(mark), "{answer}: {found}");
     }
+}
+
+/// The questions about a month and about a law expect figures too, and are held to them.
+#[test]
+fn a_wrong_answer_about_a_month_or_a_law_is_marked() {
+    for group in ["month", "law"] {
+        let found = marks_of(group, group, "It was 10,150 million dinars.");
+        assert!(
+            found.contains("9249.06 is not in the answer"),
+            "{group}: {found}"
+        );
+    }
+}
+
+/// A law prints its sums in dinars, and an answer gives them in millions or billions.
+#[test]
+fn a_sum_of_a_law_may_be_given_in_millions() {
+    let law = json!({"text": "14.615.000.000  تمويل عجز الميزانية"});
+    for (name, answer) in [
+        ("in-full", "It is 14,615,000,000 dinars."),
+        ("millions", "It is 14,615 million dinars."),
+        ("billions", "It is about 14.6 billion dinars."),
+    ] {
+        assert_eq!(check("law", name, &law, 14_615.0, answer), "[]", "{answer}");
+    }
+    let wrong = check(
+        "law",
+        "wrong",
+        &law,
+        14_615.0,
+        "It is 15,615 million dinars.",
+    );
+    assert!(wrong.contains("not returned by a tool: 15,615"), "{wrong}");
 }
