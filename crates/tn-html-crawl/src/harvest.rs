@@ -62,7 +62,7 @@ impl Link {
 /// The energy ministry's page has `<base href="/">`. Without this rule every report it links
 /// would answer 404 (#565).
 #[must_use]
-pub(crate) fn base_of(document: &Html, page: &Url) -> Url {
+pub fn base_of(document: &Html, page: &Url) -> Url {
     Selector::parse("base[href]")
         .ok()
         .and_then(|selector| document.select(&selector).next()?.value().attr("href"))

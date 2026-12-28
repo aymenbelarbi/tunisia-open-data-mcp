@@ -5,7 +5,7 @@
 //! `.github/workflows/portal-drift.yml`, and by hand:
 //!
 //! ```sh
-//! cargo test -p tn-html-crawl --features live-tests --test publications_live -- --ignored --nocapture
+//! cargo test -p tn-publications --features live-tests --test publications_live -- --ignored --nocapture
 //! ```
 //!
 //! It asks for three pages and six files, each page once per series that stands on it, then for
@@ -25,7 +25,7 @@ mod publication_watch;
 
 use publication_watch::{Signal, look, look_month};
 use rmcp::handler::server::wrapper::{Json, Parameters};
-use tn_html_crawl::publications::{PublicationsMcpServer, ReadTableArgs};
+use tn_publications::{PublicationsMcpServer, ReadTableArgs};
 
 const PUBLICATIONS: [&str; 6] = [
     "finances/public-finance-indicators",

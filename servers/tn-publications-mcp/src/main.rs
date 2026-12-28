@@ -3,11 +3,11 @@
 //! The first publisher is the Ministry of Finance: six workbooks with the state budget and the
 //! public debt since 1986.
 //!
-//! Everything of substance is in `tn-html-crawl` and `tn-mcp-remote`. This binary builds a
+//! Everything of substance is in `tn-publications` and `tn-mcp-remote`. This binary builds a
 //! server and hands it over.
 
 use anyhow::{Context as _, Result};
-use tn_html_crawl::publications::PublicationsMcpServer;
+use tn_publications::PublicationsMcpServer;
 
 const NAME: &str = "tn-publications-mcp";
 

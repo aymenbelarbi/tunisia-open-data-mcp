@@ -13,8 +13,7 @@ use url::Url;
 
 use super::issues::{ListPage, read_list};
 use super::table::{Gap, GapReason, LeftOut, Note, Series, SeriesColumn, SeriesRow, Status};
-use crate::error::CrawlError;
-use crate::harvest::{Expectation, harvest_files};
+use tn_html_crawl::{CrawlError, Expectation, harvest_files};
 
 /// The host, for the allowlist and the terms register.
 pub const HOST: &str = "www.finances.gov.tn";

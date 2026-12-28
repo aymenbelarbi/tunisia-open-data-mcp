@@ -350,8 +350,7 @@ pub(crate) async fn every_program(version: &ProtocolVersion) -> Vec<(&'static st
     ));
     let interior = tn_html_crawl::InterieurMcpServer::new().expect("interior server builds");
     all.push(("tn-interieur-mcp", connect(interior, version.clone()).await));
-    let publications =
-        tn_html_crawl::publications::PublicationsMcpServer::new().expect("publications server");
+    let publications = tn_publications::PublicationsMcpServer::new().expect("publications server");
     all.push((
         "tn-publications-mcp",
         connect(publications, version.clone()).await,
@@ -476,8 +475,7 @@ pub(crate) async fn every_program_on_the_wire() -> Vec<(&'static str, Wire)> {
     all.push(("tn-environnement-mcp", Wire::to(environment)));
     let interior = tn_html_crawl::InterieurMcpServer::new().expect("interior server builds");
     all.push(("tn-interieur-mcp", Wire::to(interior)));
-    let publications =
-        tn_html_crawl::publications::PublicationsMcpServer::new().expect("publications server");
+    let publications = tn_publications::PublicationsMcpServer::new().expect("publications server");
     all.push(("tn-publications-mcp", Wire::to(publications)));
     assert_eq!(all.len(), 9);
     all

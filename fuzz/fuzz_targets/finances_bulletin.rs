@@ -7,7 +7,7 @@
 
 use std::sync::OnceLock;
 
-use tn_html_crawl::publications::{Month, PAGES, bulletins, read_bulletin, read_list};
+use tn_publications::{Kind, Month, PAGES, issues_of, read_bulletin, read_list};
 use tn_tabular::PlacedPages;
 
 static DECEMBER: OnceLock<PlacedPages> = OnceLock::new();
@@ -32,7 +32,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
             let html = String::from_utf8_lossy(data);
             let page = url::Url::parse("https://www.finances.gov.tn/fr/telechargement");
             if let Ok(list) = page.map(|page| read_list(&html, &page, 0)) {
-                let _ = list.map(|list| bulletins(&list.entries));
+                let _ = list.map(|list| issues_of(Kind::Bulletin, &list.entries));
             }
             return;
         }

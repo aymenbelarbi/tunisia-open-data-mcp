@@ -10,7 +10,7 @@ authors.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-tn-html-crawl.workspace = true
+tn-publications.workspace = true
 tn-tabular = { workspace = true, features = ["mcp"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
 tn-mcp-remote.workspace = true

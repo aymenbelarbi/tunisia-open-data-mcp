@@ -1,5 +1,5 @@
 // title: The crates in layers
-// alt: The server binaries depend on four crates: tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote. Those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.
+// alt: The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.
 digraph crate_layers {
   // @style
   rankdir=TB;
@@ -10,6 +10,7 @@ digraph crate_layers {
 
   "tn-ckan-server"   [kind=step label=<<code>tn-ckan-server</code>>];
   "tn-ins-client"    [kind=step label=<<code>tn-ins-client</code>>];
+  "tn-publications"  [kind=step label=<<code>tn-publications</code>>];
   "tn-html-crawl"    [kind=step label=<<code>tn-html-crawl</code>>];
   "tn-mcp-remote"    [kind=step label=<<code>tn-mcp-remote</code>>];
   "tn-ckan-client"   [kind=step label=<<code>tn-ckan-client</code>>];
@@ -20,7 +21,7 @@ digraph crate_layers {
   "tn-observability" [kind=step label=<<code>tn-observability</code>>];
   "tn-mcp-security"  [kind=step label=<<code>tn-mcp-security</code>>];
 
-  servers -> "tn-ckan-server"; servers -> "tn-ins-client"; servers -> "tn-html-crawl"; servers -> "tn-mcp-remote";
+  servers -> "tn-ckan-server"; servers -> "tn-ins-client"; servers -> "tn-publications"; servers -> "tn-html-crawl"; servers -> "tn-mcp-remote";
 
   // The edges between library crates: every direct dependency that a longer path does not
   // already imply. A guard compares these lines with the manifests.
@@ -30,6 +31,7 @@ digraph crate_layers {
   "tn-ckan-server" -> "tn-tabular";
   "tn-ins-client" -> "tn-cache";
   "tn-ins-client" -> "tn-http";
+  "tn-publications" -> "tn-html-crawl";
   "tn-html-crawl" -> "tn-cache";
   "tn-html-crawl" -> "tn-http";
   "tn-html-crawl" -> "tn-tabular";

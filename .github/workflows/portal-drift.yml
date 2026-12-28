@@ -162,9 +162,10 @@ jobs:
                        resource_host_survey_live format_case_live; do
             run_suite tn-ckan-server "$suite"
           done
-          for suite in environnement_live interieur_live publications_live; do
+          for suite in environnement_live interieur_live; do
             run_suite tn-html-crawl "$suite"
           done
+          run_suite tn-publications publications_live
           run_suite tn-ins-client observations_live
           for suite in decisions_live deep_research_live parked_live; do
             run_suite tn-conformance "$suite"

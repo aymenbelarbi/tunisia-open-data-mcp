@@ -38,7 +38,7 @@ The repository must contain these spec files in `docs/02-server-specs/`:
 
 ## Shared Rust architecture rules
 All MCP implementations are Rust binaries in `servers/`, with shared crates in `crates/`. Every crate and binary is prefixed `tn-`.
-CKAN-based MCPs share `tn-ckan-client` for the API and `tn-ckan-server` for the tools; INS uses `tn-ins-client`; file ingestion uses `tn-tabular`, with `tn-html-crawl` where a portal has no API.
+CKAN-based MCPs share `tn-ckan-client` for the API and `tn-ckan-server` for the tools; INS uses `tn-ins-client`; file ingestion uses `tn-tabular`, with `tn-html-crawl` where a portal has no API and `tn-publications` for publishers of files.
 The architecture should stay modular: protocol adapter, tool registry, domain services, and infrastructure adapters are separate concerns.
 
 The authoritative lists are the tree itself: `crates/*/Cargo.toml`, `servers/*/Cargo.toml`, and `tests/conformance/golden/tool-surface.txt` for the tool surface. Any document repeating them is derived and must be regenerated from the tree, never edited by hand.

@@ -140,7 +140,7 @@ The finance ministry's workbooks and bulletins can change in ways a portal does 
 and the weekly workflow runs both:
 
 ```sh
-cargo test --locked -p tn-html-crawl --features live-tests --test publications_live -- --ignored --nocapture
+cargo test --locked -p tn-publications --features live-tests --test publications_live -- --ignored --nocapture
 ./scripts/check-publisher-certificates.sh
 ```
 
@@ -149,7 +149,7 @@ a second, and took 22 seconds on 2026-12-28. The second makes three.
 
 | It prints | It means | Do this |
 |---|---|---|
-| `ChangedPage` | The page no longer links the file, links two that fit, or no longer lists the bulletins | Open the page. If the file was renamed, correct the word its name is found by, in `crates/tn-html-crawl/src/publications/registry.rs` |
+| `ChangedPage` | The page no longer links the file, links two that fit, or no longer lists the bulletins | Open the page. If the file was renamed, correct the word its name is found by, in `crates/tn-publications/src/registry.rs` |
 | `NewLayout` | The file is there, and a header, a unit, a row or its length is new | Withhold the publication, record the new file, then correct the rule and its test ([the rules](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read)) |
 | `TotalOff` | A total is not the sum of its parts, or the two ratios to GDP disagree | Open the file at the column named. If the program misread it, withhold the publication. If the ministry's own figures disagree, add the year to `known_faults` in the registry, so that the answer says so |
 | `information` | No budget law for this year yet | Nothing. It is the ministry's calendar |

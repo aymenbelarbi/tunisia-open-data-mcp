@@ -1081,11 +1081,11 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
         }
     })
     .await;
-    let client = tn_html_crawl::publications::FinancesClient::over(
+    let client = tn_publications::FinancesClient::over(
         loopback_http(&base),
         url::Url::parse(&format!("{base}/")).expect("site"),
     );
-    let server = tn_html_crawl::publications::PublicationsMcpServer::over(client);
+    let server = tn_publications::PublicationsMcpServer::over(client);
     let report = call_every_tool(
         server,
         &|tool, argument| match (tool, argument) {

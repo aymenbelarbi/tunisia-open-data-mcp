@@ -10,7 +10,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 `tests/conformance/golden/tool-surface.txt`. Do not edit them by hand.
 
 <!-- derived-stamp:start -->
-Derived from the tree: 11 crates, 9 binaries, 41 tools,
+Derived from the tree: 12 crates, 9 binaries, 41 tools,
 26 scripts, 8 workflows, 97 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
@@ -50,13 +50,13 @@ There is no `output/` directory. Release artifacts are produced into `dist/` by
 
 ## 3. Functional layers
 
-![The server binaries depend on four crates: tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote. Those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
+![The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
 
 | Layer | Holds | Crates |
 |---|---|---|
 | A. Foundation | Protocol glue, HTTP, security, cache, observability | `tn-mcp-common`, `tn-http`, `tn-mcp-security`, `tn-cache`, `tn-observability`, `tn-mcp-remote` |
 | B. Portal adapters | One client per upstream protocol | `tn-ckan-client`, `tn-ins-client`, `tn-tabular`, `tn-html-crawl` |
-| C. Servers | The MCP tool surface | `tn-ckan-server`, plus the tool modules inside `tn-ins-client` and `tn-html-crawl` |
+| C. Servers | The MCP tool surface | `tn-ckan-server`, plus the tool modules inside `tn-ins-client`, `tn-html-crawl` and `tn-publications` |
 | D. Binaries | Process entry points; portal selection only | `servers/*` |
 | E. Tests, docs, release | Conformance, fixtures, specs, packaging | `tests/`, `docs/`, `scripts/`, `.github/` |
 
@@ -83,6 +83,7 @@ one-portal server crate that would exist only for symmetry.
 | `tn-ins-client` | Plain-XML-over-HTTP client for the INS Prognoz statistics portal, XXE-safe by construction, and the MCP server built on it. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
 | `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-http`, `tn-observability` |
 | `tn-ckan-server` | The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Four portals share one implementation. | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
+| `tn-publications` | Tunisian public bodies that publish files on their own sites: which publications there are, how their tables and texts are read, and the MCP server that answers from them. | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 <!-- derived-crates:end -->
 
 The `Owns` column is each crate's manifest `description`, so the fact is stated once, in
@@ -93,9 +94,9 @@ last because it sits on eight of the other ten. Rendering the table also checks 
 graph is acyclic, which `tn-mcp-common`'s manifest asserts and nothing verified before the
 table was generated.
 
-Tool implementations live in `tn-ckan-server`, `tn-ins-client` and `tn-html-crawl`. The
-rest are libraries with no MCP surface of their own; which tools each server publishes is
-§ 6.
+Tool implementations live in `tn-ckan-server`, `tn-ins-client`, `tn-html-crawl` and
+`tn-publications`. The rest are libraries with no MCP surface of their own; which tools each
+server publishes is § 6.
 
 ### 4.2 Binaries
 
@@ -109,7 +110,7 @@ rest are libraries with no MCP surface of their own; which tools each server pub
 | `tn-interieur-mcp` | 5 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 | `tn-openculture-mcp` | 13 | `tn-ckan-server` |
 | `tn-opendata-mcp` | 20 | `tn-ckan-server` |
-| `tn-publications-mcp` | 6 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability`, `tn-tabular` |
+| `tn-publications-mcp` | 6 | `tn-mcp-remote`, `tn-observability`, `tn-publications`, `tn-tabular` |
 | `tn-transport-mcp` | 13 | `tn-ckan-server` |
 <!-- derived-binaries:end -->
 
@@ -185,7 +186,7 @@ reads ([ADR-0022](decisions/ADR-0022-sessions-for-earlier-revisions.md)). State 
 | Cache | Where | Policy |
 |---|---|---|
 | INS catalogue and indicator dictionary | `tn-ins-client` | Catalogue: disk when `TN_INS_CACHE_DIR` is set, memory otherwise. Indicator dictionary: memory only. 67 KB + 2.3 MB from a slow portal. A catalogue recorded on 2026-08-02 is also compiled in (`crates/tn-ins-client/recorded/`), used when the portal refuses or does not answer and no cached copy is left ([ADR-0017](decisions/ADR-0017-recorded-ins-catalogue.md)). |
-| Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl` | Memory, TTL from `tn_cache::policy::presets` |
+| Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl`, `tn-publications` | Memory, TTL from `tn_cache::policy::presets` |
 | Culture and transport resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml` | Committed, not cached; a live test revalidates them |
 
 Two rules are enforced by the structure of the code and not by convention. A stateful cache

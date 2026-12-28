@@ -25,7 +25,7 @@ use super::find::{in_arabic, pages_with};
 use super::issues::{self, Entry, Issue, Kind, ListPage, month_id};
 use super::registry::{self, Document, PUBLICATIONS, Publication, Source};
 use super::table::{Gap, LeftOut, LeftOutRow, LeftOutValue, Note, Series, SeriesColumn, TableRow};
-use crate::error::CrawlError;
+use tn_html_crawl::CrawlError;
 
 /// The program's name.
 const SERVER: &str = "tn-publications-mcp";
@@ -1784,7 +1784,7 @@ fn page_failed(
     at: &url::Url,
     metrics: &Arc<tn_observability::Metrics>,
 ) -> ToolFailure {
-    crate::mcp::signal_shape_change(error, at.as_str(), metrics);
+    tn_html_crawl::signal_shape_change(error, at.as_str(), metrics);
     let failed = failure(error);
     match failed.suggestion() {
         Some(_) => failed,
@@ -1922,7 +1922,7 @@ fn unknown_layout(what: &str, url: &url::Url) -> ToolFailure {
 }
 
 fn failure(error: &CrawlError) -> ToolFailure {
-    crate::mcp::to_failure(error, "`list_publications` gives the ministry's pages.")
+    tn_html_crawl::to_failure(error, "`list_publications` gives the ministry's pages.")
 }
 
 #[tool_handler(router = self.tool_router)]

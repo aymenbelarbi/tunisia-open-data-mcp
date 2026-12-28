@@ -24,7 +24,7 @@ work. Why it is one program is decided in
 ## What it has to do
 
 Each requirement has a way to check it. The tests named without a folder are in
-`crates/tn-html-crawl/tests/`.
+`crates/tn-publications/tests/`.
 
 | Requirement | Checked by |
 |---|---|
@@ -55,7 +55,8 @@ requests without an answer for a minute each. The next months took ten seconds.
 | `tn-http` | Makes every request, with the allowed hosts, the pace and the certificates | Follow a link to another host |
 | `tn-tabular` | Turns bytes into cells, lines or text, in a worker process | Know what a cell means |
 
-The tools, the registry and the adapters are one module, `publications`, in `crates/tn-html-crawl`.
+The tools, the registry and the adapters are the crate `tn-publications`. It takes from `tn-html-crawl` how
+links are read from a page and how a page that changed is reported.
 A new publisher is one adapter, one specification and its recorded files.
 
 ## Finding an issue
@@ -143,9 +144,6 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 ## When this design has to change
 
 - More than ten publishers, or a tool list over 25,000 bytes: look for a second program.
-- A second program needs the module, or the next publisher joins: it becomes a crate. It passed 4,000
-  lines with the bulletins, and a third of them are the pinned layouts
-  ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)).
 - A publisher opens an interface: its adapter reads that instead, and the tools stay the same.
 - Many people share one hosted server: the pace per site becomes the limit, and a copy on disk has to
   be discussed, which ADR-0010 rules out today.

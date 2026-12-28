@@ -9,8 +9,8 @@
 
 use std::path::PathBuf;
 
-use tn_html_crawl::publications::period_of;
 use tn_html_crawl::{Expectation, harvest_links};
+use tn_publications::period_of;
 use url::Url;
 
 const PAGE: &str = "https://www.energiemines.gov.tn/fr/tc/publications/";

@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use tn_html_crawl::CrawlError;
-use tn_html_crawl::publications::{
+use tn_publications::{
     Entry, Issue, Kind, Month, PAGES, Refused, Series, SeriesColumn, SeriesRow, Why, issues_of,
     period_of, read_bulletin, read_list,
 };
@@ -419,7 +419,7 @@ fn the_bulletins_and_the_yearly_workbooks_agree() {
             None,
         )
         .expect("the workbook is read");
-        let yearly = tn_html_crawl::publications::read_series(&grid).expect("the layout is known");
+        let yearly = tn_publications::read_series(&grid).expect("the layout is known");
         for (name, month) in BULLETINS {
             let Ok(series) = &read_bulletin(&placed(name), month)[id] else {
                 continue;

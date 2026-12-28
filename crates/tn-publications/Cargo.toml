@@ -1,0 +1,40 @@
+[package]
+name = "tn-publications"
+description = "Tunisian public bodies that publish files on their own sites: which publications there are, how their tables and texts are read, and the MCP server that answers from them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
+schemars.workspace = true
+scraper.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tn-cache.workspace = true
+tn-html-crawl.workspace = true
+# `mcp`: the transport's own refusals become tool failures that say a retry will not help.
+tn-http = { workspace = true, features = ["mcp"] }
+tn-mcp-common.workspace = true
+tn-mcp-security.workspace = true
+tn-observability.workspace = true
+tn-tabular = { workspace = true, features = ["mcp"] }
+tokio = { workspace = true, features = ["rt", "sync", "macros"] }
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+# Builds the scanned document that has no text (#578).
+lopdf.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[features]
+# Live looks at the publishers' sites.
+live-tests = []
+
+[lints]
+workspace = true

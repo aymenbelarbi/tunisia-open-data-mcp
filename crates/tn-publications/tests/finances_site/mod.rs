@@ -7,8 +7,8 @@ use std::io::{Read as _, Write as _};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use tn_html_crawl::publications::{FinancesClient, PublicationsMcpServer};
 use tn_mcp_common::ToolFailure;
+use tn_publications::{FinancesClient, PublicationsMcpServer};
 
 pub const DECEMBER_2025: &str = "/sites/default/files/2026-02/R%C3%A9sultats%20provisoires%20de\
 %20l%27ex%C3%A9cution%20du%20Budget%20%C3%A0%20fin%20D%C3%A9cembre%202025.pdf";
