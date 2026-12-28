@@ -58,6 +58,8 @@ pub(crate) struct PageText {
     /// Where the visible characters of the last piece started, or of the last run when that was
     /// Arabic.
     last_left: Option<f64>,
+    /// Where the text of the last run begins, unless that was Arabic.
+    last_at: Option<usize>,
     run: Run,
     /// Where the line being drawn begins in the text, and whether it has a run of Arabic.
     line_at: usize,
@@ -110,6 +112,7 @@ impl PageText {
             last_end: 100_000.0,
             last_y: 0.0,
             last_left: None,
+            last_at: None,
             run: Run::default(),
             line_at: 0,
             arabic_line: false,
@@ -165,9 +168,25 @@ impl PageText {
             (run.last_left, run.first_right)
         };
         if let Some(right) = right {
-            let gap = run
-                .before
-                .is_some_and(|before| before - right > run.size * GAP);
+            let distance = run.before.map(|before| before - right);
+            // `2017` drawn as `7` and then, to its left, `201`: a number is read from its left.
+            let number_at = self.last_at.filter(|at| {
+                !arabic
+                    && distance.is_some_and(|d| d.abs() <= run.size * GAP)
+                    && self
+                        .text
+                        .get(*at..)
+                        .is_some_and(|end| one_number(&read, end))
+            });
+            if let Some(at) = number_at
+                && self.text.len() + read.len() < self.cap
+            {
+                self.text.insert_str(at, &read);
+                self.last_left = left.or(self.last_left);
+                self.run.at = self.text.len();
+                return;
+            }
+            let gap = distance.is_some_and(|d| d > run.size * GAP);
             let blank = |c: Option<char>| c.is_none_or(char::is_whitespace);
             let apart = blank(self.text.chars().next_back()) || blank(read.chars().next());
             if gap && !apart && self.text.len() + read.len() < self.cap {
@@ -175,11 +194,29 @@ impl PageText {
             }
         }
         self.last_left = left.or(self.last_left);
+        self.last_at = (!arabic).then_some(self.text.len());
         // One sign can stand for many letters, so a turned run can be longer than it was drawn.
         // `write_str` notes when that passes the cap.
         let _ = self.write_str(&read);
         self.run.at = self.text.len();
     }
+}
+
+/// Whether two runs that touch are the start and the end of one number.
+///
+/// No number ends with a comma. A table of the bulletin of December 2018 draws `15,` and then `6`
+/// to its left: its writer's program put the decimals of `15,6` on the wrong side.
+fn one_number(start: &str, end: &str) -> bool {
+    if end.trim_end().ends_with([',', '.']) {
+        return false;
+    }
+    let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+    let point = |c: Option<char>| matches!(c, Some(',' | '.'));
+    let (mut before, mut after) = (start.chars().rev(), end.chars());
+    let (last, first) = (before.next(), after.next());
+    (digit(last) && digit(first))
+        || (digit(last) && point(first) && digit(after.next()))
+        || (point(last) && digit(before.next()) && digit(first))
 }
 
 /// What one sign stands for, as its letters would stand on the page.

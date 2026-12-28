@@ -90,6 +90,12 @@ impl Builder {
         cmap.push_str(
             "endbfchar\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n",
         );
+        self.composite_with_map(name, cmap, widths);
+        text.chars().flat_map(|c| code(c).to_be_bytes()).collect()
+    }
+
+    /// A composite font with exactly this `/ToUnicode` map and these glyph widths.
+    pub(crate) fn composite_with_map(&mut self, name: &str, cmap: String, widths: Dictionary) {
         let to_unicode = self
             .doc
             .add_object(Stream::new(Dictionary::new(), cmap.into_bytes()));
@@ -128,7 +134,6 @@ impl Builder {
             "ToUnicode" => to_unicode,
         });
         self.fonts.set(name, font);
-        text.chars().flat_map(|c| code(c).to_be_bytes()).collect()
     }
 
     /// Helvetica with a `/ToUnicode` map of exactly `cmap`, for the font-parser tests.
