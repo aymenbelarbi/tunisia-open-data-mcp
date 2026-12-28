@@ -30,5 +30,9 @@ the file the publisher serves, not of the recording, because each recording was 
 | `onagri/pluviometrie-2026-12-25.pdf` | whole | `a5f92adb61fe5761cf07298ad58b9a84b01f6f98ff3c60f9cdb8317620c3477c` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798188576_733c65d2679804b41327.pdf) |
 | `onagri/bir-el-kassaa-2026-07.html` | whole | `ba395bbad6d26326bc4a50b24367cb8e2208137cab00d34ac1f8461d5583167d` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1785832234_ae8a0db03f6b114c96cc.html) |
 
+**The second reader.** `second-reader.tsv` holds the 6,112 numbers of the six workbooks as `xlrd`
+2.0.2 reads them, a Python program that shares no code with this project's reader.
+`second-reader.py` writes it again. The tests compare every number with it, cell by cell.
+
 The date in the name of a finance workbook is the day the server says it last changed. The
 publishers state no terms of reuse for these files.

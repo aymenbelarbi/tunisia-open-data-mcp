@@ -7,7 +7,7 @@ and where it stops. It is written for the person who builds it or reviews it.
 
 | | |
 |---|---|
-| Status | **Not built.** The six workbooks come first ([#563](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/563)), the PDF files after them ([#575](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/575)) |
+| Status | **The reader of the six workbooks is built and tested** ([#576](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/576)); **no tool serves them yet** ([#563](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/563)). The PDF files come after them ([#575](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/575)) |
 | Publisher | Ministère des Finances, a public body |
 | Site | <https://www.finances.gov.tn>, Drupal. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -91,12 +91,13 @@ that fits no line of this table stops the reading, and the answer names it.
 |---|---|
 | A label and numbers | served |
 | No label, straight below a served row | served as the change of the row above. The file does not name it. Each number equals its column over the result of the year before, minus one (checked for 2025 and 2026 on three rows of the expenditure file) |
-| A label in column B alone, such as `En %` or `(en % du PIB)` | served, with the row it belongs to |
+| A unit in column B with no label, such as `En %` or `(en % du PIB)` | served, with the row above it that it is a share of |
+| A row of marks alone, such as `(1)` | not a row of figures. Each mark stands under the figure it is about, and the note says which cell that is |
 | A label and no number, such as `Dont :` | kept as a heading |
 | `(*)`, `(**)`, `(1)`, `(2)` in front of a text | a note. The table ends at the first note |
 | Numbers with no label and no row straight above, or after the first note | not served. The answer counts them and names the cells |
 
-The last line is needed: the ministry left working figures in the sheets, for example `29821` in
+The last line of the table is needed: the ministry left working figures in the sheets, for example `29821` in
 cells AS49 and AU49 of the expenditure file and a block below row 47 of the non-tax revenue file.
 
 **Units.** `En MD` and `( en MDT )` are millions of dinars. `(en % du PIB)` is a share of GDP stored
@@ -107,13 +108,15 @@ as a fraction: `0.055` is 5.5%.
 One shape for every publication, described in
 [#567](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/567): a header per column, a
 place per row and plain lists of values. The column's letter and the row's number give the cell.
-The number is the one stored in the workbook, not the rounded one it shows.
+The number is the one stored in the workbook, not the rounded one it shows: Excel shows the deficit
+of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on this page are rounded.
 
 | Field | Values here |
 |---|---|
 | `status` | `budget_law`, `amended_budget_law`, `result`, `not_stated` |
-| `unit` | `million TND`, or `share of GDP` as a fraction |
-| gap | `empty` where the cell is empty |
+| `unit` | `million TND`; `fraction of GDP`; `fraction`, for a share of the row above; `change from the year before, as a fraction` |
+| a value | a number, or `null` where the cell is empty |
+| `gaps` | the cells of a labelled row that hold something else: `source_error` for an error of the workbook such as `#DIV/0!`, `unreadable` for text that is not a number. The six files hold none |
 
 **A result is not a final account.** The files do not say whether the accounts of a year are closed.
 The ministry's bulletin for December 2025 calls its own figures provisional, so the answer says that

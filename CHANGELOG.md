@@ -22,6 +22,7 @@ number each one carried before.
 ### Fixed
 
 - `read_pdf_resource` and `fetch` keep the numbers of neighbouring columns apart in a PDF's text. Glyph widths that a file writes as ranges, which `pdf-extract` 0.12.1 ignores, are now read, so `20,8` then `64%` no longer comes back as `20,864%`. Columns drawn from right to left, rows turned on their side and condensed type keep their gaps too. Only spaces and line breaks in the text change (#615).
+- Decimal numbers read from a legacy `.xls` workbook keep their last digit. The worker that parses such a file sends its numbers as text, and the reading side changed the last binary digit of some: 332 of the 4,385 decimals in the finance ministry's six workbooks, such as `940.9000000000001`, which came back as `940.9` (#576).
 
 ## v1.4.0 — 2026-12-23
 
