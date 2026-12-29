@@ -42,7 +42,7 @@ since 2001, the half-yearly budget reports and the debt brochures. From the mini
 `energiemines/annual-balance`, the energy balance of each year since 2010. From the agriculture \
 observatory: `onagri/wholesale-prices`, the price of fruit, vegetables and fish in a month at the \
 wholesale market near Tunis, for most months since July 2021, and `onagri/daily-rainfall`, the rain \
-of a day at each station, as text, for most days since July 2014.
+of a day, a month and a season at each station and in each region, for most days since July 2014.
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by \
 default its five latest years, or one `table` of the report of a month, by default the newest. \
@@ -81,10 +81,11 @@ the same month a year before can be compared within a file, not between files: t
 changes the older figure.
 
 A report of `onagri/daily-rainfall` is named by its day, `issue` as `2026-12-25`, and counts the rain \
-to 7 that morning: for the rain of 24 December ask for the 25th, and say which day the report itself \
-prints. A full report also has the rain of the month and the season so far beside the usual value. Most \
-reports of 2026 are only a list of the last 24 hours, and many of those cannot be read: then try the \
-days around it.
+to 7 that morning: for the rain of 24 December ask for the 25th. A full report has the tables \
+`regions`, with the whole country, and `stations`, with the month and the season so far beside the \
+usual rain; without `issue` the newest full one is read. Each column says the days it counts. Most \
+reports of 2026 are only a list of the last 24 hours: read those with `read_publication_text`. Many \
+cannot be read: then try the days around it.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. \
 Totals, shares and growth rates that the files do not name are not computed here.
@@ -96,8 +97,13 @@ envelope if you need to reproduce a result.";
 /// How many years are shown when the caller does not say.
 const DEFAULT_YEARS: u16 = 5;
 
-/// The row window. The longest of the six series has 27 rows.
+/// The row window. The longest of the six series has 27 rows, and the stations of a rainfall report
+/// 144.
 const ROWS: Window = Window::new(50, 500);
+
+/// How many of the newest daily reports are opened to find one that has the table. Of the 65
+/// reports from 16 August to 28 December 2026, 59 had one within six, themselves included.
+const DAYS_OPENED: usize = 6;
 
 /// The most pages of the ministry's list that one call reads. There were 19 on 2026-12-28, ten
 /// documents each.
@@ -364,12 +370,14 @@ pub struct ReadTableArgs {
     #[schemars(transform = table_publication_ids)]
     pub publication: String,
     /// The month a report runs to, as `2025-11`: its figures are those from January. For a yearly
-    /// energy balance, its year; for food prices, the month they are of. Omitted, the newest is read.
+    /// energy balance, its year; for food prices, the month they are of; for rainfall, the day of the
+    /// report, as `2026-12-25`. Omitted, the newest is read.
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub issue: Option<String>,
     /// Which table of a monthly report. Omitted, `balance`: the totals, and the deficit of the
-    /// budget or of energy. A yearly energy balance and a month of food prices have one table.
+    /// budget or of energy. For rainfall `regions`, the default, or `stations`. A yearly energy
+    /// balance and a month of food prices have one table.
     #[serde(default)]
     #[schemars(transform = table_ids)]
     pub table: Option<String>,
@@ -377,7 +385,7 @@ pub struct ReadTableArgs {
     #[serde(default)]
     #[schemars(range(min = 1950, max = 2100))]
     pub first_year: Option<u16>,
-    /// Rows to return, 1–500. Defaults to 50, which holds every table there is.
+    /// Rows to return, 1–500. Defaults to 50, which holds every table but `stations`.
     #[serde(default)]
     #[schemars(transform = ROWS.schema())]
     pub limit: Option<u32>,
@@ -679,8 +687,9 @@ impl PublicationsMcpServer {
             finance and of energy and of its agriculture observatory. As tables: six yearly series since 1986 (deficit and debt \
             ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the \
             monthly budget bulletin since 2018, the main tables of the monthly energy report, \
-            yearly energy balances and monthly wholesale food prices. As text: finance laws, half-yearly budget \
-            reports, debt brochures, the whole energy report and daily rainfall. Each entry gives what it holds, the tool that reads it, the \
+            yearly energy balances, monthly wholesale food prices and rainfall by region and station. As \
+            text: finance laws, half-yearly budget reports, debt brochures, the whole energy report \
+            and the rainfall reports. Each entry gives what it holds, the tool that reads it, the \
             unit, the first year and the publisher's page. The list asks the publishers nothing."
     )]
     pub async fn list_publications(
@@ -830,22 +839,23 @@ impl PublicationsMcpServer {
     /// Read a table.
     #[tool(
         name = "read_publication_table",
-        title = "Read a budget, debt, energy or food price table",
+        title = "Read a budget, debt, energy, food price or rainfall table",
         annotations(
-            title = "Read a budget, debt, energy or food price table",
+            title = "Read a budget, debt, energy, food price or rainfall table",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Returns one budget, debt, energy or food price table as it is published, with the \
+        description = "Returns one budget, debt, energy, food price or rainfall table as it is published, with the \
             unit and the place of every value. A yearly series has for each year the budget law, \
             the amended law where there is one, and the result; the five latest years are shown \
             unless `first_year` is given. `finances/monthly-budget` and \
             `energiemines/monthly-report` have tables chosen by `table`, with the figures from \
             January to the end of the month `issue` names, or of the newest month. \
             `energiemines/annual-balance` is the year `issue` names, with a column for each form \
-            of energy, and `onagri/wholesale-prices` the month it names. A table whose layout is not known is refused with its file's address, not \
+            of energy, `onagri/wholesale-prices` the month it names, and `onagri/daily-rainfall` the report \
+            of its day, by region or by station. A table whose layout is not known is refused with its file's address, not \
             guessed."
     )]
     pub async fn read_publication_table(
@@ -1532,22 +1542,102 @@ impl PublicationsMcpServer {
                 asked.id
             )));
         }
-        let (mut issue, undated, mut list_age) =
-            self.issue(publication, reports.kind, asked, true).await?;
+        let named = asked.is_some();
+        let (mut issues, undated, list_age) = if !named && reports.kind.is_daily() {
+            self.newest_days(publication, reports.kind).await?
+        } else {
+            let (issue, undated, age) = self.issue(publication, reports.kind, asked, true).await?;
+            (vec![issue], undated, age)
+        };
+        // The newest files that are not the report which has the table.
+        let mut passed_over: Vec<String> = Vec::new();
+        for issue in &mut issues {
+            let (tables, age) = self.tables(publication, reports, issue).await?;
+            let series = match tables.get(table.id) {
+                Some(Ok(series)) => series,
+                Some(Err(refused)) if !named && matches!(refused.why, Why::AnotherDocument(_)) => {
+                    passed_over.push(issue.id.clone());
+                    continue;
+                }
+                Some(Err(refused)) => {
+                    return Err(refusal(table, reports.kind, refused, issue, is_pdf));
+                }
+                None => {
+                    return Err(ToolFailure::internal(
+                        "a table of the registry was not read",
+                    ));
+                }
+            };
+            let file = PublishedFile::at(issue.url.clone());
+            let read = Read {
+                publication,
+                file: &file,
+                series,
+                of: Some((&*issue, table)),
+                age: list_age.older(age),
+            };
+            return Ok(Json(
+                self.table(&read, 0, window)?
+                    .with_caveats(undated)
+                    .with_caveats(only_lists(&passed_over)),
+            ));
+        }
+        Err(no_table_yet(table, &passed_over))
+    }
+
+    /// The newest daily reports, from the newest: as many as are opened to find a table.
+    async fn newest_days(
+        &self,
+        publication: &'static Publication,
+        kind: Kind,
+    ) -> Result<(Vec<Issue>, Option<Caveat>, CacheAge), ToolFailure> {
+        let Listed {
+            mut issues,
+            undated,
+            age,
+            ..
+        } = self
+            .issues(publication, kind, |issues| !issues.is_empty())
+            .await?;
+        issues.retain(|issue| !issue.replaced);
+        issues.sort_by_key(|issue| std::cmp::Reverse(issue.period));
+        issues.truncate(DAYS_OPENED);
+        if issues.is_empty() {
+            return Err(no_issue(kind, &issues, None, undated.as_ref()));
+        }
+        Ok((issues, undated, age))
+    }
+
+    /// Every table of the report of an issue, from the cache or the publisher. An issue whose list
+    /// links a page gets the address of the file on it.
+    async fn tables(
+        &self,
+        publication: &'static Publication,
+        reports: &'static Reports,
+        issue: &mut Issue,
+    ) -> Result<(Arc<ReadReport>, CacheAge), ToolFailure> {
+        let is_pdf = publication.has_pages();
+        let mut page_age: Option<CacheAge> = None;
         if super::onagri::is_a_page(&issue.url) {
-            let (file, age) = self.linked_file(publication, &issue).await?;
-            list_age = list_age.older(age);
+            let (file, age) = self.linked_file(publication, issue).await?;
+            page_age = Some(age);
             issue.url = file;
         }
 
+        // One file can stand on a list under two days, and is held against the one asked for.
+        let of = if reports.kind.is_daily() {
+            format!("{}#{}", issue.url, issue.id)
+        } else {
+            issue.url.to_string()
+        };
         let name = publication.id.replace('/', "-");
         let key = tn_mcp_common::cache_key(&format!(
             "publication-{name}-{}",
-            tn_tabular::sheet_key(issue.url.as_str())
+            tn_tabular::sheet_key(&of)
         ))?;
         let client = self.client(publication)?.clone();
         let metrics = Arc::clone(&self.metrics);
-        let (url, last) = (issue.url.clone(), issue.period.last);
+        let (url, last, day) = (issue.url.clone(), issue.period.last, issue.period.day);
         tn_mcp_common::progress::phase("downloading and reading the report");
         let tables = self
             .reports
@@ -1561,16 +1651,20 @@ impl PublicationsMcpServer {
                     let at = file_at.clone();
                     let tables = tn_mcp_common::off_the_workers("reading the report", move || {
                         let _held = held;
+                        let placed = |pages: &std::ops::RangeInclusive<u32>| {
+                            tn_tabular::isolation::extract_placed_text_isolated(
+                                &bytes,
+                                &IngestLimits::default(),
+                                &pages.clone().collect::<Vec<u32>>(),
+                                &file_at,
+                            )
+                        };
                         match &reports.read {
                             Reader::Pdf(pages, read) => {
-                                let pages: Vec<u32> = pages.clone().collect();
-                                tn_tabular::isolation::extract_placed_text_isolated(
-                                    &bytes,
-                                    &IngestLimits::default(),
-                                    &pages,
-                                    &file_at,
-                                )
-                                .map(|placed| read(&placed, last))
+                                placed(pages).map(|placed| read(&placed, last))
+                            }
+                            Reader::PdfOfDay(pages, read) => {
+                                placed(pages).map(|placed| read(&placed, last, day.unwrap_or(1)))
                             }
                             Reader::Html(read) => Ok(read(&String::from_utf8_lossy(&bytes), last)),
                         }
@@ -1599,30 +1693,9 @@ impl PublicationsMcpServer {
                 |failed: &ToolFailure| failed.kind() == ToolErrorKind::UnsupportedResource,
             )
             .await?;
-        let age = list_age.older(CacheAge::new(
-            tables.freshness.age(),
-            tables.freshness.is_stale(),
-        ));
-        let series = match tables.value.get(table.id) {
-            Some(Ok(series)) => series,
-            Some(Err(refused)) => {
-                return Err(refusal(table, reports.kind, refused, &issue, is_pdf));
-            }
-            None => {
-                return Err(ToolFailure::internal(
-                    "a table of the registry was not read",
-                ));
-            }
-        };
-        let file = PublishedFile::at(issue.url.clone());
-        let read = Read {
-            publication,
-            file: &file,
-            series,
-            of: Some((&issue, table)),
-            age,
-        };
-        Ok(Json(self.table(&read, 0, window)?.with_caveats(undated)))
+        let age = CacheAge::new(tables.freshness.age(), tables.freshness.is_stale());
+        let age = page_age.map_or(age, |page_age| page_age.older(age));
+        Ok((tables.value, age))
     }
 
     /// The file that the page of an issue links, from the cache or the publisher.
@@ -1750,6 +1823,7 @@ impl PublicationsMcpServer {
         let shown = |cell: &str| {
             columns.iter().any(|column| {
                 cell.strip_prefix(column.at.as_str())
+                    .map(|row| row.strip_prefix(':').unwrap_or(row))
                     .and_then(|row| row.parse::<usize>().ok())
                     .is_some_and(|at| rows.iter().any(|row| row.at == at))
             })
@@ -1797,6 +1871,13 @@ impl PublicationsMcpServer {
                     .left_out
                     .values
                     .iter()
+                    // What is left out of a row comes with the row.
+                    .filter(|value| {
+                        let mut read = series.rows.iter();
+                        read.any(|row| {
+                            row.label == value.label && rows.iter().any(|shown| shown.at == row.at)
+                        })
+                    })
                     .map(|value| LeftOutValue {
                         printed: clean.text(&value.printed),
                         why: clean.text(&value.why),
@@ -2142,6 +2223,38 @@ fn no_report(
     .suggesting(near)
 }
 
+/// The reports that were passed over for one with the table, as a caveat.
+fn only_lists(days: &[String]) -> Option<Caveat> {
+    let newest = days.first()?;
+    let more = match days.len() {
+        1 => String::new(),
+        count => format!(", after {count} such lists"),
+    };
+    Some(Caveat::PartialCoverage {
+        detail: format!(
+            "the newest report, that of {newest}, is a list of the last 24 hours and has no table. \
+             This is the newest one that has it{more}"
+        ),
+    })
+}
+
+/// No table in the newest reports.
+fn no_table_yet(table: &Table, days: &[String]) -> ToolFailure {
+    ToolFailure::new(
+        ToolErrorKind::UnsupportedResource,
+        format!(
+            "the newest reports, of {}, are lists of the last 24 hours and have no table `{}`",
+            days.join(", "),
+            table.id
+        ),
+    )
+    .suggesting(format!("Pass an earlier day as `issue`. {FULL_REPORTS}"))
+}
+
+/// When a report with the table comes out.
+const FULL_REPORTS: &str = "A report with the table comes out on some days only: 26 in 2026 up to \
+     28 December, half of them on a Sunday.";
+
 /// A list of stations whose names cannot be read (#588).
 fn no_stations(issue: &Issue) -> ToolFailure {
     ToolFailure::new(
@@ -2218,6 +2331,21 @@ fn refusal(
             None if is_pdf => format!("this {noun} has no table `{}`: {what}", table.id),
             None => format!("this {noun} does not have the layout this server reads: {what}"),
         },
+        Why::AnotherDocument(what) => {
+            return ToolFailure::new(
+                ToolErrorKind::UnsupportedResource,
+                format!(
+                    "the {noun} of {} has no table `{}`: {what}",
+                    issue.id, table.id
+                ),
+            )
+            .suggesting(format!(
+                "`read_publication_text` with `issue` `{}` returns the list, when its font can be \
+                 read. {FULL_REPORTS} The file itself: {}",
+                issue.id,
+                tn_mcp_security::redact_url(&issue.url)
+            ));
+        }
         Why::FailedChecks(which) => format!(
             "the figures{} of this {noun} do not agree with each other, so they are not \
              returned as a table: {}",
@@ -2283,7 +2411,15 @@ fn document(
         text.push_str(", in ");
         text.push_str(unit);
     }
-    text.push_str("\n\nrow | label | values by year and status");
+    // A named column says elsewhere what it counts.
+    for (key, column) in data.columns.iter().map(|column| (column.key(), column)) {
+        if column.name.is_some() {
+            let days = column.months.as_deref().unwrap_or("the year");
+            let (label, year) = (&column.label, column.year);
+            text.push_str(&format!("\n{key}: {label}, {days}, {year}"));
+        }
+    }
+    text.push_str("\n\nrow | label | values by column");
     for row in &data.rows {
         let about = row
             .of

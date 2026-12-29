@@ -34,6 +34,8 @@ the file the publisher serves, not of the recording, because each recording was 
   of the file's properties.
 - **The five rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
   their properties, which name an employee. The text and the place of each word are the same.
+- **The full rainfall reports of 6 February 2018 and 11 October 2026** were written anew in the same way. That of 25 December 2026 is
+  as it was served.
 - **The nine pages of the list of rainfall and of its search** are cut to their titles, links and count and to the words that were searched.
   The script that draws the picture of a file is kept for the first row alone. That of June 2014 is a search that found nothing.
 - **The four files of wholesale prices** lost one line each, a comment with an address inside the observatory's own
@@ -75,6 +77,8 @@ the file the publisher serves, not of the recording, because each recording was 
 | `energiemines/bilan-2021.pdf` | page 2 | `9a6123813ce7b0745b1f9b8a4a334a086c6ea5ba37494b2105774944fdea8bbf` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Bilan_National_de_l_Energie_2021___V_10-2023_.pdf) |
 | `energiemines/bilan-2010.pdf` | page 1 | `9d36508ce87eee66975d9055de221463277dd22e441338cb4da24d06a18fc2da` | [energiemines.gov.tn](https://www.energiemines.gov.tn/fileadmin/docs-u1/Bilan_National_de_2010.pdf) |
 | `onagri/pluviometrie-2026-12-25.pdf` | whole | `a5f92adb61fe5761cf07298ad58b9a84b01f6f98ff3c60f9cdb8317620c3477c` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798188576_733c65d2679804b41327.pdf) |
+| `onagri/pluviometrie-2026-10-11.pdf` | whole | `f82715cdf3468dd5b5b7528c433fedb773db01c75c194474d1ffd7b4d2c95ad0` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1791986076_9b9bc8cbef0ff1825eed.pdf) |
+| `onagri/pluviometrie-2018-02-06.pdf` | whole | `0867b41f8122fcf41b2a61c2099169af5837eb5ddfc319033bbe11c8d7aa934e` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/pluviometrie/pluvio06-02-2018.pdf) |
 | `onagri/pluies-24h-2026-06-25.pdf` | whole | `c72bb48bb07c7098d3696f564f35e1cb19a314c606ba790dbbf2acaa769d2772` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1782382299_ef9bf1d4a7b4718ff637.pdf) |
 | `onagri/pluies-24h-2026-10-23.pdf` | whole | `fbbc20c57db93ab2f14610017547090f04105a33eb54d126d6a79df1e8aa2ff4` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1792742769_6c158f89bdb16ce7361c.pdf) |
 | `onagri/pluies-24h-2026-11-06.pdf` | whole | `730891a7bdd73ea8568b8350673860bdae65183ae346e9accd18c2c82b364580` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1793957042_59e157a193dd461f4bbf.pdf) |
@@ -110,6 +114,9 @@ period a Python program reads in it. `second-reader-documents.tsv` does so for t
 the half-yearly reports and the debt brochures, 135 of which name a document that is offered.
 `second-reader-prices.tsv` holds the 144 rows of the four files of wholesale prices, as Python's own HTML parser
 reads them, written by `second-reader-prices.py`.
+`second-reader-rain.tsv` holds the 456 lines of the three full rainfall reports, each with its thirteen figures as Poppler
+places them on the page, written by `second-reader-rain.py`. `second-reader-rain-days.tsv` holds the 57 ways of writing a
+report's title, each with its day.
 
 The date in the name of a finance workbook is the day the server says it last changed. The
 publishers state no terms of reuse for these files.

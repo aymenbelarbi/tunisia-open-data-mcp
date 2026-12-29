@@ -650,9 +650,8 @@ read on 2026-12-28, 1,611 rows.
 Of the energy report ten tables are given: the primary energy balance, trade in three units, crude oil, gas, the
 demand for gas, petroleum products, the electricity produced and the electricity sold. The rest of it is text. The
 [yearly energy balances](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#the-yearly-balance) from 2010 to 2025 are read
-whole; the ministry's reports on them are text. The
-rainfall reports are read as text, and their table is next
-([#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587)). These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
+whole; the ministry's reports on them are text. The full
+rainfall reports have two tables, of the regions and of the stations. These tables, and those of the bulletins, were measured on 2026-12-28 on 102 files, and
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) decides what is served.
 The layouts are added one by one ([MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#3-what-a-report-holds)
 lists those of the energy report).
@@ -667,7 +666,8 @@ These parts cannot be read as figures:
 - **The day of a rainfall report.** Its title names it, and the list has titles that are wrong: six days of
   November 2014 stand on it a second time with a report of December, 17 December 2014 has a report of July, and `10 Mai 202` lacks a digit, so
   10 May 2020 is not found. In 8 of the 26 full reports of 2026 the title has the last day the report covers and not its
-  own. The report prints both days, and the text begins with them.
+  own. The report prints both days: the text begins with them, and each column of the tables says which days it counts. A
+  table is refused when its last day is neither the day of the title nor the day before.
 - **Some tables of the energy reports of 2017,** which have another form. The balance, trade,
   crude oil, the demand for gas and the production of electricity are read in all four reports of that year, gas in two of them. No table
   has the heading of the sales or of the petroleum products.
@@ -677,8 +677,9 @@ These parts cannot be read as figures:
 - **Trade in the report of April 2023,** whose table has no heading in letters.
 - **The sales of electricity in three reports of 2020,** February, September and December, whose table has no
   heading in letters.
-- **Figures the publisher prints wrong.** In four rainfall reports of 2025 and 2026 the region averages of
-  last season do not match the stations, and many are zero. They will be left out and named.
+- **Figures the publisher prints wrong.** In 65 full rainfall reports of 2014 to 2026, 1,808 of 127,765 figures (1.4%) contradict the
+  others on the page and are left out: 1,471 averages of groups of stations, 300 figures of regions and 37 of stations. Most are of last
+  season, in reports of August to November 2026, where the observatory had not brought its averages up to date. No line was refused.
   In 36 of the 86 energy reports a figure of the electricity available to the local market is not the sum of
   its parts, and it is left out and named. The 21,809 GWh of 2023 stand again, as 21,809 or 21,810, for 2024
   in the reports of 2025 and for 2025 in those of 2026.

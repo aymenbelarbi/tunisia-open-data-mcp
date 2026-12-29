@@ -276,7 +276,7 @@ async fn the_observatory_still_publishes_its_prices() {
 /// The search still finds a report by its day, whatever the year, and names the nearest days when
 /// there is none.
 #[tokio::test]
-#[ignore = "asks the agriculture observatory's live site for four lists and four reports of up to 450 kB"]
+#[ignore = "asks the agriculture observatory's live site for four lists and up to ten reports of up to 450 kB"]
 async fn the_observatory_still_publishes_its_rain() {
     let server = PublicationsMcpServer::new().expect("server");
     let read = async |issue: Option<&str>| {
@@ -319,6 +319,39 @@ async fn the_observatory_still_publishes_its_rain() {
             }
             Err(failure) => act.push(format!("rain {issue:?}: {failure:?}")),
         }
+    }
+    // The newest report that has the table, which may be some days old.
+    let table = server
+        .read_publication_table(Parameters(ReadTableArgs {
+            publication: "onagri/daily-rainfall".to_owned(),
+            issue: None,
+            table: Some("stations".to_owned()),
+            first_year: None,
+            limit: Some(200),
+            offset: None,
+        }))
+        .await
+        .map(|Json(envelope)| envelope.data);
+    match table {
+        Ok(table) => {
+            let of = table.issue.map(|issue| issue.issue).unwrap_or_default();
+            let (values, rows) = (table.left_out.values.len(), table.left_out.rows.len());
+            println!(
+                "rain, the newest table: {of}, {} rows; left out: {values} figures, {rows} rows",
+                table.total_rows
+            );
+            for row in &table.left_out.rows {
+                act.push(format!("{of}: {}: {}", row.label, row.why));
+            }
+        }
+        Err(failure) if failure.kind() == ToolErrorKind::PortalUnavailable => {
+            println!("skip: the rainfall table: the site did not answer");
+        }
+        // Six lists in a row happen: six of the 65 days before 28 December 2026 were such.
+        Err(failure) if failure.message().contains("last 24 hours") => {
+            println!("rain, the newest table: {}", failure.message());
+        }
+        Err(failure) => act.push(format!("the rainfall table: {failure:?}")),
     }
     match read(Some("2026-12-26")).await {
         Err(failure) if failure.kind() == ToolErrorKind::PortalUnavailable => {}

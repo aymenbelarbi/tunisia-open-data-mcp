@@ -15,6 +15,7 @@ use super::issues::Kind;
 use super::layouts::Table;
 use super::market_prices::{PRICES, read_market_prices};
 use super::publisher::Publisher;
+use super::rain_report::{RAIN_PAGES, read_rain_report};
 use super::report_table::{Month, Tables};
 use tn_tabular::PlacedPages;
 
@@ -51,6 +52,11 @@ pub(crate) enum Reader {
         std::ops::RangeInclusive<u32>,
         fn(&PlacedPages, Month) -> Tables,
     ),
+    /// A PDF that is named by a day, and that the adapter holds against it.
+    PdfOfDay(
+        std::ops::RangeInclusive<u32>,
+        fn(&PlacedPages, Month, u8) -> Tables,
+    ),
     /// A web page.
     Html(fn(&str, Month) -> Tables),
 }
@@ -81,6 +87,13 @@ const MARKET_PRICES: Reports = Reports {
     tables: &[PRICES],
     read: Reader::Html(read_market_prices),
     more_as_text: false,
+};
+
+const DAILY_RAIN: Reports = Reports {
+    kind: Kind::DailyRainfall,
+    tables: super::rain_report::TABLES,
+    read: Reader::PdfOfDay(RAIN_PAGES, read_rain_report),
+    more_as_text: true,
 };
 
 /// One series of one publisher.
@@ -449,15 +462,15 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
     Publication {
         id: "onagri/daily-rainfall",
         publisher: Publisher::Agriculture,
-        title: "Daily rainfall by station",
+        title: "Daily rainfall by region and station",
         title_fr: "Pluviométrie journalière",
-        holds: "Rain at some 120 stations in the 24 hours before a report. The full \
-                report also has the rain of the month and of the farming season so far, each beside \
-                its usual value, for every station and region.",
+        holds: "Rain at some 120 stations in the 24 hours before a report. A full report also has \
+                the rain of the month and of the farming season so far, each beside its usual value \
+                and that of last season, for every station, the six regions and the country.",
         unit: "millimetres",
         first_year: 2014,
         page: RAIN,
-        source: Source::Texts(Kind::DailyRainfall),
+        source: Source::Reports(&DAILY_RAIN),
         words: "rain rains rainfall fell daily day season station weather water drought dry wet \
                 governorate region \
                 pluie pluies pluviométrie pluviometrie quantité tombée journalière jour saison \
@@ -465,18 +478,14 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 الأمطار أمطار المطر مطر كميات نزول اليوم الموسم المحطات الجفاف الولاية الجهات",
         known_faults: &[],
         note: Some(
-            "Amounts are in millimetres. A report is named by the day in its title. It counts the 24 \
-             hours to 7 in the morning of that day, so the rain of 24 December is in the report of \
-             the 25th. Look at the days it prints, the last it covers (`الى غاية`) and its own \
-             (`نشرية يوم`): 8 of the 26 full reports of 2026 have the first in their title, not the \
-             second. A full report has 13 columns, numbered from right to left: rain of the day (1); \
-             of the month so far (2), its usual value (3) and their ratio (4); of the season since \
-             1 September (5), its usual value (6) and their ratio (7); last season's month (8) and \
-             season (9) to the same day; 2 minus 8 (10); 5 over 9 (11); the usual year (12) and 5 \
-             over it (13). Each group of stations ends with its average. Other reports with the same \
-             title are only a list of the last 24 hours, for the stations where it rained, each \
-             governorate named before its stations: 125 of the 151 of 2026 (checked on 28 December \
-             2026). Some days have no report.",
+            "Amounts are in millimetres. A report is named by the day in its title. It counts the 24 hours to 7 in the morning of \
+             that day, so the rain of 24 December is in the report of the 25th. 8 of the 26 full \
+             reports of 2026 have the last day they count (`الى غاية`) in their title and not their \
+             own (`نشرية يوم`): the columns of the tables say which days they count. In the text the \
+             13 columns are numbered from right to left, as `at` in a table. The other reports with \
+             the same title are only a list of the last 24 hours, for the stations where it rained, \
+             each governorate named before its stations: 125 of the 151 of 2026 (checked on 28 \
+             December 2026). They are read as text. Some days have no report.",
         ),
         withheld: None,
     },
@@ -529,7 +538,7 @@ impl Publication {
     pub(crate) fn has_pages(&self) -> bool {
         match self.source {
             Source::Workbook(_) => false,
-            Source::Reports(reports) => matches!(reports.read, Reader::Pdf(..)),
+            Source::Reports(reports) => !matches!(reports.read, Reader::Html(_)),
             Source::Texts(_) => true,
         }
     }

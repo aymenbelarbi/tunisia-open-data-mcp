@@ -361,11 +361,20 @@ every release from version 1.8.0. Ask for a day:
 
 > How much rain had fallen in Jendouba this season by 24 December 2026, compared with the usual amount?
 
-The assistant passes `publication="onagri/daily-rainfall"` and `issue="2026-12-25"`, because a report counts the rain to 7 in
-the morning of its own day. The line of Jendouba (`جندوبة`) has 80.9 mm since 1 September, against 170.3 mm usually: 47%.
+The assistant calls `read_publication_table` with `publication="onagri/daily-rainfall"`, `issue="2026-12-25"` and `table="stations"`, because a
+report counts the rain to 7 in the morning of its own day. The row of Jendouba (`جندوبة`) has 80.9 mm since 1 September,
+against 170.3 mm usually: 47%.
 
-- **Say the day.** The newest report is often a short list of the last 24 hours, without the season. Of the 151 reports of
-  2026, 26 have the full table.
+> How does the rain of this season compare with the usual, region by region?
+
+Without a day the assistant gets the newest full report. On 2026-12-28 that was the one of 25 December: 60.6 mm in the whole country since 1
+September, 63% of the usual amount.
+
+- **Look at the day.** Most reports of 2026 are short lists of the last 24 hours, without the season. Of the 151, 26 have the full
+  tables, so the newest can be some days old. The answer says which day it is of.
+- **A place may be missing.** The table has some 120 stations, named in Arabic. A town without one has no figure, and the next station is not
+  its own.
+- **Some figures of last season are left out,** because the observatory had not brought its averages up to date. The answer says which.
 - **Some short lists cannot be read,** because their font hides the names of the stations. The assistant then gets the
   file's address. Ask it to try the days around that one.
 - **Some days have no report.** The answer names the nearest days that have one.

@@ -4,7 +4,7 @@ This page is the design of `tn-publications-mcp`, the program for public bodies 
 their own sites. It is for the person who changes or reviews it. **It reads the finance
 ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
 brochures, **the energy ministry**, with its monthly reports, as text and as ten tables, and its yearly balances, **and the
-agriculture observatory**, with its monthly wholesale prices and, as text, its daily rainfall reports. All six tools exist. What is planned is marked so;
+agriculture observatory**, with its monthly wholesale prices and its daily rainfall reports, as tables and as text. All six tools exist. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -115,7 +115,7 @@ Nothing is stored on disk and no history is kept
 | Where a yearly publication's file is | 12 hours | 12 hours | `publication-file-{publication}` |
 | A page of a list of issues | 12 hours | 12 hours | `publication-list-{list}-{number}`, the first part a hash of the list's address, and for every page after the first a hash of the first one's files |
 | The file that the page of an older month links | 12 hours | 12 hours | `publication-page-{address}`, a hash of the page's address |
-| A parsed file | 24 hours | 24 hours | `publication-{publication}-{address}`, the last part a hash of the file's address |
+| A parsed file | 24 hours | 24 hours | `publication-{publication}-{address}`, the last part a hash of the file's address, and for a daily report of its day too: one file can stand on the list under two days, and is held against the one asked for |
 | The text of a document | 24 hours | 24 hours | `publication-text-{publication}-{address}` |
 
 Each page has its own entry, so one that fails stops only what is listed on it. The file's address
@@ -143,7 +143,8 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | Any energy report or yearly balance | 2 | one page lists them all |
 | The newest month of wholesale prices | 2 | the list and the file |
 | An older month of wholesale prices | 2 to 4 | the list has two pages, and most entries lead to a page that links the file |
-| The newest rainfall report | 2 | the list and the file |
+| The newest rainfall report, as text | 2 | the list and the file |
+| The newest rainfall table | 2 to 7 | the list, and the newest files until one has the table. Most of 2026 are lists of the last 24 hours, and their titles do not say so. Six files are the most |
 | The rainfall report of a named day | 2, in September up to 3 | a search for its month, and the file. Three titles of September 2025 have the English name of the month |
 | A day without a report | 1 to 3 | the month, and the months beside it when the nearest day is not in it |
 | The rainfall reports of one year | 2 to 4 | the search takes a year, a hundred reports a page |

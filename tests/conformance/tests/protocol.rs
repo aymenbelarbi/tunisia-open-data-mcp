@@ -946,13 +946,13 @@ fn differences(
 /// this program 30,000 with its three publishers (`docs/05-architecture/publications-program.md`).
 /// Ten tables of the energy report for #582: 26,011 bytes. The yearly energy balance for #583:
 /// 26,275 bytes. The wholesale food prices for #589: 26,646 bytes. The daily rainfall for #586:
-/// 26,953 bytes.
+/// 26,953 bytes, and its two tables for #587: 27,252 bytes.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 97_200),
     ("tn-ins-mcp", 24_250),
     ("tn-environnement-mcp", 12_450),
     ("tn-interieur-mcp", 20_500),
-    ("tn-publications-mcp", 27_100),
+    ("tn-publications-mcp", 27_400),
     ("tn-agridata-mcp", 76_450),
     ("tn-datagovtn-mcp", 51_800),
     ("tn-transport-mcp", 62_160),

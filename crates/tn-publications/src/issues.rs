@@ -141,6 +141,13 @@ pub(super) fn latin_names(month: u8) -> impl Iterator<Item = &'static str> {
         .filter(|name| name.is_ascii())
 }
 
+/// The name of each month in Tunisian Arabic, from January.
+pub(super) fn arabic_names() -> impl Iterator<Item = &'static str> {
+    MONTHS
+        .iter()
+        .filter_map(|names| names.iter().copied().find(|name| !name.is_ascii()))
+}
+
 /// The month a word, folded, names in French or in Tunisian Arabic.
 pub(super) fn month_of(word: &str) -> Option<u8> {
     let index = MONTHS

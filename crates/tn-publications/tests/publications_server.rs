@@ -334,7 +334,7 @@ async fn search_understands_the_three_languages() {
     }
     let nothing = server
         .search(Parameters(PublicationSearchArgs {
-            query: "train tickets to Bizerte".to_owned(),
+            query: "train tickets to Rome".to_owned(),
         }))
         .await
         .unwrap()

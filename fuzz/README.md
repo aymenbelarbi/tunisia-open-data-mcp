@@ -20,7 +20,7 @@ The targets below look for the next such inputs.
 | `ins_xml` | the INS portal's `parse_structure`, `parse_dimension_elements` (then walked and searched), `parse_series` and `parse_borders` | `fixtures/ins/`, and hostile seeds in `fuzz/seeds/ins_xml/`: a dimension, a series, a borders reply and a catalogue each nested 2,000 deep (#258), 4,000 sibling `Set` elements, a 64 KiB attribute value and a 64 KiB padded prolog comment (#260) |
 | `interieur_html` | the interior ministry's `parse_listing` and `parse_detail` | `crates/tn-html-crawl/fixtures/` |
 | `finances_workbook` | `tn_tabular::read_grid` on an XLS, then the rules that find the years, the units and the labels (#572) | `fixtures/publications/finances/` |
-| `finances_bulletin` | `read_bulletin` on the words of the recorded bulletin of December 2025, moved, changed, exchanged or removed by the input, and `read_list` when the input starts with `<` (#577) | the recorded pages of the ministry's list |
+| `finances_bulletin` | `read_bulletin` on the words of the recorded bulletin of December 2025, or `read_rain_report` on those of the rainfall report of 25 December 2026, moved, changed, exchanged or removed by the input, and `read_list` when the input starts with `<` (#577) | the recorded pages of the ministry's list |
 | `html_table` | `tn_html_crawl::read_tables` on every table of a page, then that no two cells of a row share a column (#569), and the wholesale prices of July 2026 (#589) | the recorded price files, lists and pages of the observatory, and in `fuzz/seeds/html_table/` a small table with every kind of span |
 
 ## What counts as a finding
@@ -129,6 +129,11 @@ A seventh run was made the same day on `html_table`, the target that gives each 
 and reads the wholesale prices (#569, #589), with the same nightly and cargo-fuzz, `-rss_limit_mb=512`,
 `-timeout=20` and `-max_len=131072`. In seven minutes it made 6,376 runs and reached 5,199 coverage points,
 with a peak of 266 MB. No input crashed the reader, timed out or passed the memory limit.
+
+An eighth run was made on 2026-12-28 on `finances_bulletin`, after it began to change the words of a full rainfall report too
+(#587), with the same nightly and cargo-fuzz, `-rss_limit_mb=512`, `-timeout=20` and `-max_len=8192`. It started from four pages of the
+ministry's list and twelve files of random changes. In ten minutes it made 12,050 runs and reached 15,137 coverage points, with
+a peak of 222 MB. No input crashed the reader, timed out or passed the memory limit.
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also

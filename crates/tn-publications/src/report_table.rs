@@ -68,6 +68,8 @@ pub struct Refused {
 pub enum Why {
     /// The heading, the columns or the rows are not those pinned.
     UnknownLayout(String),
+    /// The file is another document than the one that has the table, under the same title.
+    AnotherDocument(String),
     /// More than one figure in ten does not agree with what is printed around it, or most sums of
     /// one column fail.
     FailedChecks(Vec<String>),
