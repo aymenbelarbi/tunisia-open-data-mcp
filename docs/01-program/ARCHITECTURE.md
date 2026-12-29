@@ -112,7 +112,7 @@ sites ([ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishe
 reads three. From the finance ministry: six yearly workbooks, a monthly bulletin in PDF, and the text of
 its laws, reports and debt brochures. From the energy ministry: its monthly report, as text and as ten tables, and its
 yearly balances. From the agriculture observatory: the wholesale food prices of each month, which are web pages, and its daily
-rainfall reports, as text for now. Its code is the crate `tn-publications`, with one adapter per publisher
+rainfall reports, as tables and as text. Its code is the crate `tn-publications`, with one adapter per publisher
 ([design](../05-architecture/publications-program.md)).
 [Roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order.
 

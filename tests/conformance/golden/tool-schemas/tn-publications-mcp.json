@@ -554,7 +554,7 @@
       "readOnlyHint": true,
       "title": "List budget, debt, energy, food price and rainfall publications"
     },
-    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy and of its agriculture observatory. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the monthly budget bulletin since 2018, the main tables of the monthly energy report, yearly energy balances and monthly wholesale food prices. As text: finance laws, half-yearly budget reports, debt brochures, the whole energy report and daily rainfall. Each entry gives what it holds, the tool that reads it, the unit, the first year and the publisher's page. The list asks the publishers nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy and of its agriculture observatory. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the monthly budget bulletin since 2018, the main tables of the monthly energy report, yearly energy balances, monthly wholesale food prices and rainfall by region and station. As text: finance laws, half-yearly budget reports, debt brochures, the whole energy report and the rainfall reports. Each entry gives what it holds, the tool that reads it, the unit, the first year and the publisher's page. The list asks the publishers nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -877,9 +877,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Read a budget, debt, energy or food price table"
+      "title": "Read a budget, debt, energy, food price or rainfall table"
     },
-    "description": "Returns one budget, debt, energy or food price table as it is published, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. `energiemines/annual-balance` is the year `issue` names, with a column for each form of energy, and `onagri/wholesale-prices` the month it names. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns one budget, debt, energy, food price or rainfall table as it is published, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. `energiemines/annual-balance` is the year `issue` names, with a column for each form of energy, `onagri/wholesale-prices` the month it names, and `onagri/daily-rainfall` the report of its day, by region or by station. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -894,7 +894,7 @@
           ]
         },
         "issue": {
-          "description": "The month a report runs to, as `2025-11`: its figures are those from January. For a yearly\nenergy balance, its year; for food prices, the month they are of. Omitted, the newest is read.",
+          "description": "The month a report runs to, as `2025-11`: its figures are those from January. For a yearly\nenergy balance, its year; for food prices, the month they are of; for rainfall, the day of the\nreport, as `2026-12-25`. Omitted, the newest is read.",
           "maxLength": 256,
           "type": [
             "string",
@@ -903,7 +903,7 @@
         },
         "limit": {
           "default": 50,
-          "description": "Rows to return, 1–500. Defaults to 50, which holds every table there is. A value outside 1 to 500 is brought into range, and the result says so.",
+          "description": "Rows to return, 1–500. Defaults to 50, which holds every table but `stations`. A value outside 1 to 500 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -930,12 +930,13 @@
             "finances/monthly-budget",
             "energiemines/monthly-report",
             "energiemines/annual-balance",
-            "onagri/wholesale-prices"
+            "onagri/wholesale-prices",
+            "onagri/daily-rainfall"
           ],
           "type": "string"
         },
         "table": {
-          "description": "Which table of a monthly report. Omitted, `balance`: the totals, and the deficit of the\nbudget or of energy. A yearly energy balance and a month of food prices have one table.",
+          "description": "Which table of a monthly report. Omitted, `balance`: the totals, and the deficit of the\nbudget or of energy. For rainfall `regions`, the default, or `stations`. A yearly energy\nbalance and a month of food prices have one table.",
           "enum": [
             "balance",
             "tax-revenue",
@@ -953,7 +954,9 @@
             "gas-demand",
             "electricity",
             "electricity-sales",
-            "prices"
+            "prices",
+            "regions",
+            "stations"
           ],
           "type": [
             "string",
@@ -1518,7 +1521,7 @@
       ],
       "type": "object"
     },
-    "title": "Read a budget, debt, energy or food price table"
+    "title": "Read a budget, debt, energy, food price or rainfall table"
   },
   {
     "annotations": {

@@ -83,7 +83,7 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | Monthly energy report (energy ministry), **available** | ten tables: the energy balance, trade, oil, gas, petroleum products and electricity, with `issue` and `table` | everything, every issue since September 2017, with `read_publication_text` |
 | Yearly energy balance (energy ministry), **available** | the whole balance, 2010 to 2025, with `issue` | the ministry's reports on it, with `read_publication_text` |
 | Wholesale food prices (agriculture observatory), **available** | the whole file of a month, for 46 months since July 2021, with `issue` | none: the files have no pages of text |
-| Daily rainfall (agriculture observatory), **available as text** | planned ([#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587)): the table of stations, with the day, the month and the season | every report since July 2014, with `issue` as a day. The lists of the last 24 hours whose stations cannot be read are refused |
+| Daily rainfall (agriculture observatory), **available** | the regions or the stations of a full report, with the day, the month and the season, and `issue` as a day; by default the newest one that has them | every report since July 2014, with `issue` as a day. The lists of the last 24 hours whose stations cannot be read are refused |
 
 The finance laws, the half-yearly budget reports and the debt brochures of the finance ministry are read as text.
 

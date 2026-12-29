@@ -1,29 +1,40 @@
-//! The finance ministry's monthly bulletin (#577): the seven tables of a recorded one with its
-//! words moved, changed and exchanged, and the page that lists the bulletins.
+//! The finance ministry's monthly bulletin (#577) and the full rainfall report (#587): the tables of a
+//! recorded one with its words moved, changed and exchanged, and the page that lists the bulletins.
 //!
 //! `pdf_table` already covers the reading of the PDF itself. Here the changes start from what
-//! that reading gives, so that nearly every input is still something like a bulletin.
+//! that reading gives, so that nearly every input is still something like a report.
 #![no_main]
 
 use std::sync::OnceLock;
 
-use tn_publications::{Kind, Month, PAGES, issues_of, read_bulletin, read_list};
+use tn_publications::{
+    Kind, Month, PAGES, RAIN_PAGES, issues_of, read_bulletin, read_list, read_rain_report,
+};
 use tn_tabular::PlacedPages;
 
-static DECEMBER: OnceLock<PlacedPages> = OnceLock::new();
+static BULLETIN: OnceLock<PlacedPages> = OnceLock::new();
+static RAIN: OnceLock<PlacedPages> = OnceLock::new();
 
-fn december() -> PlacedPages {
-    let recorded = || {
-        let pdf = include_bytes!("../../fixtures/publications/finances/bulletin-2025-12.pdf");
-        let pages: Vec<u32> = PAGES.collect();
-        let limits = tn_tabular::IngestLimits::default();
-        tn_tabular::extract_placed_text(pdf, &limits, &pages).expect("the recorded bulletin")
-    };
-    DECEMBER.get_or_init(recorded).clone()
+fn placed(pdf: &[u8], pages: std::ops::RangeInclusive<u32>) -> PlacedPages {
+    let pages: Vec<u32> = pages.collect();
+    let limits = tn_tabular::IngestLimits::default();
+    tn_tabular::extract_placed_text(pdf, &limits, &pages).expect("a recorded report")
+}
+
+fn bulletin() -> PlacedPages {
+    let pdf = include_bytes!("../../fixtures/publications/finances/bulletin-2025-12.pdf");
+    BULLETIN.get_or_init(|| placed(pdf, PAGES)).clone()
+}
+
+fn rain() -> PlacedPages {
+    let pdf = include_bytes!("../../fixtures/publications/onagri/pluviometrie-2026-12-25.pdf");
+    RAIN.get_or_init(|| placed(pdf, RAIN_PAGES)).clone()
 }
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
-    let mut placed = december();
+    // The first byte says which report.
+    let of_rain = data.first().is_some_and(|kind| kind % 2 == 1);
+    let mut placed = if of_rain { rain() } else { bulletin() };
     tn_fuzz::contained(|| {
         let Some((kind, rest)) = data.split_first() else {
             return;
@@ -68,6 +79,14 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
             year: 2025,
             month: 12,
         };
-        let _ = read_bulletin(&placed, month);
+        let month_of_rain = Month {
+            year: 2026,
+            month: 12,
+        };
+        if of_rain {
+            let _ = read_rain_report(&placed, month_of_rain, 25);
+        } else {
+            let _ = read_bulletin(&placed, month);
+        }
     });
 });

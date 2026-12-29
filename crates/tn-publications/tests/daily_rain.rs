@@ -15,7 +15,8 @@ use rmcp::handler::server::wrapper::{Json, Parameters};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 use tn_publications::{
     Entry, HowOften, Kind, ListIssuesArgs, PublicationIssues, PublicationSearchArgs,
-    PublicationText, PublicationsMcpServer, ReadTextArgs, issues_of,
+    PublicationTable, PublicationText, PublicationsMcpServer, ReadTableArgs, ReadTextArgs,
+    issues_of,
 };
 
 const RAIN: &str = "onagri/daily-rainfall";
@@ -433,4 +434,221 @@ async fn a_question_in_any_of_the_three_languages_finds_the_rain() {
     let rain = rain.expect("on the list");
     assert_eq!((rain.how_often, rain.first_year), (HowOften::Daily, 2014));
     assert_eq!(site.asked(), 0);
+}
+
+// ------------------------------------------------------------------ the table (#587)
+
+const DECEMBER_24: &str = "/uploads/1798104946_20d17cc6e349c2292556.pdf";
+
+async fn table(
+    server: &PublicationsMcpServer,
+    day: Option<&str>,
+    table: Option<&str>,
+    window: (Option<u32>, Option<u32>),
+) -> Result<ResultEnvelope<PublicationTable>, ToolFailure> {
+    server
+        .read_publication_table(Parameters(ReadTableArgs {
+            publication: RAIN.to_owned(),
+            issue: day.map(str::to_owned),
+            table: table.map(str::to_owned),
+            first_year: None,
+            limit: window.0,
+            offset: window.1,
+        }))
+        .await
+        .map(|Json(envelope)| envelope)
+}
+
+/// The newest report is a list of 24 hours. The one before has the table, and the answer says which
+/// it passed over.
+#[tokio::test]
+async fn the_newest_report_with_a_table_is_read() {
+    let site = site();
+    let server = site.server();
+    let answer = table(&server, None, None, (None, None))
+        .await
+        .expect("read");
+    assert_eq!(
+        *site.asked.lock().unwrap(),
+        [LIST, DECEMBER_28, DECEMBER_25].map(str::to_owned)
+    );
+    assert!(3 <= ceiling("read_publication_table"));
+    let data = &answer.data;
+    assert_eq!(data.table.as_deref(), Some("regions"));
+    assert_eq!(
+        data.issue.as_ref().map(|i| i.issue.as_str()),
+        Some("2026-12-25")
+    );
+    assert_eq!((data.total_rows, data.next_offset), (7, None));
+    let country = &data.rows[6];
+    assert_eq!(country.values["season"], Some(60.6));
+    assert_eq!(country.values["season % of usual"], Some(63.0));
+    let passed_over = answer.caveats.iter().find_map(|caveat| match caveat {
+        Caveat::PartialCoverage { detail } => Some(detail.as_str()),
+        _ => None,
+    });
+    let passed_over = passed_over.expect("a caveat");
+    assert!(passed_over.contains("2026-12-28"), "{passed_over}");
+
+    // Both files are remembered.
+    let asked = site.asked();
+    table(&server, None, Some("stations"), (None, None))
+        .await
+        .expect("read");
+    assert_eq!(site.asked(), asked);
+}
+
+/// Six files are the most that are opened for it.
+#[tokio::test]
+async fn the_search_for_a_table_ends() {
+    let site = site();
+    let list = recorded_of("onagri", "pluies-24h-2026-12-08.pdf");
+    let page = String::from_utf8(recorded_of("onagri", "pluie-2026-12-28-page-1.html")).unwrap();
+    for path in page.split("https://www.onagri.nat.tn").skip(1) {
+        let path = path.split('"').next().unwrap();
+        if path.starts_with("/uploads/") {
+            site.put(path, list.clone());
+        }
+    }
+    let failure = table(&site.server(), None, None, (None, None))
+        .await
+        .expect_err("only lists");
+    assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource);
+    let told = said(&failure);
+    for says in ["2026-12-28", "last 24 hours", "Sunday"] {
+        assert!(told.contains(says), "{says}: {told}");
+    }
+    assert_eq!(site.asked(), 7);
+    assert!(7 <= ceiling("read_publication_table"));
+}
+
+/// A day that was named is not exchanged for another.
+#[tokio::test]
+async fn a_named_day_with_a_list_is_refused_as_a_table() {
+    let site = site();
+    let failure = table(&site.server(), Some("2026-12-08"), None, (None, None))
+        .await
+        .expect_err("a list");
+    assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource);
+    let told = said(&failure);
+    for says in [
+        "2026-12-08",
+        "last 24 hours",
+        "read_publication_text",
+        DECEMBER_8,
+    ] {
+        assert!(told.contains(says), "{says}: {told}");
+    }
+    assert_eq!(site.asked(), 2);
+}
+
+/// The table of the stations is long: what is said of a line comes with the line.
+#[tokio::test]
+async fn the_stations_come_in_parts() {
+    let site = site();
+    let server = site.server();
+    let day = Some("2026-12-25");
+    let first = table(&server, day, Some("stations"), (None, None))
+        .await
+        .expect("read")
+        .data;
+    assert_eq!(
+        (first.returned, first.total_rows, first.next_offset),
+        (50, 144, Some(50))
+    );
+    assert_eq!(first.rows[0].label, "جندوبة *");
+    assert_eq!(first.rows[0].values["day"], Some(0.2));
+    assert!(first.left_out.values.is_empty(), "{:?}", first.left_out);
+    assert!(first.gaps.is_empty(), "{:?}", first.gaps);
+    let last = table(&server, day, Some("stations"), (None, Some(100)))
+        .await
+        .expect("read")
+        .data;
+    assert_eq!((last.returned, last.next_offset), (44, None));
+    assert_eq!(last.left_out.values.len(), 2);
+    // The error of the file, by its column and row.
+    let tataouine = last
+        .rows
+        .iter()
+        .find(|row| row.label.starts_with("تطاوين"))
+        .expect("a row");
+    assert!(!tataouine.values.contains_key("season % of last season"));
+    let cell = format!("11:{}", tataouine.at);
+    assert!(
+        last.gaps.iter().any(|gap| gap.at == cell),
+        "{cell}: {:?}",
+        last.gaps
+    );
+}
+
+/// The file of July also stands on the list as that of December 2014. What was read under one
+/// day is not the answer for the other.
+#[tokio::test]
+async fn a_file_is_held_against_the_day_it_is_asked_for() {
+    let site = site();
+    let one = recorded_of("onagri", "pluviometrie-2026-12-25.pdf");
+    // The page of November 2014 lists the report of the 3rd, and here the 5th links the same file.
+    let page = String::from_utf8(recorded_of("onagri", "pluie-recherche-2026-12.html")).unwrap();
+    let page = page
+        .replace(DECEMBER_24, DECEMBER_25)
+        .replace(DECEMBER_28, DECEMBER_25);
+    site.put(&search("decembre+2026", 1), page.into_bytes());
+    site.put(DECEMBER_25, one);
+    let server = site.server();
+    for (day, right) in [
+        ("2026-12-25", true),
+        ("2026-12-28", false),
+        ("2026-12-24", true),
+    ] {
+        let read = table(&server, Some(day), None, (None, None)).await;
+        assert_eq!(read.is_ok(), right, "{day}: {read:?}");
+        if let Err(failure) = read {
+            let told = said(&failure);
+            assert!(
+                told.contains("24 December 2026") && told.contains("28 December 2026"),
+                "{told}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_search_finds_the_tables() {
+    let site = site();
+    let server = site.server();
+    let hits = |words: &'static str| {
+        let server = server.clone();
+        async move {
+            let found = server
+                .search(Parameters(PublicationSearchArgs {
+                    query: words.to_owned(),
+                }))
+                .await
+                .expect("a search")
+                .0;
+            found
+                .results
+                .into_iter()
+                .map(|hit| hit.id)
+                .collect::<Vec<String>>()
+        }
+    };
+    let regions = "onagri:sheet:daily-rainfall_regions";
+    let stations = "onagri:sheet:daily-rainfall_stations";
+    assert_eq!(hits("rain in Djerba this season").await[0], stations);
+    assert_eq!(hits("rain in the North-West region").await[0], regions);
+    let page = server
+        .fetch(Parameters(tn_publications::PublicationFetchArgs {
+            id: regions.to_owned(),
+        }))
+        .await
+        .expect("fetched")
+        .0;
+    for says in [
+        "كامل البلاد / Whole country",
+        "60.6",
+        "1 September-24 December",
+    ] {
+        assert!(page.text.contains(says), "{says}: {}", page.text);
+    }
 }

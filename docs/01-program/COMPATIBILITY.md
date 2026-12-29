@@ -837,6 +837,10 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
 - 2026-12-28, #586: `tn-publications-mcp` reads the daily rainfall reports of the agriculture observatory as text. The titles and
   descriptions name them, two arguments accept `onagri/daily-rainfall`, its `issue` is a day, and `how_often` can be `daily`.
   The list of `tn-publications-mcp` goes from 26,646 to 26,953 bytes, and its budget to 27,100. The other programs' lists are unchanged.
+- 2026-12-28, #587: `read_publication_table` reads the full rainfall reports. `publication` accepts `onagri/daily-rainfall` there too, `issue` a
+  day and `table` `regions` or `stations`; `read_with` of that publication names the table tool, and its title is `Daily rainfall by region and
+  station`. A column that has a `name` is explained in what `fetch` returns. The list of `tn-publications-mcp` goes from 26,953 to 27,252 bytes, and its
+  budget to 27,400. The other programs' lists are unchanged.
 
 ## Paging
 

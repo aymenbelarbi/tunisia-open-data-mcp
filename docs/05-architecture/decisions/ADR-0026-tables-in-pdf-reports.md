@@ -86,7 +86,7 @@ All use the kind `unsupported_resource`.
 |---|---|---|
 | Monthly budget bulletin | Its table pages, issues from 2018 | The half-yearly reports and other documents of the same page |
 | Monthly energy report | Eight tables: energy balance, trade, crude oil, gas supply, products, gas demand, electricity, sales. Issues from March 2020 | Everything else, and the issues of 2017 |
-| Rainfall | The table of stations | The short list of the last 24 hours |
+| Rainfall | The table of stations, and that of the regions | The short list of the last 24 hours |
 
 An issue or a page outside this list is not forbidden for ever. It needs the same three tests first.
 The energy balance and the production of electricity of 2017 passed them on 2026-12-28 and are served

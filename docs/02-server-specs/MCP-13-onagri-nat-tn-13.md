@@ -1,12 +1,12 @@
 # MCP-13 — onagri.nat.tn wholesale prices and daily rainfall
 
 The agriculture observatory publishes the prices of the largest wholesale market, month by month, and the
-rainfall of each day. This page says which of its files `tn-publications-mcp` reads, or will read, what it
+rainfall of each day. This page says which of its files `tn-publications-mcp` reads, what it
 answers and where it stops. It is written for the person who builds it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built: wholesale prices** ([#569](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/569), [#589](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/589)) and **daily rainfall as text** ([#586](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/586), [#588](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/588)), in every release from 1.8.0. The rainfall table is specified here before [#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587) starts |
+| Status | **Built: wholesale prices** ([#569](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/569), [#589](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/589)) and **daily rainfall**, as tables ([#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587)) and as text ([#586](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/586), [#588](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/588)), in every release from 1.8.0 |
 | Publisher | Observatoire National de l'Agriculture (ONAGRI), a public body |
 | Site | <https://www.onagri.nat.tn>, its own PHP site. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |
@@ -170,7 +170,7 @@ Two documents have the same title, and only the file tells which it is.
 | Pages | 2 | 1 to 4 |
 | Holds | every station and region: the day, the month, the season and the usual values | the stations where it rained, and how much |
 | In 2026 | 26 of 151 entries | 125 of 151 |
-| Read as | text; the table is planned ([#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587)) | text |
+| Read as | two tables, `regions` and `stations`, and text | text |
 
 All 151 entries of 2026 were opened on 2026-12-28. The size does not tell the two apart: the full
 reports have 359 to 431 kB, and 12 of the lists have more.
@@ -196,13 +196,40 @@ The season (`الموسم`) starts on 1 September: in the report that runs to 2 
 same amounts. Stations stand in 21 groups, each closed by its average (`المعدل`), and no title names a group. Six regions and the
 whole country (`كامل البلاد`) follow. `*` marks a station of the national weather institute.
 
+### How the table is read
+
+A line over the figures numbers the columns and says how five of them are reckoned: `100*(12/5)=13`, `12`, `100*(9/5)=11`,
+`8-2=10`, and so on to `1`. It is the same, in 13 pieces, over each table of the 65 full reports read, of July 2014 to
+December 2026. It gives the place of every column, and a report where it reads otherwise is refused.
+
+| Rule | When it fails |
+|---|---|
+| The report's last day (`الى غاية`) is the day of its title or the day before | refused: it is another day's report |
+| There are 21 groups of stations, then the six regions and the country in their order | refused |
+| A line's name is one of the stations known at its place. The older fonts draw `ي` as a mark and `ق` as `ل`, `م` or `ك`, and the name is then given as it is spelled elsewhere | the line is left out and named. More than one in ten, or as many missing: refused |
+| Columns 4, 7, 11 and 13 have a percent sign, and no other has | the line is left out and named |
+| 4 = 2 / 3, 7 = 5 / 6, 10 = 2 − 8, 11 = 5 / 9, 13 = 5 / 12, within what rounding allows | the result is left out, with each part that nothing else confirms. More than one figure in ten: refused |
+| An average lies between the least and the greatest of its stations, and is not 0 when they had rain | it is left out, with what is reckoned from it. Two or more in a column: all the averages of that column are, because it was not brought up to date |
+
+The averages are the observatory's. This program adds none and corrects none. A region's average weighs its stations in a way the
+report does not say, so it is held against their range and not against their mean. The last season's month and season are
+judged together, since they come from one sheet.
+
+**What this gives.** In the 65 reports, 127,765 figures are printed. A second reader, Poppler, has the same value for every one that is given: 125,957.
+The other 1,808 are left out: 1,471 averages of groups and 300 figures of regions, almost all of last season, and 37 figures of
+stations. No line is left out. `#DIV/0!`, printed 252 times where last season had no rain, is a gap with the reason `source_error`.
+
+**What the observatory prints wrong.** The averages of last season were not brought up to date from August to November 2026 and in January 2025: a
+group whose stations had 604 mm on average has 14.5, and many have 0.0. In the seven reports of 4 October to 1 November 2026 the
+regions' figures of last season are the same, whatever the day. In the report of 19 July 2026, 37 shares of last season do not follow from the amounts beside them.
+
 **When the stations cannot be read.** In 94 of the 125 lists of 2026 the names of the stations are drawn with a font whose
 letters are stored under Latin signs: `íè÷çÖ]` for `الولاية`. The amounts can be read and the stations cannot, so nothing
 is returned but the reason and the file's address. In the 31 others the text is given. In 27 of these some words lack a letter (`�`), and the answer counts
 them.
 
 **What a reader gets wrong.** The rain of a day is in the report of the next morning; a governorate's name stands before its
-stations; the usual value is that of the same day of the season, not of the year.
+stations; the usual value is that of the same day of the season, not of the year. The report does not say over which years the usual value is taken.
 
 ## 4. Data model
 
@@ -218,6 +245,19 @@ program ([MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model)):
 | `unit` | prices in millimes per kilogram, quantities in tonnes in the month, changes in percent |
 | `note` | wholesale, one market, and that the two years are compared within one file |
 
+A day is an issue of `onagri/daily-rainfall`, `2026-12-25`, with two tables:
+
+| Field | For a full rainfall report |
+|---|---|
+| `table` | `regions`, the default: six regions and the country. `stations`: each station, and after each group its average |
+| `columns` | the thirteen, by name: `day`, `month`, `month usual`, `month % of usual`, `season`, `season usual`, `season % of usual`, `month last season`, `season last season`, `month less last season`, `season % of last season`, `year usual`, `season % of year`. `months` says the days each counts, such as `1 September-24 December`, `year` the year of the last of them, `at` the number printed over it |
+| `rows[].label` | the station in Arabic, with ` *` for one of the weather institute; `المعدل: ` and the names of its stations for an average; the region in Arabic and English |
+| `rows[].values` | under the column's name. An empty cell, a `#DIV/0!` and a figure left out are not listed |
+| `gaps` | the cells with `#DIV/0!`, as column and row: `11:35` |
+| `left_out` | figures and lines that failed a check, with what was printed and why. In a window of rows, those of its rows |
+| `notes` | what `*` means, and which columns of averages are left out |
+| `unit` | millimetres, and percent for the columns with `%` |
+
 ## 5. Query patterns
 
 | Question | Call | In the file |
@@ -226,9 +266,10 @@ program ([MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model)):
 | What do tomatoes cost today? | the same without `issue` | the newest month, July 2026: `طماطم`, 682 millimes, against 880. The answer names the month |
 | What did sardines cost in July 2024? | the same with `issue="2024-07"` | `سردينة`: 3,317 millimes, against 3,412 |
 
-| How much rain by 24 December 2026 in Jendouba, and what is usual? | `read_publication_text(publication="onagri/daily-rainfall", issue="2026-12-25")` | `جندوبة`: 80.9 mm since 1 September, against 170.3: 47% |
-| Where did it rain before 8 December 2026? | the same with `issue="2026-12-08"` | a list of 24 hours: `بنبلة` 10, `مساكن` 9 |
-| What was reported on 26 December 2026? | the same with `issue="2026-12-26"` | no report: the nearest are those of the 25th and the 28th |
+| How much rain has the country had this season, and what is usual? | `read_publication_table(publication="onagri/daily-rainfall")` | the newest report with the table, on 2026-12-28 that of the 25th: `كامل البلاد / Whole country`, 60.6 mm since 1 September, 63% of the usual value |
+| How much rain by 24 December 2026 in Jendouba, and what is usual? | the same with `issue="2026-12-25"` and `table="stations"` | `جندوبة *`: 80.9 mm since 1 September, against 170.3: 47% |
+| Where did it rain before 8 December 2026? | `read_publication_text(publication="onagri/daily-rainfall", issue="2026-12-08")` | a list of 24 hours: `بنبلة` 10, `مساكن` 9 |
+| What was reported on 26 December 2026? | either tool with `issue="2026-12-26"` | no report: the nearest are those of the 25th and the 28th |
 | Which days of 2026 have a report? | `list_publication_issues(publication="onagri/daily-rainfall", year=2026)` | 148 days |
 
 Read from the files of July 2026, July 2024 and December 2026 on 2026-12-28.
@@ -237,6 +278,10 @@ The newest month takes two requests, the first page of the list and the file. A 
 both pages, the entry's page and the file. The list is kept for 12 hours and a file for 24.
 
 A price over several years takes one call for each month. No tool adds months up.
+
+A named day of rain takes two requests, a search for its month and the file. Without `issue` the newest report that has the table is
+looked for among the six newest: a list and up to six files. Of the 65 reports from 16 August to 28 December 2026, 59 had one within six, themselves included.
+The answer names the lists it passed over. A named day is never exchanged for another.
 
 ## 6. Tools
 
@@ -266,12 +311,15 @@ adding, averaging or converting prices; a price for a shop; giving a figure of t
 | A file whose layout changed | `unsupported_resource` | what does not fit, and the file's address |
 | A day without a rainfall report | `not_found` | the nearest day before and after that has one |
 | A list of 24 hours whose stations cannot be read | `unsupported_resource` | the file's address |
+| A table asked of a day that has only a list of 24 hours | `unsupported_resource` | that `read_publication_text` returns the list, and on which days a full report comes out |
+| No table in the six newest reports | `unsupported_resource` | the days that were opened |
+| A full report whose last day is not that of its title | `unsupported_resource` | both days, and the file's address |
 
 ## 9. Code layout
 
 In `crates/tn-html-crawl`, `table.rs` turns an HTML table into rows whose cells know their column. In
-`crates/tn-publications`, `onagri.rs` reads the lists, the search and an entry's page, and `market_prices.rs` pins the headings and
-reads the rows. `issues.rs`, `registry.rs` and the tools are shared.
+`crates/tn-publications`, `onagri.rs` reads the lists, the search and an entry's page, `market_prices.rs` pins the headings and
+reads the rows of a price file, and `rain_report.rs` the columns and the stations of a rainfall report. `issues.rs`, `registry.rs` and the tools are shared.
 
 ## 10. Tests
 
@@ -292,6 +340,12 @@ Against files recorded on 2026-12-28:
 - The 151 entries of 2026 are 148 days, from the newest.
 - An empty search without its row is a page that changed.
 - The four recorded lists whose stations cannot be read are refused, and a fifth is given as text.
+- Every figure of the three recorded full reports, of February 2018, October 2026 and December 2026, is that of a second reader, or is
+  named as left out or as an error of the file. The names the fonts of 2018 damage are given as they are spelled elsewhere.
+- Another head, another day, a tenth of the figures or of the lines in doubt: refused. One wrong share, one unknown name, one impossible average:
+  left out and named.
+- Without a day, the newest report with the table is read, after the lists before it, and six files are the most that are opened.
+- One file under two days is held against the day that was asked for.
 
 ## 11. Deployment
 
@@ -300,10 +354,12 @@ programs. No setting is needed.
 
 ## 12. What is still open
 
-- **The rainfall table.** Its columns are above. The checks and the names of the stations are written here with
-  [#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587).
+- **A station by its name.** The table of stations has 144 rows, and a call returns 50 unless `limit` asks for more. An argument that
+  picks rows by their name comes next.
+- **The agriculture catalogue's own rainfall files** were to be compared with one month. Its certificate has expired, so it cannot be read
+  ([#590](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/590)).
 - **The font of the 24-hour lists.** The 94 lists that cannot be read all use fonts of one family, Sultan, so one table of its
-  signs could tell the letters of all of them.
+  signs could tell the letters of all of them ([#657](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/657)).
 - **The PDF files of 2020 and 2021.** They were not examined.
 - **A native reader of Arabic** has not checked the names of the columns.
 - **Reuse.** The site states no terms.

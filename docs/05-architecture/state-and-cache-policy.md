@@ -312,7 +312,7 @@ request's transport, token or client:
 | `publication-file-{publication}` | Where one publication's file is |
 | `publication-list-{list}-{number}-{edition}` | One page of a publisher's list of documents: a hash of the list's address, its number, and after the first page a hash of the files the first page held |
 | `publication-page-{address}` | The address of the file that the page of an older month links: a hash of the page's address |
-| `publication-{publication}-{address}` | One parsed file: the publication, and a hash of the file's address |
+| `publication-{publication}-{address}` | One parsed file: the publication, and a hash of the file's address, and for a daily report of its day too |
 | `publication-text-{publication}-{address}` | The text of one document: the publication, and a hash of the file's address |
 | `ins-catalogue` | The INS catalogue |
 | `ins-dim-{cube}-{dimension}` | One dimension of one cube |

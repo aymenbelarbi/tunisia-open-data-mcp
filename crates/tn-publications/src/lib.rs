@@ -17,6 +17,7 @@ mod layouts;
 mod market_prices;
 mod onagri;
 mod publisher;
+mod rain_report;
 mod registry;
 mod report_table;
 mod server;
@@ -29,6 +30,7 @@ pub use finances::{LayoutError, read_series};
 pub use issues::{Entry, Issue, Kind, ListPage, Period, issues_of, period_of, read_list};
 pub use market_prices::read_market_prices;
 pub use publisher::{PublishedFile, Publisher, PublisherClient};
+pub use rain_report::{RAIN_PAGES, read_rain_report};
 pub use report_table::{Month, Refused, Tables, Why};
 pub use server::{
     ColumnsLeftOut, HowOften, IssueSummary, ListIssuesArgs, PageText, PublicationFetchArgs,
