@@ -1,23 +1,18 @@
 # Performance
 
-On loopback, with the portals answered from recorded files, the slowest tool call answers in
-61 ms at the median and every other one in under 26 ms, and a cached call answers in under
-35 ms; the eight release programs start and answer
-`initialize` in under 25 ms at the median, list their tools in under 5 ms the first time and
-under 1 ms after it, hold under 16 MiB at rest and are each under 17.5 MB on disk. Beside a
-reference server on the official Python SDK, `tn-opendata-mcp` lists the same tools 3.8 times
-faster over stdio and serves 3.5 to 8 times the requests per second over HTTP
-([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)). Beside four
-reference servers written by the protocol's maintainers, the 1.3.0 programs start at least 5 times
-faster, hold at least 4.5 times less memory and have a lower median `ping`
-([comparison](#the-same-measure-on-130)). The heaviest parse allowed, a 29 MB CSV at the cell cap,
-takes about 1.5 s and 300 MiB. Each figure below has its date, machine, build profile, method and
-budget, and names the test that holds the budget.
+How fast and how large a call is, measured on portal answers recorded in files, with the test that holds each budget. The
+portals' own network latency is not measured
+([what a user sees from a slow portal](#what-a-user-sees-from-a-slow-portal)). The byte size of each tool's answer is in
+[RESPONSE-SIZES.md](RESPONSE-SIZES.md).
 
-The page answers how fast and how large a call is on recorded portal answers, how that was
-measured, and which test enforces each budget. It leaves the byte size of each tool's answer to
-[RESPONSE-SIZES.md](RESPONSE-SIZES.md). The portals' own network latency is not measured: see
-[What a user sees from a slow portal](#what-a-user-sees-from-a-slow-portal).
+| Question | Answer |
+|---|---|
+| How long does a tool call take? | the slowest 61 ms at the median, every other under 26 ms; from the cache under 35 ms |
+| How fast does a program start? | the eight release programs measured answer `initialize` in under 25 ms at the median, and list their tools in under 5 ms the first time, under 1 ms after it |
+| How much does it need? | under 16 MiB at rest, and under 17.5 MB on disk |
+| Beside a reference server on the official Python SDK | `tn-opendata-mcp` lists the same tools 3.8 times faster over stdio and serves 3.5 to 8 times the requests per second over HTTP ([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)) |
+| Beside four reference servers by the protocol's maintainers | the 1.3.0 programs start at least 5 times faster, hold at least 4.5 times less memory and have a lower median `ping` ([comparison](#the-same-measure-on-130)) |
+| What is the heaviest parse allowed? | a 29 MB CSV at the cell cap: about 1.5 s and 300 MiB |
 
 ## Contents
 
@@ -93,6 +88,8 @@ the machine was shared. Its largest figures were 17,147,800 bytes, a 24.0 ms `in
 a 4.06 ms `tools/list` median and a 20,244 KiB peak.
 
 ## Compared with a reference server on the official Python SDK
+
+![Requests answered per second over HTTP with 32 connections, measured on one machine on 21 December 2026. For the list of tools this program answered 2,953 and the reference server on the Python SDK 371. For the list of portals 4,009 against 1,776. For a ping 12,805 against 2,282.](../assets/diagrams/perf-http.svg)
 
 On 2026-12-21 `tn-opendata-mcp` answered `tools/list` in 0.72 ms at the median over stdio. A
 reference server on the official Python SDK took 2.76 ms for the same answer. Over HTTP the
@@ -348,34 +345,33 @@ A reference server is the same program in every column, so its rows show how far
 differ: 0.053 to 0.079 ms and 17,000 to 21,625 calls per second for the TypeScript servers across
 all the runs.
 
-- **Pipes and sockets both gain.** Given a socket pair, 1.1.0 itself took 0.074 to 0.111 ms and
-  answered 8,904 to 11,378 calls per second, so the gain comes from the program and not from the
-  kind of stream.
-- **Calls that do work gain less.** `tools/list` took 0.092 to 0.731 ms over pipes where 1.1.0 took
-  0.177 to 0.943 ms, and `list_portals` 0.101 to 0.188 ms where 1.1.0 took 0.169 to 0.351 ms.
-- **Start-up and memory did not move.** Cold start was 7.81 to 22.65 ms, and resident memory after
-  the loops 9,520 to 16,220 kB.
-- **Beside the TypeScript servers the programs are now level or ahead in this harness.** The gap is
-  a few hundredths of a millisecond, and another client can order the two differently. It is not a
-  ranking.
+| | |
+|---|---|
+| Pipes and sockets both gain | Given a socket pair, 1.1.0 itself took 0.074 to 0.111 ms and answered 8,904 to 11,378 calls per second, so the gain comes from the program and not from the kind of stream. |
+| Calls that do work gain less | `tools/list` took 0.092 to 0.731 ms over pipes where 1.1.0 took 0.177 to 0.943 ms, and `list_portals` 0.101 to 0.188 ms where 1.1.0 took 0.169 to 0.351 ms. |
+| Start-up and memory did not move | Cold start was 7.81 to 22.65 ms, and resident memory after the loops 9,520 to 16,220 kB. |
+| Beside the TypeScript servers the programs are now level or ahead in this harness | The gap is a few hundredths of a millisecond, and another client can order the two differently. It is not a ranking. |
 
 What these figures do not cover:
 
-- **macOS and Windows.** The change is for Linux. Elsewhere the programs read their streams as in
-  1.1.0, and nothing was measured there.
-- **`TN_MCP_STDIO=blocking`.** The setting selects the path of 1.1.0. It was not timed again with
-  this harness.
-- **A quiet machine.** The six later runs started at a load average of 1.0 to 1.9, because a build
-  ran beside them; the two runs of 1.1.0 over pipes started at 0.5 to 1.1.
-- **The released files.** The figures are of a build of the tree, not of the 1.2.0 release archive.
-- **The last change before the cut.** After these runs the choice of streams gained one check at
-  start-up: a socket must have a peer. It runs once per process, changes nothing per message, and
-  was not timed again.
+| | |
+|---|---|
+| macOS and Windows | The change is for Linux. Elsewhere the programs read their streams as in 1.1.0, and nothing was measured there. |
+| `TN_MCP_STDIO=blocking` | The setting selects the path of 1.1.0. It was not timed again with this harness. |
+| A quiet machine | The six later runs started at a load average of 1.0 to 1.9, because a build ran beside them; the two runs of 1.1.0 over pipes started at 0.5 to 1.1. |
+| The released files | The figures are of a build of the tree, not of the 1.2.0 release archive. |
+| The last change before the cut | After these runs the choice of streams gained one check at start-up: a socket must have a peer. It runs once per process, changes nothing per message, and was not timed again. |
 
 To repeat it, run `scripts/bench-compare/outside.sh` as [Running the harness](#running-the-harness)
 describes, once with `--streams pipes` and once with `--streams sockets`.
 
 ### The same measure on 1.3.0
+
+![The time from starting a program to its answer to initialize, in milliseconds on a log scale, measured on one machine on 22 December 2026. The programs of this project took 6.64 to 17.92. The four reference servers of the protocol's maintainers took 100.22 to 458.40.](../assets/diagrams/perf-start.svg)
+
+![Resident memory in megabytes, measured on one machine on 22 December 2026. The programs of this project held 9.9 to 16.0. The four reference servers of the protocol's maintainers held 73.1 to 130.6.](../assets/diagrams/perf-memory.svg)
+
+![The median round trip of a ping over stdio, in milliseconds on a log scale, measured on one machine on 22 December 2026. The programs of this project took 0.037 to 0.039. The four reference servers of the protocol's maintainers took 0.051 to 0.482.](../assets/diagrams/perf-ping.svg)
 
 On 2026-12-22 every program of 1.3.0 started faster than every reference server, held less
 memory and had a lower median `ping`. The harness, the counts and the reference servers are
@@ -398,27 +394,14 @@ over pipes; a single value means both runs gave it.
 | server-filesystem 1.0.0 (TypeScript) | 106.89 to 108.48 | 129,024 to 130,632 | 0.051 to 0.052 | 0.098 to 0.103 | 23,450 to 23,453 | 13,157 | 0.339 to 0.342 |
 | mcp-server-time 2026.12.18 (Python) | 452.37 to 458.40 | 73,104 | 0.471 to 0.482 | 0.558 to 0.568 | 2,058 to 2,078 | 4,105 | 0.576 to 0.582 |
 
-- **Cold start.** 6.64 to 17.92 ms for the programs, 100.22 to 109.44 ms for the TypeScript
-  servers and 452.37 to 458.40 ms for the Python one.
-- **Resident memory after the loops.** 9,868 to 15,988 kB, 128,832 to 130,632 kB and
-  73,104 kB.
-- **`ping`.** The median was 0.037 to 0.039 ms for the programs, 0.051 to 0.052 ms for the
-  TypeScript servers and 0.471 to 0.482 ms for the Python one. In each run the slowest program
-  was at least 0.013 ms ahead of the fastest reference server. The p99 ranges
-  overlap: 0.053 to 0.065 ms against 0.091 to 0.103 ms. Back to back, the programs answered
-  24,291 to 24,945 pings per second and the TypeScript servers 23,017 to 23,531.
-- **`tools/list`.** 0.089 to 0.563 ms for answers of 12,316 to 96,136 bytes. The reference
-  servers took 0.184 to 0.582 ms for 4,105 to 13,157 bytes.
-- **Against 1.2.1.** Two runs of the 1.2.1 archive, made at 17:06 UTC on 2026-12-22, gave
-  8.71 to 22.93 ms for a cold start, 9,808 to 16,228 kB of resident memory and
-  0.037 to 0.048 ms for `ping`. Version 1.3.0 adds nothing to the path of a `ping`: the
-  stdio rate limit is charged on tool calls only, and the cursor check runs on list requests.
-  Between sessions a TypeScript reference server, the same program each time, moved by up to
-  0.022 ms on `ping`. The `tools/list` answers have the size they had in 1.2.1, byte for byte.
-- **The stdio rate limit.** The harness sets `TN_MCP_STDIO_CALL_RPS` and
-  `TN_MCP_STDIO_CALL_BURST` out of the way, so no timed call is refused. With the defaults a
-  program serves 100 calls at once and 50 a second after that
-  ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)).
+| | |
+|---|---|
+| Cold start | 6.64 to 17.92 ms for the programs, 100.22 to 109.44 ms for the TypeScript servers and 452.37 to 458.40 ms for the Python one. |
+| Resident memory after the loops | 9,868 to 15,988 kB, 128,832 to 130,632 kB and 73,104 kB. |
+| `ping` | The median was 0.037 to 0.039 ms for the programs, 0.051 to 0.052 ms for the TypeScript servers and 0.471 to 0.482 ms for the Python one. In each run the slowest program was at least 0.013 ms ahead of the fastest reference server. The p99 ranges overlap: 0.053 to 0.065 ms against 0.091 to 0.103 ms. Back to back, the programs answered 24,291 to 24,945 pings per second and the TypeScript servers 23,017 to 23,531. |
+| `tools/list` | 0.089 to 0.563 ms for answers of 12,316 to 96,136 bytes. The reference servers took 0.184 to 0.582 ms for 4,105 to 13,157 bytes. |
+| Against 1.2.1 | Two runs of the 1.2.1 archive, made at 17:06 UTC on 2026-12-22, gave 8.71 to 22.93 ms for a cold start, 9,808 to 16,228 kB of resident memory and 0.037 to 0.048 ms for `ping`. Version 1.3.0 adds nothing to the path of a `ping`: the stdio rate limit is charged on tool calls only, and the cursor check runs on list requests. Between sessions a TypeScript reference server, the same program each time, moved by up to 0.022 ms on `ping`. The `tools/list` answers have the size they had in 1.2.1, byte for byte. |
+| The stdio rate limit | The harness sets `TN_MCP_STDIO_CALL_RPS` and `TN_MCP_STDIO_CALL_BURST` out of the way, so no timed call is refused. With the defaults a program serves 100 calls at once and 50 a second after that ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). |
 
 The same measure on the 1.2.1 archive is in this page's history:
 `git show 76596ce:docs/04-ops-reference/PERFORMANCE.md`.

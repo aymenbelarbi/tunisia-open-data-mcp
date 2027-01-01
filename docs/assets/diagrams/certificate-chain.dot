@@ -1,0 +1,20 @@
+// title: The certificate chain of data.gov.tn
+// alt: A certificate diagram. The certificate of data.gov.tn is issued by the intermediate Sectigo Public Server Authentication CA DV R36, which is signed by the public root R46. The server sends another, older intermediate instead, which did not issue it, so the chain cannot be built. The programs carry the right intermediate themselves, check it against its root and its revocation list, and the chain holds.
+digraph certificate_chain {
+  // @style
+  rankdir=TB;
+  nodesep=0.7;
+  ranksep=0.5;
+
+  l [kind=portal label=<<code>*.data.gov.tn</code><BR/><small>its certificate</small>>];
+  w [kind=stop label=<<B>What the server sends</B><BR/><small>RSA Domain Validation CA</small>>];
+  r [kind=ok label=<<B>What issued it</B><BR/><small>Public Server CA DV R36</small>>];
+  p [kind=program label=<<B>The programs</B><BR/><small>carry the right one</small>>];
+  o [kind=store label=<<B>Root R46</B><BR/><small>a public root</small>>];
+  { rank=same; w; r; p; }
+
+  l -> w [label=<did not issue it> kind=no];
+  l -> r [label=<issued by>];
+  r -> o [label=<signed by>];
+  p -> r [kind=no arrowhead=vee];
+}
