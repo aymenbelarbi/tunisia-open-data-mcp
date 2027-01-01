@@ -1,0 +1,49 @@
+// title: How many datasets a filter can find at all
+// alt: Bars for the share of the 2,897 datasets of the national catalogue that carry each field, on 1 August 2026. One theme 42.3 percent, one format 41.5 percent, update frequency 21.7 percent, geographic level 7.2 percent, start date 5.5 percent and place name 1.8 percent.
+digraph filter_coverage {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  p1 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,12.0!"];
+  p2 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,-182.0!"];
+  t3 [kind=plain fixedsize=true width=0.126 height=0.19 margin=0 pos="168.0,-192.0!" label=<0>];
+  p4 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="254.0,12.0!"];
+  p5 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="254.0,-182.0!"];
+  t6 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="254.0,-192.0!" label=<10>];
+  p7 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="340.0,12.0!"];
+  p8 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="340.0,-182.0!"];
+  t9 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="340.0,-192.0!" label=<20>];
+  p10 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="426.0,12.0!"];
+  p11 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="426.0,-182.0!"];
+  t12 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="426.0,-192.0!" label=<30>];
+  p13 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="512.0,12.0!"];
+  p14 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="512.0,-182.0!"];
+  t15 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="512.0,-192.0!" label=<40>];
+  p16 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="598.0,12.0!"];
+  p17 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="598.0,-182.0!"];
+  t18 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="598.0,-192.0!" label=<50>];
+  t19 [kind=plain fixedsize=true width=1.826 height=0.19 margin=0 pos="532.2,-207.0!" label=<percent of 2,897 datasets>];
+  t20 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="136.7,-4.0!" label=<groups>];
+  m0 [kind=actor shape=box fixedsize=true width=5.052 height=0.15 pos="349.9,-4.0!" label=""];
+  t21 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="555.5,-4.0!" label=<42.3%>];
+  t22 [kind=plain fixedsize=true width=0.764 height=0.19 margin=0 pos="126.5,-34.0!" label=<res_format>];
+  m1 [kind=actor shape=box fixedsize=true width=4.957 height=0.15 pos="346.4,-34.0!" label=""];
+  t23 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="548.6,-34.0!" label=<41.5%>];
+  t24 [kind=plain fixedsize=true width=1.331 height=0.19 margin=0 pos="106.1,-64.0!" label=<temporal_frequency>];
+  m2 [kind=actor shape=box fixedsize=true width=2.592 height=0.15 pos="261.3,-64.0!" label=""];
+  t25 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="378.4,-64.0!" label=<21.7%>];
+  t26 [kind=plain fixedsize=true width=1.189 height=0.19 margin=0 pos="111.2,-94.0!" label=<spatial_geoLevel>];
+  m3 [kind=actor shape=box fixedsize=true width=0.860 height=0.15 pos="199.0,-94.0!" label=""];
+  t27 [kind=plain fixedsize=true width=0.339 height=0.19 margin=0 pos="251.1,-94.0!" label=<7.2%>];
+  t28 [kind=plain fixedsize=true width=1.331 height=0.19 margin=0 pos="106.1,-124.0!" label=<temporal_startDate>];
+  m4 [kind=actor shape=box fixedsize=true width=0.657 height=0.15 pos="191.7,-124.0!" label=""];
+  t29 [kind=plain fixedsize=true width=0.339 height=0.19 margin=0 pos="236.5,-124.0!" label=<5.5%>];
+  t30 [kind=plain fixedsize=true width=1.118 height=0.19 margin=0 pos="113.8,-154.0!" label=<<B>spatial_geoName</B>>];
+  m5 [kind=actor shape=box fixedsize=true width=0.215 height=0.15 pos="175.7,-154.0!" label=""];
+  t31 [kind=plain fixedsize=true width=0.339 height=0.19 margin=0 pos="204.7,-154.0!" label=<1.8%>];
+  p1 -> p2 [kind=back arrowhead=none];
+  p4 -> p5 [kind=back arrowhead=none];
+  p7 -> p8 [kind=back arrowhead=none];
+  p10 -> p11 [kind=back arrowhead=none];
+  p13 -> p14 [kind=back arrowhead=none];
+  p16 -> p17 [kind=back arrowhead=none];
+}

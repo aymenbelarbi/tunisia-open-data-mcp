@@ -1,0 +1,17 @@
+// title: What an empty answer means
+// alt: A decision tree for an empty answer of the statistics portal. GetData answers Success with no observation for every kind of nothing. So GetDataBorders is asked. If it answers a range of years, the period asked for is outside it. If it answers 0 to 0, the selection has no data at any period, because an id does not exist, or names a group or a cube that is not there.
+digraph ins_nothing {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.42;
+
+  a [kind=step label=<<code>GetData</code><BR/><small><code>Success</code>, no observation</small>>];
+  b [kind=decision label=<What does<BR/><code>GetDataBorders</code><BR/>answer?>];
+  c [kind=ok label=<<B>Wrong period</B><BR/><small>ask inside the range</small>>];
+  d [kind=stop label=<<B>No data at any period</B><BR/><small>unknown id, a group, or an<BR/>unknown cube</small>>];
+
+  a -> b;
+  b -> c [label=<a range, such as<BR/>2000 to 2014>];
+  b -> d [label=<0 to 0> kind=no];
+}

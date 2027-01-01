@@ -1,0 +1,16 @@
+// title: Two answers of one host
+// alt: The root of catalog.industrie.gov.tn redirects to the ministry's page on the national catalogue, which works. Each of its twenty file addresses redirects to itself, for ever. A check of the root alone says nothing about the files.
+digraph redirect_loop {
+  // @style
+  rankdir=TB;
+  nodesep=0.6;
+  ranksep=0.5;
+
+  h [kind=portal label=<<B>catalog.industrie.gov.tn</B><BR/><small>answers 301</small>>];
+  r [kind=ok label=<<B>The ministry's page</B><BR/><small>on the national catalogue</small>>];
+  f [kind=stop label=<<B>The same address again</B><BR/><small>a loop, for each of 20 files</small>>];
+
+  h -> r [label=<the root>];
+  h -> f [label=<a file> kind=no];
+  f -> f [kind=no];
+}

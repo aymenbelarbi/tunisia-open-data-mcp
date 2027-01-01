@@ -1,0 +1,48 @@
+// title: Files listed on hosts that serve nothing
+// alt: Bars for the files that the national catalogue lists on hosts that serve nothing, counted on 21 December 2026. 900 on openbaladiati.tn, 294 on app.openbaladiati.tn, 276 on data.transport.tn, 51 on agridata.tn, 43 on the procurement site, 20 on c-jemmel.tn and 20 on catalog.industrie.gov.tn. Together 1,604 of 5,220.
+digraph dead_hosts {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  p1 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,12.0!"];
+  p2 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,-212.0!"];
+  t3 [kind=plain fixedsize=true width=0.126 height=0.19 margin=0 pos="168.0,-222.0!" label=<0>];
+  p4 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="275.5,12.0!"];
+  p5 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="275.5,-212.0!"];
+  t6 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="275.5,-222.0!" label=<250>];
+  p7 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="383.0,12.0!"];
+  p8 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="383.0,-212.0!"];
+  t9 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="383.0,-222.0!" label=<500>];
+  p10 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="490.5,12.0!"];
+  p11 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="490.5,-212.0!"];
+  t12 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="490.5,-222.0!" label=<750>];
+  p13 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="598.0,12.0!"];
+  p14 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="598.0,-212.0!"];
+  t15 [kind=plain fixedsize=true width=0.339 height=0.19 margin=0 pos="598.0,-222.0!" label=<1000>];
+  t16 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="583.2,-237.0!" label=<files>];
+  t17 [kind=plain fixedsize=true width=1.189 height=0.19 margin=0 pos="111.2,-4.0!" label=<openbaladiati.tn>];
+  m0 [kind=actor shape=box fixedsize=true width=5.375 height=0.15 pos="361.5,-4.0!" label=""];
+  t18 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="573.6,-4.0!" label=<900>];
+  t19 [kind=plain fixedsize=true width=1.472 height=0.19 margin=0 pos="101.0,-34.0!" label=<app.openbaladiati.tn>];
+  m1 [kind=actor shape=box fixedsize=true width=1.756 height=0.15 pos="231.2,-34.0!" label=""];
+  t20 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="313.1,-34.0!" label=<294>];
+  t21 [kind=plain fixedsize=true width=1.260 height=0.19 margin=0 pos="108.7,-64.0!" label=<data.transport.tn>];
+  m2 [kind=actor shape=box fixedsize=true width=1.648 height=0.15 pos="227.3,-64.0!" label=""];
+  t22 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="305.3,-64.0!" label=<276>];
+  t23 [kind=plain fixedsize=true width=0.835 height=0.19 margin=0 pos="124.0,-94.0!" label=<agridata.tn>];
+  m3 [kind=actor shape=box fixedsize=true width=0.305 height=0.15 pos="179.0,-94.0!" label=""];
+  t24 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="206.0,-94.0!" label=<51>];
+  t25 [kind=plain fixedsize=true width=1.826 height=0.19 margin=0 pos="88.2,-124.0!" label=<www.marchespublics.gov.tn>];
+  m4 [kind=actor shape=box fixedsize=true width=0.257 height=0.15 pos="177.2,-124.0!" label=""];
+  t26 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="202.6,-124.0!" label=<43>];
+  t27 [kind=plain fixedsize=true width=0.835 height=0.19 margin=0 pos="124.0,-154.0!" label=<c-jemmel.tn>];
+  m5 [kind=actor shape=box fixedsize=true width=0.119 height=0.15 pos="172.3,-154.0!" label=""];
+  t28 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="192.7,-154.0!" label=<20>];
+  t29 [kind=plain fixedsize=true width=1.756 height=0.19 margin=0 pos="90.8,-184.0!" label=<catalog.industrie.gov.tn>];
+  m6 [kind=actor shape=box fixedsize=true width=0.119 height=0.15 pos="172.3,-184.0!" label=""];
+  t30 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="192.7,-184.0!" label=<20>];
+  p1 -> p2 [kind=back arrowhead=none];
+  p4 -> p5 [kind=back arrowhead=none];
+  p7 -> p8 [kind=back arrowhead=none];
+  p10 -> p11 [kind=back arrowhead=none];
+  p13 -> p14 [kind=back arrowhead=none];
+}
