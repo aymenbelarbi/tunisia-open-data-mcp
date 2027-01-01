@@ -49,7 +49,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # 0.42: the line calamine 0.40 uses, so the tree holds one XML parser (#304). Held by
 # tests/conformance/tests/security_floors.rs.
-quick-xml = { version = "0.42", features = ["serialize"] }
+quick-xml = { version = "0.43", features = ["serialize"] }
 
 # --- http ------------------------------------------------------------------
 # Server side. All four already arrive with reqwest, so remote mode adds no new
