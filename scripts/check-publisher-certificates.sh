@@ -17,7 +17,8 @@ cd "$(dirname "$0")/.."
 
 DAYS=14
 HOSTS=(www.finances.gov.tn www.energiemines.gov.tn www.onagri.nat.tn www.bct.gov.tn
-  www.marchespublics.gov.tn www.ins.tn ec.europa.eu comtradeapi.un.org)
+  www.marchespublics.gov.tn www.ins.tn ec.europa.eu comtradeapi.un.org
+  www.watchwater.tn)
 [ $# -gt 0 ] && HOSTS=("$@")
 
 WORK=$(mktemp -d)

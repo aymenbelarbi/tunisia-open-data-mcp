@@ -25,7 +25,7 @@
 //! portal = "data-gov-tn" / "agridata" / "transport" / "openculture" / "hdx"
 //!        / "environnement" / "interieur" / "ins" / "finances"
 //!        / "energiemines" / "onagri" / "bct" / "marchespublics"
-//!        / "eurostat" / "comtrade"
+//!        / "eurostat" / "comtrade" / "watchwater"
 //! kind   = "dataset" / "resource" / "sheet" / "cube"
 //! key    = 1*( ALPHA / DIGIT / "-" / "_" )      ; never ":", "/", "%" or space
 //! ```

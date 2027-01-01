@@ -26,6 +26,7 @@ mod report_table;
 mod server;
 mod table;
 mod trade;
+mod water;
 mod workbook;
 
 pub use bank::read_bank_table;

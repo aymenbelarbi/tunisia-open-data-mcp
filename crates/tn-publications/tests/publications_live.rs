@@ -383,7 +383,7 @@ async fn the_observatory_still_publishes_its_rain() {
 /// The Central Bank, the procurement site and the statistics institute, which answer in Tunisia
 /// only, and the two records of partner countries. A skip from abroad is no finding.
 #[tokio::test]
-#[ignore = "asks five live sites for one table, one list, one page and one record each"]
+#[ignore = "asks six live sites for one table, one list, some pages and one record each"]
 async fn the_sources_of_2027_still_answer_as_they_did() {
     let server = PublicationsMcpServer::new().expect("server");
     let mut act = Vec::new();
@@ -428,6 +428,24 @@ async fn the_sources_of_2027_still_answer_as_they_did() {
             .await;
         judge(publication, answer, &mut act, |data| {
             !data.issues.is_empty()
+        });
+    }
+    for (issue, word) in [
+        (None, "alertes"),
+        (Some("2024-07"), "alertes"),
+        (Some("2025"), "3 064"),
+    ] {
+        let answer = server
+            .read_publication_text(Parameters(ReadTextArgs {
+                publication: "watchwater/monthly-alerts".to_owned(),
+                issue: issue.map(str::to_owned),
+                find: None,
+                from_page: None,
+                pages: None,
+            }))
+            .await;
+        judge("watchwater/monthly-alerts", answer, &mut act, |data| {
+            data.pages.iter().any(|page| page.text.contains(word))
         });
     }
     // Spain bought Tunisian olive oil in every month of 2024.

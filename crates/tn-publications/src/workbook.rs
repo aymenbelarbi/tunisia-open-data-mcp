@@ -200,7 +200,12 @@ pub(crate) fn read_text(
             hidden.join(", ")
         ));
     }
-    Ok(PdfText {
+    Ok(text_of(pages, truncated))
+}
+
+/// Pages of text that were made here and not read from a PDF.
+pub(crate) fn text_of(pages: Vec<String>, truncated: bool) -> PdfText {
+    PdfText {
         first_page: 1,
         total_pages: pages.len(),
         pages_parsed: pages.len(),
@@ -212,7 +217,7 @@ pub(crate) fn read_text(
         unreadable_words: Vec::new(),
         words_with_gaps: Vec::new(),
         page_limit_bytes: 0,
-    })
+    }
 }
 
 /// A sheet in pages, each with the sheet's name, the rows above its figures, and its own rows.

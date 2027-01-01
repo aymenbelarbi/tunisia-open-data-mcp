@@ -358,7 +358,8 @@ impl RateProfile {
             | "www.marchespublics.gov.tn"
             | "www.ins.tn"
             | "ec.europa.eu"
-            | "comtradeapi.un.org" => Self {
+            | "comtradeapi.un.org"
+            | "www.watchwater.tn" => Self {
                 requests_per_second: 1,
                 burst: 2,
                 request_timeout: Duration::from_secs(
@@ -494,6 +495,11 @@ const UNMEASURED_ON_PURPOSE: &[(&str, &str)] = &[
     ("www.bct.gov.tn", PUBLISHER_REASON),
     ("www.marchespublics.gov.tn", PUBLISHER_REASON),
     ("www.ins.tn", PUBLISHER_REASON),
+    (
+        "www.watchwater.tn",
+        "an association's own site. A post is read at a time, and its list of 29 pages for a year \
+         long past, so one request a second is enough and nothing was tried above it.",
+    ),
     (
         "ec.europa.eu",
         "a public statistics service with an interface for programs. One request a second is \
@@ -714,6 +720,7 @@ mod tests {
             ("www.ins.tn", 120),
             ("ec.europa.eu", 60),
             ("comtradeapi.un.org", 60),
+            ("www.watchwater.tn", 60),
         ] {
             let profile = RateProfile::for_host(host);
             assert_eq!(profile.requests_per_second, 1, "{host}");

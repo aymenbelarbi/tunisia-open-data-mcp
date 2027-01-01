@@ -164,3 +164,11 @@ publisher served can be given for those: the tables below say what each recordin
 | `comtrade/made-all-150920-2024.json` | **made up**, the same | nowhere |
 | `comtrade/made-us-150920-2026-01.json` | **made up**, the same | nowhere |
 | `comtrade/made-it-150920-2026.json` | **made up**: an answer without lines | nowhere |
+| `watchwater/list-2027-01-01-page-1.html` | titles, dates and links of the list, without pictures | `www.watchwater.tn/fr/blog/publications/?page=1` |
+| `watchwater/list-2027-01-01-page-2.html` | the same | page 2 |
+| `watchwater/list-2027-01-01-page-3.html` | the same | page 3 |
+| `watchwater/list-2027-01-01-page-29.html` | the same, the last page | page 29 |
+| `watchwater/post-2026-11.html` | the text of a post, without the page around it | `www.watchwater.tn/fr/blog/2026/12/8/193-carte-de-la-soif-novembre-2026/` |
+| `watchwater/post-2026-10.html` | the same | `www.watchwater.tn/fr/blog/2026/11/9/190-carte-de-la-soif-octobre-2026/` |
+| `watchwater/post-2025.html` | the same, of a whole year | `www.watchwater.tn/fr/blog/2026/1/10/174-bilan-annuel-des-alertes-carte-de-la-soif-2025/` |
+| `watchwater/post-2022-03.html` | the same, a post that is a picture | `www.watchwater.tn/fr/blog/2022/6/17/110-carte-de-la-soif-mars-2022/` |

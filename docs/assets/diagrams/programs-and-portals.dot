@@ -1,5 +1,5 @@
 // title: Which program reads which portal
-// alt: Five server programs cover the seven portals and the own sites of eight publishers. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, and what Eurostat and UN Comtrade recorded of Tunisia's trade. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.
+// alt: Five server programs cover the seven portals and the own sites of nine publishers. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.
 digraph programs_and_portals {
   // @style
   rankdir=LR;
@@ -29,6 +29,7 @@ digraph programs_and_portals {
     p_mp        [kind=portal label=<<B>Procurement portal</B><BR/><small>www.marchespublics.gov.tn</small>>];
     p_insweb    [kind=portal label=<<B>Statistics institute, its site</B><BR/><small>www.ins.tn</small>>];
     p_partner   [kind=portal label=<<B>Eurostat, UN Comtrade</B><BR/><small>ec.europa.eu, comtradeapi.un.org</small>>];
+    p_water     [kind=portal label=<<B>Water observatory (Nomad 08)</B><BR/><small>www.watchwater.tn</small>>];
   }
 
   subgraph cluster_single { kind=group label="One portal each, for debugging"; margin="10";
@@ -40,7 +41,7 @@ digraph programs_and_portals {
 
   opendata -> p_national; opendata -> p_agri; opendata -> p_transport; opendata -> p_culture;
   ins -> p_ins; env -> p_env; interior -> p_int; publications -> p_fin; publications -> p_ene; publications -> p_agr;
-  publications -> p_bct; publications -> p_mp; publications -> p_insweb; publications -> p_partner;
+  publications -> p_bct; publications -> p_mp; publications -> p_insweb; publications -> p_partner; publications -> p_water;
   p_national -> s_national [dir=back]; p_agri -> s_agri [dir=back];
   p_transport -> s_transport [dir=back]; p_culture -> s_culture [dir=back];
 }

@@ -615,7 +615,7 @@
       "readOnlyHint": true,
       "title": "List the issues of a publication"
     },
-    "description": "Lists the documents of a publication, the latest first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy balances, months of food prices, days of rainfall or the files of the census, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Rainfall is listed one year at a time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists the documents of a publication, the latest first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy balances, months of food prices, days of rainfall, months of reported water cuts or the files of the census, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Rainfall is listed one year at a time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -650,7 +650,8 @@
             "onagri/daily-rainfall",
             "ins/census-2024",
             "ins/census-2024-themes",
-            "ins/household-survey-2021"
+            "ins/household-survey-2021",
+            "watchwater/monthly-alerts"
           ],
           "type": "string"
         },
@@ -1991,7 +1992,7 @@
       "readOnlyHint": true,
       "title": "Read a law, a report or a census file"
     },
-    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget or energy report, a yearly energy balance or a daily rainfall report, page by page as the file has it, or of a workbook of the census or the household survey, sheet by sheet with its row numbers. Give `issue`, such as `2027` for the finance law of 2027, `2026-10` for energy to the end of October 2026 or `2026-12-25` for the rain reported that day; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget or energy report, a yearly energy balance or a daily rainfall report, page by page as the file has it, of a month's post on the water cuts that citizens reported, or of a workbook of the census or the household survey, sheet by sheet with its row numbers. Give `issue`, such as `2027` for the finance law of 2027, `2026-10` for energy to the end of October 2026 or `2026-12-25` for the rain reported that day; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2014,7 +2015,7 @@
           ]
         },
         "issue": {
-          "description": "Which document: a year such as `2027` for a finance law, `2021-amending` for the law that\namended it, `2025` for an energy balance and `2025-report` for the report on it; a month\nsuch as `2024-12` for the others. For the census and the survey, the name of a file or words\nof its title: `taux analphabetisme`. Omitted, the newest is read.",
+          "description": "Which document: a year such as `2027` for a finance law, `2021-amending` for the law that\namended it, `2025` for an energy balance and `2025-report` for the report on it, or for the\nwater alerts of a year; a month such as `2024-12` for the others. For the census and the survey, the name of a file or words\nof its title: `taux analphabetisme`. Omitted, the newest is read.",
           "maxLength": 256,
           "type": [
             "string",
@@ -2041,7 +2042,8 @@
             "onagri/daily-rainfall",
             "ins/census-2024",
             "ins/census-2024-themes",
-            "ins/household-survey-2021"
+            "ins/household-survey-2021",
+            "watchwater/monthly-alerts"
           ],
           "type": "string"
         }

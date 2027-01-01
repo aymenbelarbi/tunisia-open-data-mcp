@@ -281,6 +281,7 @@ async fn the_list_asks_the_site_nothing() {
             "ins/trade",
             "eurostat/trade",
             "comtrade/trade",
+            "watchwater/monthly-alerts",
         ]
     );
     assert_eq!(site.asked(), 0);

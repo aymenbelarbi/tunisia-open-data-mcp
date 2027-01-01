@@ -144,7 +144,8 @@ their own binary because they share no client with the CKAN four: `tn-ins-mcp`
 `tn-interieur-mcp` (`opendata.interieur.gov.tn`). `tn-publications-mcp` is the one binary for
 public bodies that put files on their own sites, whoever they are; it reads
 the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal and the
-statistics institute's own site, and what Eurostat and UN Comtrade recorded of the trade with Tunisia.
+statistics institute's own site, what Eurostat and UN Comtrade recorded of the trade with Tunisia, and
+the posts of an association's water observatory.
 
 The bundle does more than save an install. The national catalogue harvests the sector
 portals, so when one portal is down its error can name the national catalogue as a place to
@@ -328,7 +329,7 @@ fixtures/
 ├── offline/  4 files
 ├── pdf/      1 file
 ├── portals/  3 files
-├── publications/ 102 files
+├── publications/ 110 files
 ├── tls/      12 files
 ├── tsv/      1 file
 └── xlsx/     2 files
