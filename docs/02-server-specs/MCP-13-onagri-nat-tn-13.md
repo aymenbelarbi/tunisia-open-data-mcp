@@ -6,7 +6,7 @@ answers and where it stops. It is written for the person who builds it or review
 
 | | |
 |---|---|
-| Status | **Built: wholesale prices** ([#569](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/569), [#589](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/589)) and **daily rainfall**, as tables ([#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587)) and as text ([#586](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/586), [#588](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/588)), in every release from 1.8.0 |
+| Status | **Built: wholesale prices** ([#569](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/569), [#589](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/589)) and **daily rainfall**, as tables ([#587](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/587)) and as text ([#586](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/586), [#588](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/588)), in every release from 1.9.0 |
 | Publisher | Observatoire National de l'Agriculture (ONAGRI), a public body |
 | Site | <https://www.onagri.nat.tn>, its own PHP site. Not a CKAN catalogue, and no interface to ask |
 | Tier | 1, by the owner's decision of 2026-12-27 |

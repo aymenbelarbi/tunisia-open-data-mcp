@@ -6,7 +6,7 @@ where it stops. It is written for the person who builds it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built** ([#611](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/611)) |
+| Status | **Built** ([#611](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/611)), in every release from 1.9.0 |
 | Publisher | UN Office for the Coordination of Humanitarian Affairs, for contributors named per dataset: an `international_body` ([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)) |
 | Site | <https://data.humdata.org/group/tun>, a CKAN 2.11.7 catalogue |
 | Tier | 2: it completes the government's catalogues, it does not replace them |
