@@ -28,8 +28,8 @@ ORIGIN = "https://aymenbelarbi.github.io"
 BASE = "/tunisia-open-data-mcp"
 FILES = BASE + "/docs/site"
 LANGS = ("en", "fr", "ar")
-PAGES = ("home", "why", "examples", "install")
-SLUG = {"home": "", "why": "why/", "examples": "examples/", "install": "install/"}
+PAGES = ("home", "why", "sources", "examples", "install")
+SLUG = {"home": "", "why": "why/", "sources": "sources/", "examples": "examples/", "install": "install/"}
 MOVED = {"research/": "#papers", "presentation/": "#slides"}  # earlier addresses, now parts of the examples page
 VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
 RELEASED = re.search(rf"^## v?{re.escape(VERSION)}\b[^\n]*?(\d{{4}}-\d\d-\d\d)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M).group(1)
@@ -63,13 +63,13 @@ def typo(s, lang):
         s = s.replace("'", "’")
         s = re.sub(r" ([;!?%»])", "\u202f\\1", s).replace("« ", "«\u202f").replace(" :", "\u00a0:")
         s = re.sub(r"(?<=\d) (?=\d{3}\b)", "\u202f", s)
-        s = re.sub(r"(\d) (milliards?|millions?|km|octobre|décembre|août|février)\b", "\\1\u00a0\\2", s)
+        s = re.sub(r"(\d) (milliards?|millions?|km|octobre|décembre|août|février|janvier)\b", "\\1\u00a0\\2", s)
     elif lang == "en":
-        s = re.sub(r"(\d) (billion|million|km|October|December|August)\b", "\\1\u00a0\\2", s)
+        s = re.sub(r"(\d) (billion|million|km|October|December|August|January)\b", "\\1\u00a0\\2", s)
     else:
         s = re.sub(r"(?<=\d) (?=\d{3}\b)", "\u00a0", s)
         s = re.sub(r"[+−]?\d[\d,]*%", "\u200e\\g<0>\u200f", s)
-        s = re.sub(r"(\d) (مليار|مليون|كم|أكتوبر|ديسمبر|أوت)", "\\1\u00a0\\2", s)
+        s = re.sub(r"(\d) (مليار|مليون|كم|أكتوبر|ديسمبر|أوت|جانفي)", "\\1\u00a0\\2", s)
     return s
 
 
@@ -125,7 +125,7 @@ def motion(lang, cls=""):
 
 
 def header(page, lang):
-    links = "".join(f'<li><a href="{url(p, lang)}"{" aria-current=page" if p == page else ""}>{m(C.UI[p][lang], lang)}</a></li>' for p in ("why", "examples", "install"))
+    links = "".join(f'<li><a href="{url(p, lang)}"{" aria-current=page" if p == page else ""}>{m(C.UI[p][lang], lang)}</a></li>' for p in ("why", "sources", "examples", "install"))
     return f"""<a class="skip" href="#main">{m(C.UI["skip"][lang], lang)}</a>
 <header class="top"><div class="bar">
 <a class="brand" href="{url("home", lang)}" dir="ltr"><i class="dot"></i><span>{C.UI["name"][lang]}</span></a>
@@ -175,6 +175,9 @@ def graph(page, lang):
         g.append({"@type": "TechArticle", "headline": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here})
     if page == "why":
         g.append({"@type": "Article", "headline": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "datePublished": "2026-12-27", "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here})
+    if page == "sources":
+        g.append({"@type": "CollectionPage", "name": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "url": here, "mainEntity": {"@type": "ItemList", "numberOfItems": len(C.SOURCES), "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": p["name"][lang], "url": f"{here}#{p['key']}"} for i, p in enumerate(C.SOURCES, 1)]}})
     if page == "examples":
         g.append({"@type": "CollectionPage", "name": C.META[page]["title"][lang], "inLanguage": lang, "url": here, "hasPart": [{"@id": f"{here}#{p['key']}"} for p in C.PAPERS] + [{"@id": here + "#slides"}]})
         g += [ld_paper(p, lang) for p in C.PAPERS]
@@ -227,19 +230,62 @@ def bars(lang):
     return f'<ol class="bars" data-bars>{li}</ol>'
 
 
+def logo(p, lang):
+    name = p["logo"] + ("-ar" if p["logo"] in ("transport", "finance") and lang == "ar" else "")
+    w, h = png_size(f"logos/{name}.png")
+    return f'<span class="logo{" light" if p["light"] else ""}"><img src="{FILES}/logos/{name}.png" width="{w}" height="{h}" alt="{html.escape(typo(C.LOGO_ALT[p["logo"]][lang], lang))}" loading="lazy" decoding="async"></span>'
+
+
+def sources(lang):
+    """Every source once, under the one family it belongs to, then the same sources by subject."""
+    x = C.SRC
+    t = lambda k: m(x[k][lang], lang)  # noqa: E731
+    by = {f["key"]: [p for p in C.SOURCES if p["family"] == f["key"]] for f in C.FAMILIES}
+    chip = lambda f: f'<a href="#{f["key"]}"><b>{len(by[f["key"]])}</b>{m(f["name"][lang], lang)}</a>'  # noqa: E731
+    a, b, c, d = C.FAMILIES
+    tree = f"""<div class="tree" role="group" aria-label="{t("tree")}"><p>{t("tree")}</p><ul>
+<li><span>{t("tn")}</span><ul><li>{chip(a)}</li><li>{chip(b)}</li></ul></li><li>{chip(c)}</li><li>{chip(d)}</li></ul></div>"""
+    parts = []
+    for i, f in enumerate(C.FAMILIES, 1):
+        rows = []
+        for p in by[f["key"]]:
+            count = m(p["n"][lang], lang) + (f' <small>{m(p["d"][lang], lang)}</small>' if p["d"] else "")
+            note = f'. {m(p["why"][lang], lang)}' if p.get("why") else ""
+            rows.append(f"""<li class="portal src" id="{p["key"]}">{logo(p, lang)}<div class="what"><h3>{m(p["name"][lang], lang)}{f' <span class="new">{t("new")}</span>' if p.get("new") else ""}</h3><a href="{p["url"]}" dir="ltr">{p["host"]}</a><p>{m(p["what"][lang], lang)}</p>
+<p class="num">{count}</p><p class="reach {p["reach"]}"><i></i><span>{m(C.REACH[p["reach"]][lang], lang)}{note}</span></p><p class="by">{t("reads")} <code dir="ltr">{p["prog"]}</code></p></div></li>""")
+        parts.append(f"""<section class="split tall family" id="{f["key"]}"><div class="wrap"><div class="words"><p class="kick">{m(f["kind"][lang], lang)}</p><h2>{m(f["name"][lang], lang)}</h2><p class="body">{m(f["p"][lang], lang)}</p>
+<div class="stage" data-scene="atlas" data-focus="{i}" aria-hidden="true"></div></div><ul class="portals">{"".join(rows)}</ul></div></section>""")
+    name = {p["key"]: p for p in C.SOURCES}
+    cols = "".join(f'<th scope="col">{m(f["name"][lang], lang)}</th>' for f in C.FAMILIES)
+    body = []
+    for subject, keys in C.SUBJECTS:
+        cells = []
+        for f in C.FAMILIES:
+            own = [k for k in keys if name[k]["family"] == f["key"]]
+            cells.append(f'<td data-in="{html.escape(typo(f["name"][lang], lang))}">' + "".join(f'<a href="#{k}" dir="ltr">{name[k]["host"]}</a>' for k in own) + "</td>" if own else f'<td class="no"><span class="vh">{t("none")}</span></td>')
+        body.append(f'<tr><th scope="row">{m(subject[lang], lang)}</th>{"".join(cells)}</tr>')
+    gaps = "".join(f'<tr><th scope="row"><bdi dir="ltr">{h}</bdi></th><td>{m(w[lang], lang)}</td><td>{m(y[lang], lang)}</td></tr>' for h, w, y in x["gaps"])
+    gap_c = "".join(f'<th scope="col">{m(v, lang)}</th>' for v in x["gap_c"][lang])
+    return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(x["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p>{tree}</div>
+<div class="stage" data-scene="atlas" data-focus="0" aria-hidden="true"></div></div></section>
+{"".join(parts)}
+<section class="doc wide" id="subjects"><div class="wrap"><h2>{t("by_h")}</h2><p class="body">{t("by_p")}</p>
+<table class="grid" data-play><thead><tr><th scope="col">{t("subject")}</th>{cols}</tr></thead><tbody>{"".join(body)}</tbody></table></div></section>
+<section class="doc wide"><div class="wrap"><h2>{t("gap_h")}</h2><div class="scroll" tabindex="0" role="region" aria-label="{t("gap_h")}"><table><thead><tr>{gap_c}</tr></thead><tbody>{gaps}</tbody></table></div><p class="note">{t("checked")}</p></div></section>
+<section class="end"><div class="wrap"><div class="stage" data-scene="orbit" aria-hidden="true"></div>
+<h2>{t("end_h")}</h2><p class="body">{t("end_p")}</p><div class="acts"><a class="btn red" href="{C.REPO}/issues/new/choose">{t("suggest")}</a>{star(lang)}</div></div></section>"""
+
+
 def home(lang):
     h = C.HOME
     t = lambda k: m(h[k][lang], lang)  # noqa: E731
     facts = "".join(f"<li>{m(x, lang)}</li>" for x in h["facts"][lang])
     places = "".join(f'<li><bdi dir="ltr" lang="fr">{x}</bdi></li>' for x in C.MUSEUMS)
-    rows = []
-    for p in C.PORTALS:
-        logo = p["logo"] + ("-ar" if p["logo"] in ("transport", "finance") and lang == "ar" else "")
-        w, h_ = png_size(f"logos/{logo}.png")
-        rows.append(f"""<li class="portal"><i class="mk"></i><span class="logo{" light" if p["light"] else ""}"><img src="{FILES}/logos/{logo}.png" width="{w}" height="{h_}" alt="{html.escape(typo(C.LOGO_ALT[p["logo"]][lang], lang))}" loading="lazy" decoding="async"></span>
-<span class="what"><b>{m(p["name"][lang], lang)}</b><a href="{p["url"]}" dir="ltr">{p["host"]}</a><em>{m(p["what"][lang], lang)}</em></span>
-<span class="size"><b>{m(p["n"][lang], lang)}</b><em>{t("counted")} {m(p["d"][lang], lang)}</em></span></li>""")
-    more = "".join(f'<li><b>{m(p["name"][lang], lang)}</b><a href="{p["url"]}" dir="ltr">{p["host"]}</a><em>{m(p["what"][lang], lang)}</em></li>' for p in C.MORE)
+    fams = []
+    for f in C.FAMILIES:
+        own = [p for p in C.SOURCES if p["family"] == f["key"]]
+        fams.append(f"""<li class="fam"><i class="mk"></i><a href="{url("sources", lang)}#{f["key"]}"><b>{len(own)}</b><span>{m(f["name"][lang], lang)}<em>{m(f["kind"][lang], lang)}</em></span>{ICONS["arrow-right"]}</a>
+<ul class="strip">{"".join(f"<li>{logo(p, lang)}</li>" for p in own)}</ul></li>""")
     papers = "".join(f'<li><a href="{url("examples", lang)}#{p["key"]}"><span class="kick">{m(p["topic"][lang], lang)}</span><b>{m(p["ask"][lang], lang)}</b>{ICONS["arrow-right"]}</a></li>' for p in C.PAPERS)
     trust = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["trust"][lang])
     start = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["start"][lang])
@@ -269,7 +315,7 @@ def home(lang):
 <section class="split tall" id="portals"><div class="wrap">
 <div class="words"><h2>{t("portals_h")}</h2><p class="body">{t("portals_p")}</p>
 <div class="stage" data-scene="hub" aria-hidden="true"></div></div>
-<div class="list"><ul class="portals">{"".join(rows)}</ul><h3 class="also">{t("also_h")}</h3><ul class="more-src">{more}</ul><p class="note">{t("portals_foot")}</p></div>
+<div class="list"><ul class="fams">{"".join(fams)}</ul><div class="acts"><a class="btn ghost" href="{url("sources", lang)}">{t("portals_cta")}</a></div></div>
 </div></section>
 
 <section class="split flip" id="rows"><div class="wrap">
@@ -351,7 +397,7 @@ def examples(lang):
     arts, cites = [], []
     for p in C.PAPERS:
         others = {"ar": "، "}.get(lang, ", ").join(f'<a href="{FILES}/files/{p["file"]}-paper-{l}.pdf" target="_blank" rel="noopener" hreflang="{l}">{m(r["also_names"][lang][l], lang)}</a>' for l in LANGS if l != lang)
-        host = {q["host"]: q["url"] for q in C.PORTALS}
+        host = {q["host"]: q["url"] for q in C.SOURCES}
         used = "".join(f'<a href="{host[d]}" dir="ltr">{d}</a>' for d in p["data"])
         n = r["pages"][lang].replace("{n}", str(p["pages"][lang]))
         arts.append(f"""<article class="paper" id="{p["key"]}"><div class="words"><p class="kick">{m(p["topic"][lang], lang)}</p><h3 class="ask">{m(p["ask"][lang], lang)}</h3><p class="body">{m(p["find"][lang], lang)}</p>
@@ -425,7 +471,7 @@ def why(lang):
 <h2>{t("end_h")}</h2><p class="body">{t("end_p")}</p><div class="acts"><a class="btn red" href="{C.REPO}/issues/new/choose">{t("tell")}</a><a class="btn ghost" href="{C.DOC}CONTRIBUTING.md">{t("code")}</a>{star(lang)}</div></div></section>"""
 
 
-BODY = {"home": home, "why": why, "examples": examples, "install": install}
+BODY = {"home": home, "why": why, "sources": sources, "examples": examples, "install": install}
 
 
 def moved(slug, lang):

@@ -10,7 +10,9 @@ files/, slides/
 
 logos/
     Logos of the publishers whose portals and files the programs read, taken from their own
-    websites in December 2026. They belong to their owners, who neither run nor endorse this
+    websites in December 2026 and January 2027. Two come from the publisher's own documents,
+    because their sites answer only in Tunisia: the Central Bank's from its annual report of 2025,
+    and the procurement authority's from its presentation of the reform of public procurement. They belong to their owners, who neither run nor endorse this
     project, and are shown only to name the publisher.
 
 fonts/
