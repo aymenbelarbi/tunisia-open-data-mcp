@@ -69,6 +69,7 @@ async fn table(
             issue: issue.map(str::to_owned),
             table: None,
             first_year: None,
+            find: None,
             limit: None,
             offset: None,
         }))
@@ -528,4 +529,30 @@ async fn prices_are_not_read_as_text() {
         "{}",
         said(&failure)
     );
+}
+
+/// One product out of some forty.
+#[tokio::test]
+async fn a_product_is_picked_by_its_name() {
+    let site = Site::start();
+    let server = site.server();
+    let find = async |words: &str| {
+        server
+            .read_publication_table(Parameters(ReadTableArgs {
+                publication: PRICES.to_owned(),
+                issue: Some("2026-07".to_owned()),
+                table: None,
+                first_year: None,
+                find: Some(words.to_owned()),
+                limit: None,
+                offset: None,
+            }))
+            .await
+            .map(|Json(envelope)| envelope.data)
+    };
+    let peaches = find("خوخ").await.expect("peaches");
+    assert_eq!(value(&peaches, "خوخ", "price 2026"), Some(4235.0));
+    assert!(peaches.total_rows < 4, "{:?}", peaches.rows);
+    let failure = find("chocolat").await.expect_err("no such product");
+    assert!(said(&failure).contains("طماطم"), "{}", said(&failure));
 }

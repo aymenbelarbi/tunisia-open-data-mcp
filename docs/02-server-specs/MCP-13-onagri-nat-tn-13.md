@@ -256,7 +256,7 @@ A day is an issue of `onagri/daily-rainfall`, `2026-12-25`, with two tables:
 | `table` | `regions`, the default: six regions and the country. `stations`: each station, and after each group its average |
 | `columns` | the thirteen, by name: `day`, `month`, `month usual`, `month % of usual`, `season`, `season usual`, `season % of usual`, `month last season`, `season last season`, `month less last season`, `season % of last season`, `year usual`, `season % of year`. `months` says the days each counts, such as `1 September-24 December`, `year` the year of the last of them, `at` the number printed over it |
 | `rows[].label` | the station in Arabic, with ` *` for one of the weather institute; `المعدل: ` and the names of its stations for an average; the region in Arabic and English |
-| `rows[].values` | under the column's name. An empty cell, a `#DIV/0!` and a figure left out are not listed |
+| `rows[].values` | under the column's name. An empty cell and a `#DIV/0!` are not listed, and neither is an average of a column whose averages are all left out. A single figure left out is `null` |
 | `gaps` | the cells with `#DIV/0!`, as column and row: `11:35` |
 | `left_out` | figures and lines that failed a check, with what was printed and why. In a window of rows, those of its rows |
 | `notes` | what `*` means, and which columns of averages are left out |
@@ -266,12 +266,12 @@ A day is an issue of `onagri/daily-rainfall`, `2026-12-25`, with two tables:
 
 | Question | Call | In the file |
 |---|---|---|
-| What did peaches cost in July 2026, and a year before? | `read_publication_table(publication="onagri/wholesale-prices", issue="2026-07")` | `خوخ`: 4,235 millimes per kilogram, against 2,967; 469 tonnes, against 845 |
+| What did peaches cost in July 2026, and a year before? | `read_publication_table(publication="onagri/wholesale-prices", issue="2026-07", find="خوخ")` | `خوخ`: 4,235 millimes per kilogram, against 2,967; 469 tonnes, against 845 |
 | What do tomatoes cost today? | the same without `issue` | the newest month, July 2026: `طماطم`, 682 millimes, against 880. The answer names the month |
 | What did sardines cost in July 2024? | the same with `issue="2024-07"` | `سردينة`: 3,317 millimes, against 3,412 |
 
 | How much rain has the country had this season, and what is usual? | `read_publication_table(publication="onagri/daily-rainfall")` | the newest report with the table, on 2026-12-28 that of the 25th: `كامل البلاد / Whole country`, 60.6 mm since 1 September, 63% of the usual value |
-| How much rain by 24 December 2026 in Jendouba, and what is usual? | the same with `issue="2026-12-25"` and `table="stations"` | `جندوبة *`: 80.9 mm since 1 September, against 170.3: 47% |
+| How much rain by 24 December 2026 in Jendouba, and what is usual? | the same with `issue="2026-12-25"`, `table="stations"` and `find="جندوبة"` | `جندوبة *`: 80.9 mm since 1 September, against 170.3: 47% |
 | Where did it rain before 8 December 2026? | `read_publication_text(publication="onagri/daily-rainfall", issue="2026-12-08")` | a list of 24 hours: `بنبلة` 10, `مساكن` 9 |
 | What was reported on 26 December 2026? | either tool with `issue="2026-12-26"` | no report: the nearest are those of the 25th and the 28th |
 | Which days of 2026 have a report? | `list_publication_issues(publication="onagri/daily-rainfall", year=2026)` | 148 days |
@@ -318,6 +318,7 @@ adding, averaging or converting prices; a price for a shop; giving a figure of t
 | A table asked of a day that has only a list of 24 hours | `unsupported_resource` | that `read_publication_text` returns the list, and on which days a full report comes out |
 | No table in the six newest reports | `unsupported_resource` | the days that were opened |
 | A full report whose last day is not that of its title | `unsupported_resource` | both days, and the file's address |
+| No row has the name in `find` | `not_found` | the names of the table's rows. For a line that was left out, that it is printed and why it is not given |
 
 ## 9. Code layout
 
@@ -351,6 +352,7 @@ Against files recorded on 2026-12-28:
   left out and named.
 - Without a day, the newest report with the table is read, after the lists before it, and six files are the most that are opened.
 - One file under two days is held against the day that was asked for.
+- A station, a region and a product are found by their name, with another alef too. A name that is not there gets those that are.
 
 ## 11. Deployment
 
@@ -359,10 +361,9 @@ programs. No setting is needed.
 
 ## 12. What is still open
 
-- **A station by its name.** The table of stations has 144 rows, and a call returns 50 unless `limit` asks for more. An argument that
-  picks rows by their name comes next.
-- **The agriculture catalogue's own rainfall files** were to be compared with one month. Its certificate has expired, so it cannot be read
-  ([#590](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/590)).
+- **The agriculture catalogue's copy.** The catalogue `catalog.agridata.tn` has a daily rainfall file too, last changed on 2026-01-28. It was to be
+  compared with one month of these reports. Its certificate expired on 2026-12-26, so it cannot be read
+  ([#590](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/590)). For any day after January 2026 the reports are the only source.
 - **42 names of stations** in the 24-hour lists stand in no other report that was read, so nothing but the page confirms them. The evidence lists them for a
   person who knows the stations.
 - **The PDF files of 2020 and 2021.** They were not examined.

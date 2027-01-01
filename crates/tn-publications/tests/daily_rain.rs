@@ -483,6 +483,7 @@ async fn table(
             issue: day.map(str::to_owned),
             table: table.map(str::to_owned),
             first_year: None,
+            find: None,
             limit: window.0,
             offset: window.1,
         }))
@@ -682,4 +683,110 @@ async fn a_search_finds_the_tables() {
     ] {
         assert!(page.text.contains(says), "{says}: {}", page.text);
     }
+}
+
+// ------------------------------------------------------------------ rows by name (#659)
+
+async fn found(
+    server: &PublicationsMcpServer,
+    of: &str,
+    words: &str,
+    window: (Option<u32>, Option<u32>),
+) -> Result<PublicationTable, ToolFailure> {
+    server
+        .read_publication_table(Parameters(ReadTableArgs {
+            publication: RAIN.to_owned(),
+            issue: Some("2026-12-25".to_owned()),
+            table: Some(of.to_owned()),
+            first_year: None,
+            find: Some(words.to_owned()),
+            limit: window.0,
+            offset: window.1,
+        }))
+        .await
+        .map(|Json(envelope)| envelope.data)
+}
+
+fn labels(table: &PublicationTable) -> Vec<&str> {
+    table.rows.iter().map(|row| row.label.as_str()).collect()
+}
+
+/// One station out of 144 rows, with the average of its group, which names it.
+#[tokio::test]
+async fn a_station_is_picked_by_its_name() {
+    let site = site();
+    let server = site.server();
+    let all = (None, None);
+    let table = found(&server, "stations", "جندوبة", all)
+        .await
+        .expect("a station");
+    assert_eq!(
+        (table.returned, table.total_rows, table.next_offset),
+        (2, 2, None)
+    );
+    assert_eq!(table.rows[0].label, "جندوبة *");
+    assert_eq!(table.rows[0].at, 1);
+    assert_eq!(table.rows[0].values["season"], Some(80.9));
+    assert!(table.rows[1].label.starts_with("المعدل: جندوبة، بوسالم"));
+
+    // Written otherwise: another alef, no article, no hamza.
+    let table = found(&server, "stations", "اريانه", all)
+        .await
+        .expect("a station");
+    assert_eq!(table.rows[0].label, "أريانة");
+    // What was left out of a row comes with the row alone.
+    let gabes = found(&server, "stations", "قابس", all)
+        .await
+        .expect("a station");
+    assert_eq!(gabes.left_out.values.len(), 2);
+    assert!(table.left_out.values.is_empty());
+    let table = found(&server, "regions", "north-west", all)
+        .await
+        .expect("a region");
+    assert_eq!(labels(&table), ["الشمال الغربي / North-West"]);
+}
+
+#[tokio::test]
+async fn the_rows_found_come_in_parts() {
+    let site = site();
+    let server = site.server();
+    let whole = found(&server, "stations", "سد", (None, None))
+        .await
+        .expect("the dams");
+    assert!((6..20).contains(&whole.total_rows), "{:?}", labels(&whole));
+    assert!(labels(&whole).iter().all(|name| name.contains("سد ")));
+    let part = found(&server, "stations", "سد", (Some(2), Some(1)))
+        .await
+        .expect("two dams");
+    assert_eq!(labels(&part), labels(&whole)[1..3]);
+    assert_eq!(
+        (part.total_rows, part.next_offset),
+        (whole.total_rows, Some(3))
+    );
+}
+
+/// The station that a person means may be there under its Arabic name, so the names are given.
+#[tokio::test]
+async fn a_name_that_is_not_there_gets_those_that_are() {
+    let site = site();
+    let server = site.server();
+    let failure = found(&server, "stations", "Djerba", (None, None))
+        .await
+        .expect_err("no row");
+    assert_eq!(failure.kind(), ToolErrorKind::NotFound);
+    let told = said(&failure);
+    for says in ["Djerba", "stations", "جربة", "طبرقة", "رمادة"] {
+        assert!(told.contains(says), "{says}: {told}");
+    }
+    assert!(!told.contains("المعدل:"), "{told}");
+    assert!(told.len() < 4_000, "{}", told.len());
+    // Signs alone are no name, and an empty one asks for every row.
+    let failure = found(&server, "stations", "،", (None, None))
+        .await
+        .expect_err("no name");
+    assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments);
+    let all = found(&server, "stations", " ", (None, None))
+        .await
+        .expect("every row");
+    assert_eq!(all.total_rows, 144);
 }

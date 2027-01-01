@@ -74,6 +74,7 @@ async fn the_ministry_still_publishes_what_the_reader_knows() {
                 issue: None,
                 table: None,
                 first_year: None,
+                find: None,
                 limit: None,
                 offset: None,
             }))
@@ -111,6 +112,7 @@ async fn the_ministry_still_publishes_what_the_reader_knows() {
                 issue: None,
                 table: Some(named.table.clone()),
                 first_year: None,
+                find: None,
                 limit: None,
                 offset: None,
             }))
@@ -197,6 +199,7 @@ async fn the_energy_ministry_still_publishes_its_reports() {
                 issue: None,
                 table: Some(table.clone()),
                 first_year: None,
+                find: None,
                 limit: None,
                 offset: None,
             }))
@@ -244,6 +247,7 @@ async fn the_observatory_still_publishes_its_prices() {
                 issue: issue.map(str::to_owned),
                 table: None,
                 first_year: None,
+                find: None,
                 limit: None,
                 offset: None,
             }))
@@ -327,6 +331,7 @@ async fn the_observatory_still_publishes_its_rain() {
             issue: None,
             table: Some("stations".to_owned()),
             first_year: None,
+            find: None,
             limit: Some(200),
             offset: None,
         }))

@@ -19,7 +19,7 @@ use tn_mcp_security::{Budget, Sanitiser};
 use tn_tabular::{IngestLimits, PdfText, TabularFormat};
 
 use super::finances::{LayoutError, read_series};
-use super::find::{in_arabic, pages_with};
+use super::find::{in_arabic, names_with, pages_with};
 use super::issues::{self, Entry, Issue, Kind, ListPage, Period, month_id};
 use super::layouts::Table;
 use super::publisher::{PublishedFile, Publisher, PublisherClient};
@@ -46,8 +46,8 @@ of a day, a month and a season at each station and in each region, for most days
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by \
 default its five latest years, or one `table` of the report of a month, by default the newest. \
-Pass `issue` as `2025-11` for the figures to the end of November 2025. One call answers a usual \
-question. For a full year, the yearly series are the better source.
+Pass `issue` as `2025-11` for the figures to the end of November 2025, and `find` for one row by its \
+name, as the file writes it: `TVA`, `خوخ`, `جندوبة`. One call answers a usual question. For a full year, the yearly series are the better source.
 
 A year can have up to three columns. `budget_law` is the budget as voted, `amended_budget_law` \
 the budget as changed during the year, and `result` what was collected or spent. The ministry \
@@ -293,7 +293,7 @@ pub struct PublicationTable {
     pub columns_left_out: Option<ColumnsLeftOut>,
     /// Rows in this window.
     pub returned: usize,
-    /// Rows in the table.
+    /// Rows in the table, or with `find` those that were found.
     pub total_rows: usize,
     /// Offset for the next window.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -386,6 +386,10 @@ pub struct ReadTableArgs {
     #[serde(default)]
     #[schemars(range(min = 1950, max = 2100))]
     pub first_year: Option<u16>,
+    /// Only the rows with these words in their name, as the table writes it: `جندوبة`, `TVA`. Omitted, all.
+    #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
+    pub find: Option<String>,
     /// Rows to return, 1–500. Defaults to 50, which holds every table but `stations`.
     #[serde(default)]
     #[schemars(transform = ROWS.schema())]
@@ -865,7 +869,14 @@ impl PublicationsMcpServer {
     ) -> Result<Json<ResultEnvelope<PublicationTable>>, ToolFailure> {
         let publication = known(&args.publication)?;
         self.not_withheld(publication)?;
-        let window = (args.limit, args.offset);
+        let window = Wanted {
+            find: args
+                .find
+                .as_deref()
+                .filter(|words| !words.trim().is_empty()),
+            limit: args.limit,
+            offset: args.offset,
+        };
         let word = match publication.source {
             Source::Workbook(word) => word,
             Source::Texts(kind) => {
@@ -1162,6 +1173,7 @@ impl PublicationsMcpServer {
                 issue: None,
                 table: table.map(|table| table.id.to_owned()),
                 first_year: None,
+                find: None,
                 limit: Some(ROWS.max_size()),
                 offset: None,
             }))
@@ -1492,7 +1504,7 @@ impl PublicationsMcpServer {
         reports: &'static Reports,
         table: &'static Table,
         asked: Option<Asked>,
-        window: (Option<u32>, Option<u32>),
+        window: Wanted<'_>,
     ) -> Result<Json<ResultEnvelope<PublicationTable>>, ToolFailure> {
         let is_pdf = publication.has_pages();
         if let Some(asked) = asked.as_ref().filter(|_| !is_pdf)
@@ -1775,7 +1787,7 @@ impl PublicationsMcpServer {
         &self,
         read: &Read<'_>,
         first: usize,
-        (limit, offset): (Option<u32>, Option<u32>),
+        wanted: Wanted<'_>,
     ) -> Result<ResultEnvelope<PublicationTable>, ToolFailure> {
         let Read {
             publication,
@@ -1785,7 +1797,11 @@ impl PublicationsMcpServer {
             age,
         } = *read;
         let mut clean = Sanitiser::new(Budget::default());
-        let offset = offset.unwrap_or(0) as usize;
+        let offset = wanted.offset.unwrap_or(0) as usize;
+        let found = match wanted.find {
+            Some(words) => rows_named(words, series, of.map(|(_, table)| table), &mut clean)?,
+            None => series.rows.iter().collect(),
+        };
         let columns: Vec<SeriesColumn> = series
             .columns
             .iter()
@@ -1804,7 +1820,7 @@ impl PublicationsMcpServer {
             wide && !left_out.any(|value| value.label == row.label && value.column == key)
         };
         let rows: Vec<TableRow> =
-            tn_mcp_common::slice_page(&series.rows, offset, ROWS.resolve_usize(limit))?
+            tn_mcp_common::slice_page(&found, offset, ROWS.resolve_usize(wanted.limit))?
                 .iter()
                 .map(|row| TableRow {
                     number: clean.optional(row.number.as_deref()),
@@ -1830,7 +1846,7 @@ impl PublicationsMcpServer {
             })
         };
         let returned = rows.len();
-        let total_rows = series.rows.len();
+        let total_rows = found.len();
         let data = PublicationTable {
             publication: publication.id.to_owned(),
             title: of
@@ -2222,6 +2238,100 @@ fn no_report(
         ),
     )
     .suggesting(near)
+}
+
+/// Which rows of a table are asked for.
+#[derive(Clone, Copy)]
+struct Wanted<'a> {
+    find: Option<&'a str>,
+    limit: Option<u32>,
+    offset: Option<u32>,
+}
+
+/// The rows with these words in their name, and those that they are a part of: `Road` alone does not say
+/// that it is transport.
+fn rows_named<'a>(
+    words: &str,
+    series: &'a Series,
+    table: Option<&Table>,
+    clean: &mut Sanitiser,
+) -> Result<Vec<&'a SeriesRow>, ToolFailure> {
+    let names: Vec<String> = series.rows.iter().map(|row| row.label.clone()).collect();
+    let Some(found) = names_with(words, &names) else {
+        return Err(ToolFailure::invalid_arguments(format!(
+            "`find` is `{words}`, which has no letter or figure to look for"
+        )));
+    };
+    if found.is_empty() {
+        return Err(no_row_named(words, series, table, clean));
+    }
+    let mut wanted: Vec<usize> = found
+        .iter()
+        .filter_map(|index| series.rows.get(*index))
+        .map(|row| row.at)
+        .collect();
+    let mut next = 0;
+    while let Some(at) = wanted.get(next).copied() {
+        let mut rows = series.rows.iter();
+        let whole = rows.find(|row| row.at == at).and_then(|row| row.of);
+        wanted.extend(whole.filter(|whole| !wanted.contains(whole)));
+        next += 1;
+    }
+    let rows = series.rows.iter();
+    Ok(rows.filter(|row| wanted.contains(&row.at)).collect())
+}
+
+/// No row has the name. The table has it in another language or spelling, or not at all, so its names
+/// are given, as many as a person would read.
+fn no_row_named(
+    words: &str,
+    series: &Series,
+    table: Option<&Table>,
+    clean: &mut Sanitiser,
+) -> ToolFailure {
+    /// In letters. The 123 stations of a rainfall report take some 1,500.
+    const NAMES: usize = 2_000;
+    let of = table.map_or_else(String::new, |table| format!(" of `{}`", table.id));
+    let refused: Vec<String> = series
+        .left_out
+        .rows
+        .iter()
+        .map(|row| row.label.clone())
+        .collect();
+    let refused = names_with(words, &refused)
+        .and_then(|found| series.left_out.rows.get(*found.first()?))
+        .map(|row| {
+            let (label, why) = (clean.text(&row.label), clean.text(&row.why));
+            format!(". The file prints `{label}`, which is not given: {why}")
+        });
+    let mut names = String::new();
+    let mut more = 0;
+    // An average is named after its stations, which are there themselves.
+    for row in series.rows.iter().filter(|row| !row.label.contains("، ")) {
+        if names.chars().count() > NAMES {
+            more += 1;
+            continue;
+        }
+        if !names.is_empty() {
+            names.push_str("; ");
+        }
+        names.push_str(&clean.text(&row.label));
+    }
+    let more = match more {
+        0 => String::new(),
+        more => format!("; and {more} more"),
+    };
+    ToolFailure::new(
+        ToolErrorKind::NotFound,
+        format!(
+            "no row{of} has `{words}` in its name{}",
+            refused.unwrap_or_default()
+        ),
+    )
+    .suggesting(format!(
+        "The table names its rows as the publisher does: {names}{more}. Pass one of these as `find`, \
+         or leave it out for every row."
+    ))
 }
 
 /// The reports that were passed over for one with the table, as a caveat.
@@ -2711,5 +2821,32 @@ mod tests {
                 "{said:?}"
             );
         }
+    }
+
+    /// A line of the file that could not be read is not in the table, and a question for it is told so.
+    #[test]
+    fn a_row_that_was_left_out_is_named_when_it_is_asked_for() {
+        let series = Series {
+            sheet: "page 1".to_owned(),
+            unit: None,
+            columns: Vec::new(),
+            rows: Vec::new(),
+            notes: Vec::new(),
+            gaps: Vec::new(),
+            left_out: LeftOut {
+                rows: vec![LeftOutRow {
+                    label: "طبرقة".to_owned(),
+                    why: "two numbers stand in one column".to_owned(),
+                }],
+                ..LeftOut::default()
+            },
+        };
+        let told = |words| {
+            let mut clean = Sanitiser::new(Budget::default());
+            let failure = rows_named(words, &series, None, &mut clean).unwrap_err();
+            failure.message().to_owned()
+        };
+        assert!(told("طبرقة").contains("two numbers stand in one column"));
+        assert!(!told("باجة").contains("two numbers"));
     }
 }

@@ -841,6 +841,8 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   day and `table` `regions` or `stations`; `read_with` of that publication names the table tool, and its title is `Daily rainfall by region and
   station`. A column that has a `name` is explained in what `fetch` returns. The list of `tn-publications-mcp` goes from 26,953 to 27,252 bytes, and its
   budget to 27,400. The other programs' lists are unchanged.
+- 2026-12-29, #659: `read_publication_table` has an optional argument, `find`, which returns only the rows with these words in their name. Without
+  it nothing changes. The list of `tn-publications-mcp` goes from 27,252 to 27,425 bytes, and its budget to 27,600. The other programs' lists are unchanged.
 
 ## Paging
 

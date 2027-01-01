@@ -1,4 +1,4 @@
-//! Finding words on the pages of a document.
+//! Finding words on the pages of a document, and in the names of a table's rows.
 //!
 //! A PDF breaks words: a law has `الأن واع` for `الأنواع`. Spaces are therefore left out on both
 //! sides of a comparison, except between two numbers. Accents, vowel signs and the forms of alef
@@ -36,6 +36,36 @@ pub(super) fn pages_with(words: &str, pages: &[String]) -> Vec<u32> {
         return Vec::new();
     }
     on(&every)
+}
+
+/// The names, counted from 0, that have the words. Whole words come first: `سد` is a dam, and not a
+/// part of `السدرية`. When no name has them whole, a part will do, so that `tomate` finds `Tomates`.
+/// `None` when nothing is asked for.
+pub(super) fn names_with(words: &str, names: &[String]) -> Option<Vec<usize>> {
+    let split = |text: &str| -> Vec<String> {
+        fold(text)
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .map(|word| without_article(word).to_owned())
+            .collect()
+    };
+    let asked = split(words);
+    if asked.is_empty() {
+        return None;
+    }
+    let whole: Vec<usize> = (0..)
+        .zip(names)
+        .filter(|(_, name)| {
+            let name = split(name);
+            asked.iter().all(|word| name.contains(word))
+        })
+        .map(|(index, _)| index)
+        .collect();
+    if !whole.is_empty() {
+        return Some(whole);
+    }
+    let parts = pages_with(words, names).into_iter();
+    Some(parts.map(|number| number as usize - 1).collect())
 }
 
 /// Whether most letters are Arabic.
@@ -91,7 +121,7 @@ fn has(page: &str, wanted: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{in_arabic, pages_with};
+    use super::{in_arabic, names_with, pages_with};
 
     fn on(words: &str, pages: &[&str]) -> Vec<u32> {
         let pages: Vec<String> = pages.iter().map(|page| (*page).to_owned()).collect();
@@ -135,6 +165,18 @@ mod tests {
         assert!(on("و من", &["كتاب"]).is_empty());
         assert!(on("", &["نص"]).is_empty());
         assert!(on("نص", &[]).is_empty());
+    }
+
+    #[test]
+    fn a_name_is_found_by_whole_words_first() {
+        let names = ["سد ملاق", "برج السدرية", "Tomates", "TVA à l'import"].map(str::to_owned);
+        let found = |words| names_with(words, &names);
+        assert_eq!(found("سد"), Some(vec![0]));
+        assert_eq!(found("السدريه"), Some(vec![1]));
+        assert_eq!(found("tomate"), Some(vec![2]));
+        assert_eq!(found("import tva"), Some(vec![3]));
+        assert_eq!(found("lait"), Some(vec![]));
+        assert_eq!(found(" ، "), None);
     }
 
     #[test]

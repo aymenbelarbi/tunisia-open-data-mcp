@@ -361,7 +361,7 @@ every release from version 1.8.0. Ask for a day:
 
 > How much rain had fallen in Jendouba this season by 24 December 2026, compared with the usual amount?
 
-The assistant calls `read_publication_table` with `publication="onagri/daily-rainfall"`, `issue="2026-12-25"` and `table="stations"`, because a
+The assistant calls `read_publication_table` with `publication="onagri/daily-rainfall"`, `issue="2026-12-25"`, `table="stations"` and `find="جندوبة"`, because a
 report counts the rain to 7 in the morning of its own day. The row of Jendouba (`جندوبة`) has 80.9 mm since 1 September,
 against 170.3 mm usually: 47%.
 
@@ -372,8 +372,8 @@ September, 63% of the usual amount.
 
 - **Look at the day.** Most reports of 2026 are short lists of the last 24 hours, without the season. Of the 151, 26 have the full
   tables, so the newest can be some days old. The answer says which day it is of.
-- **A place may be missing.** The table has some 120 stations, named in Arabic. A town without one has no figure, and the next station is not
-  its own.
+- **A place may be missing.** The table has some 120 stations, named in Arabic. When none has the name asked for, the assistant gets the list of
+  those there are. A town without a station has no figure, and the next station is not its own.
 - **Some figures of last season are left out,** because the observatory had not brought its averages up to date. The answer says which.
 - **Some names are printed wrong.** Ten short lists of 2026 have `خ` for `ط`: `خبربة` is Tebourba, `طبربة`. The assistant gets the name as the
   page has it.
