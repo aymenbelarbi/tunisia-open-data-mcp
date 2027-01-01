@@ -735,3 +735,26 @@ What the run showed:
 - The ARM programs were not run on ARM hardware.
 - The run tagged and uploaded nothing. Its files went to the owner in one folder with a
   `RELEASE-GUIDE.md` for this version.
+
+## The 1.9.0 run on 2027-01-01
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `6a2db98`, the
+commit that carries version 1.9.0.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.9.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps, 3,065 tests passed, 0 failed. Both archives were built: x86_64 (67,584,275 bytes) and ARM (61,927,225 bytes). Every binary of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Five bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- The x86_64 archive was unpacked in an empty folder and its programs were asked on the live sites, from
+  abroad. They gave the wholesale price of tomatoes in July 2026, the country's rain up to the report of
+  25 December 2026, the water alerts of November 2026, Spain's twelve monthly records of extra virgin olive
+  oil from Tunisia in 2024 and the United States' record of the year, and datasets of the Humanitarian Data
+  Exchange. The Central Bank did not answer from abroad, and the program said where it does.
+- The official conformance suite and the SDK clients were not run again for this version.
+- The ARM programs were not run on ARM hardware.
+- The tests pass on Linux. On GitHub's macOS machine eight of them fail, as they did before this version: six
+  need a second loopback address and two depend on timing.
+- A first run the same day, on `e37912b`, passed the gate too. Its files were thrown away, because two
+  descriptions in them did not name the new sources.

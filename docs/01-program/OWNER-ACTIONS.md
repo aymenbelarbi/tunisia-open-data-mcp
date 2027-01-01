@@ -71,6 +71,7 @@ come back. A finished item is removed; the last section says how.
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
 | OA-45 | Run one request to the statistics portal from Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
 | OA-47 | Report the glyph-width defect to the authors of `pdf-extract` | report to a library | #615 | Removing `crates/tn-tabular/src/pdf_widths.rs` |
+| OA-48 | Check five sites from a computer in Tunisia | live portal access | #790, #590 | Census and survey workbooks opened for the first time; the Central Bank, tenders and trade checked as thoroughly as the rest |
 
 ## Publish the release
 
@@ -79,9 +80,13 @@ come back. A finished item is removed; the last section says how.
 ### OA-01 Publish versions 1.0.0 to 1.9.0, the first public releases
 
 Push the tags and create the release pages of versions 1.0.0, 1.1.0, 1.2.0, 1.2.1, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0 and 1.9.0, because
-the agent's session is refused both. No tag and no release page exist on GitHub (checked 2026-12-28): the
+the agent's session is refused both. No tag and no release page exist on GitHub (checked 2027-01-01): the
 session's push of the eighteen tags of the earlier versions was refused on 2026-12-21 with
-HTTP 403.
+HTTP 403, and so were the tag and the release page of 1.9.0 on 2027-01-01.
+
+**The shortest way is 1.9.0 alone.** Its folder has a script: `sh publish.sh` checks the files, sets the tag and
+opens the release page, with the GitHub CLI signed in to your account. The earlier versions can follow or stay
+without a page.
 
 Version 1.0.0 (2026-12-21) is the first release made for the public. Version 1.1.0
 (2026-12-22) adds a statistics server that answers from a recorded catalogue while INS refuses
@@ -97,8 +102,8 @@ Version 1.5.0 (2026-12-28) adds the state budget and the public debt. Version 1.
 (2026-12-28) adds the energy ministry's monthly report and yearly balances. Version 1.9.0
 (2027-01-01) is the latest: it adds food prices, rain, the Central Bank, public tenders, foreign
 trade, the census files, the Humanitarian Data Exchange and reported water cuts. There is no 1.8.0.
-Publish all ten, oldest first, so that every released number has its page and 1.9.0 is the
-one GitHub shows as latest.
+If you publish all ten, go from the oldest to the newest, so that 1.9.0 is the one GitHub shows as
+latest. After 1.9.0, an older version needs `--latest=false`.
 
 Each version is built in the agent's session, from the commit that carries it on `main`, and
 handed to you as a folder of files. One `RELEASE-GUIDE.md` holds every command below with its
@@ -826,6 +831,32 @@ that record's point 5 describes. Then probe the forms the INS specification list
 quarterly periods, a request sent with no period, the frequency codes and a has-data probe.
 
 From #490, #502 and #504.
+
+### OA-48 Check five sites from a computer in Tunisia
+
+The Central Bank, public procurement, the statistics institute's own site and the sites of the finance and
+energy ministries did not answer from abroad on 2027-01-01, where this project is developed. Version 1.9.0 reads
+the first three from pages recorded while they still answered, and from short answers of a probe in Tunis. What is not checked:
+
+- No workbook of the 2024 census or of the 2021 household survey has been opened.
+- One page of a contract award was compared, and none of an award won by a person or by several firms.
+- The assistant chose the right table for all 20 questions about these sites. What it makes of their figures is not known.
+
+1. On a computer in Tunisia, in a clone of the repository at `v1.9.0` or later, run the live checks. None may be skipped:
+
+   ```sh
+   cargo test --locked -p tn-publications --features live-tests --test publications_live -- --ignored --nocapture
+   ```
+
+2. Or start a session of the agent on that computer and ask for OA-48. It opens ten census workbooks and five
+   survey annexes and compares every number with a second reader, compares 50 awards and 50 days of exchange
+   rates with their pages, and asks the questions I01 to I20 of
+   [`questions.json`](../../tests/assistant-questions/questions.json) again.
+
+One more check waits for the agriculture catalogue, whose certificate expired on 2026-12-26: whether its dam file has the same
+figures as the dam reports of the agriculture observatory, on ten dates (#590). Until then the user guide names the catalogue for dam levels.
+
+From #590, #594, #596, #597, #600, #602, #603 and #790.
 
 ## Ask a person with the right skill or machine
 
