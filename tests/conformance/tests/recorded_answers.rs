@@ -15,6 +15,7 @@
 //! |---|---|---|
 //! | CKAN catalogue search | `search_tunisian_open_data` | `fixtures/ckan/data-gov-tn/package_search_rows1.json` |
 //! | CKAN dataset metadata | `get_dataset_metadata` | `fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json` |
+//! | Places with coordinates | `find_cultural_sites` | `fixtures/ckan/openculture/first_rows_2026-12-25.json` |
 //! | INS statistics | `list_ins_cubes` | `fixtures/ins/get_structure.xml` |
 //! | Environment ministry | `list_environment_inventories` | `fixtures/html/environnement_open_data.html` |
 //! | Interior ministry | `search_interior_datasets` | `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` |
@@ -173,6 +174,78 @@ async fn the_recorded_dataset_metadata_answer_is_pinned() {
     )
     .await;
     matches_golden("ckan-get_dataset_metadata", &answer);
+}
+
+/// Five tables of the culture portal, one recorded row each: decimal coordinates, degrees with
+/// minutes and seconds, and a name given in Arabic only.
+///
+/// Scrubbed besides the address and the clock: the date the resource map was last checked, which
+/// `scripts/stamp-resource-map.sh` moves, and the caveat on its age, which appears by the day the
+/// test runs and is held by `an_answer_says_when_its_map_was_last_checked` in `places.rs`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_place_answer_is_pinned() {
+    let recorded: Value =
+        serde_json::from_str(&fixture("ckan/openculture/first_rows_2026-12-25.json"))
+            .expect("the recorded rows");
+    let routes = recorded["tables"]
+        .as_object()
+        .expect("tables")
+        .iter()
+        .map(|(id, table)| {
+            let fields: Vec<Value> = table["columns"]
+                .as_array()
+                .expect("columns")
+                .iter()
+                .map(|name| json!({ "id": name, "type": "text" }))
+                .collect();
+            let page = json!({
+                "success": true,
+                "result": { "fields": fields, "records": [table["row"]], "total": 1 },
+            });
+            let id: &'static str = Box::leak(id.clone().into_boxed_str());
+            (id, page.to_string(), "application/json")
+        })
+        .collect();
+    let address = serve_routes(routes);
+    let config = {
+        let mut config =
+            tn_ckan_client::CkanClientConfig::new(&format!("http://{address}")).expect("base URL");
+        config.allowlist = tn_http::HostAllowlist::from_hosts([address.as_str()]);
+        config
+    };
+    let client = tn_ckan_client::CkanClient::over(
+        loopback_http(&address),
+        config,
+        tn_ckan_client::Capabilities {
+            datastore: true,
+            ..tn_ckan_client::Capabilities::default()
+        },
+    );
+    let server = tn_ckan_server::CkanMcpServer::new(
+        "tn-openculture-mcp",
+        Arc::new(tn_ckan_server::PortalRegistry::from_clients(
+            [(tn_ckan_server::PortalId::Openculture, client)]
+                .into_iter()
+                .collect(),
+        )),
+    );
+    let mut answer = record(
+        server,
+        &address,
+        "find_cultural_sites",
+        json!({ "near_latitude": 35.8256, "near_longitude": 10.6084, "within_km": 300 }),
+    )
+    .await;
+    answer["result"]["data"]["map_validated_at"] = json!("STAMP");
+    answer["result"]["caveats"]
+        .as_array_mut()
+        .expect("caveats")
+        .retain(|caveat| {
+            !caveat
+                .to_string()
+                .contains("last checked against the portal")
+        });
+    matches_golden("ckan-find_cultural_sites", &answer);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

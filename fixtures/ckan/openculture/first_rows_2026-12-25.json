@@ -1,0 +1,221 @@
+{
+  "_comment": "The first row of each resource pinned in crates/tn-ckan-server/resources/openculture.toml, as datastore_search returned it on 2026-12-25, with the column names and the number of rows of the table. The name, telephone and e-mail of the director of a library were removed: no tool reads them. Serves tests/conformance/tests/recorded_answers.rs.",
+  "portal": "www.openculture.gov.tn",
+  "tables": {
+    "f776cced-8bd4-410c-a464-079f57b5b1c9": {
+      "dataset": "la-liste-des-monuments-tunisiens-classes-en-2020",
+      "recorded_at": "2026-12-25T06:48:02Z",
+      "rows_in_the_table": 929,
+      "columns": [
+        "_id",
+        "gov_name_f",
+        "gov_name_a",
+        "gov_id",
+        "Nom_du_site",
+        "Nom_monument",
+        "Dtae",
+        "Latitude",
+        "Longitude"
+      ],
+      "row": {
+        "_id": 1,
+        "gov_name_f": "Tunis",
+        "gov_name_a": "تونس",
+        "gov_id": 11,
+        "Nom_du_site": "الجبل الخاوي (قمرت )",
+        "Nom_monument": "المدافن العبرية بالجبل الخاوي",
+        "Dtae": "1901-12-05T00:00:00",
+        "Latitude": "36°55'3.90\"N",
+        "Longitude": "10°17'7.12\"E"
+      }
+    },
+    "309c3fd4-fbb3-4ee5-8aa6-14aff45f6de3": {
+      "dataset": "liste-des-sites-archeologiques",
+      "recorded_at": "2026-12-25T06:48:07Z",
+      "rows_in_the_table": 190,
+      "columns": [
+        "_id",
+        "Toponyme",
+        "Maps",
+        "Longitude",
+        "Latitude",
+        "Delegation"
+      ],
+      "row": {
+        "_id": 1,
+        "Toponyme": "Fej El Rahalÿ; Draa El Damous",
+        "Maps": "Google Maps!",
+        "Longitude": 8.497139191043106,
+        "Latitude": 35.64914283430937,
+        "Delegation": "HIDRA"
+      }
+    },
+    "649bd78e-95ed-4820-9a83-0b5ececce7ec": {
+      "dataset": "liste-et-localisation-de-musees-nationaux",
+      "recorded_at": "2026-12-25T06:48:11Z",
+      "rows_in_the_table": 302,
+      "columns": [
+        "_id",
+        "gov_name_f",
+        "gov_name_a",
+        "gov_id",
+        "musee_name_a",
+        "musse_name_f",
+        "adresse_a",
+        "adresse_f",
+        "longitude",
+        "lattitude"
+      ],
+      "row": {
+        "_id": 1,
+        "gov_name_f": "Tunis",
+        "gov_name_a": "تونس",
+        "gov_id": 11,
+        "musee_name_a": "  جامع الزيتونة",
+        "musse_name_f": "Mosquee Ezzitouna",
+        "adresse_a": "",
+        "adresse_f": "",
+        "longitude": 10.171205,
+        "lattitude": 36.797322
+      }
+    },
+    "7b3ae5c1-2be1-4e1f-b8aa-306489f1e7bf": {
+      "dataset": "liste-des-bibliotheques-regionales-et-leurs-coordonnees-2020",
+      "recorded_at": "2026-12-25T06:48:15Z",
+      "rows_in_the_table": 24,
+      "columns": [
+        "_id",
+        "gov_id",
+        "gov_name_f",
+        "gov_name_a",
+        "Nom-Bibliotheque",
+        "Adresse",
+        "Code-postal",
+        "Directeur",
+        "Telephone",
+        "E-mail",
+        "Longitude",
+        "Latitude"
+      ],
+      "row": {
+        "_id": 1,
+        "gov_id": 11,
+        "gov_name_f": "Tunis",
+        "gov_name_a": "تونس",
+        "Nom-Bibliotheque": "المكتبة الجهويّة قرطاج بيرصا",
+        "Adresse": "المكتبة العمومية قرطاج بيرصا",
+        "Code-postal": 2016,
+        "Directeur": null,
+        "Telephone": null,
+        "E-mail": null,
+        "Longitude": 10.320883,
+        "Latitude": 36.845935
+      }
+    },
+    "5443bffd-c3f8-4f87-862a-f9af23004a22": {
+      "dataset": "geolocalisation-musees-sites-sousse-fr",
+      "recorded_at": "2026-12-25T06:48:20Z",
+      "rows_in_the_table": 7,
+      "columns": [
+        "_id",
+        "gov_fr",
+        "gov_ar",
+        "gov_id",
+        "musee_site_fr",
+        "musee_site_ar",
+        "Resident",
+        "Non-resident",
+        "longitude",
+        "lattitude"
+      ],
+      "row": {
+        "_id": 1,
+        "gov_fr": "Sousse",
+        "gov_ar": "سوسة",
+        "gov_id": 31,
+        "musee_site_fr": "Musée archéologique de Sousse",
+        "musee_site_ar": "المتحف الأثري بسوسة ",
+        "Resident": 5,
+        "Non-resident": 10,
+        "longitude": 10.635312,
+        "lattitude": 35.821839
+      }
+    },
+    "5235f775-fe83-40b5-bace-ca12161e0e72": {
+      "dataset": "geolocalisation-de-festivals",
+      "recorded_at": "2026-12-25T06:48:24Z",
+      "rows_in_the_table": 6,
+      "columns": [
+        "_id",
+        "Nom-de-festival",
+        "lattitude",
+        "longitude"
+      ],
+      "row": {
+        "_id": 1,
+        "Nom-de-festival": "Dar sebastien",
+        "lattitude": 36.40537,
+        "longitude": 10.588803
+      }
+    },
+    "dffa2305-86b9-4edc-bcc3-7ae04905bccf": {
+      "dataset": "geolocalisation-des-festivals-d-ete-nabeul-2019",
+      "recorded_at": "2026-12-25T06:48:29Z",
+      "rows_in_the_table": 31,
+      "columns": [
+        "_id",
+        "Non_ de _ festivals",
+        "Categoris",
+        "Espace",
+        "Lattitude",
+        "Longitude"
+      ],
+      "row": {
+        "_id": 1,
+        "Non_ de _ festivals": "المهرجان المتوسطي للثقافات و الفنو ن بحمام الغزاز ",
+        "Categoris": "وطني ",
+        "Espace": "الشاطئ ",
+        "Lattitude": 36.886266,
+        "Longitude": 11.119362
+      }
+    },
+    "1c7985e3-aa90-44a5-8f95-51d7e496b9ea": {
+      "dataset": "geolocalisation-des-festivals-ete-sousse-2024-ar",
+      "recorded_at": "2026-12-25T06:48:33Z",
+      "rows_in_the_table": 18,
+      "columns": [
+        "_id",
+        "Non_de_festival_ete_2024",
+        "Categories",
+        "Espace",
+        "Latitude",
+        "Longitude"
+      ],
+      "row": {
+        "_id": 1,
+        "Non_de_festival_ete_2024": "ليالي متحف سوسة",
+        "Categories": "وطني",
+        "Espace": "المتحف الأثري بسوسة",
+        "Latitude": 35.8219345,
+        "Longitude": 10.633215
+      }
+    },
+    "36447c3b-4cbb-4da0-852e-8afb9f1d1a02": {
+      "dataset": "festivals-des-evenements-culturels-et-des-sites-archeologiques-dans-le-gouvernorat-de-tozeur",
+      "recorded_at": "2026-12-25T06:48:37Z",
+      "rows_in_the_table": 12,
+      "columns": [
+        "_id",
+        "X",
+        "Y",
+        "المهرجان"
+      ],
+      "row": {
+        "_id": 1,
+        "X": 7.8841117,
+        "Y": 33.8699879,
+        "المهرجان": "مهرجان الموسيقى الصوفية والروحانيات بنفطة‎‎‎\n‎"
+      }
+    }
+  }
+}
