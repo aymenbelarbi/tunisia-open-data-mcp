@@ -1,0 +1,19 @@
+// title: Which scope to add the server in
+// alt: If the server is for every project of yours, add it with scope user. If it is for one project and for you alone, use scope local. If everyone who uses the repository should have it, use scope project, which writes the file .mcp.json to commit.
+digraph claude_code_scope {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  q [kind=decision label=<For one project<BR/>only?>];
+  u [kind=ok label=<<code>--scope user</code><BR/><small>every project of yours</small>>];
+  s [kind=decision label=<Should others have<BR/>it too?>];
+  l [kind=ok label=<<code>--scope local</code><BR/><small>you, in this project</small>>];
+  p [kind=ok label=<<code>--scope project</code><BR/><small><code>.mcp.json</code>, committed</small>>];
+
+  q -> u [label="no"];
+  q -> s [label="yes"];
+  s -> l [label="no"];
+  s -> p [label="yes"];
+}

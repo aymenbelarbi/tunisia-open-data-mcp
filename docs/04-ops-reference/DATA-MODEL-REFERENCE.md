@@ -4,7 +4,7 @@ This page describes the shapes that tool results use, for a contributor writing 
 tool: the CKAN and INS shapes the portals return, the types the servers build from them, and the
 envelope that wraps every result.
 
-![A result envelope holds four parts: data, source, caveats and warnings. The source holds the portal, the URL, the time the data was retrieved and the terms. The terms hold the producer, the licence as published, the source's update date, the register ids and whether this product derived the result. The warnings repeat the caveats as sentences.](../assets/diagrams/result-envelope.svg)
+![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address and the time the data was retrieved, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](../assets/diagrams/result-envelope.svg)
 
 ## Contents
 
@@ -19,47 +19,44 @@ envelope that wraps every result.
 
 ## What CKAN portals return
 
-The generic CKAN models are `Package`, `Resource`, `Organization`, `Group`, `Tag`,
+![An entity-relationship diagram. An Organization publishes many Packages, which are the datasets. A Package has many Resources, and any number of Groups and Tags. A Resource may have one DataStore table, which has many fields and rows.](../assets/diagrams/ckan-records.svg)
+
+The same records serve the five CKAN portals: `Package`, `Resource`, `Organization`, `Group`, `Tag`,
 `DatastoreSearchResult` and `DatastoreField`.
 
 ### Non-vanilla package fields (verified 2026-08-01)
 
-`catalog.data.gov.tn` runs `ckanext-scheming`, so packages carry fields beyond the CKAN base
-schema. They allow spatial and temporal filtering that plain CKAN search cannot express:
+`catalog.data.gov.tn` runs `ckanext-scheming`, so its packages carry more than plain CKAN:
 
-```
-spatial_geoLevel  spatial_geoName  spatial_locationType  spatial_locationValue
-temporal_startDate  temporal_endDate  temporal_frequency
-rating  ratings_count  reuses_list  national_theme
-```
+| Fields | For |
+|---|---|
+| `spatial_geoLevel`, `spatial_geoName`, `spatial_locationType`, `spatial_locationValue` | filtering by place, which plain CKAN search cannot do |
+| `temporal_startDate`, `temporal_endDate`, `temporal_frequency` | filtering by period |
+| `rating`, `ratings_count`, `reuses_list` | use of the dataset |
+| `title_ar`, `notes_ar`, `tag_string_ar`, `tag_string_fr` | the second language, beside the first |
+| `national_theme` | nothing: see below |
 
-Bilingual content lives in flat sibling fields, not language dicts:
-
-```
-title_ar  notes_ar  tag_string_ar  tag_string_fr
-```
-
-`ckanext-fluent` is installed, but `title` and `notes` are plain strings across all sampled
-packages and `title_translated` and `notes_translated` are null. Model them as `String`, not
-`HashMap<String, String>`.
-
-Do not model `national_theme` as a usable facet. Its values are raw UUIDs plus literal test data
-(`ntheme_test` on 151 datasets, `AAAAX-BBBBX-00015`, comma-joined multi-values). Theme
-navigation uses `group_list`.
+| Do not | Because |
+|---|---|
+| model `title` and `notes` as maps of languages | `ckanext-fluent` is installed, but both are plain text in every package sampled, and `title_translated` and `notes_translated` are null |
+| filter by `national_theme` | its values are raw UUIDs and test data: `ntheme_test` on 151 datasets, `AAAAX-BBBBX-00015`, several joined by commas. Themes come from `group_list` |
 
 ### DataStore field typing varies by portal
 
-- agridata climate tables are long-format (`_id, Date, nom_ar, nom_fr, unite, valeur`) with all
-  values typed `text`, so numbers must be parsed from strings.
-- openculture tables are better typed (numeric years and counts).
-- data.gov.tn returns mixed `timestamp`, `numeric` and `text`.
+| Portal | What its columns look like |
+|---|---|
+| agridata, climate tables | one row per value (`_id, Date, nom_ar, nom_fr, unite, valeur`), everything typed `text`. Numbers are read out of text |
+| openculture | better typed: years and counts are numbers |
+| data.gov.tn | a mix of `timestamp`, `numeric` and `text` |
 
-Do not assume DataStore types are meaningful. Carry the declared type and the raw value.
+A DataStore type means little. Carry the declared type and the raw value.
 
 ## What the INS portal returns
 
-The INS shapes are `StatisticalCube`, `DimensionElement`, `Observation`, `Coverage`,
-`Attribution` and `DataResponse`.
+![A star schema. In the middle stands an observation: a period, a unit and a value as text. Around it stand its dimensions: the indicator, which carries the attribution, the region, the scale and any dimension of the cube's own. The cube declares its dimensions and the years it covers.](../assets/diagrams/ins-cube-star.svg)
+
+The types are `StatisticalCube`, `DimensionElement`, `Observation`, `Coverage`, `Attribution` and
+`DataResponse`.
 
 ### The `GetStructure` response (verified 2026-08-01)
 
@@ -75,41 +72,37 @@ The INS shapes are `StatisticalCube`, `DimensionElement`, `Observation`, `Covera
       <Period><StartYear>…</StartYear><FinishYear>…</FinishYear></Period>
 ```
 
-The portal lists 78 cubes (on 2026-08-01). Their ids are `C_NSO` plus 77 `OBJ<digits>`.
-Dimension ids are either shared (`UNITS`, `RDS_DICT_INDICATORS_NSO`, `RDS_DICT_REGIONS_NSO`) or
-per-cube (`OBJ<digits>`). Elements are bare integers.
+| Name | Form |
+|---|---|
+| A cube | `C_NSO`, or one of 77 `OBJ<digits>`: 78 on 2026-08-01 |
+| A dimension | shared (`UNITS`, `RDS_DICT_INDICATORS_NSO`, `RDS_DICT_REGIONS_NSO`) or of one cube (`OBJ<digits>`) |
+| An element | a whole number |
 
-`Attribution` is mandatory on every data-bearing response. `AttributedSeries::build` enforces it
-where a series is built, and the schema test `no_tool_can_emit_an_observation_without_attribution`
-checks it. The type of an observation does not carry it.
+No observation leaves without its `Attribution`: `AttributedSeries::build` is the only way to make a series,
+and `no_tool_can_emit_an_observation_without_attribution` checks it.
 
 ### The `GetData` request and response (mapped 2026-08-03)
 
-`GetData` is mapped from the schema the portal publishes at `http://dataportal.ins.tn/en/Api`.
-The request is a `<QueryMessage SourceId='…'>` carrying a `<Period From To Frequency>` and a
-`<DataWhere>` of `<Dimension Id><Element>` pairs. `SourceId` is an attribute here and a child
-element for `GetDimensionElements`.
+The schema is the one the portal publishes at `http://dataportal.ins.tn/en/Api`.
 
-The response is a `<Series State="Success">` of `<Set>` elements. Each carries `Period`, `UNITS`
-and one attribute per dimension, with the value as text:
+| Message | Form |
+|---|---|
+| Request | `<QueryMessage SourceId='…'>` with a `<Period From To Frequency>` and a `<DataWhere>` of `<Dimension Id><Element>` pairs. `SourceId` is an attribute here, and an element of its own for `GetDimensionElements` |
+| Response | `<Series State="Success">` with `<Set>` elements. Each has `Period`, `UNITS` and one attribute per dimension, and its value as text |
 
 ```xml
 <Set Period="YEARS:2000" UNITS="1"
      RDS_DICT_INDICATORS_NSO="27523489" RDS_DICT_REGIONS_NSO="0">9031580.0000000000</Set>
 ```
 
-Two consequences follow for the model. `AttributedSeries::build` is the only constructor, so an
-observation cannot exist without its `Attribution`. And the portal drops an unrecognised
-`<Dimension Id>` instead of rejecting it, so the indicator and region dimensions are resolved
-from the cube. Any other dimension id a caller names in `filters` is checked against the cube's
-declared dimensions by `Selection::validate_against` and refused if unknown. See
-[`KNOWN-LIMITATIONS.md`](./KNOWN-LIMITATIONS.md).
+The portal ignores a `<Dimension Id>` it does not know instead of refusing it. So the indicator and region
+dimensions are taken from the cube, and any other that a caller names in `filters` is checked by
+`Selection::validate_against` and refused if unknown ([`KNOWN-LIMITATIONS.md`](./KNOWN-LIMITATIONS.md)).
 
 ## Domain models, as built
 
-The table below is current as of 2027-01-01. Every model is returned inside a `ResultEnvelope<T>`,
-never bare, except the generic `search` and `fetch` documents. A caller therefore always gets
-provenance and caveats alongside the data.
+As of 2027-01-01. Every model comes inside a [`ResultEnvelope<T>`](#every-result-carries-an-envelope), except
+the documents of the generic `search` and `fetch`.
 
 | Model | Type, and where it lives | Tools returning it |
 |---|---|---|
@@ -138,11 +131,27 @@ provenance and caveats alongside the data.
 
 ## One real answer of each publisher
 
-Each example is a part of an answer of `tn-publications-mcp`, on a file recorded in
-[`fixtures/publications/`](../../fixtures/publications/README.md). `crates/tn-publications/tests/data_model_examples.rs`
-fails when one differs from what the program gives. No publisher has a field of its own.
+![A class diagram. Read as a table, a publication gives columns, one for each year, month or day, and rows whose values are keyed by the column. Read as text it gives pages. Foreign trade gives lines with a partner, a period, a quantity and a value. Public procurement gives notices, and one result with its winners.](../assets/diagrams/publication-records.svg)
 
-**Finance ministry,** a yearly workbook. A plan and a result of one year are two values. The digits are those of the cell.
+Each example is a part of an answer of `tn-publications-mcp`, on a file recorded in
+[`fixtures/publications/`](../../fixtures/publications/README.md). A test
+(`crates/tn-publications/tests/data_model_examples.rs`) fails when one differs from what the program gives. No
+publisher has a field of its own.
+
+| Publisher | Source | What to notice |
+|---|---|---|
+| [Finance ministry](#finance-ministry) | a yearly workbook | a plan and a result of one year are two values |
+| [Energy ministry](#energy-ministry) | a page of a PDF | `printed` is the line as the page shows it |
+| [Agriculture observatory](#agriculture-observatory) | an HTML file of one month | columns have names; their units are in `columns` |
+| [Central Bank](#central-bank) | a page for the days asked for | one euro in dinars |
+| [Statistics institute](#statistics-institute) | one line of a yearly file | olive oil sold to Spain, as Tunisia recorded it |
+| [Eurostat](#eurostat) | the same product, country and month | as Spain recorded it |
+| [Public procurement](#public-procurement) | the page of one result | amounts stay as the page writes them |
+| [Water observatory](#water-observatory) | the first line of a post | a text has pages and nothing else |
+
+### Finance ministry
+
+The digits are those of the cell.
 
 ```json
 {
@@ -168,7 +177,7 @@ fails when one differs from what the program gives. No publisher has a field of 
 }
 ```
 
-**Energy ministry,** a page of a PDF. `printed` is the line as the page shows it.
+### Energy ministry
 
 ```json
 {
@@ -187,7 +196,7 @@ fails when one differs from what the program gives. No publisher has a field of 
 }
 ```
 
-**Agriculture observatory,** an HTML file of one month. The columns have names, and their units are in `columns`.
+### Agriculture observatory
 
 ```json
 {
@@ -208,7 +217,7 @@ fails when one differs from what the program gives. No publisher has a field of 
 }
 ```
 
-**Central Bank,** a page for the days asked for. One euro in dinars.
+### Central Bank
 
 ```json
 {
@@ -223,7 +232,7 @@ fails when one differs from what the program gives. No publisher has a field of 
 }
 ```
 
-**Statistics institute,** one line of a file of the year. Tunisia's record of the olive oil it sold to Spain.
+### Statistics institute
 
 ```json
 {
@@ -240,7 +249,9 @@ fails when one differs from what the program gives. No publisher has a field of 
 }
 ```
 
-**Eurostat,** the same product, country and month as Spain recorded it. UN Comtrade's lines have the same form. None is shown, because its terms do not let others publish its data.
+### Eurostat
+
+UN Comtrade's lines have the same form. None is shown, because its terms do not let others publish its data.
 
 ```json
 {
@@ -257,7 +268,7 @@ fails when one differs from what the program gives. No publisher has a field of 
 }
 ```
 
-**Public procurement,** the page of one result. Amounts stay as the page writes them.
+### Public procurement
 
 ```json
 {
@@ -283,7 +294,7 @@ fails when one differs from what the program gives. No publisher has a field of 
 }
 ```
 
-**Water observatory,** the first line of a post. A text has pages and nothing else.
+### Water observatory
 
 ```json
 {
@@ -295,57 +306,46 @@ fails when one differs from what the program gives. No publisher has a field of 
 
 ## Models specified and not built
 
-Three groups of specified models do not exist, each for its own reason.
-
-`CropProductionRecord` and `WaterResourceRecord` were specified as normalised records in MCP-02
-§ 5. A survey of every DataStore resource matching those subjects found 309 distinct schemas
-across 360 resources. The crop and the unit are written into column names
-(`Production lait bovin (tonne)`) and several tables are pivoted with years as columns. A
-normalised record would need 309 mappings, most covering one resource, and would silently drop
-whatever it failed to map. `DataTable` says which tables are queryable and what columns they
-carry. That costs one extra round trip and invents no taxonomy. See
-[`agri.rs`](../../crates/tn-ckan-server/src/agri.rs).
-
-`CulturalInstitution` and `CulturalEvent` are one type. Both are a name, a point, an optional
-venue and category, and a source dataset. Two structs would hold two copies of the same DMS
-parsing, Tunisia bounds check and haversine ordering.
-
-`EnergyBalanceRecord`, `MiningProductionRecord` and `UsefulAddress` were specified for MCP-08,
-whose portal is down: HTTP 503 on every path since 2026-08-17, cause not observable (it showed a
-Drupal 7 database failure before that). They are not modelled until the portal returns.
+| Specified | Not built, because |
+|---|---|
+| `CropProductionRecord`, `WaterResourceRecord` (MCP-02 § 5) | a survey found 309 different schemas in 360 DataStore resources. Crop and unit are written into column names (`Production lait bovin (tonne)`), and some tables have years as columns. One form would need 309 mappings, most for one resource, and would drop in silence what it could not map. `DataTable` says which tables can be queried and what their columns are: one more call, and no invented classes ([`agri.rs`](../../crates/tn-ckan-server/src/agri.rs)) |
+| `CulturalInstitution` and `CulturalEvent`, as two types | both are a name, a point, a venue, a category and a source. They are one type, so the reading of coordinates, the check that a point is in Tunisia and the order by distance exist once |
+| `EnergyBalanceRecord`, `MiningProductionRecord`, `UsefulAddress` (MCP-08) | the portal has answered HTTP 503 on every path since 2026-08-17, and what its data look like cannot be seen |
 
 ## Every result carries an envelope
 
-`ResultEnvelope<T>` (`tn-mcp-common`) has four parts: `data`, `source`, `caveats` and `warnings`.
+| Part | Holds |
+|---|---|
+| `data` | the answer |
+| `source` | a `Provenance`: the portal, the address, the time the data was retrieved, and `terms` ([`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md)) |
+| `caveats` | what to know about it, in a form for code |
+| `warnings` | the same as sentences, for a model |
+| `field_classes` | for each field that is not the source's own value: transformed, calculated or merged |
 
-`source` is a `Provenance`. It holds the portal, the URL, the time the data was retrieved and
-`terms`: the producer, the licence as published, the source's update date, the register ids of
-the sources behind the result and whether this product derived it
-([`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md)).
+| To build one | Use |
+|---|---|
+| for data that was read | `for_portal(data, portal, url, at)`, which will not do without the address |
+| for what this process measured itself | `for_server`. Only `list_portals` does |
 
-Construct the envelope with `for_portal(data, portal, url, at)`, which takes the source URL as a
-required argument. Only `list_portals` uses `for_server`, because its answer is a measurement
-this process took and not a document it read. `tests/conformance/tests/provenance.rs` enforces
-both.
-
-`warnings` repeats `caveats` as sentences on purpose. The structured form is for code, and the
-prose is what a model reads.
+`tests/conformance/tests/provenance.rs` holds both rules.
 
 ## Tabular file models
 
-Only 4.1% of national-catalog resources were DataStore-queryable when counted on 2026-12-21. The rest are XLSX, CSV or XLS
-files, so the shared `tabular` crate defines its own core types:
+Only 4.1% of the national catalogue's resources could be queried in the DataStore on 2026-12-21. The rest are
+files, and `tn-tabular` has types for them:
 
-- `TabularTable`: column names, inferred types, rows and the total row count.
-- `ColumnType`: the inferred type, kept alongside the raw string value.
-- `HeaderConfidence`: header detection is heuristic, so a low confidence must be reportable.
+| Type | Holds |
+|---|---|
+| `TabularTable` | columns, rows, and whether the table was cut |
+| `ColumnType` | the type that was inferred: integer, float, boolean, text or empty. The raw value stays beside it |
+| `HeaderConfidence` | how sure the program is that it found the header row: high, low or none |
 
 ## Normalization principle
 
-Keep raw source fields available in generic payloads, and expose normalized fields only after
-the mapping is confirmed. Where upstream data is known to be malformed, normalization must
-degrade visibly and never emit garbage silently. An example is transport's `taxis-collectifs`,
-whose header row became a column name.
+| Rule | Example |
+|---|---|
+| Keep the source's own fields; add a normalised one only when its mapping is confirmed | |
+| When the source is malformed, show it | transport's `taxis-collectifs`, where the header row became a column name |
 
-How numbers, dates, time zone, units and currency in those values are read:
+How numbers, dates, time zones, units and currencies are read:
 [`value-conventions.md`](../07-reference/value-conventions.md).

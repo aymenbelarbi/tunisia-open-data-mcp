@@ -6,6 +6,8 @@ what you will see, and what to do about it. Every figure carries the date it was
 the first entries were recorded on 2026-08-01, and the evidence is in
 `docs/07-reference/RECON-2026-08.md` and the `REVERIFY-*` documents beside it.
 
+![A limitation has one of four causes. The portal publishes it that way, and the answer carries a caveat. The portal does not answer, and the tool says so and when it was checked. The servers leave something out on purpose, and the answer names it. Something is not known yet, and it is listed as open.](../assets/diagrams/limits-by-cause.svg)
+
 ## Contents
 
 - [Defects in the portals and how the servers work around them](#defects-in-the-portals-and-how-the-servers-work-around-them)

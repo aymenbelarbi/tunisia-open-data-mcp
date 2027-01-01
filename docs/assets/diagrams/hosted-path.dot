@@ -1,0 +1,23 @@
+// title: The path of a request to a hosted server
+// alt: A hosted client sends its request over HTTPS with the operator's token. A proxy ends TLS and passes the Host header on. The server checks the token and that the host is on its list, and then asks the portals. A wrong token gets 401. A host that is not on the list is refused, which is the failure to check first.
+digraph hosted_path {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.35;
+
+  c [kind=actor label=<<B>Hosted client</B><BR/><small>URL and token</small>>];
+  x [kind=step label=<<B>Your proxy</B><BR/><small>ends TLS, passes <code>Host</code> on</small>>];
+  t [kind=decision label=<Is the token right?>];
+  h [kind=decision label=<Is the host on the<BR/>list?>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>asks the portals</small>>];
+  u [kind=stop label=<<B>401</B>>];
+  r [kind=stop label=<<B>Refused</B><BR/><small>set <code>TN_MCP_ALLOWED_HOSTS</code></small>>];
+
+  c -> x [label="HTTPS"];
+  x -> t;
+  t -> u [label="no" kind=no];
+  t -> h [label="yes"];
+  h -> s [label="yes"];
+  h -> r [label="no" kind=no];
+}

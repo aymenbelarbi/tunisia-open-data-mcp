@@ -1,0 +1,35 @@
+// title: Where the program runs
+// alt: A deployment diagram. On your computer the assistant starts the program and speaks to it over stdin and stdout. As a shared service the program listens on port 8080 behind a reverse proxy that ends TLS on port 443, with its token file and its cache on the same host. Both ways the program reads the portals over the internet.
+digraph deployment_two_ways {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.6;
+
+  as [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>Assistant</B><BR/><small>Claude Desktop, Cursor, a<BR/>command line</small>>];
+  p1 [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<code>tn-opendata-mcp</code><BR/><small>started by the assistant</small>>];
+  rc [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>Remote assistants</B><BR/><small>any number of clients</small>>];
+  px [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>Reverse proxy</B><BR/><small>ends TLS on port 443</small>>];
+  p2 [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<code>tn-opendata-mcp</code><BR/><small>listens on 127.0.0.1:8080</small>>];
+  tf [kind=doc label=<<B>Token file</B><BR/><small>read again every 5 seconds</small>>];
+  cd [kind=store label=<<B>Cache directory</B><BR/><small>one process only</small>>];
+  po [kind=portal label=<<B>Portals and publishers</B>>];
+  subgraph cluster_lap { kind=group label="Your computer";
+    as;
+    p1;
+  }
+  subgraph cluster_srv { kind=group label="Server host";
+    px;
+    p2;
+    tf;
+    cd;
+  }
+
+  as -> p1 [label=<stdin, stdout>];
+  rc -> px [label=<HTTPS>];
+  px -> p2 [label=<HTTP>];
+  tf -> p2 [kind=no arrowhead=vee];
+  p2 -> cd [arrowhead=none];
+  p1 -> po [label=<HTTPS>];
+  p2 -> po [label=<HTTPS>];
+}

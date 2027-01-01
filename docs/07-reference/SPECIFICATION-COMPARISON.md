@@ -12,6 +12,8 @@ judged again on the code of version 1.4.0, on 2026-12-23.
 **The result.** 319 statements bind a server. 226 are met, 87 do not apply to these
 servers, 6 are met in part and 0 are not met.
 
+![One bar for the 319 statements of the specification that bind a server, judged on version 1.4.0. 226 are met. 6 are met in part. None is not met. 87 do not apply, because they concern another side, a feature that is not offered or another kind of server.](../assets/diagrams/spec-319.svg)
+
 The 6 that are not fully met:
 
 - **Stated behaviours** (5).

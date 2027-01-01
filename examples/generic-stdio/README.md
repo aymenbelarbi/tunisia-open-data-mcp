@@ -8,6 +8,8 @@ variable.
 (Claude Desktop, Cursor and many others use it). Where a client wants the file is in its own
 documentation; look for "MCP servers" in its settings.
 
+![The client reads one entry that holds the path of the program. It starts the program itself and talks to it over standard input and output. The program asks the portals when a question needs it. No port, credential or variable is needed.](../../docs/assets/diagrams/stdio-entry.svg)
+
 ## A client that takes a command instead of a file
 
 Where the client has no file and takes a command, give it the program and no arguments:

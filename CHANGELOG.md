@@ -8,6 +8,8 @@ Version 1.0.0 is the first release made for the public. The versions below it we
 2026-12-21: [How the versions were renumbered](#how-the-versions-were-renumbered) gives the
 number each one carried before.
 
+![A timeline from 21 December 2026 to 1 January 2027. 21 December: version 1.0.0, the first for the public. 22 December: versions 1.1.0 to 1.3.0, closer to the protocol's text. 23 December: version 1.4.0, sessions and OAuth. 28 December: versions 1.5.0 to 1.7.0, the budget, finance laws and energy. 1 January: version 1.9.0, rain, food prices, the Central Bank, tenders, trade, the census, water cuts and humanitarian data.](docs/assets/diagrams/versions-since-first.svg)
+
 ## Unreleased
 
 ### Added

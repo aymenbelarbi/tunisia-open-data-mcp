@@ -1,0 +1,65 @@
+// title: A token changed without a restart
+// alt: A sequence. The operator adds the new token to the file. The server looks at the file every five seconds, checks every token and accepts both. Clients move to the new one. The operator removes the old line, the server reads the file again, and the old token gets 401.
+digraph token_rotation {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  op [kind=actor pos="0.0,0!" label=<<B>Operator</B>>];
+  fi [kind=doc pos="121.0,0!" label=<<B>Token file</B>>];
+  sv [kind=program pos="246.8,0!" label=<<B>The server</B>>];
+  cl [kind=actor pos="400.0,0!" label=<<B>Client</B>>];
+  b1 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=2.800 pos="121.0,-153.0!" label=""];
+  b2 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=3.164 pos="246.8,-192.3!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-320.2!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-320.2!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="246.8,-320.2!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="400.0,-320.2!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-56.2!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="117.0,-56.2!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="242.8,-82.4!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="125.0,-82.4!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="250.8,-95.4!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="265.8,-95.4!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="265.8,-119.8!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="250.8,-119.8!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-145.0!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="400.0,-145.0!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="400.0,-171.2!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="250.8,-171.2!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="250.8,-197.4!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="400.0,-197.4!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-223.6!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="117.0,-223.6!"];
+  p21 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="242.8,-249.8!"];
+  p22 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="125.0,-249.8!"];
+  p23 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="400.0,-276.0!"];
+  p24 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="250.8,-276.0!"];
+  p25 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="250.8,-302.2!"];
+  p26 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="400.0,-302.2!"];
+  t0 [kind=plain fixedsize=true width=1.299 height=0.169 margin=0 fontsize=9 pos="60.5,-47.6!" label=<adds the new token>];
+  t1 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="183.9,-73.8!" label=<looks every 5 seconds>];
+  t2 [kind=plain fixedsize=true width=1.628 height=0.339 margin=0 fontsize=9 pos="328.4,-107.6!" label=<checks every line, then<BR/>swaps the set>];
+  t3 [kind=plain fixedsize=true width=1.365 height=0.169 margin=0 fontsize=9 pos="323.4,-136.4!" label=<gives the new token>];
+  t4 [kind=plain fixedsize=true width=0.705 height=0.169 margin=0 fontsize=9 pos="323.4,-162.6!" label=<new token>];
+  t5 [kind=plain fixedsize=true width=0.639 height=0.169 margin=0 fontsize=9 pos="323.4,-188.8!" label=<accepted>];
+  t6 [kind=plain fixedsize=true width=1.431 height=0.169 margin=0 fontsize=9 pos="60.5,-215.0!" label=<removes the old line>];
+  t7 [kind=plain fixedsize=true width=1.035 height=0.169 margin=0 fontsize=9 pos="183.9,-241.2!" label=<reads it again>];
+  t8 [kind=plain fixedsize=true width=0.705 height=0.169 margin=0 fontsize=9 pos="323.4,-267.4!" label=<old token>];
+  t9 [kind=plain fixedsize=true width=0.363 height=0.169 margin=0 fontsize=9 pos="323.4,-293.6!" label=<<code>401</code>>];
+
+  op -> p1 [kind=no arrowhead=none];
+  fi -> p2 [kind=no arrowhead=none];
+  sv -> p3 [kind=no arrowhead=none];
+  cl -> p4 [kind=no arrowhead=none];
+  p5 -> p6;
+  p7 -> p8;
+  p9 -> p10 [arrowhead=none];
+  p10 -> p11 [arrowhead=none];
+  p11 -> p12;
+  p13 -> p14;
+  p15 -> p16;
+  p17 -> p18 [kind=back arrowhead=vee];
+  p19 -> p20;
+  p21 -> p22;
+  p23 -> p24;
+  p25 -> p26 [kind=no];
+}

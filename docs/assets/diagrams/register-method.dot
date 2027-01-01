@@ -1,0 +1,21 @@
+// title: How the register of 18 December was made
+// alt: Every column name of every recorded schema was matched against words for a name, a contact or a person, in French and English. Each match was then read with its dataset and set aside, as a place, an installation or a count, or given one of three classes. No portal was asked and no cell value was read. Arabic headers were not matched.
+digraph register_method {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  f [kind=store label=<<B>Recorded schemas</B><BR/><small>no portal was asked</small>>];
+  m [kind=step label=<<B>Match column names</B><BR/><small>words for a name, a contact,<BR/>a person</small>>];
+  r [kind=decision label=<Does it look like a<BR/>person or a<BR/>contact?>];
+  a [kind=stop label=<<B>Set aside</B><BR/><small>a place, an installation, a<BR/>count</small>>];
+  c [kind=ok label=<<B>Listed in one of three</B><BR/><B>classes</B><BR/><small>organisational contact,<BR/>possible natural person,<BR/>unknown</small>>];
+  x [kind=stop label=<<B>Not matched</B><BR/><small>Arabic headers, unusual names</small>>];
+
+  f -> m;
+  m -> r [label="match"];
+  m -> x [kind=no];
+  r -> a [label="no" kind=no];
+  r -> c [label="yes"];
+}

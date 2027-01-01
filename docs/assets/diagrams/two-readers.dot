@@ -1,0 +1,26 @@
+// title: How the figures of the PDF tables were proved
+// alt: Each table was read by two separate PDF readers, which agreed on all 152,109 values of 102 files. Then the publisher's own sums and growth rates were checked. Then rows drawn at random were compared by eye with the page. A table is served only when all three hold.
+digraph two_readers {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  f [kind=doc label=<<B>PDF tables</B><BR/><small>102 files of three publishers</small>>];
+  a [kind=step label=<<B>Reader of this project</B><BR/><small>pdf-extract</small>>];
+  b [kind=step label=<<B>Second reader</B><BR/><small>Poppler</small>>];
+  q [kind=decision label=<The same value?>];
+  s [kind=step label=<<B>Check the publisher's sums</B>>];
+  e [kind=step label=<<B>Read random rows by eye</B>>];
+  ok [kind=ok label=<<B>Served as figures</B>>];
+  no [kind=stop label=<<B>Refused</B><BR/><small>the text instead</small>>];
+
+  f -> a;
+  f -> b;
+  a -> q;
+  b -> q;
+  q -> s [label="all 152,109"];
+  q -> no [label="no" kind=no];
+  s -> e;
+  e -> ok;
+}

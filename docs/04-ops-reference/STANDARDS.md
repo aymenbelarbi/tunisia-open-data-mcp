@@ -7,6 +7,8 @@ check a claim against its proof. A row whose proof cannot be named is in
 `cargo test --workspace --locked` unless the row says otherwise; `./scripts/ci-local.sh` runs
 them all and is the gate a change must pass.
 
+![A claim is listed as proven only when a named test fails if the programs stop meeting it, or when a dated run with outside tools is recorded. Otherwise it goes into the list of what is not proven or not done, with what would prove it.](../assets/diagrams/claim-to-proof.svg)
+
 ## The bar
 
 No measure of a good MCP server is agreed, so this page fixes one. A release meets the bar

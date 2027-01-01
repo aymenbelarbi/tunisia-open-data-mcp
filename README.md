@@ -14,7 +14,7 @@ Ask an AI assistant about Tunisian government open data, and get answers that na
 
 </div>
 
-![How a question becomes an answer: you ask your assistant, the assistant calls a tool of a server program on your computer, the program reads a public government portal and never writes to it, and the answer comes back naming its source.](docs/assets/diagrams/question-to-answer.svg)
+![You ask a question in your language. The assistant calls search on the server. The server asks the portal and gives back the datasets with their source. The assistant calls query_table, the server reads the rows, and the assistant answers you with the figure, its source and its date.](docs/assets/diagrams/question-to-answer.svg)
 
 ## TL;DR
 

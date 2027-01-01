@@ -1,19 +1,69 @@
 // title: How a question becomes an answer
-// alt: You ask your assistant a question. The assistant calls a tool of a server program running on your computer. The program reads a public Tunisian government portal and never writes to it. The data comes back with its source and its caveats, and the assistant answers naming the source.
+// alt: You ask a question in your language. The assistant calls search on the server. The server asks the portal and gives back the datasets with their source. The assistant calls query_table, the server reads the rows, and the assistant answers you with the figure, its source and its date.
 digraph question_to_answer {
   // @style
-  rankdir=LR;
-  ranksep="0.2";
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  you [kind=actor pos="0.0,0!" label=<<B>You</B>>];
+  as [kind=actor pos="121.0,0!" label=<<B>Your assistant</B>>];
+  sv [kind=program pos="259.0,0!" label=<<B>tn-opendata-mcp</B><BR/><small>on your computer</small>>];
+  po [kind=portal pos="407.0,0!" label=<<B>A public portal</B>>];
+  b2 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=3.019 pos="259.0,-199.3!" label=""];
+  b3 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=1.931 pos="407.0,-186.3!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-360.4!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-360.4!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="259.0,-360.4!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="407.0,-360.4!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-68.4!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-68.4!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-94.6!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="255.0,-94.6!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="263.0,-120.8!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="403.0,-120.8!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="403.0,-147.0!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="263.0,-147.0!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="255.0,-173.2!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-173.2!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-199.4!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="255.0,-199.4!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="263.0,-225.6!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="403.0,-225.6!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="403.0,-251.8!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="263.0,-251.8!"];
+  p21 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="263.0,-264.8!"];
+  p22 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="278.0,-264.8!"];
+  p23 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="278.0,-278.8!"];
+  p24 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="263.0,-278.8!"];
+  p25 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="255.0,-304.0!"];
+  p26 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-304.0!"];
+  p27 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-342.4!"];
+  p28 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-342.4!"];
+  t0 [kind=plain fixedsize=true width=1.365 height=0.339 margin=0 fontsize=9 pos="60.5,-53.7!" label=<a question, in your<BR/>language>];
+  t1 [kind=plain fixedsize=true width=0.615 height=0.169 margin=0 fontsize=9 pos="190.0,-86.0!" label=<<code>search</code>>];
+  t2 [kind=plain fixedsize=true width=1.299 height=0.169 margin=0 fontsize=9 pos="333.0,-112.2!" label=<asks the catalogue>];
+  t3 [kind=plain fixedsize=true width=1.035 height=0.169 margin=0 fontsize=9 pos="333.0,-138.4!" label=<datasets found>];
+  t4 [kind=plain fixedsize=true width=1.431 height=0.169 margin=0 fontsize=9 pos="190.0,-164.6!" label=<titles, links, dates>];
+  t5 [kind=plain fixedsize=true width=1.035 height=0.169 margin=0 fontsize=9 pos="190.0,-190.8!" label=<<code>query_table</code>>];
+  t6 [kind=plain fixedsize=true width=1.233 height=0.169 margin=0 fontsize=9 pos="333.0,-217.0!" label=<asks for the rows>];
+  t7 [kind=plain fixedsize=true width=0.375 height=0.169 margin=0 fontsize=9 pos="333.0,-243.2!" label=<rows>];
+  t8 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="335.9,-271.8!" label=<checks and dates them>];
+  t9 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="190.0,-295.4!" label=<rows and their source>];
+  t10 [kind=plain fixedsize=true width=1.431 height=0.339 margin=0 fontsize=9 pos="60.5,-327.7!" label=<the answer, with its<BR/>source>];
 
-  you       [kind=actor label=<<B>You</B>>];
-  assistant [kind=actor label=<<B>Your assistant</B><BR/><small>Claude, Cursor or<BR/>another MCP client</small>>];
-  server    [kind=program label=<<B>A server program</B><BR/><small>on your computer, e.g.</small><BR/><code>tn-opendata-mcp</code>>];
-  portal    [kind=portal label=<<B>A government portal</B><BR/><small>public: no account,<BR/>no key</small>>];
-
-  you -> assistant [label="question in\nplain words"];
-  assistant -> server [label="calls a tool"];
-  server -> portal [label="reads,\nnever writes"];
-  portal -> server [label="records,\nrows, files" kind=back];
-  server -> assistant [label="data, source,\ncaveats" kind=back];
-  assistant -> you [label="answer naming\nits source" kind=back];
+  you -> p1 [kind=no arrowhead=none];
+  as -> p2 [kind=no arrowhead=none];
+  sv -> p3 [kind=no arrowhead=none];
+  po -> p4 [kind=no arrowhead=none];
+  p5 -> p6;
+  p7 -> p8;
+  p9 -> p10;
+  p11 -> p12 [kind=back arrowhead=vee];
+  p13 -> p14 [kind=back arrowhead=vee];
+  p15 -> p16;
+  p17 -> p18;
+  p19 -> p20 [kind=back arrowhead=vee];
+  p21 -> p22 [arrowhead=none];
+  p22 -> p23 [arrowhead=none];
+  p23 -> p24;
+  p25 -> p26 [kind=back arrowhead=vee];
+  p27 -> p28 [kind=back arrowhead=vee];
 }

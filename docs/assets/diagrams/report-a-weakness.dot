@@ -1,0 +1,21 @@
+// title: Where to report a weakness
+// alt: A weakness in the portals themselves goes to the operator of the portal. One of the five accepted positions, restated, is not a vulnerability. Anything else in these servers goes to a private security advisory on GitHub and never to a public issue.
+digraph report_a_weakness {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  f [kind=actor label=<<B>You found a weakness</B>>];
+  p [kind=decision label=<Is it in the portal<BR/>itself?>];
+  a [kind=decision label=<Does it only<BR/>restate an accepted<BR/>position?>];
+  o [kind=step label=<<B>Tell the portal's operator</B>>];
+  n [kind=step label=<<B>Not a vulnerability</B><BR/><small>a way past its control is one</small>>];
+  g [kind=ok label=<<B>Private advisory on GitHub</B><BR/><small>never a public issue</small>>];
+
+  f -> p;
+  p -> o [label="yes"];
+  p -> a [label="no"];
+  a -> n [label="yes"];
+  a -> g [label="no"];
+}

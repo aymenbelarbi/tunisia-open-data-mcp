@@ -1,0 +1,21 @@
+// title: Sixty-four sessions with clients built by others
+// alt: The official Python client and the official TypeScript client each connect to eight programs, over stdio and over HTTP, with the newest revision and with the one before. That makes 64 sessions and 1,368 checks on 21 December 2026, with no failure and no network. It is evidence about the client libraries and not about client products.
+digraph two_sdk_clients {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  p [kind=actor label=<<B>Python client</B><BR/><small>official</small>>];
+  t [kind=actor label=<<B>TypeScript client</B><BR/><small>official</small>>];
+  m [kind=step label=<<B>Two transports, two</B><BR/><B>revisions</B><BR/><small>stdio and HTTP, newest and<BR/>earlier</small>>];
+  s [kind=program label=<<B>Eight programs</B><BR/><small>no network</small>>];
+  ok [kind=ok label=<<B>1,368 checks, none failed</B><BR/><small>21 December 2026</small>>];
+  n [kind=stop label=<<B>Not evidence about a</B><BR/><B>client product</B>>];
+
+  p -> m;
+  t -> m;
+  m -> s [label="64 sessions"];
+  s -> ok;
+  s -> n [kind=no];
+}

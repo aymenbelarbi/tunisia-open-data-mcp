@@ -1,0 +1,22 @@
+// title: What follows a report of unacceptable behaviour
+// alt: A report goes to the maintainers in private. They review it and keep the reporter's name to themselves. The consequence grows with the behaviour, from a private written warning to a warning with consequences, a temporary ban and a permanent ban.
+digraph conduct_steps {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  r [kind=actor label=<<B>Report</B><BR/><small>in private</small>>];
+  v [kind=step label=<<B>Review</B><BR/><small>the reporter stays private</small>>];
+  a [kind=step label=<<B>1. Correction</B>>];
+  b [kind=step label=<<B>2. Warning</B>>];
+  c [kind=step label=<<B>3. Temporary ban</B>>];
+  d [kind=stop label=<<B>4. Permanent ban</B>>];
+  { rank=same; a; b; c; d; }
+
+  r -> v;
+  v -> a;
+  v -> b;
+  v -> c;
+  v -> d [kind=no];
+}

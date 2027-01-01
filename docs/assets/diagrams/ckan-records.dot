@@ -1,0 +1,21 @@
+// title: What a CKAN portal stores
+// alt: An entity-relationship diagram. An Organization publishes many Packages, which are the datasets. A Package has many Resources, and any number of Groups and Tags. A Resource may have one DataStore table, which has many fields and rows.
+digraph ckan_records {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.5;
+
+  or [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«entity»</small><BR/><B>Organization</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>id, name</code><BR/><code>title</code></TD></TR></TABLE>>];
+  pk [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«entity»</small><BR/><B>Package</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>id, name</code><BR/><code>title, title_ar</code><BR/><code>notes, notes_ar</code><BR/><code>license_id</code><BR/><code>metadata_modified</code><BR/><code>spatial_…</code><BR/><code>temporal_…</code></TD></TR></TABLE>>];
+  re [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«entity»</small><BR/><B>Resource</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>id, package_id</code><BR/><code>name, format</code><BR/><code>url</code><BR/><code>datastore_active</code></TD></TR></TABLE>>];
+  gr [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«entity»</small><BR/><B>Group</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>id, name</code><BR/><code>the theme</code></TD></TR></TABLE>>];
+  tg [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«entity»</small><BR/><B>Tag</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>name</code></TD></TR></TABLE>>];
+  ds [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«entity»</small><BR/><B>DataStore</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>fields</code><BR/><code>records</code><BR/><code>total</code></TD></TR></TABLE>>];
+
+  or -> pk [label=<owns> dir=both arrowtail=tee arrowhead=crow];
+  pk -> re [label=<holds> dir=both arrowtail=tee arrowhead=crow];
+  pk -> gr [label=<in> dir=both arrowtail=crow arrowhead=crow];
+  pk -> tg [label=<has> dir=both arrowtail=crow arrowhead=crow];
+  re -> ds [label=<0..1> dir=both arrowtail=diamond arrowhead=none];
+}

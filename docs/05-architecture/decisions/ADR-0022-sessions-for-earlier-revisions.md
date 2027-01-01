@@ -9,7 +9,7 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#542](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/542) |
 
-![An initialize request opens a session when fewer than 256 are open, and is refused with 503 otherwise. Each later request names the session. An unknown, ended or foreign session gets 404. A session ends when the client deletes it, after 300 seconds in which it served nothing, after three unanswered pings, or when the server stops. Revision 2026-07-28 never has a session.](../../assets/diagrams/adr-0022-session-life.svg)
+![A state machine. An initialize request opens a session when fewer than 256 are open, and is refused with 503 otherwise. An open session is idle or serving a call. It ends when the client deletes it, after 300 seconds without use, after three unanswered pings, or when the server stops. A request that names an ended session gets 404.](../../assets/diagrams/adr-0022-session-life.svg)
 
 ## Context and problem
 

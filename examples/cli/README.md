@@ -4,6 +4,8 @@ When a client shows nothing, these requests tell you whether the fault is in the
 in the client. Each one is a line of JSON you pipe into the program from a shell; you need
 nothing else installed. Each section says what comes back when the server works.
 
+![Send one line of JSON to the program from a terminal. If nothing valid comes back, the fault is in the server or its path. If twenty tools come back, ask for the state of the portals. If a portal is unavailable, its reason is in the answer. If all is well, the fault is in the client's configuration.](../../docs/assets/diagrams/server-or-client.svg)
+
 ## Two ways a client starts
 
 Every server speaks every MCP revision from `2024-11-05` to `2026-07-28`. The two families

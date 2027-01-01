@@ -1,0 +1,26 @@
+// title: Three limits between a caller and a portal
+// alt: A request first takes from its token's own bucket of 10 a second with 20 at once. Then it takes from the server's bucket, which is as large as all tokens together. An empty bucket answers 429 with Retry-After. A tool call then waits for the source's own rate, from 1 to 10 requests a second, for at most 20 seconds.
+digraph rate_buckets {
+  // @style
+  rankdir=TB;
+  nodesep=0.9;
+  ranksep=0.38;
+
+  a [kind=actor label=<<B>Request</B><BR/><small>with a valid token</small>>];
+  b [kind=step label=<<B>Token's bucket</B><BR/><small>10 a second, 20 at once</small>>];
+  c [kind=step label=<<B>Server's bucket</B><BR/><small>the same, times the tokens</small>>];
+  d [kind=step label=<<B>Source's rate</B><BR/><small>1 to 10 a second</small>>];
+  e [kind=portal label=<<B>The source</B>>];
+  x [kind=stop label=<<code>429</code><BR/><small>with <code>Retry-After</code></small>>];
+  y [kind=stop label=<<code>budget_exceeded</code><BR/><small>after 20 seconds of waiting</small>>];
+  { rank=same; b; x; }
+  { rank=same; d; y; }
+
+  a -> b;
+  b -> c;
+  c -> d;
+  d -> e;
+  b -> x [kind=no];
+  c -> x [kind=no];
+  d -> y [kind=no];
+}

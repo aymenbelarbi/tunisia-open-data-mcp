@@ -1,0 +1,18 @@
+// title: A new measurement adds to the record and never rewrites it
+// alt: A portal is measured on a day and the result is written in a dated document. That document feeds the endpoint reference and the specifications. When the portal is measured again, a new dated document is added, and where two disagree the later one wins. The earlier one stays as it was.
+digraph dated_evidence_trail {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  p [kind=portal label=<<B>A portal</B><BR/><small>measured on a day</small>>];
+  d1 [kind=doc label=<<B>Dated record</B><BR/><small>stays as written</small>>];
+  d2 [kind=doc label=<<B>Later record</B><BR/><small>wins where they differ</small>>];
+  e [kind=ok label=<<B>Endpoint reference</B><BR/><small>then the specifications</small>>];
+
+  p -> d1;
+  p -> d2 [label="again"];
+  d1 -> e;
+  d2 -> e;
+}

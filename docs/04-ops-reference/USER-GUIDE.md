@@ -43,7 +43,7 @@ so there is none for a setting to turn on.
 
 ### How a question becomes an answer
 
-![How a question becomes an answer: you ask your assistant, the assistant calls a tool of a server program on your computer, the program reads a public government portal and never writes to it, and the answer comes back naming its source.](../assets/diagrams/question-to-answer.svg)
+![You ask a question in your language. The assistant calls search on the server. The server asks the portal and gives back the datasets with their source. The assistant calls query_table, the server reads the rows, and the assistant answers you with the figure, its source and its date.](../assets/diagrams/question-to-answer.svg)
 
 You type a question. Your assistant decides which tool can answer it and calls the program.
 The program asks the government portal, puts what comes back into one shape, and returns it

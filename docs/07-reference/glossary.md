@@ -16,6 +16,8 @@ table for its field or no row in the second table. Portal identifiers (the `port
 `id` in a portal list) are named in [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md)
 and are not listed here.
 
+![A word that the interface defines, such as stale or answered, has its meaning in the first table of the glossary. A word that comes from a source is passed on as written and listed as source only. When two source words may name the same thing, the crosswalk says how they relate. A test fails when an interface word has no entry.](../assets/diagrams/value-of-a-word.svg)
+
 ## Interface terms
 
 `Field` is the output field the value appears in.

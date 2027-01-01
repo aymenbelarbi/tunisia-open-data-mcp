@@ -5,6 +5,8 @@ envelope and measured on the recorded fixtures. It is for the operator sizing a 
 network link, and it is the table a per-tool response budget (ADR-0006, #121) has to start
 from. It sets no budget itself.
 
+![An answer has a structured part and a text copy of it. The structured part holds the data, which grows with the rows asked for, and three parts that cost about the same on every call, which are the source, the caveats and the warnings.](../assets/diagrams/parts-of-an-answer.svg)
+
 ## How the sizes are measured
 
 Every measured tool is called once through a real client over the in-memory pipe, against a

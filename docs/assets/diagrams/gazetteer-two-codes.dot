@@ -1,0 +1,19 @@
+// title: One governorate, two codes, from one file
+// alt: The region dimension of the statistics institute gives each of 24 governorates two codes. Sfax is 34 for the institute and TN-61 in the ISO list. They are kept in one file that is read when the program is built. An answer gives both codes, each under its own name, and never a bare code.
+digraph gazetteer_two_codes {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  p [kind=portal label=<<B>Institute's region list</B><BR/><small>24 governorates</small>>];
+  f [kind=store label=<<B>Gazetteer file</B><BR/><small>with source, edition and<BR/>terms</small>>];
+  i [kind=ok label=<<code>ins_code</code><BR/><small>Sfax: 34</small>>];
+  s [kind=ok label=<<code>iso_code</code><BR/><small>Sfax: TN-61</small>>];
+  no [kind=stop label=<<B>A bare code</B>>];
+
+  p -> f;
+  f -> i;
+  f -> s;
+  f -> no [kind=no];
+}

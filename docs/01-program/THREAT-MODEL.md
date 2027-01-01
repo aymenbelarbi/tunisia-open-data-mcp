@@ -1,35 +1,34 @@
 # Threat Model
 
-**Status: written 2026-12-19, awaiting sign-off by the Security Owner.** An agent wrote this
-document from the code and the accepted decision records; an agent cannot sign it off. The
-sign-off criterion of issue #225 stays open until the Security Owner records a review here
-(see [Sign-off](#sign-off)).
+**Status: written 2026-12-19, awaiting sign-off by the Security Owner.** An agent wrote this document from
+the code and the accepted decisions, and an agent cannot sign it off. Issue #225 waits for a review recorded
+[here](#sign-off).
 
-This page says who may attack what, across which boundary, and what answers each case. It
-names the controls and does not restate them: [`SECURITY-MODEL.md`](SECURITY-MODEL.md) says
-how each is built and what it does not cover, [`SECURITY.md`](../../SECURITY.md) is the
-reporting policy, and [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) is the operator's
-guide. The decisions behind it are
-[ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md),
-[ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) and
-[ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md).
+Who may attack what, across which boundary, and what answers it.
 
-A row names a control and a test. A test written as a path, two colons and a function name
-exists, and `tests/conformance/tests/threat_model.rs` checks that.
+![An attack tree. The goal is harm through the server. It can be reached in four ways: false or hidden text that steers the model, a hostile file that exhausts the process, a flood that exhausts a portal, or a poisoned dependency. Under each way stands the control that answers it.](../assets/diagrams/attack-tree.svg)
 
-![A request crosses boundary 1 from the client to the server edge, where authentication, rate limits and caps apply in remote mode. Boundary 2 leads from the edge to tool dispatch, which applies admission, a deadline, a scrub and a byte ceiling. Boundary 3 leads from dispatch to the portals, through the host allowlist. Boundary 4 leads from dispatch to the private disk cache. Boundary 5 returns the result to the client after it is sanitised and wrapped in an envelope.](../assets/diagrams/trust-boundaries.svg)
+| For | Read |
+|---|---|
+| how each control is built, and what it does not cover | [`SECURITY-MODEL.md`](SECURITY-MODEL.md) |
+| how to report a weakness | [`SECURITY.md`](../../SECURITY.md) |
+| how to run a server safely | [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) |
+| the decisions behind this page | [ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md), [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md), [ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md) |
+
+Every row below names a control and a test. `tests/conformance/tests/threat_model.rs` checks that each test
+exists.
 
 ## Scope
 
-The model covers read-only servers over public Tunisian portals, run either over stdio for
-one local client or over Streamable HTTP for one operator's clients. There are no accounts,
-no stored results, no history and no payments. The application keeps nothing about a caller
-beyond what the [data-handling statement](../04-ops-reference/DATA-HANDLING.md) lists.
+| In scope | Out of scope |
+|---|---|
+| Read-only servers over public sources | Accounts, stored results, history and payments: there are none |
+| stdio, for one local client | The operator, who holds the process, the logs and the tokens |
+| Streamable HTTP, for the clients of one operator | Questions of law. This page draws no legal conclusion |
 
-Portal rows are relayed as published
-([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)).
-This document draws no legal conclusion; the data-handling statement flags questions of law
-for qualified review.
+About a caller the programs keep only what the
+[data-handling statement](../04-ops-reference/DATA-HANDLING.md) lists. Rows are given as the portal published
+them ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)).
 
 ## Assets
 
@@ -43,12 +42,11 @@ for qualified review.
 | Supply chain and release artefacts | A poisoned dependency or archive reaches every operator | `cargo-deny`, `cargo-audit`, locked builds, advisory floors, SBOM, checksums | `tests/conformance/tests/security_floors.rs::no_locked_version_is_below_the_release_that_fixed_its_advisory` |
 | The disk cache (INS catalogue, opt-in) | A tampered entry would be served as portal data | Private directory, owner and mode checks at open | `crates/tn-cache/tests/private_dir.rs::a_directory_other_users_can_write_to_is_refused` |
 
-By decision, customer data, accounts, usage records, payments and stored query history are
-not assets.
+By decision, customer data, accounts, usage records, payments and stored queries are not assets.
 
-**Query strings are not confidential.** A search term is sent to a portal, two of which serve
-no HTTPS, and is written to the portal's own logs, which this project does not control. Remote
-mode refuses the two plaintext portals unless the operator sets `TN_REFUSE_PLAINTEXT=0`
+**The words of a query are not confidential.** They go to a portal, which writes them to logs this project
+does not control, and two portals have no HTTPS. Remote mode refuses those two unless the operator sets
+`TN_REFUSE_PLAINTEXT=0`
 (`crates/tn-http/tests/plaintext_refusal.rs::the_remote_default_sends_nothing_in_the_clear`).
 
 ## Threat actors
@@ -67,7 +65,7 @@ mode refuses the two plaintext portals unless the operator sets `TN_REFUSE_PLAIN
 
 ## Trust boundaries
 
-The numbers below are the ones in the picture above.
+![A data-flow diagram with five numbered boundaries. 1: the client reaches the server edge. 2: the edge passes the call to tool dispatch. 3: dispatch asks a portal through the host allowlist. 4: dispatch reads and writes the private disk cache. 5: the answer returns to the client, scrubbed and in an envelope.](../assets/diagrams/trust-boundaries.svg)
 
 | Boundary | Enforced in | Test | External assumption |
 |---|---|---|---|
@@ -82,7 +80,7 @@ The numbers below are the ones in the picture above.
 Every server declares the tools capability
 (`crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared`, decision
 [ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)).
-The programs that list `read_tabular_resource`, five of the eight, also declare the resources
+The programs that list `read_tabular_resource`, five of the nine, also declare the resources
 capability, for one static page that shows that tool's rows as a table
 (`tests/conformance/tests/table_preview.rs::resources_are_declared_bare_and_only_beside_the_previewed_tool`,
 decision [ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)).

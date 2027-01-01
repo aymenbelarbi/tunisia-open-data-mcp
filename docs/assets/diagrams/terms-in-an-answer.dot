@@ -1,0 +1,19 @@
+// title: Where the terms in an answer come from
+// alt: The register holds what each publisher states about reuse, and no entry has had a legal review. For the interior and environment ministries, whose terms hold for the whole site, the answer takes producer and licence from the register. For a catalogue it takes them from the record. For the statistics institute it gives the producer and a null licence, because its terms page was not read.
+digraph terms_in_an_answer {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  r [kind=store label=<<B>Register</B><BR/><small>what publishers state,<BR/>unreviewed</small>>];
+  q [kind=decision label=<Which scope do the<BR/>terms have?>];
+  s [kind=ok label=<<B>From the register</B><BR/><small>interior, environment</small>>];
+  c [kind=ok label=<<B>From the record</B><BR/><small>catalogues</small>>];
+  n [kind=ok label=<<B>Producer, licence </B><code>null</code><BR/><small>statistics institute: terms<BR/>page not read</small>>];
+
+  r -> q;
+  q -> s [label="whole site"];
+  q -> c [label="each record"];
+  q -> n [label="none read"];
+}

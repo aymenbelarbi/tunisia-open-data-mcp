@@ -1,0 +1,22 @@
+// title: When a client may be called tested
+// alt: Someone runs the client product against a server. If a dated row with its transcript is written in this log and the row is from the release being shipped, the client table says Tested. Otherwise it says Expected to work or Not verified. A row is never written from a vendor's documentation or from memory.
+digraph tested_label {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  r [kind=actor label=<<B>Someone runs the client</B>>];
+  d [kind=decision label=<Is there a dated<BR/>row with its<BR/>transcript?>];
+  f [kind=decision label=<Is it from the<BR/>release being<BR/>shipped?>];
+  ok [kind=ok label=<<B>Tested</B>>];
+  no [kind=step label=<<B>Expected to work, or not</B><BR/><B>verified</B>>];
+  x [kind=stop label=<<B>A row from documentation</B><BR/><B>or memory</B>>];
+
+  r -> d;
+  d -> f [label="yes"];
+  d -> no [label="no"];
+  f -> ok [label="yes"];
+  f -> no [label="no"];
+  r -> x [kind=no];
+}

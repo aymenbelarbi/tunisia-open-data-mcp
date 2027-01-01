@@ -1,0 +1,19 @@
+// title: The states of a cached value
+// alt: A state machine. A value is absent until a complete read stores it, and is then fresh. When its time to live ends it is stale: a caller gets it only if the refresh fails or takes over 20 seconds, and it is then marked with its age. A complete refresh makes it fresh again. Past the grace period it is absent.
+digraph cache_entry_states {
+  // @style
+  rankdir=LR;
+  nodesep=0.6;
+  ranksep=0.78;
+
+  i [class="k-plain" shape=none fixedsize=true width=0.17 height=0.17 margin=0 label=<<FONT POINT-SIZE="34"><B>•</B></FONT>>];
+  a [kind=step label=<<B>Absent</B><BR/><small>the caller waits</small>>];
+  f [kind=step label=<<B>Fresh</B><BR/><small>served at once</small>>];
+  s [kind=step label=<<B>Stale</B><BR/><small>served with its age</small>>];
+
+  i -> a;
+  a -> f [label=<complete read>];
+  f -> s [label=<time to live ends>];
+  s -> f [label=<complete refresh>];
+  s -> a [label=<grace ends>];
+}
