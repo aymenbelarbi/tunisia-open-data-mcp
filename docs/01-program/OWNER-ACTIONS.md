@@ -20,6 +20,7 @@ Each item came from a GitHub issue that was closed when the item moved here, mos
 - [Run or allow live portal checks](#run-or-allow-live-portal-checks)
 - [Ask a person with the right skill or machine](#ask-a-person-with-the-right-skill-or-machine)
 - [Pay for a model evaluation](#pay-for-a-model-evaluation)
+- [Get an account or a key for a geographic source](#get-an-account-or-a-key-for-a-geographic-source)
 - [Decisions already taken for you](#decisions-already-taken-for-you)
 - [How to record that an item is done](#how-to-record-that-an-item-is-done)
 
@@ -71,6 +72,14 @@ come back. A finished item is removed; the last section says how.
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
 | OA-45 | Ask INS about its portal, or test it from a network in Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
 | OA-47 | Report the glyph-width defect to the authors of `pdf-extract` | report to a library | #615 | Removing `crates/tn-tabular/src/pdf_widths.rs` |
+| OA-48 | Optional: open a Copernicus Data Space account | money or credentials | #693 | The publisher's own Sentinel files, in place of open copies |
+| OA-49 | Optional: open a Google Earth Engine account | money or credentials | #693 | Dynamic World land cover, which has no open route |
+| OA-50 | Optional: open a NASA Earthdata login | money or credentials | #693 | The JPL water-mass product, in place of NASA Goddard's open file |
+| OA-51 | Optional: open a JAXA account | money or credentials | #693 | JAXA's own elevation files, in place of an open copy |
+| OA-52 | Optional: get an OpenTopography API key | money or credentials | #693 | Its elevation API, for your own use only |
+| OA-53 | Optional: get a Global Fishing Watch token, and settle its licence first | money or credentials | #693 | Fishing activity at sea, which is left out today |
+| OA-54 | Optional: get an OpenAQ API key | money or credentials | #693 | Air quality measurements, which are left out today |
+| OA-55 | Ask the city of Sousse to make two map layers public again | letter to a publisher | #693 | The city's sector limits of 2020 and its urban growth layers |
 
 ## Publish the release
 
@@ -972,6 +981,142 @@ Once you choose, the agent records the choice in the repository and the first ru
 dated results file naming the model, the client and the commit.
 
 From #176.
+
+## Get an account or a key for a geographic source
+
+The research for the geographic component found sources whose publisher gives the data only
+to a reader who is signed in. You asked on 2027-01-01 for them to be listed here and taken up
+later. The agent opens no account and holds no key, so each item waits on you.
+
+None of them blocks the geographic plan. Where an open copy of the same data exists, the plan
+reads that copy and says it is a copy. Where none exists, the source is left out. An account
+of yours opens a source for you alone: every other user needs their own. A key reaches a
+program through its environment and is never written in the repository.
+
+Each item says what was asked without an account and on which day. No download behind a
+sign-in was tried. The terms named are the publisher's own pages, as your source registry
+gives them.
+
+One more layer, of hospitals and clinics, sits on the map account of an association and
+answered on 2027-01-01 that the account's subscription is cancelled. No account of yours
+would open it, so it has no item.
+
+### OA-48 Optional: open a Copernicus Data Space account
+
+Copernicus Data Space publishes the original Sentinel-1, Sentinel-2, Sentinel-3 and
+Sentinel-5P products. Its catalogue answered without an account on 2027-01-01. Its
+documentation says that a download asks for one. Terms:
+<https://dataspace.copernicus.eu/terms-and-conditions>.
+
+Today the plan reads the same scenes from open copies on public storage.
+
+Once you have the account, tell the agent. It opens an issue for reading the publisher's own
+files as an option a user turns on with their own account.
+
+From #693.
+
+### OA-49 Optional: open a Google Earth Engine account
+
+Dynamic World, a near-real-time land cover product made from Sentinel-2 scenes, is reachable
+only through Google Earth Engine. Asked for it without an account on 2027-01-01, Earth Engine
+answered 401. It asks for an account and a project, and has service terms of its own beside
+the data's licence, CC BY 4.0:
+<https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_DYNAMICWORLD_V1>.
+
+Today the plan reads a different land cover product, one map a year, from open storage. It
+is never labelled Dynamic World.
+
+Once you have the account, tell the agent. Whether a program may call Earth Engine for a
+user is a decision of its own: it is a hosted service, and the component must not depend
+on one.
+
+From #693.
+
+### OA-50 Optional: open a NASA Earthdata login
+
+The water-mass product of NASA's Jet Propulsion Laboratory, from the GRACE and GRACE-FO
+satellites, is given to readers with an Earthdata login, by your registry. Its host did not
+answer the development network on 2027-01-01, so this was not tried. Product page:
+<https://podaac.jpl.nasa.gov/dataset/TELLUS_GRAC-GRFO_MASCON_GRID_RL06.3_V4>.
+
+Today the plan reads NASA Goddard's own solution from the same satellites, one open file.
+
+Once you have the login, tell the agent. It compares the two products over Tunisia before
+anything is built for the second.
+
+From #693.
+
+### OA-51 Optional: open a JAXA account
+
+JAXA gives its own files of AW3D30, its 30 metre elevation model, to registered readers. Its
+dataset page was read on 2027-01-01:
+<https://eolp.jaxa.jp/research/ALOS_Global_DSM_dataset.html>. Your registry notes that
+JAXA's terms for research data are not a Creative Commons licence. Read them before any
+reuse.
+
+Today the plan reads the same tiles from an open copy on public storage.
+
+Once you have the account and have read the terms, tell the agent whether they allow the
+use you intend.
+
+From #693.
+
+### OA-52 Optional: get an OpenTopography API key
+
+OpenTopography's API cuts an area out of several world elevation models. Asked without a key
+on 2027-01-01, it answered 401 and named the key. By your registry, its terms forbid sharing
+a key and placing one in a service for other people, so a key of yours serves you alone:
+<https://opentopography.org/developers>.
+
+Today the plan does not use this API. It reads elevation from open files.
+
+Once you have a key, keep it in your own environment. Nothing is built for it unless you ask.
+
+From #693.
+
+### OA-53 Optional: get a Global Fishing Watch token, and settle its licence first
+
+Global Fishing Watch publishes fishing activity at sea. Its API answered 401 without a token
+on 2027-01-01. By your registry, its data is under CC BY-NC 4.0, which allows non-commercial
+use only: <https://globalfishingwatch.org/dataset-and-code-fishing-activity/>.
+
+Today the source is left out.
+
+Decide first whether this project's use is non-commercial, or ask Global Fishing Watch in
+writing for a licence that covers it. Then get the token and tell the agent.
+
+From #693.
+
+### OA-54 Optional: get an OpenAQ API key
+
+OpenAQ gathers air quality measurements from many providers. Its API answered 401 without a
+key on 2027-01-01. By your registry, each provider sets its own terms:
+<https://docs.openaq.org/about/terms>.
+
+Today the source is left out. Its open archive answered without a key, and the research did
+not establish that it holds a Tunisian station.
+
+Once you have a key, tell the agent. It lists the Tunisian stations, and the provider and
+terms of each, before anything is built.
+
+From #693.
+
+### OA-55 Ask the city of Sousse to make two map layers public again
+
+The city of Sousse publishes its map layers on ArcGIS Online. Ten of them are open and in
+the plan. Two others ask for a sign-in:
+
+- the sector limits of 2020 (`URB_Limite_Secteurs`), public on 2026-12-29 and closed on
+  2027-01-01;
+- the urban growth layers (`04_Evolution_et_étalement_urbains`), closed on 2026-12-29, though
+  public maps of the city draw them.
+
+The layers are the city's, so the request goes to the city: ask whether the two can be
+public again.
+
+Once the city answers, tell the agent. It asks for the layers again and records the date.
+
+From #693.
 
 ## Decisions already taken for you
 
