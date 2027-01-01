@@ -12,7 +12,10 @@ and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
 - [Why these servers read files](#why-these-servers-read-files)
 - [A worked example](#a-worked-example)
 - [Energy figures](#energy-figures)
+- [Food prices at the wholesale market](#food-prices-at-the-wholesale-market)
+- [Rain, day by day](#rain-day-by-day)
 - [Budget figures](#budget-figures)
+- [Comparing Tunisia with other countries](#comparing-tunisia-with-other-countries)
 - [Citing what you found](#citing-what-you-found)
 
 ## What MCP is
@@ -416,6 +419,34 @@ year it sets the budget for, although it is voted in the December before. The la
 assistant translates what it quotes. 15 of the 32 laws, most of them before 2018, cannot be read, and the
 answer then gives the address of the file
 ([which ones](KNOWN-LIMITATIONS.md#finance-laws-half-yearly-reports-and-debt-brochures-text-only)).
+
+## Comparing Tunisia with other countries
+
+These servers read what is published about Tunisia. For the same indicator in another country, connect
+a second server beside them. Two international publishers run one, without an account or a key. Both
+were tried on 2027-01-01:
+
+| Publisher | Address to connect | What it holds |
+|---|---|---|
+| United Nations Statistics Division | `https://unsd-datacommons.gcp.un-icc.cloud/mcp` | Series of WHO (health), ILO (work), UNESCO (education), UNHCR (refugees), UNICEF and other agencies, by country |
+| World Bank | `https://maimcpext.worldbank.org/ext/data360/mcp` | Growth, poverty, trade, climate and other indicators, by country |
+
+In Claude Code:
+
+```sh
+claude mcp add --transport http un-data https://unsd-datacommons.gcp.un-icc.cloud/mcp
+claude mcp add --transport http world-bank https://maimcpext.worldbank.org/ext/data360/mcp
+```
+
+In Claude's apps, add the address as a custom connector in the settings. Then ask one question of both:
+
+> How many doctors per 10,000 people does Tunisia have, and Morocco? Then tell me what the Tunisian
+> catalogue publishes about health.
+
+The assistant takes each figure from its own source. Ask it to name the source beside each one, and do
+not expect two sources to agree to the unit: they count at other dates and by other rules. This project
+does not run those two servers, and does not check their answers
+([why they are linked and not copied](../05-architecture/decisions/ADR-0027-international-sources-link-or-read.md)).
 
 ## Citing what you found
 
