@@ -1,66 +1,77 @@
 # Architecture overview
 
-This document answers one question for a contributor: what do the nine programs share, and
-what differs from portal to portal? Each property below can be checked, and where a test
-checks it, the test is named. The inventory (which crates exist, which binaries, how many
-tools, where the caches are) is in
-[`repo-architecture.md`](../05-architecture/repo-architecture.md), which is generated from
-the tree in eight marked regions, so its numbers are the ones to trust. This document does
-not restate it.
+What do the nine programs share, and what differs from one source to the next? This page
+answers that for a contributor. Each property can be checked, and where a test checks it, the
+test is named.
 
-Eleven sources are specified in [`../02-server-specs/`](../02-server-specs/). Nine binaries
-are built, from three server-side crates.
-[`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) records why the rest are not.
+![A person asks an AI assistant. The assistant calls the programs of this family, which only read. They ask seventeen public sources over HTTPS, or HTTP for the two that offer nothing else. In remote mode a proxy stands before the program, and in OAuth mode an authorization server gives its public keys.](../assets/diagrams/system-context.svg)
 
-![Each program is served by one of five server implementations. All of them share the same dispatch, result envelope, transport entry point and HTTP client, and only the HTTP client reaches a portal.](../assets/diagrams/server-implementations.svg)
+| To find | Read |
+|---|---|
+| Which crates, programs and tools exist | [`repo-architecture.md`](../05-architecture/repo-architecture.md), generated from the tree |
+| What each source is and what this project does with it | [`../02-server-specs/`](../02-server-specs/), twenty documents |
+| Why four of those sources have no program | [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) |
 
-## The shape of the problem
+## The problem
 
-Eight upstream data sources are served. Four run CKAN's Action API (three of them answer,
-on three different CKAN versions), one is a Prognoz BI box answering plain XML over HTTP,
-and three have no API at all: two are read as HTML, and the finance ministry's workbooks are
-found on its pages. The transport portal has not answered since
-2026-10-12. Two portals serve no HTTPS. One ships a broken TLS chain. Three are
-intermittently flaky ([`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) has the
-dated measurements).
+Seventeen sources are read. They speak five ways, and several answer only some of the time.
 
-A model asking a question should not have to know any of that. The architecture makes eight
-unlike, unreliable sources answer in one shape, and shows in each answer the ways in which
-they differ.
-
-## What is identical in all nine binaries
-
-Each property in this table holds today and lives in one place:
-
-| Invariant | Where it lives | Notes |
+| Kind of source | How it is read | How many |
 |---|---|---|
-| Protocol version `2026-07-28` | `ServerIdentity` in `tn-mcp-common` | Set explicitly rather than inherited from rmcp's `LATEST`, which was `2025-11-25` until rmcp 3.12, so the claimed revision moves with this repository, not with the SDK. `identity.rs` asserts the pin. |
-| One result envelope, one caveat vocabulary | `ResultEnvelope` and `Caveat` in `tn-mcp-common` | Six variants, each a condition measured in this corpus. A model learns to read caveats once rather than eight phrasings of "approximately". |
-| One error taxonomy | `ToolErrorKind` in `tn-mcp-common` | Nine kinds, each with a retryability answer, so a client can decide what to do without parsing prose. |
-| One instrumented dispatch | `tn_mcp_common::dispatch` | Every tool call gets metrics, a `call_id` span and a response-byte budget. A server that bypasses it ships without all three. |
-| One transport entry point | `tn_mcp_remote::run` | stdio or Streamable HTTP, chosen by `Transport::from_env`. |
-| One HTTP client | `tn-http` | Host allowlist, pinned TLS intermediates, per-host rate and retry. Nothing else in the workspace opens a socket to a portal. |
-| Read-only | everywhere | No write operation exists to be disabled. `tests/conformance/tests/read_only.rs` checks it where it can run. |
+| CKAN portal | Action API, three different CKAN versions among those that answer | 5 |
+| INS statistics portal | plain XML over HTTP | 1 |
+| Ministry portal without an API | HTML pages, and the workbooks they link | 2 |
+| Publisher of files | workbooks, PDF reports, tables and posts on its own site | 7 |
+| International statistics | the JSON interfaces of Eurostat and UN Comtrade | 2 |
+
+The transport portal has not answered since 2026-10-12, two portals serve no HTTPS, one sends
+a broken certificate chain, and eight sites answered only inside Tunisia on 2027-01-01
+([measurements](../04-ops-reference/PORTAL-MATRIX.md)).
+
+A model that asks a question should not have to know any of that. So every source answers in
+one shape, and each answer says where it differs.
+
+## What is identical in all nine programs
+
+![Each of the nine programs is served by one of five server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp and tn-environnement-mcp are served by two servers in tn-html-crawl, and tn-publications-mcp by the one in tn-publications. All five share the same dispatch, result envelope and transport entry point, and all reach a portal only through the tn-http client.](../assets/diagrams/server-implementations.svg)
+
+| What is shared | Where it lives | Why it matters |
+|---|---|---|
+| Protocol version `2026-07-28` | `ServerIdentity` in `tn-mcp-common` | The version claimed is set here and not taken from the SDK, so an update of the SDK cannot change it. `identity.rs` asserts it |
+| One form of answer, one list of caveats | `ResultEnvelope` and `Caveat` in `tn-mcp-common` | Seven caveats, each a condition measured in these sources. A model learns to read them once |
+| One list of errors | `ToolErrorKind` in `tn-mcp-common` | Nine kinds. Each says whether trying again can help |
+| One dispatch | `tn_mcp_common::dispatch` | Every call gets metrics, a `call_id` and a limit on the size of its answer |
+| One way onto the wire | `tn_mcp_remote::run` | stdio or Streamable HTTP, chosen by `Transport::from_env` |
+| One HTTP client | `tn-http` | Host allowlist, pinned TLS intermediates, rate and retry per host. Nothing else opens a connection to a source |
+| Read-only | everywhere | There is no write operation to switch off. `tests/conformance/tests/read_only.rs` checks it |
+
+Every answer has this form, whatever the source:
+
+![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address and the time the data was retrieved, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](../assets/diagrams/result-envelope.svg)
+
+And every failure is one of nine kinds:
+
+![A tree of the nine error kinds. Two are protocol errors: unknown tool and internal. Seven are tool errors that a model can read and act on: invalid arguments, portal unavailable, not found, unsupported resource, host not allowed, budget exceeded and upstream rejected.](../assets/diagrams/tool-error-kinds.svg)
 
 ## What varies by portal
 
-Most of what is portal-specific is a value looked up by host or by `PortalId`:
+Most of it is a value looked up by host or by `PortalId`:
 
 | What varies | Where it is looked up |
 |---|---|
-| The upstream protocol | CKAN Action API (`tn-ckan-client`), Prognoz XML (`tn-ins-client`), HTML (`tn-html-crawl`) |
-| The portal profile | `PortalProfile::of`: dataset counts, DataStore coverage, whether the transport is plaintext |
-| Rate and retry budgets | `RateProfile::for_host` and `RetryPolicy::for_host`. Both carry evidence at the point of definition; a host with a budget must be one the family contacts, and a guard fails the build otherwise |
-| The TLS profile | `TlsProfile::for_host`. One portal needs a pinned intermediate, two serve no HTTPS at all, the rest take the default |
-| Pinned resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml`, committed rather than cached, revalidated by a live test |
+| The protocol of the source | `tn-ckan-client`, `tn-ins-client`, `tn-html-crawl`, `tn-publications` |
+| The portal profile | `PortalProfile::of`: dataset counts, DataStore coverage, plaintext or not |
+| Rate and retries | `RateProfile::for_host` and `RetryPolicy::for_host`, each with its evidence beside it. A test fails for a host that no program contacts |
+| TLS | `TlsProfile::for_host`: a pinned intermediate where the chain is broken, HTTP where there is no HTTPS, the default elsewhere |
+| Pinned resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml`, committed and checked by a live test |
 
-The rest is code that names one portal. A task tool is bound to the portal whose data it
-reads, a table says which tools a server may list, and one function recognises which portal
-a copied dataset came from. The next section lists every such place.
+The rest is code that names one portal: a task tool is bound to the portal it reads, one table
+says which tools a server lists, and one function recognises the portal a copied dataset came
+from.
 
 ### Where a new CKAN portal is added
 
-A fifth CKAN portal touches each place below. `tests/conformance/tests/portal_places.rs`
+A new CKAN portal touches each place below. `tests/conformance/tests/portal_places.rs`
 fails when a source file names a CKAN portal outside its tests and is missing from this
 table, and when a file or a name in the table no longer exists.
 
@@ -76,7 +87,7 @@ table, and when a file or a name in the table no longer exists.
 | `crates/tn-ckan-server/src/catalog.rs` | `harvested_from` | Its hosts, if the national catalog holds copies of its datasets |
 | `crates/tn-ckan-server/src/agri.rs`, `crates/tn-ckan-server/src/climate.rs`, `crates/tn-ckan-server/src/places.rs`, `crates/tn-ckan-server/src/taxi.rs` | The task tools; each names its portal as `PortalId` | A module for its own task tools, if it has any |
 | `crates/tn-ckan-server/resources/openculture.toml`, `crates/tn-ckan-server/resources/transport.toml` | The pinned resource maps | A map of its own, if a task tool reads pinned resources |
-| `servers/tn-agridata-mcp/src/main.rs`, `servers/tn-openculture-mcp/src/main.rs`, `servers/tn-transport-mcp/src/main.rs`, `servers/tn-datagovtn-mcp/src/main.rs` | One program per portal, each a call to `run_binary` | A program of its own. The bundle `tn-opendata-mcp` serves `PortalId::ALL` and needs no change |
+| `servers/tn-agridata-mcp/src/main.rs`, `servers/tn-openculture-mcp/src/main.rs`, `servers/tn-transport-mcp/src/main.rs`, `servers/tn-datagovtn-mcp/src/main.rs` | One program per portal, each a call to `run_binary` | A program of its own, if people would install it alone. The bundle `tn-opendata-mcp` serves `PortalId::ALL` and needs no change; the Humanitarian Data Exchange is read only there |
 | `tests/conformance/src/lib.rs` | `SINGLE_PORTAL_BINARIES` | The new program's name |
 | `tests/conformance/tests/common/mod.rs` | `BINARIES` | The new program and its portal |
 | `tests/conformance/tests/protocol.rs` | `LIST_BUDGET` | The size budget of the new program's tool list |
@@ -84,49 +95,48 @@ table, and when a file or a name in the table no longer exists.
 
 ## The five server implementations
 
-Five server implementations stand behind the nine binaries. They differ in the state each
-holds:
+They differ in what each one holds in memory:
 
-| Implementation | Binaries | State it holds |
+| Implementation | Programs | What it holds |
 |---|---|---|
-| `tn-ckan-server` | 5: the bundled `tn-opendata-mcp` and four single-portal debug builds | One parsed-spreadsheet cache. Discovery and row queries hold nothing between calls. |
-| `tn-ins-client`'s server | `tn-ins-mcp` | Catalogue and dimension-element caches. Only the catalogue goes to disk when `TN_INS_CACHE_DIR` is set; the dimension elements (the indicator dictionary) stay in memory. The two are 67 KB and 2.3 MB, from a slow portal. The program also ships the catalogue recorded on 2026-08-02, used when the portal refuses or does not answer and no cached copy is left. |
-| `tn-html-crawl`'s interior server | `tn-interieur-mcp` | A dataset index and a page cache. The portal has no API, so the index is the product. |
-| `tn-html-crawl`'s environment server | `tn-environnement-mcp` | A workbook list and parsed workbooks. |
-| `tn-publications`' server | `tn-publications-mcp` | The address of each finance workbook, the pages of the lists of documents, the tables parsed from both kinds of file, and the text of the documents read. |
+| `tn-ckan-server` | `tn-opendata-mcp` and four programs for one portal each, for debugging | Parsed spreadsheets. Searches and row queries hold nothing between calls |
+| The server in `tn-ins-client` | `tn-ins-mcp` | The catalogue (67 KB) and the indicator dictionary (2.3 MB). With `TN_INS_CACHE_DIR` the catalogue also goes to disk. The program ships the catalogue recorded on 2026-08-02, for when the portal does not answer |
+| The interior server in `tn-html-crawl` | `tn-interieur-mcp` | An index of the datasets, and pages. The portal has no API, so the index does the work |
+| The environment server in `tn-html-crawl` | `tn-environnement-mcp` | The list of workbooks, and the parsed ones |
+| The server in `tn-publications` | `tn-publications-mcp` | The addresses of files, the lists of documents, parsed tables and the text of documents |
 
-The five share one cache policy, in
-[`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md): a single owner,
-complete-versus-partial publication, and staleness shown as a caveat, never swallowed.
+They share one cache policy: one owner, complete values only, and an age that is always shown
+([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md)).
 
-The server layer (layer C in [`repo-architecture.md`](../05-architecture/repo-architecture.md))
-is deliberately not uniform. The four CKAN portals differ only by profile, so one server
-crate serves all four. INS, the two ministries read as HTML and the publishers of files have a single
-consumer each, so their tools live in their own client crate, and no one-portal server crate
-exists for symmetry.
+The five CKAN portals differ only by profile, so one crate serves them all. Each of the other
+servers has one user, so its tools stay in the crate of its client.
 
 ### The program for publishers of files
 
-`tn-publications-mcp` is for public bodies that put workbooks, PDF reports and tables on their own
-sites ([ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)). It
-reads three. From the finance ministry: six yearly workbooks, a monthly bulletin in PDF, and the text of
-its laws, reports and debt brochures. From the energy ministry: its monthly report, as text and as ten tables, and its
-yearly balances. From the agriculture observatory: the wholesale food prices of each month, which are web pages, and its daily
-rainfall reports, as tables and as text. Its code is the crate `tn-publications`, with one adapter per publisher
+`tn-publications-mcp` reads public bodies that put workbooks, PDF reports and tables on their
+own sites ([ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)).
+Its crate has one adapter per publisher
 ([design](../05-architecture/publications-program.md)).
-[Roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order.
 
-## What the design excludes, and the evidence
-
-Four exclusions were written down before the code existed. They held, and three of them are
-properties you can check:
-
-| Excluded | Evidence |
+| Publisher | What is read |
 |---|---|
-| Microservices | One process per binary. The bundled server reaches four portals from one process, which is what lets its error name a sibling portal to try when one is down. It does not re-run the call there: the caller does ([failure semantics](COMPATIBILITY.md#failure-semantics)) |
-| Dynamic tool registration | Every tool is a typed `#[tool]` with a `JsonSchema` argument struct. The surface is a committed golden file, so a rename shows up as a reviewable diff |
-| Domain logic that depends on the MCP SDK | `agri.rs`, `climate.rs`, `places.rs` and `taxi.rs` contain zero references to `rmcp`; in `tn-ckan-server` the references are in `server.rs`, the boundary, and in one test in `registry.rs` |
-| Transport-bound state | A server value is built per session; nothing a tool returns depends on which transport carried the request |
+| Ministry of Finance | six yearly workbooks, a monthly bulletin in PDF, the text of laws, reports and debt brochures |
+| Energy ministry | the monthly report, as tables and as text, and the yearly balances |
+| Agriculture observatory | wholesale food prices of each month, daily rainfall reports |
+| Central Bank | nine tables of rates, reserves and debt |
+| Public procurement | tenders and their results |
+| Statistics institute, its own site | foreign trade by product and country, the census and a survey as text |
+| Eurostat, UN Comtrade | trade with Tunisia as its partners recorded it |
+| Water observatory | monthly alerts on water cuts, from an association |
+
+## What the design leaves out
+
+| Left out | How you can check it |
+|---|---|
+| Microservices | One process per program. `tn-opendata-mcp` reads five portals from one process, so its error can name another portal to try. The caller makes that second call ([failure semantics](COMPATIBILITY.md#failure-semantics)) |
+| Tools registered while running | Every tool is a typed `#[tool]`. The list is a committed golden file, so a renamed tool shows in review |
+| Domain code that depends on the MCP SDK | `agri.rs`, `climate.rs`, `places.rs` and `taxi.rs` never name `rmcp`. In `tn-ckan-server` only `server.rs`, and one test in `registry.rs`, do |
+| State tied to a transport | A server value is built per session. What a tool returns does not depend on how the request came |
 
 ## Related documents
 

@@ -1,0 +1,73 @@
+// title: One question about a file of a publisher
+// alt: A sequence between an assistant, tn-publications-mcp, its worker process and a publisher's site. The assistant asks for a table of an issue. The program reads the page that lists the files, then downloads the one it needs. The worker reads the file under limits of time and memory. The program checks the sums. If they hold it answers with the rows, the unit and the source. If they do not it refuses the table and gives the address of the file. A second question about the same file costs no request.
+digraph publication_question {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  f5 [kind=stop shape=box fixedsize=true width=7.260 height=1.578 pos="214.4,-326.4!" label=""];
+  a [kind=actor pos="0.0,0!" label=<<B>Assistant</B>>];
+  p [kind=program pos="140.0,0!" label=<<B>tn-publications-mcp</B>>];
+  w [kind=step pos="283.8,0!" label=<<B>Worker</B>>];
+  s [kind=portal pos="400.8,0!" label=<<B>Publisher's site</B>>];
+  b1 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=4.458 pos="140.0,-212.7!" label=""];
+  b2 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=0.475 pos="283.8,-212.5!" label=""];
+  b3 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=1.203 pos="400.8,-133.9!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="-47.0,-319.8!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="475.8,-319.8!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-401.2!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="140.0,-401.2!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="283.8,-401.2!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="400.8,-401.2!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-56.2!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-56.2!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-94.6!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="396.8,-94.6!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="396.8,-120.8!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-120.8!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-147.0!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="396.8,-147.0!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="396.8,-173.2!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-173.2!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-199.4!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="279.8,-199.4!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="279.8,-225.6!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-225.6!"];
+  p21 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-238.6!"];
+  p22 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="159.0,-238.6!"];
+  p23 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="159.0,-252.6!"];
+  p24 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-252.6!"];
+  p25 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-306.8!"];
+  p26 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-306.8!"];
+  p27 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-369.2!"];
+  p28 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-369.2!"];
+  t0 [kind=plain fixedsize=true width=1.562 height=0.169 margin=0 fontsize=9 pos="70.0,-47.6!" label=<read_publication_table>];
+  t1 [kind=plain fixedsize=true width=1.628 height=0.339 margin=0 fontsize=9 pos="211.9,-79.9!" label=<the page that lists the<BR/>files>];
+  t2 [kind=plain fixedsize=true width=1.431 height=0.169 margin=0 fontsize=9 pos="211.9,-112.2!" label=<addresses and titles>];
+  t3 [kind=plain fixedsize=true width=1.562 height=0.169 margin=0 fontsize=9 pos="211.9,-138.4!" label=<the file of that issue>];
+  t4 [kind=plain fixedsize=true width=1.431 height=0.169 margin=0 fontsize=9 pos="211.9,-164.6!" label=<an XLS or a PDF file>];
+  t5 [kind=plain fixedsize=true width=1.562 height=0.169 margin=0 fontsize=9 pos="211.9,-190.8!" label=<read it, within limits>];
+  t6 [kind=plain fixedsize=true width=0.969 height=0.169 margin=0 fontsize=9 pos="211.9,-217.0!" label=<cells or text>];
+  t7 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="216.9,-245.6!" label=<check labels and sums>];
+  t8 [kind=plain fixedsize=true width=1.299 height=0.169 margin=0 fontsize=9 pos="70.0,-298.2!" label=<rows, unit, source>];
+  t9 [kind=plain fixedsize=true width=1.694 height=0.339 margin=0 fontsize=9 pos="70.0,-354.5!" label=<refused, with the file's<BR/>address>];
+  g5 [kind=plain fixedsize=true width=0.292 height=0.17 margin=0 fontsize=9 pos="-30.5,-279.6!" label=<<B>alt</B>>];
+  g5g [kind=plain fixedsize=true width=0.847 height=0.17 margin=0 fontsize=9 pos="36.5,-279.6!" label=<[they hold]>];
+  h5_0 [kind=plain fixedsize=true width=0.986 height=0.17 margin=0 fontsize=9 pos="41.5,-328.8!" label=<[they do not]>];
+
+  a -> p3 [kind=no arrowhead=none];
+  p -> p4 [kind=no arrowhead=none];
+  w -> p5 [kind=no arrowhead=none];
+  s -> p6 [kind=no arrowhead=none];
+  p7 -> p8;
+  p9 -> p10;
+  p11 -> p12 [kind=back arrowhead=vee];
+  p13 -> p14;
+  p15 -> p16 [kind=back arrowhead=vee];
+  p17 -> p18;
+  p19 -> p20 [kind=back arrowhead=vee];
+  p21 -> p22 [arrowhead=none];
+  p22 -> p23 [arrowhead=none];
+  p23 -> p24;
+  p25 -> p26 [kind=back arrowhead=vee];
+  p27 -> p28 [kind=no];
+  p1 -> p2 [kind=no arrowhead=none];
+}

@@ -948,16 +948,26 @@ fn differences(
 /// 26,275 bytes. The wholesale food prices for #589: 26,646 bytes. The daily rainfall for #586:
 /// 26,953 bytes, and its two tables for #587: 27,252 bytes.
 /// The argument `find` of its tables for #659: 27,425 bytes.
+///
+/// Raised again for #611: every answer says what kind of publisher it comes from
+/// (`publisher_kind`), and the CKAN servers read a fifth portal, `hdx`, whose records name who
+/// collected the data and what limits it. 99,211 bytes (`tn-opendata-mcp`), 24,495
+/// (`tn-ins-mcp`), 12,532 (`tn-environnement-mcp`), 20,495 (`tn-interieur-mcp`), 27,689
+/// (`tn-publications-mcp`), 78,272 (`tn-agridata-mcp`), 53,395 (`tn-datagovtn-mcp`), 63,869
+/// (`tn-transport-mcp`) and 63,860 (`tn-openculture-mcp`).
+///
+/// Raised again for #595, #600, #602 and #612, for `tn-publications-mcp` alone: two tools and
+/// seventeen publications more, 39,311 bytes.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 97_200),
-    ("tn-ins-mcp", 24_250),
-    ("tn-environnement-mcp", 12_450),
-    ("tn-interieur-mcp", 20_500),
-    ("tn-publications-mcp", 27_600),
-    ("tn-agridata-mcp", 76_450),
-    ("tn-datagovtn-mcp", 51_800),
-    ("tn-transport-mcp", 62_160),
-    ("tn-openculture-mcp", 62_160),
+    ("tn-opendata-mcp", 99_300),
+    ("tn-ins-mcp", 24_600),
+    ("tn-environnement-mcp", 12_620),
+    ("tn-interieur-mcp", 20_600),
+    ("tn-publications-mcp", 39_650),
+    ("tn-agridata-mcp", 78_370),
+    ("tn-datagovtn-mcp", 53_500),
+    ("tn-transport-mcp", 63_970),
+    ("tn-openculture-mcp", 63_960),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

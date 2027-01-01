@@ -1,0 +1,21 @@
+// title: The statistics portal since December 2026
+// alt: A timeline of the statistics portal. 7 December 2026: it still gave data to GitHub's runners. 11 December: every request from the development network is refused with IncorrectRequest. 21 December: refused from both networks, whatever is sent. 1 January 2027: its web pages answer a probe in Tunis and none abroad; a data request from Tunisia has not been tried.
+digraph ins_refusal {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  a0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0,0!"];
+  a1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="540,0!"];
+  a0 -> a1;
+  d1 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="32.4,0!"];
+  c1 [kind=ok pos="32.4,46!" label=<<B>It gives data</B><BR/><small>7 December,<BR/>GitHub's runners</small>>];
+  d1 -> c1 [arrowhead=none];
+  d2 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="140.4,0!"];
+  c2 [kind=stop pos="140.4,-46!" label=<<B>Refused</B><BR/><small>11 December,<BR/><code>IncorrectRequest</code></small>>];
+  d2 -> c2 [arrowhead=none];
+  d3 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="334.8,0!"];
+  c3 [kind=stop pos="334.8,46!" label=<<B>Refused in both</B><BR/><B>networks</B><BR/><small>21 December,<BR/>whatever is sent</small>>];
+  d3 -> c3 [arrowhead=none];
+  d4 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="518.4,0!"];
+  c4 [kind=step pos="518.4,-46!" label=<<B>Pages answer in</B><BR/><B>Tunis</B><BR/><small>1 January 2027,<BR/>data not tried</small>>];
+  d4 -> c4 [arrowhead=none];
+}

@@ -15,6 +15,8 @@ it or reviews it.
 | Evidence | [`RECON-2026-12-27.md` § 2](../07-reference/RECON-2026-12-27.md#2-the-energy-ministry-wwwenergieminesgovtn) and [§ 6](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly) |
 | Recorded files | [`fixtures/publications/energiemines/`](../../fixtures/publications/README.md) |
 
+![One page of the ministry links the files. The link text says whether a file is a monthly report or a yearly balance, and for which period. A monthly report gives eight tables whose figures are checked against the page's own sums, and its text. A yearly balance gives one table whose every figure stands in two sums, and its text. A report on a balance gives text. The other files are not offered.](../assets/diagrams/energy-files.svg)
+
 ## Contents
 
 - [1. Who asks what](#1-who-asks-what)
@@ -40,10 +42,10 @@ it or reviews it.
 | What does the country pay for its energy imports? | `energiemines/monthly-report` |
 | How much energy did industry, transport and homes use in 2025? | `energiemines/annual-balance` |
 
-The older series stay where they are. The ministry files its electricity, gas, oil and demand series in the
+**Older series are elsewhere.** The ministry files its electricity, gas, oil and demand series in the
 national catalogue, and `tn-opendata-mcp` reads them
 ([user guide](../04-ops-reference/USER-GUIDE.md#energy-figures)). The catalogue also has the balances of 2010 to
-2013, 2015 and 2016, all PDF files. The first four are pictures in one file, and the other two are earlier editions
+2013, 2015 and 2016, all PDF files: the first four are pictures in one file, and the other two are earlier editions
 ([§ 3](#the-yearly-balance)).
 
 ## 2. The page and its files
@@ -145,12 +147,20 @@ rates. The program refuses the table, and says why, when
 - most growth rates of a column do not fit the years they compare, which is what two exchanged years look like;
 - more than one figure in ten disagrees with the figures around it.
 
-Otherwise each figure is held against the page's own arithmetic. The resources are the sum of oil, LPG, gas
-and primary electricity. Gas is production and royalty. The demand is the sum of its three parts, and the
-balance is resources less demand. The national company's electricity is the sum of its five sources, the national
-production that of the producers, and what was available that production with the trade added. Each sum may be off by
-what rounding allows. A figure that fails is left out and named in `left_out`. Poppler, a program that shares no
-code with this one, finds every row that is given on the same page.
+Otherwise each figure is held against the page's own arithmetic:
+
+| Total | Is the sum of |
+|---|---|
+| resources | oil, LPG, gas and primary electricity |
+| gas | production and royalty |
+| demand | its three parts |
+| balance | resources less demand |
+| the national company's electricity | its five sources |
+| the national production of electricity | that of the producers |
+| the electricity that was available | the national production, with the trade added |
+
+Each sum may be off by what rounding allows. A figure that fails is left out and named in `left_out`. Poppler, a
+program that shares no code with this one, finds every row that is given on the same page.
 
 | `table` | Rows given, in all reports | Figures that fail |
 |---|---|---|
@@ -185,19 +195,14 @@ unit of the balance, is read.
 
 **What a reader gets wrong.** The answer's note, or this page, says each of these:
 
-- **A month is a running total.** The figure under October 2026 is January to October. The report does not
-  print October alone.
-- **The deficit is printed twice.** The gas that Algeria leaves as a royalty for its pipeline counts as a
-  national resource in one line and not in the other: −5,923 and −6,474 ktep at the end of October 2026.
-- **The balance is not the whole of energy.** Its notes say that it leaves out biomass, the fields' own use and
-  the compression stations of the pipeline. Demand for petroleum products leaves out lubricants, bitumen and
-  white spirit.
-- **Electricity for the producers' own use** counts in the national production from January 2024 on. The totals of
-  2022 and 2023 leave it out, though the line is there. A note in the answer says so.
-- **The last month is provisional.** The report marks figures with `(*)`, and calls the last month's demand for
-  products and half of the sales at low voltage an estimate. The column of this year has the status `provisional` when a note under the table says
-  so, and `result` otherwise, as in 2017.
-- **Trade is not the customs' trade.** It is built from what the companies declare, as its note (1) says.
+| | |
+|---|---|
+| A month is a running total | The figure under October 2026 is January to October. The report does not print October alone. |
+| The deficit is printed twice | The gas that Algeria leaves as a royalty for its pipeline counts as a national resource in one line and not in the other: −5,923 and −6,474 ktep at the end of October 2026. |
+| The balance is not the whole of energy | Its notes say that it leaves out biomass, the fields' own use and the compression stations of the pipeline. Demand for petroleum products leaves out lubricants, bitumen and white spirit. |
+| Electricity for the producers' own use | Counts in the national production from January 2024 on. The totals of 2022 and 2023 leave it out, though the line is there. A note in the answer says so. |
+| The last month is provisional | The report marks figures with `(*)`, and calls the last month's demand for products and half of the sales at low voltage an estimate. The column of this year has the status `provisional` when a note under the table says so, and `result` otherwise, as in 2017. |
+| Trade is not the customs' trade | It is built from what the companies declare, as its note (1) says. |
 
 ### The yearly balance
 
@@ -215,54 +220,58 @@ The rows are the same 45 in most years, and the columns 22 to 25. Coke stands in
 2010 to 2012 and in 2016, other fuels in 2010, and refinery gas in 2010 and from 2016. The liquids drawn from
 natural gas are headed `GPL primaire` until 2015 and `Liquides de gaz` since.
 
-**How it is read.** The headings are drawn in pieces on three lines and stand in the middle of their columns, and the
-figures stand at the right. A figure belongs to the last heading whose middle lies left of its right edge. The
-balance of 2021 is drawn along the side of its page, so the program turns the page first. The table is
-refused, with the reason, when a heading is unknown or missing, the unit is not `ktep`, the year over the table is not
-that of the title, or one of the 13 main rows is gone.
+| Step | Rule |
+|---|---|
+| Find the column | The headings are drawn in pieces on three lines and stand in the middle of their columns; the figures stand at the right. A figure belongs to the last heading whose middle lies left of its right edge |
+| Turn the page | The balance of 2021 is drawn along the side of its page, so the program turns it first |
+| Refuse the table, with the reason | A heading is unknown or missing, the unit is not `ktep`, the year over the table is not that of the title, or one of the 13 main rows is gone |
+| Check across | The forms of energy add up to all energy |
+| Check down | The gross consumption is production, imports and stock changes less exports and bunkers, and so on to the statistical difference |
+| Leave out | A row or a figure that fails is left out and named |
 
-**How it is checked.** Each figure stands in two sums. Across a row the forms of energy add up to all energy. Down a
-column the gross consumption is production, imports and stock changes less exports and bunkers, and so on to the
-statistical difference. On 2026-12-28 every one of these sums held in all 16 years, and Poppler found all 716 rows. A
-row or a figure that fails is left out and named.
+On 2026-12-28 every one of these sums held in all 16 years, and Poppler found all 716 rows.
 
 **What a reader gets wrong.** The answer says the first three:
 
-- **Some of it is an estimate.** By the ministry's note on method, biomass is a projection from a survey of 1997.
-  Diesel, LPG, kerosene and fuel oil are shared among the sectors by keys drawn from the sales. Gas and electricity by
-  sector come from the national company.
-- **The royalty in gas is an import here,** and a national resource in the first deficit of the monthly report. The
-  balance also has biomass and the fields' own use, which the monthly report leaves out. The two do not compare.
-- **A balance is corrected for years.** Page 1 names the edition since 2015, and `notes` repeats it: that of 2025 is
-  `Version 2 : Novembre 2026`. All years from 2010 to 2022 were changed in 2023, when solar power was estimated anew.
-- **The copies in the national catalogue are older.** Of the 314 figures of 2015, 275 are the same there and 39 differ, by
-  8 ktep at most.
-- **An empty cell is not listed.** The page leaves it empty, and does not say whether it means nothing or not known.
+| | |
+|---|---|
+| Some of it is an estimate | By the ministry's note on method, biomass is a projection from a survey of 1997. Diesel, LPG, kerosene and fuel oil are shared among the sectors by keys drawn from the sales. Gas and electricity by sector come from the national company. |
+| The royalty in gas is an import here | In the first deficit of the monthly report it is a national resource. The balance also has biomass and the fields' own use, which the monthly report leaves out. The two do not compare. |
+| A balance is corrected for years | Page 1 names the edition since 2015, and `notes` repeats it: that of 2025 is `Version 2 : Novembre 2026`. All years from 2010 to 2022 were changed in 2023, when solar power was estimated anew. |
+| The copies in the national catalogue are older | Of the 314 figures of 2015, 275 are the same there and 39 differ, by 8 ktep at most. |
+| An empty cell is not listed | The page leaves it empty, and does not say whether it means nothing or not known. |
 
 ## 4. Data model
 
-The one of [MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model): an issue has `issue`, `title`,
-`period_start`, `period_end` and `file`. A text has `pages`, each with its number in the file and its
-`text`. Nothing is added to the ministry's words, and no figure is taken out of them.
+![A class diagram. A PublicationTable belongs to a publication and an issue, and has a unit, a note, known faults and what was left out. It has columns, each with a label, a year, the months it covers, a status and its place in the file. It has rows, each with a label, a unit, the row it is a share of, its place, and values that stand under the label of their column.](../assets/diagrams/publication-table-type.svg)
+
+![A class diagram. A PublicationText has the publication, the issue, the pages where the words were found, how many pages the file has and the next page to ask for. It has one or more PageText: the number of the page in the file, and its text.](../assets/diagrams/publication-text-type.svg)
+
+The same as in [MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model). An issue has `issue`, `title`, `period_start`,
+`period_end` and `file`. In a text nothing is added to the ministry's words, and no figure is taken out.
 
 A yearly balance has columns with a `name`, such as `natural gas`, and each value stands under it. Its `note` says
 what is not measured.
 
-A table of the monthly report has the fields of a table of the budget bulletin. Its columns run from the oldest, such as
-`January-October 2015 result`, `2025 result`, `January-October 2025 result` and `January-October 2026
-provisional`. `at` gives the place on the page: the whole year stands first there. `of` names the row a row is
-part of, `notes` holds the footnotes, and `printed` the row as it stands on the page with its two growth rates,
-which belong to no year and have no value of their own. The labels are the ministry's, spelled out, with
-their meaning in English.
+A table of the monthly report has the fields of a table of the budget bulletin:
+
+| Field | What it holds |
+|---|---|
+| columns | from the oldest: `January-October 2015 result`, `2025 result`, `January-October 2025 result`, `January-October 2026 provisional` |
+| `at` | the place on the page, where the whole year stands first |
+| `of` | the row a row is part of |
+| `notes` | the footnotes |
+| `printed` | the row as it stands on the page, with its two growth rates, which belong to no year and have no value of their own |
+| labels | the ministry's, spelled out, with their meaning in English |
 
 The text of a page is the text of the PDF, line by line. A row of a table is one line, and its numbers stand
 in the order of the columns. Two things are lost, so a figure must be checked on the page the source address
 opens, and the note of each publication says so:
 
-- **An empty cell leaves no trace.** In the trade table the total of the imports in tonnes is not printed, and
-  the row starts with the next unit. In the text of a yearly balance nothing tells which form of energy a number
-  belongs to: read its table.
-- **The heading can come after the table**, as on page 17.
+| | |
+|---|---|
+| An empty cell leaves no trace | In the trade table the total of the imports in tonnes is not printed, and the row starts with the next unit. In the text of a yearly balance nothing tells which form of energy a number belongs to: read its table. |
+| The heading can come after the table | As on page 17. |
 
 ## 5. Query patterns
 
@@ -284,7 +293,7 @@ Read from the October 2026 report and the balance of 2025 on 2026-12-28.
 
 `list_publications`, `list_publication_issues`, `read_publication_table`, `read_publication_text`, `search` and
 `fetch`, all read-only, described in the
-[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools).
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--public-figures-from-publishers-own-sites-8-tools).
 There is no tool for this ministry alone. `read_publication_table` reads the tables of § 3. For a
 report on a balance it names `read_publication_text`.
 
@@ -298,13 +307,14 @@ properties of a file, which name an employee.
 
 ## 7. Access, pace and security
 
-- HTTPS only, through the ordinary certificate store. The certificate is due for renewal on 2027-06-23.
-- No account and no key. One request a second.
-- A report is up to 5 MB. In good moments it came in two to three seconds. On 2026-12-28 some downloads were
-  not complete after 120 seconds, which is the longest the program waits.
-- The files are untrusted input. A PDF is parsed in the worker process with its time and memory limits
-  ([`parser-worker.md`](../05-architecture/parser-worker.md)).
-- Only `www.energiemines.gov.tn` may be reached. A link to another host is not followed.
+| Subject | Rule |
+|---|---|
+| Transport | HTTPS only, through the ordinary certificate store. The certificate is due for renewal on 2027-06-23 |
+| Access | no account, no key |
+| Pace | one request a second |
+| Time | a report is up to 5 MB and came in two to three seconds at best. On 2026-12-28 some were not complete after 120 seconds, the longest the program waits |
+| Files | not trusted: a PDF is read in the worker process, with limits of time and memory ([`parser-worker.md`](../05-architecture/parser-worker.md)) |
+| Hosts | `www.energiemines.gov.tn` only. A link to another host is not followed |
 
 ## 8. Errors
 
@@ -319,44 +329,37 @@ properties of a file, which name an employee.
 
 ## 9. Code layout
 
-In the crate `crates/tn-publications`: `energy.rs` reads the page, `issues.rs` turns a link text into an issue
-and a period, `publisher.rs` holds the address of each ministry, and `registry.rs` the two publications with
-the words that find them. `energy_layouts.rs` pins the heading, the rows and the sums of each table, and
-`energy_report.rs` reads its head and its rows. The checks and the answer are shared with the budget bulletin, in
-`report_table.rs`. `energy_balance.rs` reads the yearly balance. The tools are in `server.rs` and know no ministry.
+| File in `crates/tn-publications` | What it does |
+|---|---|
+| `energy.rs` | reads the page |
+| `issues.rs` | turns a link text into an issue and a period |
+| `publisher.rs` | holds the address of each ministry |
+| `registry.rs` | the two publications, with the words that find them |
+| `energy_layouts.rs` | pins the heading, the rows and the sums of each table |
+| `energy_report.rs` | reads the head and the rows of a table |
+| `energy_balance.rs` | reads the yearly balance |
+| `report_table.rs` | the checks and the answer, shared with the budget bulletin |
+| `server.rs` | the tools, which know no ministry |
 
 ## 10. Tests
 
-In `crates/tn-publications/tests/energy_reports.rs`, against the page recorded on 2026-12-28:
+| | Monthly reports: list and text | Monthly reports: tables | Yearly balances |
+|---|---|---|---|
+| File | `crates/tn-publications/tests/energy_reports.rs` | `energy_tables.rs` | `energy_balances.rs` |
+| Recorded | the page of 2026-12-28, page 5 of October 2026 | October 2026, March 2024, September 2017 | 2025, 2021, 2010 |
+| Typed from the image | | every figure of October 2026, but for the trade in oil equivalent and in tonnes, where a few are | figures of all three years |
+| Second reader | the 86 months are those counted by hand | every row is a line Poppler finds (`second-reader-energy.tsv`) | the same (`second-reader-balances.tsv`), and the English page of 2025 has the same figures |
+| Refused | a page that lost its reports or its balances | eleven changes to the head, the unit or a row: another year, month or unit, a word nobody pinned, a missing row; and two exchanged years, though every sum still holds | an unknown or missing heading, another unit, another year, a missing main row |
+| Left out and named | the months 2018, January 2020 and November 2026 are said to be missing | a wrong total; the rest of the table stays | a row that does not add up across; the rest stays |
 
-- The 86 months are those counted by hand, and every report counts from January.
-- The 16 balances, the five reports on them and the review of ten years are listed.
-- A month of 2018, January 2020 and November 2026 are said to be missing.
-- One request serves both lists.
-- A page that lost its reports or its balances is refused.
-- Page 5 of the October 2026 report is recorded, and its table stands in the text.
-- Questions in French, English and Arabic find the report.
+Other rules that a test holds:
 
-In `energy_tables.rs`, on the table pages of the reports of October 2026, March 2024 and September 2017:
-
-- Every figure of October 2026 is that typed from the image of the page, in all tables but the trade in oil equivalent
-  and in tonnes, where a few are.
-- Every row of the three reports recorded is a line that Poppler finds (`second-reader-energy.tsv`).
-- Eleven changes to the head, the unit or a row are each refused: another year, month or unit, a
-  word nobody pinned, a missing row.
-- Two exchanged years are refused, though every sum still holds.
-- A wrong total is left out and named, and the rest of the table stays.
-- A total is not held against a line that the ministry left out, and may leave out what producers make for
-  their own use.
+- One request serves both lists: the 86 reports, each counting from January, and the 16 balances with the five reports on them and
+  the review of ten years.
+- A total is not held against a line that the ministry left out, and may leave out what producers make for their own use.
 - The production under the heading of the sales is read, and the answer says so.
-
-In `energy_balances.rs`, on the balances of 2025, 2021 and 2010:
-
-- Figures typed from the image of the page stand in their row and column, in all three years.
-- Every row is a line that Poppler finds (`second-reader-balances.tsv`), and the English page of 2025 has the same figures.
-- An unknown or missing heading, another unit, another year or a missing main row is refused.
-- A row that does not add up across is left out and named, and the rest of the table stays.
 - Without a year the newest balance is read, not the report on it. The whole table fits one answer.
+- Questions in French, English and Arabic find the report.
 
 ## 11. Deployment
 

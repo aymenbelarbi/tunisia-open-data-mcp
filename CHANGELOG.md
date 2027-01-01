@@ -8,10 +8,38 @@ Version 1.0.0 is the first release made for the public. The versions below it we
 2026-12-21: [How the versions were renumbered](#how-the-versions-were-renumbered) gives the
 number each one carried before.
 
+![A timeline from 21 December 2026 to 1 January 2027. 21 December: version 1.0.0, the first for the public. 22 December: versions 1.1.0 to 1.3.0, closer to the protocol's text. 23 December: version 1.4.0, sessions and OAuth. 28 December: versions 1.5.0 to 1.7.0, the budget, finance laws and energy. 1 January: version 1.9.0, rain, food prices, the Central Bank, tenders, trade, the census, water cuts and humanitarian data.](docs/assets/diagrams/versions-since-first.svg)
+
 ## Unreleased
 
 ### Added
 
+- The website has a page of all 17 sources by publisher, with a table that finds the source for a subject (#795).
+
+### Changed
+
+- Dependencies updated, among them `rmcp` 3.17.1, `calamine` 0.41, `tokio` 1.55 and `flate2` 1.2. `quick-xml` stays on 0.42, the line `calamine` uses (#650, #652, #786, #791).
+
+### Documentation
+
+- Every document has diagrams in one theme, each of the type that fits its subject: sequences, state machines, decision trees, class and component diagrams, C4 and network views, timelines and bars. Long passages became tables (#796).
+
+## v1.9.0 — 2027-01-01
+
+Version 1.9.0 brings eight more sources. `tn-publications-mcp` reads wholesale food prices, daily rain, the Central Bank's rates, reserves and external debt, public tenders and who won them, Tunisia's foreign trade by product and country, what partner countries recorded of the same trade, the files of the census of 2024, and the water cuts that citizens reported. `tn-opendata-mcp` reads the Humanitarian Data Exchange. Eight of the Tunisian sites answered only inside Tunisia on the day of this version, the Central Bank, public procurement and the statistics institute among them: use the programs from there. No workbook of the census has been opened by this project. Election results are not read, because the elections authority asks programs to leave its files alone. No tool of an earlier version changed its name. Version 1.8.0 was not made.
+
+### Added
+
+- The Central Bank's tables: exchange rates by day, month and year, the policy, money market and savings rates, monetary operations, external payments and the external debt by sector and term. `read_publication_table` takes `publication="bct/daily-rates"` and eight others, with a day, a month or a year as `issue`. The site answers only inside Tunisia (#600).
+- Public tenders and their results: the new tool `search_public_procurement` finds them by words and days, and with `award` gives the amount and the company that won. A person who won is not named. The site answers only inside Tunisia (#601, #602).
+- Tunisia's foreign trade by product, country and month since January 2020, from the statistics institute's own files: the new tool `get_foreign_trade`, with the product's code or a French word, and the country in English, French or Arabic. The direction is `from_tunisia` or `to_tunisia`, because one country's export is the other's import (#593, #595, #616).
+- What partner countries recorded of the same trade, from Eurostat and UN Comtrade, with the same tool. Each answer says whose record it is and why two records differ (#612).
+- Water cuts and other water problems that citizens reported, by month since January 2021: `read_publication_text` takes `publication="watchwater/monthly-alerts"` and a month, or a year for its summary. They come from an association, and each answer says that they are reports and not measurements (#605, #606).
+- Election results are not read, because the elections authority's `robots.txt` asks programs to leave its files alone. The reports are listed for people to open (#607, #608).
+- The files of the census of 2024 and of the household survey of 2021: `list_publication_issues` lists them by name and `read_publication_text` gives a workbook sheet by sheet. No workbook of them has been opened by this project, because the site answers only inside Tunisia (#594, #596).
+- `scripts/probe-from-tunisia.py` asks each source from a network in Tunisia and from France, and prints which answered (#553).
+- The Humanitarian Data Exchange: 161 datasets on Tunisia from the United Nations, the World Bank and others, such as refugees since 1951, rainfall by area and daily port traffic. `tn-opendata-mcp` reads it as `portal="hdx"`, and `search` covers it. Its texts are English, so search in English (#611).
+- Every result says what kind of publisher it comes from, in `source.terms.publisher_kind` (#611).
 - The wholesale prices of fruit, vegetables and fish at Bir El Kassaa, the market near Tunis, for 46 months from July 2021 to July 2026: the average price, the quantity and the days a product was seen, each beside the same month of the year before. `read_publication_table` takes `publication="onagri/wholesale-prices"` and a month such as `issue="2026-07"`. The agriculture observatory publishes them as web pages. Each printed change is checked against its two values, and a file whose layout changed is refused (#569, #589).
 - `read_publication_table` takes `find`: one row by its name, as the file writes it, such as `find="TVA"`, `find="خوخ"` or `find="جندوبة"`. A name that is not in the table gets the names that are (#659).
 - The tables of the full rainfall reports: `read_publication_table` takes `publication="onagri/daily-rainfall"` and returns the six regions and the country, or with `table="stations"` some 120 stations, with the rain of the day, the month and the season beside the usual amount and that of last season. Without `issue` it reads the newest report that has the table, because most of 2026 are short lists. Each share and difference is checked against its amounts, and each average against its stations: what the page itself contradicts is left out and named, 1.4% of the figures in 65 reports (#587).
@@ -20,6 +48,10 @@ number each one carried before.
 
 ### Fixed
 
+- The descriptions of `tn-publications-mcp` and `tn-opendata-mcp`, in the one-file bundles, in what the programs tell a client, in the README and on the bundles page, name every site they read. A test fails when a bundle leaves one out (#591).
+- A hidden sheet of a workbook is no longer given to a reader who asks for the text of a publication, and the first page names it (#594).
+- A Tunisian site that gives no answer is no longer reported as if it were down. The error says that some sites answer only inside Tunisia: on 2027-01-01 the national catalogue, the statistics, environment and energy sites and the finance ministry's answered a probe in Tunis and none abroad ([measured](docs/07-reference/REVERIFY-2027-01-01.md)) (#553).
+- README, known limitations, portal matrix, specifications, runbooks and website said of such sites that they refuse or do not answer. They now say from where. The transport portal does not answer in Tunis either (OA-22) (#553).
 - PDFs whose Arabic is drawn in a font of the family Sultan can be read. These fonts store Arabic letters under Latin signs, so `الولاية` came as `íè÷çÖ]`. Every program that reads PDFs gains from it: 94 of the 125 short rainfall lists of 2026 had no names of stations before (#657).
 - A decimal comma or point that a PDF draws after the digits around it is put where the page shows it: `7,5` came as `75,` in one rainfall list (#657).
 
@@ -212,7 +244,7 @@ Version 1.2.0 changes no tool, argument or result. It is the first version check
 
 ### Changed
 
-- On Linux a program reads and writes its standard streams on its event loop when they are anonymous pipes or connected Unix stream sockets. A `ping` over stdio took 0.033 to 0.047 ms where 1.1.0 took 0.081 to 0.100 ms, and back-to-back calls rose from 8,457 to 10,144 per second to 19,759 to 23,599. On other systems, and for a terminal, a file or a named pipe, nothing changes. After input ends, an answer the client has not finished reading within five seconds is cut on those paths, where the blocking handles wait for the reader (#514). Version 1.2.1 removes the cut: [`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md#after-input-ends-a-reader-that-never-reads-keeps-the-program-running).
+- On Linux a program reads and writes its standard streams on its event loop when they are anonymous pipes or connected Unix stream sockets. A `ping` over stdio took 0.033 to 0.047 ms where 1.1.0 took 0.081 to 0.100 ms, and back-to-back calls rose from 8,457 to 10,144 per second to 19,759 to 23,599. On other systems, and for a terminal, a file or a named pipe, nothing changes. After input ends, an answer the client has not finished reading within five seconds is cut on those paths, where the blocking handles wait for the reader (#514). Version 1.2.1 removes the cut: [`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md#an-answer-that-is-not-finished-ten-seconds-after-the-input-ends-is-dropped).
 - In remote mode a server reached at a loopback name serves a request whose `Origin` is the address it was sent to. Every other origin is still refused unless it is listed, and a request for another host is still refused whatever its origin. The rule is off for a request that carries a forwarding header or a `Sec-Fetch-Site` that is not `same-origin`, and when the Host allowlist names no loopback address. Behind a proxy, pass `Host` through. [ADR-0019](docs/05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md) records the rule (#512).
 - 2026-12-22: OA-42 is done. The protocol's conformance suite and the MCP Inspector were run against all eight programs, and the item is removed from the owner's page (#511).
 - 2026-12-22: version 1.1.0 was built from commit `7df3412` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#508).
@@ -966,6 +998,7 @@ Until 2026-12-21 the numbers 1.6.0 and 1.7.0 named the versions now numbered 0.1
 |---|---|---|
 | 1.6.0 | (new) | 2026-12-28 |
 | 1.7.0 | (new) | 2026-12-28 |
+| 1.9.0 | (new) | 2027-01-01 |
 | 1.5.0 | (new) | 2026-12-28 |
 | 1.4.0 | (new) | 2026-12-23 |
 | 1.3.0 | (new) | 2026-12-22 |

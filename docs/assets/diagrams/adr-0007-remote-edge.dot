@@ -1,0 +1,24 @@
+// title: What a remote request passes before a tool runs
+// alt: A request over HTTP needs a token the operator issued. An unknown token is refused and counted. A known one has a label, with a rate limit of its own, and then shares one limit for the whole server that protects the portals. Every tool is read-only, and the token is never sent to a portal.
+digraph adr_0007_remote_edge {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  r [kind=actor label=<<B>A request over HTTP</B>>];
+  t [kind=decision label=<Token known?>];
+  l [kind=decision label=<Within this label's<BR/>rate?>];
+  g [kind=decision label=<Within the server's<BR/>rate?>];
+  ok [kind=ok label=<<B>A read-only tool runs</B><BR/><small>the token stays here</small>>];
+  no [kind=stop label=<<B>Refused and counted</B><BR/><small>nobody is locked out</small>>];
+  w [kind=stop label=<<B>Too many requests</B><BR/><small>can be retried</small>>];
+
+  r -> t;
+  t -> l [label="yes"];
+  t -> no [label="no" kind=no];
+  l -> g [label="yes"];
+  l -> w [label="no" kind=no];
+  g -> ok [label="yes"];
+  g -> w [label="no" kind=no];
+}

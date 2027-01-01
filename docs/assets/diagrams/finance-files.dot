@@ -1,0 +1,28 @@
+// title: Three ways the finance ministry's files become answers
+// alt: The ministry's pages link three kinds of file. A yearly workbook is read cell by cell and gives rows with a year and a status. A monthly bulletin is read as seven tables whose sums are checked first. A law, a half-yearly report or a debt brochure is read as text, page by page.
+digraph finance_files {
+  // @style
+  rankdir=LR;
+  nodesep=0.25;
+  ranksep=0.3;
+
+  page [kind=portal label=<<B>Ministry's</B><BR/><B>pages</B>>];
+  book [kind=doc label=<<B>Yearly workbook</B><BR/><small>6 files, since 1986</small>>];
+  bull [kind=doc label=<<B>Monthly bulletin</B><BR/><small>one PDF a month</small>>];
+  text [kind=doc label=<<B>Law, report, brochure</B><BR/><small>PDF</small>>];
+  cells [kind=step label=<<B>Cells</B><BR/><small>the header names the years</small>>];
+  sums [kind=step label=<<B>Seven tables</B><BR/><small>sums checked first</small>>];
+  words [kind=step label=<<B>Words</B><BR/><small>page by page, no OCR</small>>];
+  a [kind=ok label=<<code>read_publication_table</code><BR/><small>figures with unit, year and<BR/>status</small>>];
+  b [kind=ok label=<<code>read_publication_text</code><BR/><small>pages, or those with your<BR/>words</small>>];
+
+  page -> book;
+  page -> bull;
+  page -> text;
+  book -> cells;
+  bull -> sums;
+  text -> words;
+  cells -> a;
+  sums -> a;
+  words -> b;
+}

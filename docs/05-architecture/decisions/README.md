@@ -1,64 +1,45 @@
 # Architecture decision records
 
-This directory holds the architecture decision records (ADRs) of the repository. Use it to
-find which record settled a question, what its status is, and which questions are still open.
-An ADR states one significant choice: the problem, the options with what each gains and costs,
-the proposed choice and its consequences, the accountable owner, and the observable conditions
-under which the choice should be reviewed.
+One record per significant choice: the problem, the options with what each gains and costs, the
+decision, and what would reopen it. Use this page to find the record that settled a question.
 
-The architecture audit of 2026-12-12 wrote the records. Each covers a choice that shapes
-interfaces, data contracts, security boundaries, query semantics, data governance or long-term
-maintainability, and that the audit's question records found undecided, conflicting, or
-decided only implicitly by code. A record is grouped by decision, not by question, so one
-record settles several questions. The audit was removed from the tree on 2026-12-19 (see
-Removed documents in `docs/00-index/DOCS-INDEX.md`); its question ids (Qnnn) and its risk,
-code-review and debt ids, cited in these records, are kept as text.
+Every record opens with a picture of its decision and ends with the conditions for a review. An
+accepted record wins over the prose of any other document
+([precedence rule](../../../CLAUDE.md#precedence-when-documents-disagree)).
 
-## Who decided, and what the statuses mean
+## Who decided, and when
 
-Records ADR-0001 to ADR-0013 were decided on 2026-12-13. The repository owner delegated the
-decisions that day to the AI agent working on this repository, and can reverse any of them.
-ADR-0014 and ADR-0015 were written and decided on 2026-12-19, after the audit: ADR-0014 on the
-owner's request for an MCP App, ADR-0015 on the owner's instruction of 2026-12-13 to decide
-such questions.
-ADR-0016 was written and decided on 2026-12-21: the owner decided the project's name and that
-the current code is version 1.0.0, and the agent decided the number each earlier version takes.
-ADR-0017 was written and decided the same day, on the owner's request that the statistics
-server work again while INS refuses every request.
-ADR-0018 was written and decided on 2026-12-22, on the owner's request of the day before that
-the family cover the energy ministry's published figures.
-ADR-0019 was written and decided the same day, after the protocol's official conformance suite
-reported that every program refused a request from its own `localhost` address.
-ADR-0020 was written and decided the same day, after the comparison of the servers with the
-specification's text left four statements where a server has a choice.
-ADR-0021, ADR-0022 and ADR-0023 were written and decided the same day, to meet the statements
-that comparison still listed: OAuth, sessions over HTTP, and the edges of a stdio session and
-of a result.
-ADR-0024 was decided by the owner on 2026-12-27, and ADR-0025 and ADR-0026 by the agent the day after,
-on the owner's instruction to go ahead with the plan for publishers of files. ADR-0027 was decided by
-the agent on 2027-01-01, on the owner's instruction to ship the rest of that plan.
+The owner delegated these decisions to the AI agent working on this repository and can reverse
+any of them. Records 1 to 13 come from the architecture audit of 2026-12-12. Its question ids
+(Qnnn) and its risk, review and debt ids are kept as text; the audit itself is in
+[git history](../../00-index/DOCS-INDEX.md#removed-documents).
 
-Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
-states what was taken, option by option. Three statuses are in use:
+| Records | Decided | Why they were written |
+|---|---|---|
+| 1 to 13 | 2026-12-13 | The audit found the choice undecided, in conflict, or made only by the code |
+| 14 | 2026-12-19 | The owner asked for an MCP App |
+| 15 | 2026-12-19 | The owner's instruction of 2026-12-13 to decide such questions |
+| 16 | 2026-12-21 | The owner chose the name and version 1.0.0; the agent numbered the earlier versions |
+| 17 | 2026-12-21 | The owner asked for the statistics server to work while INS refuses every request |
+| 18 | 2026-12-22 | The owner asked for the energy ministry's figures |
+| 19 | 2026-12-22 | The protocol's conformance suite reported a refused `localhost` request |
+| 20 to 23 | 2026-12-22 | The comparison with the specification left statements open |
+| 24 | 2026-12-27, by the owner | Which public sources are admitted |
+| 25, 26 | 2026-12-28 | The plan for publishers of files |
+| 27 to 29 | 2027-01-01 | The rest of that plan |
 
-- `ACCEPTED`: every point of the record is decided.
-- `ACCEPTED IN PART`: the points are decided except those the Decision section lists as open,
-  each with what it waits for, either a measurement that does not exist yet or a question only
-  a qualified lawyer can answer.
-- `SUPERSEDED`: a later record, named beside it, takes its place. The text stays as it was.
+| Status | Meaning |
+|---|---|
+| `ACCEPTED` | Every point is decided |
+| `ACCEPTED IN PART` | Decided, except the points its Decision section lists as open, each with what it waits for |
+| `SUPERSEDED` | A later record, named beside it, takes its place. The text stays as it was |
+| `PROPOSED` | Not decided yet. No record is in this state |
 
-A record that was only proposed has status `PROPOSED`; none is left in that state.
+No record draws a legal conclusion. Records 4, 8 and 13 decide the engineering only; the legal
+questions stay open in issues #118 and #146.
 
-No record draws a legal conclusion. [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md),
-[ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md) and
-[ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md) decide the engineering posture only,
-and the legal questions stay open in issues #118 and #146.
-
-In the table below, the Owner column names the role the audit expected to decide, and the
-Status column says what was decided. The owner roles are Product Owner, Technical Lead, Data
-Steward, Security Owner, Commercial Owner and Legal Counsel. Each record names the items of
-[#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) and the existing issues it
-overlaps, so that a decision is taken once and recorded in both places.
+The Owner column below is the role that answers for the record: Product Owner, Technical Lead, Data
+Steward, Security Owner, Commercial Owner or Legal Counsel.
 
 ## Records
 
@@ -91,75 +72,45 @@ overlaps, so that a decision is taken once and recorded in both places.
 | [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md) | One program for publishers of files | ACCEPTED | Technical Lead | None from the audit | [#555](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/555) |
 | [ADR-0026](ADR-0026-tables-in-pdf-reports.md) | Tables in PDF reports | ACCEPTED | Technical Lead | None from the audit | [#557](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/557) |
 | [ADR-0027](ADR-0027-international-sources-link-or-read.md) | International sources: link or read | ACCEPTED | Technical Lead | None from the audit | [#610](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/610) |
+| [ADR-0028](ADR-0028-public-procurement.md) | Public procurement | ACCEPTED | Technical Lead | None from the audit | [#601](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/601) |
+| [ADR-0029](ADR-0029-lines-of-trade-by-exact-key.md) | Lines of trade by exact key | ACCEPTED | Technical Lead | Q061 and Q065, for one source | [#593](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/593) |
 
-Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
-`unknown` when it cannot be established) and its `Decision owner` role.
-`scripts/check-decision-records.sh`, run by `scripts/check-docs.sh`, fails when one of the
-three is missing. An accepted record wins over the prose of any other document; the one
-precedence rule of the repository is in
-[`CLAUDE.md`](../../../CLAUDE.md#precedence-when-documents-disagree).
+A record states its `Status`, its `Date` (`YYYY-MM-DD`, or `unknown`) and its `Decision owner` in
+its first table. `scripts/check-decision-records.sh`, run by `scripts/check-docs.sh`, fails when one
+of the three is missing.
 
-## Open questions
-
-No question is open. One listed here would be a question no record decides, and no document may
-present it as decided. The last, OAuth 2.1 for the remote edge, is decided by
-[ADR-0021](ADR-0021-oauth-resource-server-mode.md).
+No question is open. One listed here would be a question that no record decides.
 
 ## Dependencies between records
 
 ![ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006. ADR-0010 left one case open, a portal that stays unreachable, and ADR-0017 settles it for the INS catalogue. ADR-0004 also comes before ADR-0018: a publisher's terms are read before its site is, which is why the energy ministry's own site is not read. ADR-0007 stands behind ADR-0019: a page that has a server's own loopback origin is served that origin check, and is still refused without a token.](../../assets/diagrams/decision-dependencies.svg)
 
-Some decisions come before others:
+Later records changed earlier ones:
 
-- [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) (what the product is) frames [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md) and [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md).
-- [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md) (authority for reference data) comes before the geography part of [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md).
-- Legal Counsel's review in [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md) and the posture in [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md) come before any commercial model in [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md) and any snapshot store in [ADR-0010](ADR-0010-caching-persistence-and-history.md).
-- [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) (caller identity) comes before entitlements or metering in [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md).
-- The deadline in [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md) is an input to the failure semantics in [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md).
-- The token in [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) stands behind [ADR-0019](ADR-0019-a-server-is-its-own-origin-on-loopback.md): a page that has a server's own loopback origin passes the origin check and is still refused without a token.
-- The rate limit over HTTP is [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md)'s; [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) adds the one over stdio and leaves the first as it is.
-- [ADR-0021](ADR-0021-oauth-resource-server-mode.md) adds a second way to name a caller beside the tokens of [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md), and the session of [ADR-0022](ADR-0022-sessions-for-earlier-revisions.md) belongs to the caller either of them names.
-- [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) replaces decisions 2 and 3 of [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) and amends its decision 1.
-- [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) amends decision 5 of [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) and supersedes [ADR-0018](ADR-0018-energy-figures-from-the-national-catalogue.md). [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md) says where the sources it admits are built, and [ADR-0026](ADR-0026-tables-in-pdf-reports.md) how their PDF tables are read.
+| Record | Changes | How |
+|---|---|---|
+| [ADR-0017](ADR-0017-recorded-ins-catalogue.md) | [ADR-0010](ADR-0010-caching-persistence-and-history.md) | Settles the case it left open: a portal that stays unreachable |
+| [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) | [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) | Adds a rate limit over stdio; the one over HTTP stays |
+| [ADR-0021](ADR-0021-oauth-resource-server-mode.md) | [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) | Adds OAuth beside the operator's tokens |
+| [ADR-0022](ADR-0022-sessions-for-earlier-revisions.md) | [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md), [ADR-0021](ADR-0021-oauth-resource-server-mode.md) | A session belongs to the caller that either of them names |
+| [ADR-0023](ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md) | [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) | Replaces decisions 2 and 3, amends decision 1 |
+| [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) | [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0018](ADR-0018-energy-figures-from-the-national-catalogue.md) | Amends decision 5 of the first, supersedes the second |
+| [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md), [ADR-0026](ADR-0026-tables-in-pdf-reports.md) | [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) | Say where the sources it admits are built, and how their PDF tables are read |
+| [ADR-0029](ADR-0029-lines-of-trade-by-exact-key.md) | [ADR-0005](ADR-0005-query-and-analytical-execution-model.md) | Amends it for one source: lines found by exact keys |
 
-## Where else the repository records decisions
+## Where else decisions are written
 
-A record does not replace the repository's other conventions, and an accepted record is
-reflected back into the document that owns the subject.
+An accepted record is reflected in the document that owns the subject.
 
-- Programme documents. `docs/01-program/COMPATIBILITY.md` is the main decision log in practice.
-  It holds the versioning policy, tables headed "Asked for | Decision" (for example the refusal
-  to make portal hostnames configurable, in its "Fourteen variables the specs asked for and
-  this family does not offer" section), and a ledger of tools built and not built, each with
-  the measurement behind it. Other documents state closed decisions in prose. Streamable HTTP
-  is the only remote transport, and HTTP with server-sent events "is a closed decision, not a
-  gap" (`docs/01-program/TRANSPORTS.md`, "HTTP+SSE is not implemented, and will not be").
-  Load is not tested "and that is a decision rather than an omission"
-  (`docs/01-program/TESTING-STRATEGY.md`, "Load is not tested at all").
-- The architecture folder. `docs/05-architecture/` is described as the home of "repo-wide
-  technical decisions too large for ARCHITECTURE.md" (`docs/00-index/DOCS-INDEX.md`,
-  "Architecture"): crate inventory, boundaries, dependency rules and cache policy.
-- Tests. `tests/conformance/tests/decisions_live.rs`, an ignored live suite, re-runs the
-  measurements that closed a build-or-refuse decision, so a decision fails visibly when the
-  number behind it changes. The golden files under `tests/conformance/golden/` pin the tool
-  surface that the compatibility policy governs.
-- Module documentation. Some decisions are argued where the code lives, for example why the
-  remote edge has two modes and issues no token (`crates/tn-mcp-remote/src/auth.rs`, "Two modes") and why
-  per-client limits and multi-tenancy are absent (`crates/tn-mcp-remote/src/lib.rs`, "Not in
-  scope").
-- Owner decisions. [`OWNER-ACTIONS.md`](../../01-program/OWNER-ACTIONS.md) lists what only the
-  repository owner can do or decide. It replaced issue
-  [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) on 2026-12-20, and its last
-  section names the record that settled each item of #68 no longer waiting. The roadmap was
-  [#67](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/67).
-  [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57) holds the costing of OAuth 2.1
-  that came before [ADR-0021](ADR-0021-oauth-resource-server-mode.md); it is closed.
-- The repository contract. `CLAUDE.md` sets file placement, evidence and conflict rules for the
-  documentation itself.
+| Place | What it decides |
+|---|---|
+| [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.md) | Versions, what was asked for and refused, and the ledger of tools built and not built, with the measurement behind each |
+| [`TRANSPORTS.md`](../../01-program/TRANSPORTS.md), [`TESTING-STRATEGY.md`](../../01-program/TESTING-STRATEGY.md) | Streamable HTTP is the only remote transport; load is not tested |
+| [`OWNER-ACTIONS.md`](../../01-program/OWNER-ACTIONS.md) | What only the owner can do or decide, and the record that settled each item of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) |
+| `tests/conformance/tests/decisions_live.rs` | Repeats the measurements behind build-or-refuse decisions, so that a changed number fails a test |
+| `tests/conformance/golden/` | The tool surface |
+| `crates/tn-mcp-remote/src/auth.rs`, `lib.rs` | Why the remote edge has two modes, issues no token, and has no tenants |
+| [`CLAUDE.md`](../../../CLAUDE.md) | Where a document goes and which one wins |
 
-## Questions and gaps not covered by a record
-
-The audit's records found some questions already decided and adequately implemented, for
-example the read-only rule (Q016), so they have no record here. Undecided items that are
-engineering, documentation or validation work rather than a choice between options are tracked
-as gaps on their questions, not as records.
+A question the audit found already settled, such as the read-only rule (Q016), has no record. Work
+that is not a choice between options is tracked as an issue.

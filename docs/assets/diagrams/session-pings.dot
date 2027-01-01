@@ -1,0 +1,61 @@
+// title: How the server notices that a client has gone
+// alt: A sequence. Sixty seconds after the client opened its stream the server sends a ping. An answer within thirty seconds starts the count again. Without one the ping is cancelled. After three unanswered pings in a row the session ends and a later request gets 404.
+digraph session_pings {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  f5 [kind=stop shape=box fixedsize=true width=4.853 height=1.939 pos="136.7,-182.4!" label=""];
+  cl [kind=actor pos="0.0,0!" label=<<B>Client</B>>];
+  sv [kind=program pos="165.2,0!" label=<<B>The server</B>>];
+  b1 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=3.897 pos="165.2,-204.7!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="-38.0,-175.0!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="311.4,-175.0!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-359.0!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="165.2,-359.0!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-68.4!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="161.2,-68.4!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="161.2,-94.6!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-94.6!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-162.0!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="161.2,-162.0!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="161.2,-212.2!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-212.2!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="169.2,-225.2!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="184.2,-225.2!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="184.2,-239.2!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="169.2,-239.2!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="169.2,-265.2!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="184.2,-265.2!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="184.2,-289.6!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="169.2,-289.6!"];
+  p21 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-314.8!"];
+  p22 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="161.2,-314.8!"];
+  p23 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="161.2,-341.0!"];
+  p24 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-341.0!"];
+  t0 [kind=plain fixedsize=true width=1.419 height=0.339 margin=0 fontsize=9 pos="82.6,-53.7!" label=<<code>GET</code> opens its event<BR/>stream>];
+  t1 [kind=plain fixedsize=true width=1.562 height=0.169 margin=0 fontsize=9 pos="82.6,-86.0!" label=<ping, after 60 seconds>];
+  t2 [kind=plain fixedsize=true width=1.694 height=0.339 margin=0 fontsize=9 pos="82.6,-147.3!" label=<answer, the count starts<BR/>again>];
+  t3 [kind=plain fixedsize=true width=2.044 height=0.169 margin=0 fontsize=9 pos="82.6,-203.6!" label=<<code>notifications/cancelled</code>>];
+  t4 [kind=plain fixedsize=true width=1.101 height=0.169 margin=0 fontsize=9 pos="227.8,-232.2!" label=<one more missed>];
+  t5 [kind=plain fixedsize=true width=1.628 height=0.339 margin=0 fontsize=9 pos="246.8,-277.4!" label=<the third miss in a row<BR/>ends the session>];
+  t6 [kind=plain fixedsize=true width=1.101 height=0.169 margin=0 fontsize=9 pos="82.6,-306.2!" label=<a later request>];
+  t7 [kind=plain fixedsize=true width=0.363 height=0.169 margin=0 fontsize=9 pos="82.6,-332.4!" label=<<code>404</code>>];
+  g5 [kind=plain fixedsize=true width=0.292 height=0.17 margin=0 fontsize=9 pos="-21.5,-122.6!" label=<<B>alt</B>>];
+  g5g [kind=plain fixedsize=true width=2.028 height=0.17 margin=0 fontsize=9 pos="79.0,-122.6!" label=<[answered within 30 seconds]>];
+  h5_0 [kind=plain fixedsize=true width=0.847 height=0.17 margin=0 fontsize=9 pos="36.5,-184.0!" label=<[no answer]>];
+
+  cl -> p3 [kind=no arrowhead=none];
+  sv -> p4 [kind=no arrowhead=none];
+  p5 -> p6;
+  p7 -> p8;
+  p9 -> p10;
+  p11 -> p12 [kind=no];
+  p13 -> p14 [arrowhead=none];
+  p14 -> p15 [arrowhead=none];
+  p15 -> p16;
+  p17 -> p18 [arrowhead=none];
+  p18 -> p19 [arrowhead=none];
+  p19 -> p20;
+  p21 -> p22;
+  p23 -> p24 [kind=no];
+  p1 -> p2 [kind=no arrowhead=none];
+}

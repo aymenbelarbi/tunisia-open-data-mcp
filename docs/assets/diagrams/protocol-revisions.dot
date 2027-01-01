@@ -1,0 +1,24 @@
+// title: The protocol revisions the programs answer
+// alt: A timeline of the five protocol revisions every program answers. Clients of 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 open with initialize and, over HTTP, have a session. Clients of 2026-07-28 ask server/discover, and every request stands alone.
+digraph protocol_revisions {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  a0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0,0!"];
+  a1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="540,0!"];
+  a0 -> a1;
+  d1 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="21.6,0!"];
+  c1 [kind=step pos="21.6,46!" label=<<code>2024-11-05</code><BR/><small>oldest served</small>>];
+  d1 -> c1 [arrowhead=none];
+  d2 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="124.2,0!"];
+  c2 [kind=step pos="124.2,-46!" label=<<code>2025-03-26</code><BR/><small><code>initialize</code></small>>];
+  d2 -> c2 [arrowhead=none];
+  d3 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="210.6,0!"];
+  c3 [kind=step pos="210.6,46!" label=<<code>2025-06-18</code><BR/><small><code>initialize</code></small>>];
+  d3 -> c3 [arrowhead=none];
+  d4 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="351.0,0!"];
+  c4 [kind=step pos="351.0,-46!" label=<<code>2025-11-25</code><BR/><small><code>initialize</code>,<BR/>newest with it</small>>];
+  d4 -> c4 [arrowhead=none];
+  d5 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="518.4,0!"];
+  c5 [kind=ok pos="518.4,46!" label=<<code>2026-07-28</code><BR/><small><code>server/discover</code>,<BR/>no session</small>>];
+  d5 -> c5 [arrowhead=none];
+}

@@ -1,0 +1,28 @@
+// title: How an issue is found
+// alt: A decision tree. If the publisher replaces one file each year, the one link whose name holds the publication's word is taken, and none or two is an error. If the publisher's search finds titles, the month is searched, and the months beside it when the day is not there. Otherwise the pages of the list are read from the newest on until the month or year is found, thirty pages at most. An entry that leads to a page instead of a file costs one more request. The period is read from the title and never guessed.
+digraph issue_finding {
+  // @style
+  rankdir=TB;
+  nodesep=0.4;
+  ranksep=0.42;
+
+  q [kind=step label=<<B>A publication and a date</B>>];
+  d1 [kind=decision label=<One file, replaced<BR/>each year?>];
+  a [kind=ok label=<<B>The one link that fits</B><BR/><small>none or two is an error</small>>];
+  d2 [kind=decision label=<Can its search find<BR/>a title?>];
+  b [kind=ok label=<<B>Search the month</B><BR/><small>then the months beside it</small>>];
+  c [kind=step label=<<B>Read the list</B><BR/><small>newest first, 30 pages at<BR/>most</small>>];
+  d3 [kind=decision label=<Is the entry a<BR/>page?>];
+  e [kind=step label=<<B>Read that page</B><BR/><small>and take the file it links</small>>];
+  f [kind=ok label=<<B>The file</B><BR/><small>its period read from the<BR/>title</small>>];
+
+  q -> d1;
+  d1 -> a [label=<yes>];
+  d1 -> d2 [label=<no> kind=no];
+  d2 -> b [label=<yes>];
+  d2 -> c [label=<no> kind=no];
+  c -> d3;
+  d3 -> e [label=<yes>];
+  d3 -> f [label=<no>];
+  e -> f;
+}

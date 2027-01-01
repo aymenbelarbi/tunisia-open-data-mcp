@@ -8,15 +8,18 @@ use std::collections::BTreeSet;
 
 use tn_mcp_common::fold;
 
+use super::bank::{self, BankTable, Day, Every, PAYMENTS, Rows};
 use super::bulletin::{PAGES, read_bulletin};
 use super::energy_balance::{BALANCE_PAGES, read_energy_balance};
 use super::energy_report::{ENERGY_PAGES, read_energy_report};
 use super::issues::Kind;
 use super::layouts::Table;
 use super::market_prices::{PRICES, read_market_prices};
+use super::procurement::List;
 use super::publisher::Publisher;
 use super::rain_report::{RAIN_PAGES, read_rain_report};
 use super::report_table::{Month, Tables};
+use super::trade::{self, Records};
 use tn_tabular::PlacedPages;
 
 /// How a publication is found and read.
@@ -29,6 +32,14 @@ pub(crate) enum Source {
     Reports(&'static Reports),
     /// Documents on such a list that are read as text, page by page.
     Texts(Kind),
+    /// A table that the bank's site writes for the dates it is asked for.
+    Bank(&'static BankTable),
+    /// Notices, one by one, that the site searches itself.
+    Notices(List),
+    /// Files of one page, each a subject of its own, all about this year. They are read as text.
+    Files(u16),
+    /// Lines of foreign trade, found by product, country, direction and month.
+    Trade(Records),
 }
 
 /// How the tables of a report are read.
@@ -96,6 +107,77 @@ const DAILY_RAIN: Reports = Reports {
     more_as_text: true,
 };
 
+/// The bank's tables, in the order of the list.
+const fn table_of(
+    code: &'static str,
+    indicators: u16,
+    every: Every,
+    first: Day,
+    rows: Rows,
+) -> BankTable {
+    BankTable {
+        code,
+        indicators,
+        every,
+        first,
+        rows,
+    }
+}
+
+static DAILY_RATES: BankTable =
+    table_of("203130", 4, Every::Day, Day::new(2004, 1, 2), Rows::Named);
+static MONTHLY_RATES: BankTable = table_of(
+    "213010",
+    30,
+    Every::Month,
+    Day::new(2000, 1, 31),
+    Rows::Named,
+);
+static YEARLY_RATES: BankTable = table_of(
+    "212010",
+    30,
+    Every::Year,
+    Day::new(2000, 12, 31),
+    Rows::Named,
+);
+static MONEY_MARKET: BankTable = table_of(
+    "203105",
+    12,
+    Every::YearOfMonths,
+    Day::new(1987, 12, 31),
+    Rows::Months("Taux moyen du marché monétaire (TMM) (money market average rate)"),
+);
+static POLICY_RATE: BankTable = table_of(
+    "203260",
+    12,
+    Every::YearOfMonths,
+    Day::new(1987, 12, 31),
+    Rows::Months("Taux d'intérêt directeur de la BCT (central bank policy rate)"),
+);
+static SAVINGS_RATE: BankTable = table_of(
+    "203250",
+    12,
+    Every::YearOfMonths,
+    Day::new(1987, 12, 31),
+    Rows::Months("Taux de rémunération de l'épargne (TRE) (savings rate)"),
+);
+static OPERATIONS: BankTable =
+    table_of("203080", 20, Every::Day, Day::new(2000, 1, 1), Rows::Named);
+static EXTERNAL_PAYMENTS: BankTable = table_of(
+    "237010",
+    11,
+    Every::MonthFromJanuary,
+    Day::new(2018, 1, 31),
+    Rows::Known(PAYMENTS),
+);
+static EXTERNAL_DEBT: BankTable = table_of(
+    "130200",
+    59,
+    Every::Quarter,
+    Day::new(2018, 3, 31),
+    Rows::Known(bank::EXTERNAL_DEBT),
+);
+
 /// One series of one publisher.
 #[derive(Debug)]
 pub(crate) struct Publication {
@@ -144,6 +226,48 @@ const MARKET: &str = "Marche-de-gros-bir-el-kasaa/fr/62?limit=100";
 
 /// Its list of rainfall reports, a hundred a page.
 const RAIN: &str = "Pluviometrie-journaliere/fr/181?limit=100";
+
+const PAYMENTS_NOTE: &str = "Flows run from January to the month; the reserves are those at the end of \
+    it. Trade is counted as the statistics institute counts it, and the debt service includes the \
+    interest on bonds sold abroad, as the bank notes under its table.";
+
+const TENDERS_NOTE: &str = "The site is the national procurement portal and holds what buyers put on \
+    it; its counts say nothing about all public purchases.";
+
+const AWARDS_NOTE: &str = "Amounts stand on the page of each award, not in the list, so they cannot be \
+    added up here. A person who won a contract is not named. The list holds what buyers put on the \
+    portal; its counts say nothing about all public purchases.";
+
+/// The first year of both databases in the harmonised system.
+const PARTNERS_SINCE: u16 = 1988;
+
+/// Said with every answer of the water observatory: its figures are counted from reports.
+const ALERTS_NOTE: &str = "These figures count what citizens reported on the observatory's site. They are \
+    not a measurement of the network: a cut that nobody reported is not in them, and a governorate with \
+    many alerts can be one where more people know the site. Say so with any figure. The title names the \
+    month; the first line of some posts names another. In 2022 the figures of February to May stand in a \
+    picture, which is not read.";
+
+const FILES_NOTE: &str = "Each file is a workbook or a leaflet on one subject. A page of text is a part of a \
+    sheet: the number before each row is the row's own in the sheet, and the rows above the figures \
+    stand on every page. Names of places are the institute's. Say which file and sheet a figure is from.";
+
+const SURVEY_NOTE: &str = "The four workbooks are the survey's published tables. The raw answers of \
+    households are archives (`.rar`): they are listed and not read. A page of text is a part of a \
+    sheet: the number before each row is the row's own in the sheet.";
+
+const TRADE_NOTE: &str = "One line of the institute's file is one product, one country, one direction and \
+    one month. The file has no total, and none is made here: for totals of Tunisia's trade read \
+    `bct/external-payments`. The institute can replace past months.";
+
+const PARTNER_NOTE: &str = "This is the other country's record, not Tunisia's. The two differ for known \
+    reasons: an import is usually valued with freight and insurance and an export without; goods \
+    arrive later than they leave; goods sold on through a third country are recorded under another \
+    partner; each customs service chooses the product's code. No difference is computed here.";
+
+const DEBT_NOTE: &str = "This is the debt of the whole country, companies included, and not that of the \
+    State alone: for that, read `general government` here or `finances/debt-service`. The bank \
+    revises past quarters, so an older copy can differ. The table does not print its unit.";
 
 /// Every publication this program reads.
 pub(crate) const PUBLICATIONS: &[Publication] = &[
@@ -489,6 +613,359 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
         ),
         withheld: None,
     },
+    Publication {
+        id: "bct/daily-rates",
+        publisher: Publisher::CentralBank,
+        title: "Exchange rates of a day",
+        title_fr: "Cours quotidiens des principales monnaies cotées sur le marché interbancaire",
+        holds: "The interbank rate of the dollar, the euro, the yen and the Moroccan dirham, for each \
+                working day since 2 January 2004.",
+        unit: "TND for 1 dollar, 1 euro, 1,000 yen or 10 dirhams",
+        first_year: 2004,
+        page: "bct/siteprod/tableau_statistique_q.jsp?params=PL203130",
+        source: Source::Bank(&DAILY_RATES),
+        words: "exchange rate rates currency dollar euro yen dirham dinar day daily today interbank \
+                taux change cours devise monnaie quotidien jour dollar euro dinar \
+                سعر الصرف أسعار الصرف الدولار الأورو اليورو الين الدرهم الدينار اليوم اليومي",
+        known_faults: &[],
+        note: None,
+        withheld: None,
+    },
+    Publication {
+        id: "bct/monthly-rates",
+        publisher: Publisher::CentralBank,
+        title: "Exchange rates, monthly averages",
+        title_fr: "Moyennes des cours du marché interbancaire (mensuel)",
+        holds: "The average interbank rate of some 20 currencies in each month since January 2000.",
+        unit: "TND for the number of units that each name gives",
+        first_year: 2000,
+        page: "bct/siteprod/tableau_statistique.jsp?params=PL213010",
+        source: Source::Bank(&MONTHLY_RATES),
+        words: "exchange rate rates average currency currencies dollar euro pound sterling yen franc \
+                riyal dirham dinar month monthly interbank \
+                taux change moyenne cours devise devises monnaie mensuel mois livre sterling franc \
+                سعر الصرف معدل أسعار العملات الدولار الأورو اليورو الجنيه الريال الشهر الشهري",
+        known_faults: &[],
+        note: None,
+        withheld: None,
+    },
+    Publication {
+        id: "bct/yearly-rates",
+        publisher: Publisher::CentralBank,
+        title: "Exchange rates, yearly averages",
+        title_fr: "Moyennes des cours du marché interbancaire (annuel)",
+        holds: "The average interbank rate of some 20 currencies in each year since 2000.",
+        unit: "TND; the table prints no number of units, and its rates fit those of `bct/monthly-rates`",
+        first_year: 2000,
+        page: "bct/siteprod/tableau_statistique_a.jsp?params=PL212010",
+        source: Source::Bank(&YEARLY_RATES),
+        words: "exchange rate rates average currency currencies dollar euro pound sterling yen franc \
+                riyal dirham dinar year yearly annual interbank \
+                taux change moyenne cours devise devises monnaie annuel année livre sterling franc \
+                سعر الصرف معدل أسعار العملات الدولار الأورو اليورو الجنيه الريال السنة السنوي",
+        known_faults: &[],
+        note: None,
+        withheld: None,
+    },
+    Publication {
+        id: "bct/money-market-rate",
+        publisher: Publisher::CentralBank,
+        title: "Money market rate (TMM)",
+        title_fr: "Taux moyen du marché monétaire (TMM)",
+        holds: "The average money market rate of each month, to which most bank loans are tied.",
+        unit: "% a year",
+        first_year: 1987,
+        page: "bct/siteprod/tableau_statistique_a.jsp?params=PL203105",
+        source: Source::Bank(&MONEY_MARKET),
+        words: "interest rate rates tmm money market loan loans credit borrowing month \
+                taux intérêt marché monétaire crédit crédits prêt emprunt mois \
+                نسبة الفائدة معدل السوق النقدية القروض القرض الفائدة الشهر",
+        known_faults: &[],
+        note: None,
+        withheld: None,
+    },
+    Publication {
+        id: "bct/policy-rate",
+        publisher: Publisher::CentralBank,
+        title: "Policy interest rate of the Central Bank",
+        title_fr: "Taux d'intérêt directeur de la BCT",
+        holds: "The bank's key rate in each month.",
+        unit: "% a year",
+        first_year: 1987,
+        page: "bct/siteprod/tableau_statistique_a.jsp?params=PL203260",
+        source: Source::Bank(&POLICY_RATE),
+        words: "interest rate policy key rate central bank monetary inflation month \
+                taux intérêt directeur banque centrale politique monétaire mois \
+                نسبة الفائدة المديرية البنك المركزي السياسة النقدية الشهر",
+        known_faults: &[],
+        note: None,
+        withheld: None,
+    },
+    Publication {
+        id: "bct/savings-rate",
+        publisher: Publisher::CentralBank,
+        title: "Savings rate (TRE)",
+        title_fr: "Taux de rémunération de l'épargne (TRE)",
+        holds: "The rate paid on savings accounts in each month.",
+        unit: "% a year",
+        first_year: 1987,
+        page: "bct/siteprod/tableau_statistique_a.jsp?params=PL203250",
+        source: Source::Bank(&SAVINGS_RATE),
+        words: "interest rate savings saving account accounts deposit month tre \
+                taux intérêt rémunération épargne compte dépôt mois \
+                نسبة الفائدة الادخار حساب الادخار الإيداع الشهر",
+        known_faults: &[],
+        note: None,
+        withheld: None,
+    },
+    Publication {
+        id: "bct/monetary-operations",
+        publisher: Publisher::CentralBank,
+        title: "Monetary policy operations of a day",
+        title_fr: "Opérations de politique monétaire",
+        holds: "What the bank lent to the banks and took from them on each day since 1 January 2000: \
+                tenders, open market, swaps, overnight lending and deposits, and the total of \
+                refinancing.",
+        unit: "thousand TND",
+        first_year: 2000,
+        page: "bct/siteprod/tableau_statistique_q.jsp?params=PL203080",
+        source: Source::Bank(&OPERATIONS),
+        words: "refinancing liquidity tender open market swap overnight lending deposit banks money \
+                refinancement liquidité appel offres open market swap prêt dépôt banques monétaire \
+                إعادة تمويل السيولة البنوك السوق المفتوحة طلب العروض السياسة النقدية",
+        known_faults: &[],
+        note: None,
+        withheld: None,
+    },
+    Publication {
+        id: "bct/external-payments",
+        publisher: Publisher::CentralBank,
+        title: "Current account, trade, external debt service and currency reserves",
+        title_fr: "Principaux indicateurs de paiements extérieurs",
+        holds: "The current account balance, imports and exports of goods, service of the long-term \
+                external debt and net foreign currency reserves, also in days of imports, month by \
+                month since January 2018.",
+        unit: "as each row states",
+        first_year: 2018,
+        page: "bct/siteprod/tableau_statistique.jsp?params=PL237010",
+        source: Source::Bank(&EXTERNAL_PAYMENTS),
+        words: "current account deficit balance payments imports exports trade reserves reserve \
+                foreign currency days import external debt service coverage \
+                balance courante déficit paiements extérieurs importations exportations commerce \
+                avoirs devises réserves jours dette extérieure couverture \
+                الميزان الجاري العجز الدفوعات الخارجية الواردات الصادرات التجارة الاحتياطي العملة \
+                الأجنبية أيام توريد الدين الخارجي",
+        known_faults: &[],
+        note: Some(PAYMENTS_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "bct/external-debt",
+        publisher: Publisher::CentralBank,
+        title: "Gross external debt by sector",
+        title_fr: "Position de la dette extérieure brute",
+        holds: "What the State, the Central Bank, the banks and companies owe abroad at the end of each \
+                quarter since March 2018, short and long term, by kind of debt.",
+        unit: "million TND",
+        first_year: 2018,
+        page: "bct/siteprod/tableau_statistique.jsp?params=PL130200",
+        source: Source::Bank(&EXTERNAL_DEBT),
+        words: "external foreign debt gross private public companies banks sector short long term \
+                loans securities deposits quarter \
+                dette extérieure brute privée publique entreprises banques secteur court long terme \
+                prêts titres dépôts trimestre \
+                الدين الخارجي الخام الخاص العمومي المؤسسات البنوك قصير طويل الأجل القروض الثلاثي",
+        known_faults: &[],
+        note: Some(DEBT_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "marchespublics/tenders",
+        publisher: Publisher::Procurement,
+        title: "Calls for tenders of public bodies",
+        title_fr: "Appels d'offres",
+        holds: "What ministries, municipalities, hospitals and state companies want to buy: the \
+                subject, the buyer, the day of publication and the last day for offers.",
+        unit: "as the text states",
+        first_year: 2010,
+        page: "fr/appels-doffres",
+        source: Source::Notices(List::Tenders),
+        words: "public procurement tender tenders call bid bids contract contracts buy purchase \
+                works supplies services offer deadline \
+                marchés publics appel appels offres avis consultation achat travaux fournitures \
+                services acheteur public date limite \
+                الصفقات العمومية صفقات طلب عروض طلبات العروض مناقصة شراءات أشغال التزود المشتري العمومي",
+        known_faults: &[],
+        note: Some(TENDERS_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "marchespublics/awards",
+        publisher: Publisher::Procurement,
+        title: "Results of public tenders",
+        title_fr: "Résultats des appels d'offres",
+        holds: "How tenders ended: awarded, unsuccessful or cancelled, with the subject and the \
+                buyer; for one award, its amount with and without taxes and the firm that won.",
+        unit: "as the text states",
+        first_year: 2010,
+        page: "fr/resultats",
+        source: Source::Notices(List::Awards),
+        words: "public procurement award awards awarded won winner contract contracts amount firm \
+                result results unsuccessful cancelled \
+                marchés publics résultat résultats attribution attribué attributaire montant \
+                infructueux annulé entreprise \
+                الصفقات العمومية نتائج إسناد الصفقة صاحب الصفقة الفائز مبلغ الشركة غير مثمر إلغاء",
+        known_faults: &[],
+        note: Some(AWARDS_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "ins/census-2024",
+        publisher: Publisher::Statistics,
+        title: "Census of 2024: population, households and dwellings",
+        title_fr: "Recensement Général de la Population et de l'Habitat 2024",
+        holds: "Population by sector, age and sex; households and their size by governorate; dwellings \
+                and their connection to water, electricity and sewers by district; a leaflet for each \
+                governorate.",
+        unit: "as the text states",
+        first_year: 2024,
+        page: "enquetes/recensement-general-de-la-population-et-de-lhabitat-2024",
+        source: Source::Files(2024),
+        words: "census population inhabitants people households household size dwellings housing homes \
+                governorate delegation sector age sex men women connection \
+                recensement habitants ménages taille logements gouvernorat délégation secteur âge sexe \
+                raccordement \
+                التعداد العام للسكان والسكنى السكان عدد الأسر حجم الأسرة المساكن الولاية المعتمدية \
+                العمادة السن الجنس",
+        known_faults: &[],
+        note: Some(FILES_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "ins/census-2024-themes",
+        publisher: Publisher::Statistics,
+        title: "Census of 2024 by subject: water, energy, schooling, disability, migration, work",
+        title_fr: "Recensement Général de la Population et de l'Habitat 2024 : analyses thématiques",
+        holds: "One file a subject: marital status, schooling and illiteracy, children, disability, \
+                dwellings and their rooms, drinking water, lighting, cooking and heating, household \
+                goods, migration, older people, health cover, internet and computers, employment.",
+        unit: "as the text states",
+        first_year: 2024,
+        page: "enquetes/recensement-general-de-la-population-et-de-lhabitat-2024-analyses-thematiques",
+        source: Source::Files(2024),
+        words: "census subjects marital school schooling illiteracy education children disability \
+                disabled dwelling rooms kitchen toilet drinking water source lighting cooking heating \
+                waste sewage equipment goods car migration emigrants immigrants elderly older health \
+                cover social security internet computer employment unemployment unemployed \
+                recensement matrimonial scolarisation analphabétisme instruction enfants handicap \
+                logement pièces cuisine toilette eau potable boisson éclairage cuisson chauffage \
+                déchets eaux usées équipement biens migration interne externe personnes âgées \
+                couverture sanitaire sociale internet ordinateur emploi chômage \
+                التعداد الحالة الزوجية التمدرس الأمية التعليم الأطفال الإعاقة المسكن الغرف ماء الشرب \
+                الإنارة الطبخ التدفئة الفضلات التجهيزات الهجرة المسنون التغطية الصحية الاجتماعية \
+                الأنترنات الحاسوب التشغيل البطالة",
+        known_faults: &[],
+        note: Some(FILES_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "ins/household-survey-2021",
+        publisher: Publisher::Statistics,
+        title: "Household budget and living standards survey of 2021",
+        title_fr: "Enquête Nationale sur le Budget, la Consommation et le Niveau de vie des ménages 2021",
+        holds: "Population by band of spending, level of spending by product, yearly spending per \
+                person by product, and access to shared services.",
+        unit: "as the text states",
+        first_year: 2021,
+        page: "enquetes/enquete-nationale-sur-le-budget-la-consommation-et-le-niveau-de-vie-des-menages-2021",
+        source: Source::Files(2021),
+        words: "household survey spending expenditure consumption living standards poverty food person \
+                product access services \
+                enquête ménages budget dépense dépenses consommation niveau de vie pauvreté \
+                alimentation personne tranche produit accès services collectifs \
+                المسح الوطني حول ميزانية الأسر الاستهلاك الإنفاق مستوى العيش الفقر التغذية الفرد",
+        known_faults: &[],
+        note: Some(SURVEY_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "ins/trade",
+        publisher: Publisher::Statistics,
+        title: "Tunisia's exports and imports by product and country",
+        title_fr: "Commerce extérieur par produit et par pays",
+        holds: "For each product of six digits, each country, each direction and each month since January \
+                2020: the quantity and the value.",
+        unit: "kg and TND",
+        first_year: trade::FIRST_YEAR,
+        page: "sites/default/files-ftp3/files/commerce_exterieur/Index_NSH10.html",
+        source: Source::Trade(Records::Institute),
+        words: "foreign trade export exports exported import imports imported product goods country \
+                partner customs code harmonised system hs \
+                commerce extérieur exportations importations exporté importé produit produits pays \
+                partenaire code nsh douane \
+                التجارة الخارجية صادرات الصادرات واردات الواردات تصدير توريد منتوج المنتوجات البلد \
+                الشريك",
+        known_faults: &[],
+        note: Some(TRADE_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "eurostat/trade",
+        publisher: Publisher::Eurostat,
+        title: "What European Union countries recorded of their trade with Tunisia",
+        title_fr: "EU trade since 1988 by HS2-4-6 and CN8 (DS-045409)",
+        holds: "For a product and a member state, or the whole Union, each month since 1988: the \
+                quantity and the value it declared.",
+        unit: "100 kg and EUR",
+        first_year: PARTNERS_SINCE,
+        page: "eurostat/databrowser/view/ds-045409/default/table",
+        source: Source::Trade(Records::Eurostat),
+        words: "european union partner mirror recorded declared trade imports exports euro \
+                union européenne partenaire miroir déclaré commerce importations exportations \
+                الاتحاد الأوروبي الشريك التجارة الواردات الصادرات اليورو",
+        known_faults: &[],
+        note: Some(PARTNER_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "comtrade/trade",
+        publisher: Publisher::Comtrade,
+        title: "What other countries recorded of their trade with Tunisia",
+        title_fr: "UN Comtrade, annual and monthly goods trade, harmonised system",
+        holds: "For a product and a country, or all of them, a year or a month since 1988: the \
+                quantity and the value it reported to the United Nations.",
+        unit: "kg and USD",
+        first_year: PARTNERS_SINCE,
+        page: "public/v1/preview/C/A/HS",
+        source: Source::Trade(Records::Comtrade),
+        words: "united nations partner mirror recorded reported trade imports exports dollar world \
+                nations unies partenaire miroir déclaré commerce importations exportations monde \
+                الأمم المتحدة الشريك التجارة الواردات الصادرات الدولار العالم",
+        known_faults: &[],
+        note: Some(PARTNER_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "watchwater/monthly-alerts",
+        publisher: Publisher::WaterObservatory,
+        title: "Water cuts and other water problems that citizens reported, by month",
+        title_fr: "Carte de la soif",
+        holds: "How many alerts an association received in the month from citizens: cuts and \
+                disturbances, leaks, water of bad quality and protests, with the governorates that had \
+                the most. Also one post for each whole year from 2020. Not official figures.",
+        unit: "as the text states",
+        first_year: 2021,
+        page: "fr/blog/publications/",
+        source: Source::Texts(Kind::WaterAlerts),
+        words: "water cut cuts outage shortage thirst map alerts alert reported citizens leak leaks \
+                quality protest protests governorate drinking tap \
+                carte de la soif coupure coupures eau potable perturbation pénurie fuite fuites qualité \
+                signalement signalements alerte alertes citoyennes mouvements protestation robinet \
+                خريطة العطش انقطاع انقطاعات الماء مياه الشرب اضطراب تسربات جودة تبليغ احتجاج احتجاجات",
+        known_faults: &[],
+        note: Some(ALERTS_NOTE),
+        withheld: None,
+    },
 ];
 
 /// The publication with this id.
@@ -510,23 +987,26 @@ impl Publication {
     /// none.
     pub(crate) fn tables(&self) -> &'static [Table] {
         match self.source {
-            Source::Workbook(_) | Source::Texts(_) => &[],
             Source::Reports(reports) => reports.tables,
+            _ => &[],
         }
     }
 
     /// What its issues are, when it has some.
     pub(crate) fn kind(&self) -> Option<Kind> {
         match self.source {
-            Source::Workbook(_) => None,
             Source::Reports(reports) => Some(reports.kind),
             Source::Texts(kind) => Some(kind),
+            _ => None,
         }
     }
 
     /// Whether its figures are given as tables.
     pub(crate) fn has_tables(&self) -> bool {
-        !matches!(self.source, Source::Texts(_))
+        matches!(
+            self.source,
+            Source::Workbook(_) | Source::Reports(_) | Source::Bank(_)
+        )
     }
 
     /// Whether a search offers its text beside its tables.
@@ -537,10 +1017,15 @@ impl Publication {
     /// Whether its files have pages, so that their text can be read.
     pub(crate) fn has_pages(&self) -> bool {
         match self.source {
-            Source::Workbook(_) => false,
             Source::Reports(reports) => !matches!(reports.read, Reader::Html(_)),
-            Source::Texts(_) => true,
+            Source::Texts(_) | Source::Files(_) => true,
+            _ => false,
         }
+    }
+
+    /// Whether it is more than one document.
+    pub(crate) fn has_issues(&self) -> bool {
+        self.kind().is_some() || matches!(self.source, Source::Files(_))
     }
 }
 
@@ -615,9 +1100,9 @@ pub(crate) fn search(query: &str) -> Vec<Document> {
 /// The words of a text that can tell one publication from another.
 fn words(text: &str) -> BTreeSet<String> {
     /// In every title or in every question.
-    const COMMON: [&str; 16] = [
+    const COMMON: [&str; 19] = [
         "finances", "the", "and", "for", "des", "les", "sur", "aux", "how", "much", "what", "does",
-        "state", "etat", "tunisia", "tunisie",
+        "state", "etat", "tunisia", "tunisie", "selon", "par", "حسب",
     ];
     fold(text)
         .split(|c: char| !c.is_alphanumeric())

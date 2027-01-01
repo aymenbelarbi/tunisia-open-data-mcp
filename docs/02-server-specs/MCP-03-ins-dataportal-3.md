@@ -1,21 +1,18 @@
 # MCP-03 — dataportal.ins.tn National Statistics INS
 
-`dataportal.ins.tn` is the portal of the national statistics institute (INS). It holds
-statistical cubes for GDP, employment, population, CPI, trade, SDGs and related time series,
-on a proprietary Prognoz BI platform, and `tn-ins-mcp` reads it through its WebApi. This page
-tells a reviewer or contributor what the portal serves, what each tool does with it, and which
-claims of the original spec the live portal contradicted.
+`dataportal.ins.tn` is the portal of the national statistics institute (INS): cubes of figures on GDP, jobs,
+population, prices, trade and the development goals, on a Prognoz BI platform. `tn-ins-mcp` reads it through
+its WebApi. This page is for a reviewer or a contributor.
 
-The portal has refused since some day between 2026-12-07 and 2026-12-11. On 2026-12-21, from
-23:06 to 23:15 UTC, every POST to `/WebApi/` answered `IncorrectRequest`: all four operations,
-this project's request shapes, variations of them, a body that is not XML
-and an empty body. The web pages `/`, `/en`, `/fr`, `/en/Api` and `/fr/DataAnalysis` answered
-403 or 404 where they had answered 200 in August. `GET /WebApi/GetStructure` still answered
-"Method not allowed". So the cause is at the portal and not in the request. No network in
-Tunisia was tried
-([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
-While the portal refuses, the server lists and describes the cubes from a
-[recorded catalogue](#the-recorded-catalogue).
+**The portal refuses requests from abroad.** Until it answers again, the program lists and describes the cubes
+from a [recorded catalogue](#the-recorded-catalogue), and says so.
+
+| Date | Abroad | In Tunis |
+|---|---|---|
+| August 2026 | everything answers | not asked |
+| between 2026-12-07 and 2026-12-11 | it begins to refuse | not asked |
+| 2026-12-21, 23:06 to 23:15 UTC | every POST to `/WebApi/` answers `IncorrectRequest`, whatever it holds; the web pages answer 403 or 404. So the cause is not the request ([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)) | not asked |
+| 2027-01-01 | no answer | the web pages answer 200. The four operations need a POST, which was not tried ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 1 and § 4) |
 
 | | |
 |---|---|
@@ -43,19 +40,11 @@ The diagram shows a call without `availability_only` and without `frequency` ([a
 
 ## 0.1 Tools: what the spec asked for and what ships
 
-Status of 2026-08-03, corrected through 2026-12-22. The program is built and merged. It has six
-tools: four over all four WebApi operations, and the generic `search` and `fetch` for clients
-that can call only those two. `search` matches cube names, ids and descriptions. `fetch` returns what a cube
-measures and its dimensions, with no `url` because INS has no per-cube page this server could
-verify.
+The program is built. Four tools cover the four WebApi operations. Two more, `search` and `fetch`, serve the
+clients that can call only those: `search` matches the names and ids of cubes, then their descriptions, and
+`fetch` returns what a cube measures and its dimensions. It gives no `url`, because INS has no page for a cube.
 
-Since issue [#504](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/504), `search`
-also matches a cube's description, after names and ids, and the tools take or return more; see
-[Optional arguments and fields](#optional-arguments-and-fields-504).
-
-Since issue [#502](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/502) the program
-also ships a [recorded catalogue](#the-recorded-catalogue). No tool name, argument or result
-field changed with it.
+![A sequence between the assistant, tn-ins-mcp and the portal of the statistics institute. The assistant lists the cubes, and the program asks GetStructure once a day. It searches an indicator, and the program asks GetDimensionElements. It asks for observations, and the program sends GetData. If no value comes back the program asks GetDataBorders: years 0 to 0 mean that there is no data at any period, other years mean that the window was wrong. The answer carries the source of the indicator.](../assets/diagrams/ins-question-sequence.svg)
 
 | Spec name | Implemented as | Notes |
 |---|---|---|
@@ -63,13 +52,13 @@ field changed with it.
 | `listcubedimensions` | `describe_ins_cube` | |
 | `resolvedimensionelement` | `search_ins_indicators` | Accent-folding search over a 7,361-node tree |
 | `getobservations` | `get_ins_observations` | Pages at 40 series or `limit` values (500 unasked, 1,000 at most); `next_offset` points at the first value left out. Several indicators with no series are named in `source_status` and a caveat (#152) |
-| `refreshcatalogue` | *not a tool* | Caching is internal; a refresh tool would expose an operational lever to a model |
+| `refreshcatalogue` | *not a tool* | The cache refreshes itself, and a model should not operate the server |
 
 ### Optional arguments and fields (#504)
 
-All are additions. No tool, argument or result field was removed or renamed, and the tool count
-did not change. The full argument list of each tool is in the
-[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-ins-mcp--national-statistics-6-tools).
+Every argument of each tool is in the
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-ins-mcp--national-statistics-6-tools). These are
+optional:
 
 | Tool | New argument or field | What it does |
 |---|---|---|
@@ -83,332 +72,231 @@ did not change. The full argument list of each tool is in the
 | `get_ins_observations` | argument `availability_only` | After the usual dimension checks, sends `GetDataBorders` and no `GetData` |
 | `get_ins_observations` | result `available_years` (`first_year`, `last_year`) | Set by `availability_only`, absent when INS reports no data |
 
-Two further changes add no argument or field. The generic `search` also matches a cube's
-description, ignoring accents, and lists name and id matches first. A `GetData` or
-`GetDataBorders` request INS answers with a refusing status, with the portal's own catalogue in
-use, fails with a `suggestion` that names what to check. INS gives no reason, and none is
-claimed. A series of `C_NSO` already named its scale in `coordinate_labels.UNITS`, so nothing
-was added for the scale.
+When INS refuses a `GetData` or `GetDataBorders` request while its catalogue works, the error carries a
+`suggestion` of what to check. INS gives no reason, and none is claimed. The scale of a series of `C_NSO` is in
+`coordinate_labels.UNITS`.
 
 ### Four claims of the spec the live portal contradicted
 
-All four are recorded in [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 5.
+| The spec said | The portal |
+|---|---|
+| Foreign trade is the cube `C_FOREIGNTRADE` | it does not exist: the name is a sample of Prognoz. The cube is `OBJ5259409` |
+| `GetDimensionElements` takes attributes | it takes elements. With attributes it answers `Success` and an empty dimension |
+| The indicators are a list | they are a tree: 7,361 elements, 1,266 with children, seven levels. Names repeat, so the path matters |
+| `SourceId` is written the same way everywhere | it is an attribute in `GetData` and an element in `GetDimensionElements` |
 
-1. `C_FOREIGNTRADE` does not exist here. It is a stock Prognoz sample. The real foreign-trade
-   cube is `OBJ5259409`.
-2. `GetDimensionElements` takes child elements, not attributes. The attribute form returns
-   `Success` with an empty dimension.
-3. The indicator dimension is a tree, not a list: 7,361 elements, 1,266 with children, nested
-   seven deep. Paths matter because names repeat across branches.
-4. `GetData` uses an attribute for `SourceId`, which disagrees with `GetDimensionElements` in
-   the same API.
+Evidence: [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 5.
 
 ### Empty cube and no-data cube are told apart
 
-The spec's § 7 requires the two cases to be distinguished, and it took a second operation to
-do so. `GetData` returns an identical 63-byte document for every kind of absence: wrong
-period, nonexistent element, grouping node, nonexistent cube. `GetDataBorders` tells them
-apart. A range of `0..0` means the selection has no data at any period. A real range beside
-an empty `GetData` means the window was wrong. `get_ins_observations` calls it whenever INS
-returns no value and reports which case it is. An answer emptied by `frequency` costs no extra
-request, because INS did return values. When several indicators are requested, it also
-reports `source_status` per requested indicator.
+`GetData` answers the same 63 bytes for a wrong period, an element that does not exist, a heading of the tree
+and a cube that does not exist. `GetDataBorders` tells them apart:
+
+| `GetDataBorders` says | It means |
+|---|---|
+| `0..0` | the selection has no data at any period |
+| real years | the years asked for were wrong |
+
+`get_ins_observations` asks it each time INS returns no value, and says which case it is. An answer emptied by
+`frequency` needs no extra request, because INS did return values. With several indicators, `source_status`
+says it for each.
 
 ### Attribution comes from the indicator, not from the observation
 
-The spec's § 3 requires attribution on every result. The observation response cannot supply
-it: `GetData` carries no `SOURCES`, `METHODOLOGY` or `TIMESTAMP`. Attribution comes from the
-indicator element's own metadata, which is fetched during search and so is known before any
-value is requested. That makes the invariant structural rather than a step someone must
-remember.
+`GetData` carries no `SOURCES`, `METHODOLOGY` or `TIMESTAMP`. They belong to the indicator, which is read during
+the search, before any value is asked for. So no value can leave without its source.
 
 ### Monthly data is unobserved (2026-12-19)
 
-The portal documents annual and monthly data. No monthly `GetData` or `GetDataBorders`
-response has been recorded. Every INS operation was refused from the development network on
-2026-12-11 and again on 2026-12-21 (`docs/07-reference/REVERIFY-2026-12-21.md`), and recording is an opt-in live step
-that was not run.
+The portal documents annual and monthly data. No monthly answer has been recorded: INS refused every request
+on 2026-12-11 and 2026-12-21 (`docs/07-reference/REVERIFY-2026-12-21.md`).
 
-Three fixtures in `fixtures/ins/` are hand-built from the documented forms (`MONTHS:m.yyyy`;
-borders as `m.yyyy` or as years) and say so inside the file:
-
-- `getdata_monthly_handbuilt.xml`
-- `getdataborders_monthly_handbuilt.xml`
-- `getdataborders_monthly_years_handbuilt.xml`
-
-They pin what this code does with those forms: period labels kept as sent, the monthly
-frequency, oldest-first ordering by year then month, borders text kept in `start_raw` and
-`finish_raw` beside the year, and a border that reads as neither form refused with its text.
-They are not evidence of what the portal sends.
-
-Decision (Technical Lead, 2026-12-19): the tool accepts whole-year bounds only. A month bound
-is refused with a message naming `yyyy`, and the tool description says so. A window over a
-monthly cube returns every month of its years with a `partial_coverage` caveat. The monthly
-code is kept because the portal documents it. Reconsider if a recording shows the portal
-serves no monthly data; then the monthly variant and the `Y|M` mask should go.
-
-Open: a live recording of one monthly indicator and its borders, run by the owner.
+| Point | |
+|---|---|
+| Files written by hand from the documentation, which say so inside | `getdata_monthly_handbuilt.xml`, `getdataborders_monthly_handbuilt.xml`, `getdataborders_monthly_years_handbuilt.xml` in `fixtures/ins/` |
+| What they hold | what this code does with `MONTHS:m.yyyy`: labels kept as sent, oldest first, borders kept in `start_raw` and `finish_raw` beside the year, and a border that reads as neither form refused |
+| What they are not | evidence of what the portal sends |
+| Decision (Technical Lead, 2026-12-19) | the tool takes whole years only. A month is refused with a message that names `yyyy`. A monthly cube returns every month of the years asked for, with a `partial_coverage` caveat |
+| Review it | if a recording shows that the portal serves no monthly data: the monthly form and the `Y\|M` mask then go |
+| Open | a live recording of one monthly indicator and its borders, by the owner |
 
 ### An unrecognised dimension id returns the whole cube
 
-An unrecognised `<Dimension Id>` is not rejected by the portal. It drops the constraint and
-returns the whole cube: one mistyped id on `C_NSO` returns 251,141 observations and 29 MB
-with `State="Success"`. So every dimension id a caller passes in `filters` is checked against
-the cube's declared dimensions before any request is sent, and one the cube does not have is
-refused locally.
+The portal does not refuse a `<Dimension Id>` it does not know. It ignores it and returns everything: one
+mistyped id on `C_NSO` brings 251,141 observations, 29 MB, and `State="Success"`.
 
-Three more checks follow from the same hazard. `search_ins_indicators` checks its `dimension`
-argument the same way. An empty dimension answer is not cached. `get_ins_observations`
-compares each observation's coordinates and period with the request and says so in a caveat
-when they differ. The checks are described in
-[`ins-request-checks.md`](../05-architecture/ins-request-checks.md).
+| Check | Where |
+|---|---|
+| Every dimension in `filters` is one the cube declares, or nothing is sent | `get_ins_observations` |
+| The `dimension` argument is checked the same way | `search_ins_indicators` |
+| An empty answer about a dimension is not cached | the client |
+| The coordinates and period of each observation are compared with the request, and a difference is a caveat | `get_ins_observations` |
+
+Details: [`ins-request-checks.md`](../05-architecture/ins-request-checks.md).
 
 ## Domain, questions and exclusions
 
-The portal holds statistical cubes for GDP, employment, population, CPI, trade, SDGs and
-related time-series data. The spec asked the program to search cubes, enumerate a cube's
-dimensions, resolve dimension elements, fetch observations and refresh cached catalogue
-metadata. The refresh is not a tool (see 0.1).
+| A user asks | The program |
+|---|---|
+| Which cube covers this indicator? | `list_ins_cubes`, `search` |
+| What was GDP from 2014 to 2017? | `search_ins_indicators`, then `get_ins_observations` |
+| Population by governorate and sex? | the same, with two dimensions in `filters` |
+| How has unemployment moved? Consumer prices in a given month? | the same |
 
-Questions it is built to answer:
-
-- What was GDP from 2014 to 2017?
-- Show population by governorate and sex.
-- What is the unemployment trend?
-- What is CPI for month Y?
-- Which source cube covers a given indicator?
-
-What it does not do:
-
-- It performs no write operation.
-- It produces no rendered export.
-- It assumes no CKAN semantics.
+It writes nothing, makes no picture or file, and assumes nothing of CKAN.
 
 ## Endpoints
 
-The portal roots are:
+| Address | |
+|---|---|
+| `http://dataportal.ins.tn` | the portal |
+| `http://dataportal.ins.tn/en/API` | its documentation |
+| `http://dataportal.ins.tn/en/UserGuide/Download` | its guide |
 
-- `http://dataportal.ins.tn`
-- `http://dataportal.ins.tn/en/API`
-- `http://dataportal.ins.tn/en/UserGuide/Download`
+| Operation | Gives |
+|---|---|
+| `GetStructure` | the cubes and their dimensions |
+| `GetDimensionElements` | the elements of a dimension |
+| `GetData` | observations |
+| `GetDataBorders` | the years that hold data |
 
-The WebApi has four operation families: list sources and cubes, list the dimensions of a
-cube, resolve dimension elements, and fetch observations. Four claims the spec made about the
-wire are contradicted by the live portal and listed under 0.1.
-
-On 2026-12-21 none of the four operations could be read: each POST answered `IncorrectRequest`,
-and the web pages tried answered 403 or 404.
+On 2026-12-21 none of the four could be read.
 
 ### Reconnaissance: forms this project has not verified
 
-Every item in this subsection is reconnaissance-required: no live probe of this project backs
-it.
+Every row is reconnaissance-required: no live probe of this project backs it.
 
-**Quarterly periods.** A period `QUARTERS:n.yyyy`, `n` from 1 to 4, is read as a quarter. This
-project has never observed the form. It is assumed from the two forms this project recorded,
-`YEARS:yyyy` and `MONTHS:m.yyyy`. The code reads it, and
-`fixtures/ins/getdata_quarterly_handbuilt.xml` is written by hand with invented values.
+| Form | What is assumed or open | What the code does |
+|---|---|---|
+| Quarters as `QUARTERS:n.yyyy`, `n` from 1 to 4 | assumed from `YEARS:yyyy` and `MONTHS:m.yyyy`, which were recorded | reads it. `fixtures/ins/getdata_quarterly_handbuilt.xml` is written by hand with invented values |
+| `GetData` without `Period` | no recorded answer with data. The one recorded is the `IncorrectRequest` of 2026-12-21, when everything was refused ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md)) | sends it for `frequency: quarterly` and for a call without years |
+| The mask `Y\|M` | whether it leaves quarters out; whether `Y\|Q\|M` is accepted | sends `Y\|M` |
+| `GetDataBorders` years of a quarterly selection | how they are written | reads `yyyy` and `n.yyyy` |
+| `GetDimensionElements` as `<QueryMessage><DataWhere><DimensionId WithData="true">ID</DimensionId></DataWhere></QueryMessage>` | never seen to answer `Success`. Refused on 2026-12-21, like everything ([§ 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)) | does not build it |
+| One frequency code per request (`Y`, `Q` or `M`) | the same | does not build it |
+| A flag "has data" for each indicator | `GetDataBorders` with an empty block on the measure dimension is a way to try. Its "no range" is 0 and 0 ([`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 5.5.1) | not built |
+| A first year before 1900 for a selection without data | not known | `availability_only` would report it as a year with data |
+| `UNITS` in `GetData` for a cube other than `C_NSO` | not observed | |
+| A non-empty `ISCALCULATED` on an indicator outside the 797 recorded | not observed | |
 
-With `frequency: quarterly` the request carries no `Period`, because the windowed request sends
-the mask `Y|M`, which names no quarter. No RECON or REVERIFY entry records an answer with data
-to a `GetData` request without a `Period`. The one recorded answer is the `IncorrectRequest`
-of 2026-12-21, when every request was refused
-([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md)). This server already sent
-that form for a call without years. Whether a `Y|M` window leaves quarters out is not known. Neither is the written form of
-`GetDataBorders` years for a quarterly selection: this code reads `yyyy` and `n.yyyy`.
-
-**Request shapes.** Two shapes are candidates to probe. This project has not seen either of
-them answer `Success`.
-
-- `GetDimensionElements` addressed as
-  `<QueryMessage><DataWhere><DimensionId WithData="true">ID</DimensionId></DataWhere></QueryMessage>`.
-- One frequency code per request (`Y`, `Q` or `M`), where this project sends the mask `Y|M`.
-  Whether the portal accepts the mask `Y|Q|M` is not known.
-
-This server builds neither. The `GetDimensionElements` shape was sent on 2026-12-21 and was
-refused like every other request
-([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
-
-**Not built.** This server has no has-data flag per indicator. A probe to try for one is
-`GetDataBorders` with an empty block on the measure dimension. Its "no range" stays start and
-finish both 0 ([`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 5.5.1). Whether the
-portal ever answers a first year before 1900 for a selection without data is not known; if it
-does, `availability_only` reports it as a year with data.
-
-**Not observed.** Whether a cube other than `C_NSO` sends a `UNITS` attribute in `GetData`, and
-whether the indicator dimension holds a non-empty `ISCALCULATED` outside the 797 elements
-recorded.
-
-All of these need a live probe by this project once the portal answers.
+All need a live probe once the portal answers.
 
 ## Data model and attribution
 
-The core types are `StatisticalCube`, `DimensionElement`, `Observation`, `Coverage`,
-`Attribution` and `DataResponse`.
+![A star schema. In the middle stands an observation: a period, a unit and a value as text. Around it stand its dimensions: the indicator, which carries the attribution, the region, the scale and any dimension of the cube's own. The cube declares its dimensions and the years it covers.](../assets/diagrams/ins-cube-star.svg)
 
-Every data-bearing response includes attribution, and no observation payload goes out without
-source attribution. The attribution sentence names the indicator's source and unit and, where
-the portal gives it, `indicator metadata last edited <ISO 8601>`. That time is the dictionary
-entry's edit time, not the data vintage, and no time zone is stated. Every result also
-carries `source.terms` (#178).
-
-Declared coverage, actual coverage and availability flags are kept separate. `declared_period`
-is the declared one. `available_years` is what `GetDataBorders` reports for one selection; it
-does not say that every year between the two has a value.
-
-A period carries a frequency: `annual` (`YEARS`), `quarterly` (`QUARTERS`), `monthly`
-(`MONTHS`), or the portal's own tag for another. A label that reads as a year (`yyyy`), a month
-(`m.yyyy`) or a quarter (`n.yyyy`) of its frequency gets `period_start` and `period_end`. Any
-other label is returned as sent with neither. A series is ordered oldest first when every point
-has a `period_start`, and otherwise keeps the portal's order. A quarter is written `yyyy-Qn`,
-and `series[].points[].period` is then declared `transformed` in `field_classes`. The quarterly
-form is [not verified by this project](#reconnaissance-forms-this-project-has-not-verified).
-
-A dimension element keeps its children and, when the portal sends `ISCALCULATED`, whether that
-attribute holds a formula. In the recorded region dimension seven elements hold one (the root
-and the macro-regions). The recorded indicator sample holds the attribute empty on all of its
-797 elements.
+| Point | Rule |
+|---|---|
+| Attribution | on every result. It names the indicator's source and unit and, when the portal gives it, `indicator metadata last edited <ISO 8601>`: the time the entry was edited, not the age of the data, with no time zone stated |
+| Terms | every result carries `source.terms` (#178) |
+| Years declared | `declared_period`: what the cube claims |
+| Years that hold data | `available_years`: what `GetDataBorders` says for one selection. It does not say that every year between has a value |
+| Frequency | `annual` (`YEARS`), `quarterly` (`QUARTERS`), `monthly` (`MONTHS`), or the portal's own word |
+| Dates | a year (`yyyy`), a month (`m.yyyy`) or a quarter (`n.yyyy`) gets `period_start` and `period_end`. Any other label is returned as sent, without them |
+| Order | oldest first when every point has a `period_start`, otherwise the portal's order |
+| A quarter | written `yyyy-Qn`, and declared `transformed` in `field_classes`. [Not verified](#reconnaissance-forms-this-project-has-not-verified) |
+| `ISCALCULATED` | kept when sent. In the recorded region dimension seven elements hold a formula (the root and the macro-regions); in the recorded indicators it is empty on all 797 |
 
 ## Query patterns and caching
 
-A question takes three steps: search the cubes, resolve the dimensions, fetch the
-observations.
+| To find an indicator | |
+|---|---|
+| By words | accents are ignored and French names are matched. There is no search by likeness, so translate an English question first |
+| By level | `parent: root` lists the top, and the `key` of a hit, passed as `parent`, lists its children |
+| Past `limit` (50 at most) | a list has no `offset`: add a `query` under the same `parent` |
+| A cube id that does not exist | returns suggestions |
 
-`search_ins_indicators` ignores accents and matches the French names. It does not match by
-similarity, and an English query must be translated first. An unknown cube id returns
-suggestions. A tree can also be read level by level: `parent: root` lists the top level, and a
-hit's `key` passed as `parent` lists its children. A listing has no `offset`, so children past
-`limit` (50 at most) are reached only with a `query` below the same `parent`.
-
-`get_ins_observations` builds its request as follows:
+What `get_ins_observations` sends:
 
 | Call | Data requests |
 |---|---|
-| Both years, `frequency` absent, `annual` or `monthly` | `GetData` with `<Period From To Frequency='Y|M'>` |
+| Both years, `frequency` absent, `annual` or `monthly` | `GetData` with `<Period From To Frequency='Y\|M'>` |
 | One year | `GetDataBorders` to complete the window, then as above |
 | No year | `GetData` with no `Period` |
 | `frequency: quarterly`, with or without years | `GetData` with no `Period`; the years are applied by this server and a caveat says so |
 | `availability_only: true` | `GetDataBorders` alone |
+| Any of them, when no value comes back | one `GetDataBorders` more |
 
-When `GetData` returns no value, one `GetDataBorders` request follows. With `frequency`, an
-answer can have outcome `data` and no value of the grain; a caveat names the grains INS did
-return. With `quarterly` and years, quarters that all fall outside the years give
-`outside_range`, with the first and last year of those quarters; the years asked for can fall
-in a gap between them. When a `quarterly` request gets no value and the years INS reports do
-not miss the years asked for, the outcome is `data` and a caveat says that the answer does not
-show whether quarters exist. `availability_only` ignores `frequency` (an unknown value is still refused,
-and a caveat says it was not applied), `limit` and `offset`. Its range covers all the requested
-keys together, and it does not check the keys against the dictionary.
+Cases to know:
 
-Catalogue metadata and observations are cached differently:
+| Case | The answer |
+|---|---|
+| Values came, none of the `frequency` asked for | outcome `data`, and a caveat that names the frequencies INS did return |
+| `quarterly`, and every quarter lies outside the years | `outside_range`, with the first and last year of those quarters |
+| `quarterly`, no value, and INS reports years that do cover yours | `data`, and a caveat that it does not show whether quarters exist |
+| `availability_only` with `frequency`, `limit` or `offset` | they are ignored, and a caveat says so. An unknown frequency is still refused. The years cover all the keys together, and the keys are not checked |
 
-- Catalogue metadata is cached for 24 hours with 12 hours of grace, on disk when
-  `TN_INS_CACHE_DIR` is set and in memory otherwise.
-- Observations are never cached and there is no deduplication window, so portal downtime
-  fails clearly (see [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) § 4).
-- The [recorded catalogue](#the-recorded-catalogue) is not a cache entry. It is never written
-  to the cache, and it writes nothing new to disk.
+| Kept | How long |
+|---|---|
+| The catalogue | 24 hours, and 12 more when a refresh fails. On disk if `TN_INS_CACHE_DIR` is set |
+| Observations | never: if the portal is down, the call fails ([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) § 4) |
+| The [recorded catalogue](#the-recorded-catalogue) | part of the program, not of the cache |
 
 ### The recorded catalogue
 
-The program ships the `GetStructure` answer recorded from the portal on 2026-08-02: 78 cubes
-with their dimensions and declared periods, no observation, 67 KB. The file is
-`crates/tn-ins-client/recorded/get_structure.xml`, which is `fixtures/ins/get_structure.xml`
-byte for byte. The decision and its trade-offs are
-[ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md).
+The program ships the answer of `GetStructure` of 2026-08-02: 78 cubes, their dimensions and declared years, no
+observation, 67 KB (`crates/tn-ins-client/recorded/get_structure.xml`, the same bytes as
+`fixtures/ins/get_structure.xml`).
 
-With no catalogue in the cache, the portal is asked for one and given 20 seconds, plus a
-quarter of a second so that a cached catalogue past its age is served first. The recording is
-used when that request ends as `upstream_rejected` or `portal_unavailable`. An
-HTTP 404 on an operation counts as a refusal. The failure is remembered for 60 seconds: a
-call inside that window answers from the recording at once, and the first call after it asks
-the portal again. A refusal this family makes itself, such as plaintext switched off, stays a
-failure.
+![A catalogue read in the last 24 hours is used from the cache. Otherwise the institute's portal is asked and given 20 seconds. If it answers, the new catalogue is used. If it refuses, a catalogue read less than 36 hours ago is used. With none, the recording of 2 August 2026 inside the program is used, and the answer gives its date. Figures are never recorded.](../assets/diagrams/adr-0017-recorded-catalogue.svg)
 
-What the tools answer from the recording:
-
-| Tool | Answer |
+| Step | |
 |---|---|
-| `list_ins_cubes`, `describe_ins_cube`, `fetch` | `retrieved_at` 2026-08-02T12:50:11Z, the `stale` caveat with its age, and a `partial_coverage` caveat that names the recording and its date |
-| `describe_ins_cube` | also reports the cube as not readable right now |
-| `search` | each hit carries the same date, and the `source_status` and `caveats` keys say that the recording was used |
+| Nothing in the cache | the portal is asked, for 20 seconds and a quarter: the quarter lets a cached catalogue past its age go first |
+| `upstream_rejected` or `portal_unavailable`; a 404 counts as a refusal | the recording answers |
+| The next 60 seconds | it answers at once. After that the portal is asked again |
+| A refusal of this family's own, such as plain HTTP switched off | stays a failure |
 
-A refusal decided from the recording says so. `no cube matching …` and `… is not a dimension
-of cube …` carry a suggestion that names the recording and its date, because a cube or
-dimension added since then is not in it. The recording's declared period turns no window of
-years away: the portal is asked.
+| Tool | From the recording |
+|---|---|
+| `list_ins_cubes`, `describe_ins_cube`, `fetch` | `retrieved_at` 2026-08-02T12:50:11Z, the `stale` caveat with its age, and a `partial_coverage` caveat that names the recording |
+| `describe_ins_cube` | also says that the cube cannot be read now |
+| `search` | each hit carries the date; `source_status` and `caveats` say that the recording was used |
+| A refusal such as `no cube matching …` or `… is not a dimension of cube …` | names the recording and its date, because a newer cube is not in it. Its declared years refuse no window: the portal is asked |
+| `search_ins_indicators`, `get_ins_observations` | still need the portal. They end as `upstream_rejected`, or as `portal_unavailable` after 20 seconds, and say that INS serves no catalogue either, so your arguments are not the cause. A list of elements read in the last 36 hours can still answer a search |
 
-No element list and no observation ships. `search_ins_indicators` needs an element list and
-`get_ins_observations` needs `GetData`, so both still need the portal. A refusal ends as
-`upstream_rejected`. A portal that stays silent is given 20 seconds and ends as
-`portal_unavailable`. Either failure carries a suggestion saying INS is not serving its
-catalogue either, so the arguments are not the cause. An element list read in the last 36
-hours is still cached and can answer a search.
+Why: [ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md).
 
 ## Limits, security and errors
 
-The source is public and keyless. It is served over plain HTTP only, because port 443 resets.
-Every result carries a `plaintext_transport` caveat. `TN_REFUSE_PLAINTEXT=1` refuses the
-portal, and remote mode refuses it unless `TN_REFUSE_PLAINTEXT=0`.
+| Subject | Rule |
+|---|---|
+| Access | public, no key |
+| Transport | plain HTTP only: port 443 resets. Every result carries a `plaintext_transport` caveat. `TN_REFUSE_PLAINTEXT=1` refuses the portal, and remote mode refuses it unless `TN_REFUSE_PLAINTEXT=0` |
+| Rate | 2 req/s, burst 3 |
+| Time | 180 seconds for a request: `GetData` can take minutes and return 29 MB (`RateProfile::for_host` in `crates/tn-http/src/rate.rs`) |
+| XML | read without external entities (XXE), and checked before it is used |
 
-The rate limit is 2 req/s with burst 3, and the request timeout is 180 seconds, because
-`GetData` calls take minutes and return up to 29 MB (`RateProfile::for_host` in
-`crates/tn-http/src/rate.rs`).
-
-The XML client is XXE-safe. The spec also requires that response structure is validated
-before mapping and that mandatory attribution is preserved.
-
-Errors:
-
-- An empty cube and a no-data cube are distinguished.
-- A dimension match without confidence returns suggestions, not guesses.
-- Malformed XML returns a structured upstream error. For the catalogue request, the
-  [recorded catalogue](#the-recorded-catalogue) answers in place of an `upstream_rejected` or
-  `portal_unavailable` failure when the cache has nothing to serve.
-- Portal downtime fails clearly for observations and does not serve stale observation data
-  silently. The tools that only list and describe cubes answer from the recorded catalogue and
-  say so.
-- A portal call that fails as `upstream_rejected` or `portal_unavailable` after the catalogue
-  came from the recording suggests that the portal's state is the cause, not the arguments.
+| Situation | Outcome |
+|---|---|
+| No data, or a wrong window | told apart |
+| A dimension that cannot be matched surely | suggestions, not a guess |
+| Malformed XML | a structured error. For the catalogue, the [recorded one](#the-recorded-catalogue) answers if the cache is empty |
+| The portal is down | observations fail. Lists and descriptions come from the recording, and say so |
+| A call fails after the catalogue came from the recording | the error says that the portal is the likely cause, not your arguments |
 
 ## Configuration, tests and deployment
 
-`TN_INS_CACHE_DIR` is the only INS-specific environment variable. It names a directory, not a
-file, because `Cache::open` takes a single-owner lockfile inside it. Unset, the catalogue
-lives in memory and is refetched on the next start. It is opt-in so that a stdio server
-spawned by a desktop client does not scatter state through a home directory uninvited. The
-directory is created `0700`. An existing one that belongs to another user, or that group or
-others can write to, is refused and the catalogue stays in memory (ADR-0009;
-[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)).
+`TN_INS_CACHE_DIR` is the only variable of this program:
 
-`TN_INS_BASE_URL`, `TN_INS_RPS` and `TN_INS_CATALOGUE_CACHE_PATH` were specified and do not
-exist. The portal host is a compiled security control and the rate limit is a portal profile
-in `tn-http`. The cache path became `TN_INS_CACHE_DIR` when the single-owner lock made a
-directory the unit of ownership.
+| Point | |
+|---|---|
+| It names | a directory, because `Cache::open` keeps a lock inside it |
+| Not set | the catalogue stays in memory and is read again at each start: 67 KB, and 2.3 MB for the indicators on first use. This is the default, so that a program started by a desktop client leaves nothing in your home folder |
+| Created | with mode `0700`. A directory of another user, or one that others can write to, is refused and memory is used (ADR-0009; [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)) |
+| A second program on it | gets `CacheError::AlreadyOwned` and uses memory. A crash leaves nothing to clear |
+| Not offered | `TN_INS_BASE_URL`, `TN_INS_RPS`, `TN_INS_CATALOGUE_CACHE_PATH`: the host is a security control, and the rate belongs to `tn-http` |
 
-The code is `tn-ins-client` and the server `tn-ins-mcp`; the current crate inventory is
-[`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4.
+The code is `tn-ins-client` and the program `tn-ins-mcp`
+([`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4).
 
-Tests:
+| Tests | |
+|---|---|
+| Recorded pairs of request and answer, and the parsers | |
+| Attribution, and the search of the dictionary | |
+| Fuzzing of the XML parsers | `ins_xml`, in `fuzz/` |
+| The optional arguments, against a stand-in portal | `crates/tn-ins-client/tests/coverage.rs`: what is sent for each `frequency`, years applied to quarters, `parent`, `availability_only`, declared years, the search of descriptions, the suggestion on a refusal |
+| Files written by hand, `*_handbuilt*` | monthly, quarterly and other forms no recording shows ([`fixtures/ins/README.md`](../../fixtures/ins/README.md)). They hold what the code does, and prove nothing about the portal |
+| Live | behind `live-tests` |
 
-- Fixture tests for XML request and response pairs.
-- Parser tests.
-- Attribution invariant tests.
-- Dictionary-search tests.
-- Fuzz targets over the XML parsers (`ins_xml`, in `fuzz/`).
-- Tool tests of the #504 arguments against a local stand-in portal, in
-  `crates/tn-ins-client/tests/coverage.rs`: the request sent for each `frequency`, the years
-  applied to quarters, browsing by `parent`, `availability_only`, the declared years, the
-  description search and the suggestion on a refusal.
-- Hand-built fixtures, named `*_handbuilt*`, for the monthly, quarterly and other forms no
-  recording shows ([`fixtures/ins/README.md`](../../fixtures/ins/README.md)). They pin what
-  this code does and are not evidence of what the portal sends.
-- Live integration tests behind the `live-tests` feature.
-
-The program is a static binary and speaks stdio by default. The cache directory is optional.
-Without it the catalogue is fetched on each start: 67 KB, plus 2.3 MB for the indicator
-dictionary on first use. The first run creates the directory and its lockfile. A second
-process against the same directory gets `CacheError::AlreadyOwned` rather than corrupting it,
-and falls back to memory. The lock is the operating system's, so a crashed server leaves
-nothing to clear. The program also carries the 67 KB
-[recorded catalogue](#the-recorded-catalogue), which needs no directory and no setting.
+One static program, over stdio unless told otherwise.

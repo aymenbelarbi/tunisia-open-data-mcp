@@ -2,7 +2,7 @@
 //!
 //! `OPERATIONS.md` asks for upstream-reachability checks at startup. The
 //! important half is what happens when one fails: three of these portals are
-//! measurably flaky, so a server that refuses to start unless all four answer
+//! measurably flaky, so a server that refuses to start unless all of them answer
 //! is a server that is frequently down for no reason.
 //!
 //! # Checked in the background, and checked again
@@ -875,7 +875,7 @@ impl PortalRegistry {
         )
         .suggesting(format!(
             "Pass a portal this server fronts ({served}) where the tool takes one; a tool \
-             that always reads `{id}` needs `tn-opendata-mcp`, which fronts all four portals."
+             that always reads `{id}` needs `tn-opendata-mcp`, which fronts every portal."
         ))
     }
 
@@ -1424,7 +1424,11 @@ pub(crate) mod tests {
         assert_eq!(started.elapsed(), Duration::ZERO, "start must not wait");
 
         tokio::task::yield_now().await;
-        assert_eq!(connector.asked(), 4, "every portal is being checked");
+        assert_eq!(
+            connector.asked(),
+            PortalId::ALL.len(),
+            "every portal is being checked"
+        );
         for portal in reg.snapshot() {
             assert!(
                 matches!(portal.status, PortalStatus::Connecting),

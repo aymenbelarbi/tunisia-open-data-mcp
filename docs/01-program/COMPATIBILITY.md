@@ -124,20 +124,14 @@ Two smaller guards sit beside them (#375):
 
 ## What is not promised
 
-Four things are outside the contract:
+Four things are outside the contract.
 
-- Result contents. Portals change what they publish, and that is not a compatibility event.
-  A content change surfaces as a drift signal (see
-  [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md) and
-  [Portal drift is not a version event](#portal-drift-is-not-a-version-event)), not as a
-  version bump.
-- That the data is correct. The envelope commits to four quality signals and no more
-  ([below](#the-four-quality-signals-and-what-is-not-measured)).
-- Log line wording. The structured fields are stable (`drift_kind`, `call_id`, `tool`,
-  `outcome`), and alert rules should key on those. The human-readable message is not part of
-  the contract.
-- Internal crate APIs. Everything under `crates/` is an implementation detail of the binaries.
-  Only the MCP surface and the environment variables are public.
+| Outside | What to rely on instead |
+|---|---|
+| The contents of a result | portals change what they publish. That shows as a drift signal ([`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md)), not as a version bump |
+| That the data is correct | the envelope commits to four quality signals and no more ([below](#the-four-quality-signals-and-what-is-not-measured)) |
+| The wording of a log line | the structured fields are stable: `drift_kind`, `call_id`, `tool`, `outcome` |
+| The crates | everything under `crates/` is internal. Only the MCP surface and the environment variables are public |
 
 ### The four quality signals, and what is not measured
 
@@ -159,18 +153,17 @@ guarded by `tool_contract_page.rs`, #361).
 
 ## Breaking-change procedure
 
-A removal or a rename takes four steps:
+![A state machine of a tool that is replaced. It is served. When its replacement lands beside it, a minor release marks it deprecated, and the changelog has a Deprecated entry. Both are served for at least one minor release. Then a major release removes it, with a Breaking entry that maps the old name and arguments to the new ones. Removing a tool that was never marked is refused by the check.](../assets/diagrams/deprecation-states.svg)
 
-1. Land the new tool or field alongside the old one.
-2. Mark the old one deprecated in its description, because the model reads that.
-3. Ship at least one minor release with both.
-4. Remove it in the next major release, with a migration note in `CHANGELOG.md` giving the
-   old name, the new name and the argument mapping.
+| Step | What lands |
+|---|---|
+| 1 | the new tool or field, alongside the old one |
+| 2 | the mark on the old one, in its description, because the model reads that |
+| 3 | at least one minor release with both |
+| 4 | the removal, in the next major release, with a migration note in `CHANGELOG.md`: old name, new name, argument mapping |
 
-Step 3 costs something and is the one worth keeping. A rename that lands and removes in the
-same release gives users no version where both work, which makes an unattended upgrade a
-breakage. [Deprecation convention](#deprecation-convention) says what each step looks like in
-the tree and which script checks it.
+Step 3 is the one worth its cost. Without it, no version exists where both work, and an unattended upgrade breaks.
+[Deprecation convention](#deprecation-convention) says what each step looks like in the tree and which script checks it.
 
 ### Before the first release
 
@@ -195,87 +188,53 @@ the tree, and a script checks it.
 
 ### The marker, the period and the note
 
-1. The marker. A deprecated tool, argument or output field has a description that starts with
-   `DEPRECATED since <major.minor.patch>: use <name>.`, where `<name>` is the replacement tool
-   or argument in lowercase snake case, or with `DEPRECATED since <major.minor.patch>: no
-   replacement.` The text after the first sentence is the old description. The model reads it
-   where it chooses a tool, which is why the marker comes first. A description that begins
-   `DEPRECATED` in any other form fails
-   `every_deprecation_marker_in_the_golden_record_is_well_formed`.
-2. The minimum period. One minor release serves both the old item and its replacement, and the
-   old one carries the marker. A tool removed without having carried the marker in the release
-   it is compared with is refused by the check, whatever the changelog says. Removal is a major
-   release.
-3. The migration note. It is a `###` section of `CHANGELOG.md` whose heading starts
-   `Deprecated` (when the marker is added) or `Breaking` (when the item is removed, an argument
-   or output field is removed or retyped, or an optional argument becomes required). The
-   section names the binary and the item in backticks, a tool as `` `old_tool` `` and an
-   argument or output field as `` `old_tool.argument` ``. It says what replaces the item
-   (`Use `new_tool``, with the argument mapping) or `No replacement`. The note belongs to the
-   version under whose heading it sits.
+| Part | Rule |
+|---|---|
+| The marker | the description starts with `DEPRECATED since <major.minor.patch>: use <name>.` or `DEPRECATED since <major.minor.patch>: no replacement.`, then the old text. Any other form fails `every_deprecation_marker_in_the_golden_record_is_well_formed` |
+| The period | one minor release serves both, and the old one carries the marker. A tool removed without it is refused by the check, whatever the changelog says |
+| The note | a `###` section of `CHANGELOG.md` whose heading starts `Deprecated` or `Breaking`. It names the binary and the item in backticks (`` `old_tool` `` or `` `old_tool.argument` ``) and says what replaces it, or `No replacement` |
 
-   ```text
-   ### Breaking — `old_tool` removed from `tn-opendata-mcp` (#123)
+A `Breaking` note is needed when a tool is removed, an argument or output field is removed or retyped, or an optional
+argument becomes required:
 
-   Removed `old_tool` from `tn-opendata-mcp`. Use `new_tool`; argument `q` is now `query`.
-   ```
+```text
+### Breaking — `old_tool` removed from `tn-opendata-mcp` (#123)
 
-Before 0.7.0 the [pre-release exception](#before-the-first-release) stands; from 0.7.0 the
-check applies to every change.
+Removed `old_tool` from `tn-opendata-mcp`. Use `new_tool`; argument `q` is now `query`.
+```
 
 ### What `scripts/check-contract-change.sh` compares
 
-The script reads the last release from the `## vX.Y.Z` headings of `CHANGELOG.md`, not from
-git tags, which are the owner's step and may not exist. It finds that release's commit in
-three steps and takes the first that answers: the tag `vX.Y.Z`; the commit that
-`tests/conformance/golden/release-history.txt` lists for the version, when the clone holds it;
-the newest commit whose subject starts `Cut version X.Y.Z` (on the development branch) or
-`Version X.Y.Z` (the squash merge that lands the release on `main`). The list serves the
-versions renumbered on 2026-12-21, whose commit subjects still carry the numbers they were cut
-with ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
-A commit the list gives to another version is never taken for a subject that names the same
-number. When the newest heading is a version the list marks `pending`, cut and not built yet,
-the release before it is the one compared with.
-It compares the golden contract record at that commit (`tests/conformance/golden/`: the tool
-objects of all nine binaries, and each `instructions` string) with the record now.
+It compares the golden contract record of the last release (`tests/conformance/golden/`: the tool objects of all nine
+binaries, and each `instructions` string) with the record now.
 
-It requires the entries above for each removed tool, removed or retyped argument or output
-field, newly required argument and newly deprecated tool. Added tools and reworded
-descriptions or instructions are listed and need no entry, and so is an argument whose type
-only gains `null`: every call that was valid still is. Rewording is a patch change by the
-[versioning table](#semantic-versioning-with-tools-as-api), and the golden diff in review is
-what reads it. The check proves a note exists and names the item, not that the note is right.
+| Question | Answer |
+|---|---|
+| Which release is the last one? | the newest `## vX.Y.Z` heading of `CHANGELOG.md`, or the one before it when `release-history.txt` marks it `pending` |
+| Which commit is it? | the first that answers: the tag `vX.Y.Z`; the commit `tests/conformance/golden/release-history.txt` lists; the newest commit whose subject starts `Cut version X.Y.Z` or `Version X.Y.Z` |
+| What needs a note? | a removed tool, a removed or retyped argument or output field, a newly required argument, a newly deprecated tool |
+| What is only listed? | added tools, reworded descriptions or instructions, and an argument whose type only gains `null` |
+| And with no earlier release? | it prints `SKIPPED` and exits 3 (0 under `--skip-ok`). It never reports a pass |
+| Where does it run? | in the CI `contract` job, so `./scripts/ci-local.sh` runs it on every change; in `scripts/release-local.sh` with `--release <version>`; in `release.yml` before the build |
 
-With no earlier release to compare with, the script prints `SKIPPED`, exits 3 (0 under
-`--skip-ok`, which the CI job and the release workflow pass), and says the contract was not
-compared. It never reports a pass.
-
-It runs in three places:
-
-- the CI `contract` job, so `./scripts/ci-local.sh` runs it on every change;
-- `scripts/release-local.sh` with `--release <version>`, so the comparison is against the
-  release before the one being cut, and the manifest line `tool contract:` records whether it
-  was made;
-- `release.yml`, before the build.
+The check proves that a note exists and names the item, not that the note is right. The release list serves the versions
+renumbered on 2026-12-21, whose commits carry the numbers they were cut with
+([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
 
 ### Rehearsal
 
-`a_tool_is_deprecated_then_removed_and_each_step_needs_its_note`
-(`tests/conformance/tests/contract_change.rs`) runs the sequence on a throwaway repository:
+`a_tool_is_deprecated_then_removed_and_each_step_needs_its_note` (`tests/conformance/tests/contract_change.rs`) runs the
+sequence on a throwaway repository.
 
-1. Release 1.0.0 serves `old_tool` and `new_tool`.
-2. Marking `old_tool` deprecated without a `Deprecated` entry fails
-   (`marked deprecated: old_tool in tn-a-mcp ... no ### Deprecated entry`) and passes with it.
-3. Release 1.1.0 is cut with both.
-4. Removing `old_tool` without a `Breaking` entry fails
-   (`tool removed: old_tool in tn-a-mcp ... no ### Breaking entry`) and, as release 2.0.0 with
-   the entry, passes.
+| Step | Without the note | With it |
+|---|---|---|
+| Release 1.0.0 serves `old_tool` and `new_tool` | | |
+| `old_tool` is marked deprecated | fails: `marked deprecated: old_tool in tn-a-mcp ... no ### Deprecated entry` | passes |
+| Release 1.1.0 is cut with both | | |
+| `old_tool` is removed | fails: `tool removed: old_tool in tn-a-mcp ... no ### Breaking entry` | passes as release 2.0.0 |
 
-The sibling tests cover an entry that names the wrong binary or item or does not say what
-replaces the tool (fails), a removal that was never deprecated (fails even with an entry), an
-argument removed, retyped or made required (needs a `Breaking` entry), and no earlier release
-(SKIPPED, exit 3). The release workflow itself has not run on a hosted runner (#55); the
-rehearsal is of the script the workflow calls.
+The sibling tests cover an entry that names the wrong binary or item, a removal that was never deprecated, an argument
+removed, retyped or made required, and no earlier release. The release workflow itself has not run on a hosted runner (#55).
 
 ## Contract changes already classified
 
@@ -402,10 +361,8 @@ values.
 
 ### Zero-result language caveat (#360)
 
-A free-text search with no rows carries one more `partial_coverage` caveat naming the other
-language to try (ADR-0003): on `search` a `caveats` entry with reason `no_match`, on the
-enveloped search tools a `caveats` entry. The change is additive; no schema or tool name
-changes.
+A free-text search with no rows carries one more `partial_coverage` caveat, naming the other language to try (ADR-0003). On
+`search` its reason is `no_match`. The change is additive.
 
 ### Script labels on fields named for Arabic (#257)
 
@@ -419,10 +376,8 @@ a client that ignores the new fields sees the same values as before.
 
 ### `fetch` of a resource id (#181)
 
-A resource id advertised by a fetched dataset is read when its format is a PDF (as page text,
-with the page window and scan refusal of `read_pdf_resource`). A resource in a format neither
-reader handles is not advertised as fetchable; its download link is printed, and `fetch` of
-its id is refused with that link. No tool name or input schema changed.
+A resource id advertised by a fetched dataset is read when it is a PDF, as page text. A resource in a format neither reader
+handles is not advertised: its download link is printed, and `fetch` of its id is refused with that link.
 
 ### Source terms in results (#178, #179)
 
@@ -461,13 +416,13 @@ the page shows a gap between two pieces of a line. Numbers that ran together, su
 compared on 2026-12-28, only spaces and line breaks differ. The shape is the same, so the change
 is a patch. A client that split a joined string by its own rule reads two numbers instead.
 
-### Kind of publisher in results (#554, planned)
+### Kind of publisher in results (#554, #611)
 
-`source.terms` will gain one field, `publisher_kind`: `public_body`, `international_body`,
+`source.terms` has one more field, `publisher_kind`: `public_body`, `international_body`,
 `civil_society` or `citizen_reports`
 ([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). It is an
-added output field, so a minor change, and it arrives with the first source that needs it. No
-program returns it yet.
+added output field, so a minor change. Every program returns it: `international_body` for the
+Humanitarian Data Exchange, `public_body` for every other source so far.
 
 ### Covered period and declared update frequency (#165)
 
@@ -575,6 +530,8 @@ change. Each part counts as follows.
 
 ## Protocol version
 
+![A timeline of the five protocol revisions every program answers. Clients of 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 open with initialize and, over HTTP, have a session. Clients of 2026-07-28 ask server/discover, and every request stands alone.](../assets/diagrams/protocol-revisions.svg)
+
 Every server prefers MCP `2026-07-28`: it is the version the server names in its own
 `initialize` response, and a conformance test asserts it across all server types so one binary
 cannot drift into a different compatibility story from its siblings. The preference is not a
@@ -647,7 +604,7 @@ changing both. A method of a feature the server does not offer is answered JSON-
 | `tools/list_changed` | server | not supported | No notification, and a subscription is acknowledged with nothing: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
 | `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete`. A `tools/list`, `resources/list` or `resources/templates/list` that carries a cursor is answered `-32602`, since none was issued | `a_tool_list_is_complete_and_public_for_five_minutes`, `tools_list_refuses_a_cursor_on_every_program`, `resources_list_refuses_a_cursor_where_resources_are_declared`, `resources_templates_list_refuses_a_cursor_where_resources_are_declared` |
 | `subscriptions` | server | supported | At `2026-07-28`, `subscriptions/listen` is acknowledged with an empty filter, whatever was asked for. The server then sends `notifications/cancelled` with the request's id and the reason "The server has no notifications to send on this subscription.", and answers with a final result: it has nothing to announce ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). An earlier revision has no such method and gets `-32601` | `a_subscription_is_acknowledged_with_nothing_and_ends_at_once`, `the_server_acknowledges_then_cancels_then_answers`, `nothing_more_is_sent_on_a_subscription_the_client_cancelled`, `an_earlier_revision_has_no_such_method`, `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` |
-| `resources` | server | supported | One static page, on the programs that list `read_tabular_resource` (five of the eight); the other three programs refuse every resource method. Details [below](#the-resources-page) | `resources_are_declared_bare_and_only_beside_the_previewed_tool`, `a_client_is_served_the_one_page_and_nothing_else`, `the_other_servers_refuse_resource_methods` |
+| `resources` | server | supported | One static page, on the programs that list `read_tabular_resource` (five of the nine); the other four programs refuse every resource method. Details [below](#the-resources-page) | `resources_are_declared_bare_and_only_beside_the_previewed_tool`, `a_client_is_served_the_one_page_and_nothing_else`, `the_other_servers_refuse_resource_methods` |
 | `authorization`, static bearer tokens | server | supported | Over HTTP, `/mcp` needs a token the operator issued: `401` without one, with a wrong one or with a header of another scheme, `400` for a `Bearer` header without exactly one well-formed token. Over stdio there is no credential | `a_wrong_token_is_refused_exactly_like_a_missing_one`, `a_header_of_another_scheme_is_answered_like_no_header`, `a_malformed_authorization_header_is_a_bad_request` |
 | `authorization`, OAuth 2.1 resource server | server | supported | Over HTTP, when the operator [turns it on](../04-ops-reference/DEPLOYMENT.md#oauth-mode): signed JWT access tokens issued for this server by the authorization server the operator named, the protected resource metadata document (RFC 9728), and a challenge that points to it ([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)) | `a_token_of_the_issuer_for_this_server_reaches_the_protocol`, `each_wrong_token_is_refused_with_the_class_of_what_is_wrong`, `the_metadata_document_is_at_both_paths_without_a_token`, `the_resource_has_one_form_whatever_its_case_or_trailing_slash`, `a_token_without_a_required_scope_is_forbidden`, `a_broader_scope_stands_for_the_narrower_ones_it_implies` |
 | `authorization`, opaque or sender-constrained tokens | server | not supported | A token that is not a signed JWT is refused as malformed. The proof a client sends with a token bound to its key is not checked | `each_wrong_token_is_refused_with_the_class_of_what_is_wrong` |
@@ -675,7 +632,7 @@ list is written by hand and is read again when the specification changes.
 
 ### The resources page
 
-On the programs that list `read_tabular_resource` (five of the eight), the server serves one
+On the programs that list `read_tabular_resource` (five of the nine), the server serves one
 static page ([ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)):
 
 - `resources/list` returns it and `resources/read` serves it.
@@ -683,7 +640,7 @@ static page ([ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page
 - `resources/subscribe` and `resources/unsubscribe` answer `-32601`.
 - The capability is declared without `subscribe` or `listChanged`.
 
-The other three programs answer every resource method `-32601`. No portal data is a resource.
+The other four programs answer every resource method `-32601`. No portal data is a resource.
 
 ## Client capability behaviour
 
@@ -746,7 +703,7 @@ tool that wrote anything would have to declare it, and `protocol.rs`'s
 ### Output schemas hold shapes, not prose
 
 Each tool declares an output schema for its answers. It carries structure and no prose: every
-`description` and `title` keyword is dropped, and the caveat union is the list of its six
+`description` and `title` keyword is dropped, and the caveat union is the list of its seven
 tags. The prose had been written for maintainers, Rust paths among it, and had made the
 bundled server's tool list 136 KB. `protocol.rs` holds each server to a budget (`LIST_BUDGET`:
 94,500 bytes for the bundled server on 2026-12-19) and fails on any Rust path in what a client
@@ -764,85 +721,47 @@ change](#contract-changes-already-classified).
 
 ### The tool-list budget
 
-Tool-list size has dated raises. The budget rises only with a dated entry naming the measured
-need
-([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
-decision 4). Earlier raises, each with its measurement, are in the comment above
-`LIST_BUDGET`. The dated entries since:
+A client reads the whole tool list before it asks anything, so its size is held to a budget. The budget rises only with a
+dated entry that names the measured need
+([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md), decision 4).
+Earlier raises are in the comment above `LIST_BUDGET`.
 
-- 2026-12-19, #445: naming the [table preview](../04-ops-reference/TABLE-PREVIEW.md) page on
-  `read_tabular_resource` adds 210 bytes to each program that lists the tool (five of the
-  eight), 124 for two `_meta` keys and 86 for one sentence of description. Their budgets rose
-  by 200 to 250 bytes.
-- 2026-12-19, #213: every free-text, list and map argument advertises `maxLength`, `maxItems`
-  or `maxProperties` ([argument limits](../04-ops-reference/TOOL-REFERENCE.md#argument-size-limits)),
-  which adds 44 to 480 bytes per program (94,204 bytes for the bundled server); the budgets
-  rose by 50 to 150 bytes above that. A schema that only adds a bound is a tightening for a
-  caller that sent more than 256 characters, 16 entries or 16 filters, and no recorded
-  legitimate call did.
-- 2026-12-19, #214: the `fields` and `sort` descriptions of `query_tabular_dataset` state the
-  grammar and the refusal, 218 bytes on each of the five programs that list the tool (94,422
-  bytes for the bundled server); their budgets rose by 78 to 117 bytes above that.
-- 2026-12-19, #279: the row window of `get_interior_dataset` (three arguments in,
-  `next_offset` and `rows_total` out, two descriptions) takes `tn-interieur-mcp` from 19,553
-  to 20,300 bytes; its budget rose from 19,650 to 20,400.
-- 2026-12-19, #257: the script labels `title_ar_script` and `notes_ar_script` and the reworded
-  descriptions take the bundled server to 94,557 bytes and the other five affected programs by
-  16 to 57 bytes over their budgets; the budgets rose by 50 to 120 bytes above that.
-- 2026-12-20, #343: one sentence on each of the three place tools names the tools that return
-  the full source row (165 bytes a tool), taking `tn-opendata-mcp` to 95,052, `tn-transport-mcp`
-  to 60,709 and `tn-openculture-mcp` to 60,748 bytes; their budgets rose by 91 to 102 bytes
-  above that.
-- 2026-12-21, #358: the optional `value_states` counts on the columns of
-  `query_tabular_dataset` and `read_tabular_resource` and on `get_climate_observations` (one
-  shared schema definition) take `tn-opendata-mcp` to 96,173, `tn-agridata-mcp` to 75,674,
-  `tn-datagovtn-mcp` to 51,199, `tn-transport-mcp` to 61,429 and `tn-openculture-mcp` to
-  61,468 bytes; their budgets rose by 100 to 130 bytes above that.
-- 2026-12-22, #538: a count loses its two bounds and its description gains the sentence that
-  says what happens outside the range. That takes `tn-opendata-mcp` to 96,644, `tn-ins-mcp` to
-  24,155, `tn-agridata-mcp` to 75,957, `tn-datagovtn-mcp` to 51,395, `tn-transport-mcp` to
-  61,743 and `tn-openculture-mcp` to 61,734 bytes; their budgets rose by 93 to 116 bytes above
-  that.
-- 2026-12-28, #571: `tn-publications-mcp` is new, with four tools. Its list takes 14,005 bytes and
-  its budget is 14,100. The other programs' lists are unchanged.
-- 2026-12-28, #577: `tn-publications-mcp` reads the monthly budget bulletin. The new tool
-  `list_publication_issues` takes 4,188 bytes, and the rest is the arguments `issue` and `table` and the
-  fields that say which bulletin, which months and which figures were left out. Its list goes from
-  14,005 to 20,016 bytes, and its budget to 20,100. The other programs' lists are unchanged.
-- 2026-12-28, #570: every output schema lists a seventh caveat tag, `transformed_text` (19 bytes a
-  tool), and `read_pdf_resource` says that Arabic is in the order it is read. That takes
-  `tn-opendata-mcp` to 97,100, `tn-environnement-mcp` to 12,356, `tn-agridata-mcp` to 76,337,
-  `tn-datagovtn-mcp` to 51,680, `tn-transport-mcp` to 62,066 and `tn-openculture-mcp` to 62,057
-  bytes; their budgets rose by 94 to 120 bytes above that.
-- 2026-12-28, #578: `tn-publications-mcp` reads finance laws, half-yearly reports and debt brochures as
-  text. The new tool `read_publication_text` takes 4,548 bytes. Its list goes from 20,016 to 24,980
-  bytes, and its budget to 25,000. The other programs' lists are unchanged.
-- 2026-12-28, #579: `read_publication_text` takes `find` and names the pages that have the words. The list
-  of `tn-publications-mcp` goes to 25,293 bytes, and its budget to 25,400. The other programs' lists are
-  unchanged.
-- 2026-12-28, #581: `tn-publications-mcp` reads the energy ministry's reports and balances. The descriptions name
-  them, and two arguments accept two more values. Its list goes from 25,293 to 25,811 bytes, and its budget to
-  25,900. The other programs' lists are unchanged.
-- 2026-12-28, #582: `read_publication_table` reads ten tables of `energiemines/monthly-report`, which it
-  refused before. Its title names energy, and `table` accepts nine more values. The list of `tn-publications-mcp` goes from 25,811 to 26,011 bytes, and its budget to 26,200.
-  The other programs' lists are unchanged.
-- 2026-12-28, #583: `read_publication_table` reads `energiemines/annual-balance`, which it refused before. In that table a
-  column has a `name`, its values stand under the name, and empty cells are not listed. An answer can have a `note`.
-  The list of `tn-publications-mcp` goes from 26,011 to 26,275 bytes, and its budget to 26,400. The other programs'
-  lists are unchanged.
-- 2026-12-28, #589: `tn-publications-mcp` reads the wholesale food prices of the agriculture observatory. The titles and
-  descriptions name them, and three arguments accept `onagri/wholesale-prices`; `read_publication_text` does not, since
-  those files have no pages. The list of `tn-publications-mcp` goes from 26,275 to 26,646 bytes, and its budget to
-  26,800. The other programs' lists are unchanged.
-- 2026-12-28, #586: `tn-publications-mcp` reads the daily rainfall reports of the agriculture observatory as text. The titles and
-  descriptions name them, two arguments accept `onagri/daily-rainfall`, its `issue` is a day, and `how_often` can be `daily`.
-  The list of `tn-publications-mcp` goes from 26,646 to 26,953 bytes, and its budget to 27,100. The other programs' lists are unchanged.
-- 2026-12-28, #587: `read_publication_table` reads the full rainfall reports. `publication` accepts `onagri/daily-rainfall` there too, `issue` a
-  day and `table` `regions` or `stations`; `read_with` of that publication names the table tool, and its title is `Daily rainfall by region and
-  station`. A column that has a `name` is explained in what `fetch` returns. The list of `tn-publications-mcp` goes from 26,953 to 27,252 bytes, and its
-  budget to 27,400. The other programs' lists are unchanged.
-- 2026-12-29, #659: `read_publication_table` has an optional argument, `find`, which returns only the rows with these words in their name. Without
-  it nothing changes. The list of `tn-publications-mcp` goes from 27,252 to 27,425 bytes, and its budget to 27,600. The other programs' lists are unchanged.
+![The size of the tool list of tn-publications-mcp in bytes after each increment. 14,005 with the yearly budget series. 20,016 with the monthly bulletin. 24,980 with laws and reports as text. 26,275 with energy. 27,425 with food prices and rainfall. 39,633 with trade, tenders, the Central Bank, the census and water cuts. The budget is 39,650.](../assets/diagrams/list-growth.svg)
+
+The eight programs beside `tn-publications-mcp`:
+
+| Date, issue | What was added | Bytes after it |
+|---|---|---|
+| 2026-12-19, #445 | the [table preview](../04-ops-reference/TABLE-PREVIEW.md) page named on `read_tabular_resource`: two `_meta` keys and a sentence | 210 more on each of five programs |
+| 2026-12-19, #213 | `maxLength`, `maxItems` or `maxProperties` on every free-text, list and map argument ([limits](../04-ops-reference/TOOL-REFERENCE.md#argument-size-limits)) | 44 to 480 more; 94,204 for `tn-opendata-mcp` |
+| 2026-12-19, #214 | the grammar and the refusal in `fields` and `sort` of `query_tabular_dataset` | 94,422 for `tn-opendata-mcp` |
+| 2026-12-19, #279 | the row window of `get_interior_dataset` | 20,300 for `tn-interieur-mcp`, from 19,553 |
+| 2026-12-19, #257 | the script labels `title_ar_script` and `notes_ar_script` | 94,557 for `tn-opendata-mcp` |
+| 2026-12-20, #343 | on each place tool, the tools that return the full row | 95,052 `tn-opendata-mcp`, 60,709 `tn-transport-mcp`, 60,748 `tn-openculture-mcp` |
+| 2026-12-21, #358 | the `value_states` counts on columns and on climate readings | 96,173 `tn-opendata-mcp`, 75,674 `tn-agridata-mcp`, 51,199 `tn-datagovtn-mcp`, 61,429 `tn-transport-mcp`, 61,468 `tn-openculture-mcp` |
+| 2026-12-22, #538 | a count loses its two bounds and says what happens outside the range | 96,644 `tn-opendata-mcp`, 24,155 `tn-ins-mcp`, 75,957 `tn-agridata-mcp`, 51,395 `tn-datagovtn-mcp`, 61,743 `tn-transport-mcp`, 61,734 `tn-openculture-mcp` |
+| 2026-12-28, #570 | the seventh caveat tag, `transformed_text` (19 bytes a tool), and the order of Arabic in `read_pdf_resource` | 97,100 `tn-opendata-mcp`, 12,356 `tn-environnement-mcp`, 76,337 `tn-agridata-mcp`, 51,680 `tn-datagovtn-mcp`, 62,066 `tn-transport-mcp`, 62,057 `tn-openculture-mcp` |
+| 2027-01-01, #611 | `publisher_kind`, the fifth portal `hdx`, and `stated_source` and `stated_caveats` | 99,211 `tn-opendata-mcp`, 24,495 `tn-ins-mcp`, 12,532 `tn-environnement-mcp`, 20,495 `tn-interieur-mcp`, 78,272 `tn-agridata-mcp`, 53,395 `tn-datagovtn-mcp`, 63,869 `tn-transport-mcp`, 63,860 `tn-openculture-mcp` |
+
+And `tn-publications-mcp`, whose budget is 39,650 bytes:
+
+| Date, issue | What was added | Bytes after it |
+|---|---|---|
+| 2026-12-28, #571 | the program, with four tools | 14,005 |
+| 2026-12-28, #577 | the monthly budget bulletin and `list_publication_issues` | 20,016 |
+| 2026-12-28, #578 | finance laws, half-yearly reports and debt brochures as text: `read_publication_text` | 24,980 |
+| 2026-12-28, #579 | `find` in `read_publication_text` | 25,293 |
+| 2026-12-28, #581 | the energy ministry's reports and balances, listed and as text | 25,811 |
+| 2026-12-28, #582 | ten tables of the monthly energy report | 26,011 |
+| 2026-12-28, #583 | the yearly energy balance as a table, with column names and a `note` | 26,275 |
+| 2026-12-28, #589 | wholesale food prices | 26,646 |
+| 2026-12-28, #586 | daily rainfall reports as text, with a day as `issue` | 26,953 |
+| 2026-12-28, #587 | the two tables of the full rainfall reports | 27,252 |
+| 2026-12-29, #659 | `find` in `read_publication_table` | 27,425 |
+| 2027-01-01, #611 | `publisher_kind` | 27,689 |
+| 2027-01-01, #595, #600, #602, #612 | `get_foreign_trade`, `search_public_procurement`, nine Central Bank tables, the census and the household survey: 31 publications of 8 publishers | 39,311 |
+| 2027-01-01, #606 | the water cuts reported by citizens | 39,536 |
+| 2027-01-01 | `flow` takes `from_tunisia` and `to_tunisia` ([why](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)) | 39,633 |
 
 ## Paging
 
@@ -876,6 +795,8 @@ text holds, the rows in the sheet, and the `read_environment_inventory` call (ag
 `offset`) that reads the rest.
 
 ## Errors
+
+![A tree of the nine error kinds. Two are protocol errors: unknown tool and internal. Seven are tool errors that a model can read and act on: invalid arguments, portal unavailable, not found, unsupported resource, host not allowed, budget exceeded and upstream rejected.](../assets/diagrams/tool-error-kinds.svg)
 
 A failure the model can act on (a portal down, a dataset not found, a file that cannot be
 read, an answer too large, an argument refused) is a tool result with `isError: true` and one
@@ -960,62 +881,20 @@ Tightening was accepted without a major bump for the reason above.
 
 ## Failure semantics
 
-This section says what a server does when a portal does not answer
+What a server does when a portal does not answer
 ([ADR-0006](../05-architecture/decisions/ADR-0006-result-paging-completeness-and-failure-semantics.md),
-option F1). Each rule names the test that holds it. The per-tool detail of paging and
-arguments is in the [tool reference](../04-ops-reference/TOOL-REFERENCE.md).
+option F1). Each rule names the tests that hold it, and `tests/conformance/tests/failure_policy.rs` fails when a document or
+source file claims another behaviour.
 
-1. **Retry.** The HTTP client retries a transient failure of one request (a reset
-   connection, a 5xx, a rate-limit answer with a `Retry-After` it is willing to honour) with
-   exponential backoff and full jitter: five attempts by default, eight for
-   `registre.data.gov.tn`, and one request, its retries and waits included, ends at 270
-   seconds (`crates/tn-http/src/retry.rs`; tests
-   `default_allows_four_retries_after_the_first_attempt`,
-   `a_host_with_its_own_retry_budget_is_one_this_family_contacts`, and the budget tests in
-   `crates/tn-http/tests/retry_budget.rs`). Nothing else is retried: a refusal, a not-found
-   and a file over its size limit are returned as they are.
-2. **Stale cache.** A cached value past its freshness window but inside its grace period is
-   served, labelled with a `stale` caveat carrying its age, when the refresh fails or has not
-   answered after 20 seconds. A value is cached only when complete; a partial one is never
-   stored (`a_stale_but_complete_value_is_served_when_a_refresh_fails`,
-   `there_is_no_way_to_publish_a_partial_value` in `crates/tn-cache/tests/cache.rs`;
-   `a_stale_value_is_served_at_the_deadline_while_one_refresh_continues_and_fills_the_cache`
-   in `crates/tn-cache/tests/refresh_deadline.rs`). Catalogue metadata and DataStore rows are
-   not cached at all, and the place listings are held five minutes and never served stale
-   ([`cache-refresh.md`](../06-runbooks/cache-refresh.md)).
-3. **Partial result.** A tool that combines several sources may return what it has, on one
-   condition: the answer says what is missing, in a `partial_coverage` caveat and, for the
-   tools that have it, a `source_status` entry per source with status `failed`, `timed_out`,
-   `no_data` or `refused`. A partial answer is a success, never an error. ADR-0006 also
-   decides a `completeness` field and a machine-readable `reason` on the caveat; neither
-   exists in the code yet, so a client reads `partial_coverage` and `source_status`.
-4. **Failure.** When no source answered, or the only source did not, the call is a tool
-   error: `portal_unavailable`, `retryable: true`, naming each source and why
-   (`search_is_a_retryable_error_naming_every_portal_when_none_answered`). Where every source
-   refused the same argument, that argument error is returned instead
-   (`the_same_refusal_from_every_portal_is_returned_as_it_is`). One case answers from data
-   shipped with the program instead. When INS refuses, or has not answered after 20 seconds,
-   and no cached catalogue is left, `tn-ins-mcp` answers `list_ins_cubes`,
-   `describe_ins_cube`, `search` and `fetch` from the catalogue recorded on 2026-08-02,
-   marked as recorded
-   ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
-5. **No automatic fallback between portals.** No code path re-runs a call on another portal.
-   A `portal_unavailable` error may suggest one: the national catalog, which harvests the
-   sector portals and usually holds a copy of their datasets, or the other portals that are
-   up. The calling model repeats the call with `portal` set; the server does not. An answer
-   read from a copy says so (`partial_coverage` naming the original), so provenance never
-   claims the sector portal answered when the national catalog did. The tests:
-   - `a_down_portal_points_at_the_harvester_that_has_a_copy`,
-     `when_the_harvester_itself_is_down_the_remaining_portals_are_named`,
-     `with_everything_down_no_false_alternative_is_offered` and
-     `a_shortcut_over_a_down_portal_offers_no_portal_to_try`, all in
-     `crates/tn-ckan-server/src/registry.rs`;
-   - `a_shortcut_over_a_down_portal_says_there_is_no_fallback` in
-     `crates/tn-ckan-server/src/server.rs`.
+![A decision tree for a source that does not answer. The request is tried again, five times by default and within 270 seconds. If a complete value is still in the cache within its grace period, it is given with a stale caveat. If not, and other sources answered, the answer holds what they gave and names what is missing. For the statistics institute's list of cubes, the catalogue recorded on 2 August 2026 is used and marked as recorded. Otherwise the call is an error that can be retried. No program asks another portal by itself.](../assets/diagrams/no-answer-tree.svg)
 
-   A labelled automatic fallback would need its own decision record first; none exists.
-   `tests/conformance/tests/failure_policy.rs` fails when a document or source file claims one,
-   and when this section names a test that does not exist.
+| Rule | What happens | Held by |
+|---|---|---|
+| **Retry.** | A transient failure of one request (a reset connection, a 5xx, a rate limit whose `Retry-After` can be waited for) is tried again with exponential backoff and full jitter: five attempts by default, eight for `registre.data.gov.tn`, 270 seconds in all. A refusal, a not-found and a file over its size limit are returned as they are | `default_allows_four_retries_after_the_first_attempt`, `a_host_with_its_own_retry_budget_is_one_this_family_contacts`, and `crates/tn-http/tests/retry_budget.rs` |
+| **Stale cache.** | A complete value past its freshness window and inside its grace period is served with a `stale` caveat and its age, when the refresh fails or has not answered after 20 seconds. A partial value is never stored. Catalogue metadata and DataStore rows are not cached, and the place listings are held five minutes and never served stale ([`cache-refresh.md`](../06-runbooks/cache-refresh.md)) | `a_stale_but_complete_value_is_served_when_a_refresh_fails`, `there_is_no_way_to_publish_a_partial_value`, `a_stale_value_is_served_at_the_deadline_while_one_refresh_continues_and_fills_the_cache` |
+| **Partial result.** | A tool that combines sources returns what it has and says what is missing: a `partial_coverage` caveat and, where the tool has it, a `source_status` per source (`failed`, `timed_out`, `no_data`, `refused`). It is a success, never an error. ADR-0006 also decides a `completeness` field and a machine-readable `reason`; neither exists in the code yet | the table below |
+| **Failure.** | When no source answered, the call is a tool error: `portal_unavailable`, `retryable: true`, naming each source and why. Where every source refused the same argument, that argument error is returned. One case answers from data shipped with the program: `tn-ins-mcp`, from the catalogue recorded on 2026-08-02, marked as recorded ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)) | `search_is_a_retryable_error_naming_every_portal_when_none_answered`, `the_same_refusal_from_every_portal_is_returned_as_it_is` |
+| **No automatic fallback between portals.** | No code path re-runs a call on another portal. The error may suggest one, and the calling model repeats the call with `portal` set: the national catalog, which usually holds a copy, or the portals that are up. An answer read from a copy names the original | `a_down_portal_points_at_the_harvester_that_has_a_copy`, `when_the_harvester_itself_is_down_the_remaining_portals_are_named`, `with_everything_down_no_false_alternative_is_offered`, `a_shortcut_over_a_down_portal_offers_no_portal_to_try`, `a_shortcut_over_a_down_portal_says_there_is_no_fallback` |
 
 ### Partial or fail, tool by tool
 
@@ -1090,6 +969,8 @@ are unclear, Gemini Enterprise is not established, and the others were not read.
 
 ### Long calls: progress, cancellation and the ten-minute deadline
 
+![A sequence diagram of a long call. The client sends the call with a progress token. The program downloads the file from the portal and parses it. Every five seconds it sends a progress notification. If the client cancels, the call stops and no answer is sent. If ten minutes pass, the call is answered as unavailable. Otherwise the answer arrives.](../assets/diagrams/long-call.svg)
+
 Reading a file off a portal can take minutes: a download of up to 32 MiB (the HTTP client's
 cap on any response) from a host that may need five attempts, then a parse. Three things keep
 a client informed and in control while it does. They are the same for every tool because all
@@ -1147,6 +1028,8 @@ a slow call reports progress with the phase it set, a quick one reports nothing,
 one is dropped, and one past its deadline is answered.
 
 ### Sessions over HTTP
+
+![A state machine. An initialize request opens a session when fewer than 256 are open, and is refused with 503 otherwise. An open session is idle or serving a call. It ends when the client deletes it, after 300 seconds without use, after three unanswered pings, or when the server stops. A request that names an ended session gets 404.](../assets/diagrams/adr-0022-session-life.svg)
 
 A client of a revision before `2026-07-28` sends `initialize`, reads the `Mcp-Session-Id` header
 of the answer and sends it on every later request. Without the header a request is refused with
@@ -1266,26 +1149,14 @@ rest are refusals. They are recorded here so that a reader comparing a spec to
 
 ## Upstream compatibility
 
-This family talks to portals that change without notice, so four upstream behaviours are
-pinned in code and are compatibility-relevant in their own right:
+The portals change without notice, so four of their behaviours are pinned in code:
 
-- The vendored Sectigo intermediate. `catalog.data.gov.tn` serves an incomplete chain; the fix
-  is a pinned intermediate, never disabled verification, and CI fails any change that
-  reintroduces the shortcut. If the portal repairs its chain nothing reports it; a person who
-  notices drops the pin.
-- Detected CKAN capabilities, not versions. Two of the four portals omit `ckan_version`
-  entirely, so behaviour is chosen from the extension list at runtime. A portal upgrading in
-  place therefore needs no release here.
-- `datastore_search_sql` is never called. Arbitrary SQL from a model is an injection surface
-  (what each tool does offer, and where it runs, is in
-  [`QUERY-CAPABILITIES.md`](QUERY-CAPABILITIES.md)), and `read_only.rs` keeps the action out
-  of the code. When that was decided the action also returned HTTP 500; re-tested 2026-08-17
-  it works, and the refusal is unaffected because it never depended on that.
-- Pinned resource ids and column names. The culture tools read nine resources named in
-  [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml) with the exact
-  spellings the portal uses. Upstream may rename a column without notice;
-  `resource_map_live` revalidates the file against the portal and names what changed. A
-  drifted map is a bug fix, not a version bump, because the tool surface is unchanged.
+| Pinned | How | When the portal changes |
+|---|---|---|
+| The Sectigo intermediate of `catalog.data.gov.tn` | a pinned certificate, never disabled verification; CI fails any change that brings the shortcut back | nothing reports a repaired chain: a person who notices drops the pin |
+| CKAN capabilities, not versions | behaviour is chosen from the extension list at runtime, because two of the four portals omit `ckan_version` | an upgrade in place needs no release here |
+| `datastore_search_sql` is never called | `read_only.rs` keeps it out of the code: SQL from a model is an injection surface ([`QUERY-CAPABILITIES.md`](QUERY-CAPABILITIES.md)) | nothing: the refusal does not depend on whether the action answers |
+| Resource ids and column names | the culture tools read nine resources named in [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), with the portal's own spellings | `resource_map_live` names what changed. A drifted map is a bug fix, not a version bump |
 
 ## Portal drift is not a version event
 
@@ -1538,43 +1409,22 @@ with a different subject.
 and the tool should be built. Guarded weekly by
 `the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs`.
 
-### What the interior portal returns, and two defects found while building it
+### What the interior portal returns
 
-MCP-06 was recorded as blocked until 2026-08-15, on the grounds that the portal did not
-answer. It answered the whole time. `TlsProfile::for_host` mapped `opendata.interieur.gov.tn`
-to the standard trust store, and its certificate (issued by the same Sectigo CA as the
-`data.gov.tn` hosts, with the same missing intermediate) was refused. The intermediate had
-been vendored since M1. Nothing had asked this host for anything, so the profile table was
-never contradicted.
+| Tool | What it returns |
+|---|---|
+| `search_interior_datasets` | a searchable index of the portal's 210 datasets |
+| `get_interior_dataset` | one dataset with its tables, under the portal's own column names. Nothing is normalised across datasets: 31 sampled datasets had 30 distinct sets of column names |
+| `get_administrative_divisions` | the administrative hierarchy, joined from the four datasets that publish it |
 
-What is built returns what the portal has: a searchable index of its 210 datasets, one dataset
-at a time with its tables carrying the portal's own column names, and the administrative
-hierarchy joined from the four datasets that publish it. Nothing is normalised across
-datasets, because 31 sampled datasets produced 30 distinct sets of column names.
+Two habits of the portal need care:
 
-Two defects found while building the hierarchy tool were of the same family as #58, the server
-telling a caller that published data does not exist:
+| The portal | What the program does |
+|---|---|
+| Puts column names in `<th>` on some pages | it reads `<th>` and `<td>` in the header row. Two of the 210 pages need it, both of administrative divisions. No page puts a `<th>` inside `<tbody>` |
+| Says "La version française n'est pas encore disponible. Veuillez consulter la version arabe." on 25 of the 210 French pages | 20 of them still offer a file. For the other five, whose Arabic page has a table of 6, 1, 1, 1 and 274 data rows, `get_interior_dataset` reads the Arabic page, says so in a caveat and names `/ar/catalog/…` in `source.url`. The column names come back in Arabic. The other 205 take no second request (#63). `the_documented_interior_census_and_its_arabic_row_counts_still_hold` re-derives the counts from the portal |
 
-- Column names in a `<thead>` were dropped. The parser selected only `td`, so on a page whose
-  header row uses `<th>` the first row of data was published as the column names and that row
-  vanished. `delegations-par-gouvernorats-de-la-republique` reported its columns as
-  `["Carthage – La Médina – …", "21", "Tunis"]`. Measured across all 210 pages: 2
-  affected, and both are administrative-division datasets. No page anywhere puts a `<th>`
-  inside `<tbody>`, so including them changes nothing else.
-- "The portal holds only its metadata" was false for five datasets. 25 of the 210 French pages
-  carry "La version française n'est pas encore disponible. Veuillez consulter la version
-  arabe." 20 of those still offer a file, so a caller is served. The other five offer neither
-  a table nor a file in French, while their Arabic page carries a real table: 6, 1, 1, 1 and
-  274 data rows, three of them a single wide month-total line.
-
-  First published as *19, 15, 15, 15 and 287*, which were `<tr>` counts including each page's
-  12-row metadata strip and header row. All five are re-derived from the portal by
-  `the_documented_interior_census_and_its_arabic_row_counts_still_hold`.
-
-  `get_interior_dataset` reads the Arabic page for those five and states the locale switch in
-  a caveat, with `source.url` naming `/ar/catalog/…` rather than the page asked for. Their
-  column names come back in Arabic, because they are the portal's own and nothing here
-  translates them. The other 205 are untouched: no second request, no caveat (#63).
+The portal is verified with the same pinned Sectigo intermediate as the `data.gov.tn` hosts, because it leaves out the same one.
 
 ## Platforms
 
@@ -1662,7 +1512,7 @@ delegation of 2026-12-13; the owner can reverse it. Floors are in
 
 | Crate | Locked | Line and reason |
 |---|---|---|
-| `quick-xml` | 0.42.0 | The INS client uses 0.42, the line `calamine` 0.40 uses, so the tree holds one XML parser ([note](#the-xml-parser-one-copy)) |
+| `quick-xml` | 0.42.0 | The INS client uses 0.42, the line `calamine` 0.41 uses, so the tree holds one XML parser ([note](#the-xml-parser-one-copy)) |
 | `scraper` | 0.29.0 | Taken from 0.27; no source change was needed in the HTML crawlers, and their fixtures pass. |
 | `lopdf` | 0.42.0 | Held. `pdf-extract` 0.12.1, the latest release, takes `lopdf ^0.42`, and a loaded document is handed to it, so 0.48 cannot be used here. |
 | `pdf-extract` | 0.12.1 | The latest release. It ignores glyph widths written as ranges, so `crates/tn-tabular/src/pdf_widths.rs` rewrites them before a page is read. The test `pdf_extract_still_ignores_width_ranges` fails when a release reads them, and the module can go then (#615). |
@@ -1671,7 +1521,7 @@ delegation of 2026-12-13; the owner can reverse it. Floors are in
 
 ### The XML parser: one copy
 
-The INS client moved from `quick-xml` 0.41 to 0.42, the line `calamine` 0.40 uses, so the tree
+The INS client moved from `quick-xml` 0.41 to 0.42, the line `calamine` 0.40 and 0.41 use, so the tree
 holds one XML parser instead of two: `cargo tree -d` lists none, and a test fails if a second
 copy returns. 0.42 hands names and attribute values as `str`, and character data without a
 decoding error. The INS parsers were changed to match, and the INS fixtures, the offline calls
@@ -1679,47 +1529,29 @@ and a replay of the XML fuzz corpus pass.
 
 ### The PDF parser: pin
 
-Three options were considered:
-
-- Pin, which is chosen. Stay on `lopdf` 0.42 and `pdf-extract` 0.12.1. PDF support and every
-  parse guard are unchanged, because the guard constants are measured for `lopdf` 0.42.
-- Patch. Fork `pdf-extract` onto a newer `lopdf`. PDF support is kept, but the guard's
-  measured constants (`crates/tn-tabular/src/pdf_guard.rs`) have to be measured again for the
-  new `lopdf`, and a fork is a crate this repository would maintain.
-- Replace. Use another extractor. None of equal coverage is known, and the 419 PDF resources
-  of the national catalogue (96% of a sample carry a text layer, as recorded in
-  [the ledger](#tools-that-exist-and-no-spec-asked-for)) would be at risk.
+| Option | What it means |
+|---|---|
+| **Pin** (chosen) | stay on `lopdf` 0.42 and `pdf-extract` 0.12.1. PDF support and every parse guard are unchanged, because the guard constants are measured for `lopdf` 0.42 |
+| Patch | fork `pdf-extract` onto a newer `lopdf`. The guard's constants (`crates/tn-tabular/src/pdf_guard.rs`) have to be measured again, and the fork maintained |
+| Replace | another extractor. None of equal coverage is known, and the 419 PDF resources of the national catalogue would be at risk |
 
 The pin is lower risk because a PDF is read in a worker process that is killed at its limits
-([`parser-worker.md`](../05-architecture/parser-worker.md)). Reconsider if `pdf-extract`
-publishes a release on a newer `lopdf`, or if an advisory without a fix lands on `lopdf`
-0.42, `pdf-extract` 0.12.1 or `ttf-parser`.
+([`parser-worker.md`](../05-architecture/parser-worker.md)). Reconsider if `pdf-extract` publishes a release on a newer
+`lopdf`, or if an advisory without a fix lands on `lopdf` 0.42, `pdf-extract` 0.12.1 or `ttf-parser`.
 
-Dependabot is told to hold these crates: `.github/dependabot.yml` ignores minor and major
-updates of `lopdf`, `weezl` and `sha2` in the workspace entry and in the `fuzz/` entry, and
-patch releases still arrive (#438, #496). A test fails if the rule is removed from either
-entry. Remove the rule when the pin is reconsidered.
+`.github/dependabot.yml` ignores minor and major updates of `lopdf`, `weezl` and `sha2`, in the workspace entry and in the
+`fuzz/` entry; patch releases still arrive (#438, #496). A test fails if the rule is removed. Remove it when the pin is
+reconsidered.
 
 ### Coverage: floors beside the scan
 
-Two options were considered:
+| Option | For | Against |
+|---|---|---|
+| The weekly cargo-audit and cargo-deny scan | covers every crate, with no list to keep | needs the advisory database and a network, and a person when GitHub starts no job |
+| Floors in a test | fail offline on every `cargo test` | cover only known advisories |
 
-- Scan only. The weekly cargo-audit and cargo-deny scan covers every crate with no list to
-  keep, but it needs the advisory database and a network, and in a week when GitHub starts no
-  job it runs only when the maintainer runs it.
-- Floors only. They fail offline on every `cargo test`, but cover only known advisories.
-
-The choice is to keep the scan, which `./scripts/ci-local.sh` runs where `cargo-deny` is
-installed, and to add one floor per parser crate at the line above. No advisory is open
-against any of them, so these floors are lines held, not advisory fixes; the existing floors
-keep their meaning. When the release scan gates publishing (#55), reconsider whether the
-parser floors are still worth keeping.
-
-### Dependabot pull requests #84 to #91
-
-Nobody could read or close these from the work that made the decision (no GitHub access
-there). They are left to be merged, superseded or closed by the owner. The bumps above
-supersede any of them that proposed `quick-xml`, `scraper` or `weezl` 0.2.
+Both are kept: the scan, which `./scripts/ci-local.sh` runs where `cargo-deny` is installed, and one floor per parser crate at
+the line above. No advisory is open against any of them. When the release scan gates publishing (#55), reconsider the floors.
 
 ## Verifying a build
 

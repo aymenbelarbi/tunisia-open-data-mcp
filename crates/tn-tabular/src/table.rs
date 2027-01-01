@@ -234,6 +234,9 @@ pub struct SheetGrid {
     pub sheet_name: String,
     /// Every sheet the workbook has, in order.
     pub sheet_names: Vec<String>,
+    /// Those of them that a spreadsheet does not show.
+    #[serde(default)]
+    pub hidden_sheets: Vec<String>,
     /// The row of `rows[0]`, counted from 0; a spreadsheet shows it as one more.
     pub first_row: usize,
     /// The column of the first cell of each row, counted from 0.

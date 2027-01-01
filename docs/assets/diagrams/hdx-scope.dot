@@ -1,0 +1,27 @@
+// title: How the humanitarian catalogue is held to Tunisia
+// alt: A search in English goes to the Humanitarian Data Exchange with a fixed filter, the group of Tunisia. A dataset outside that filter is answered as not found. Inside it, a file marked as records of persons or held back by the exchange is not opened. A CSV, Excel or PDF file is read. Maps and images are named with their address.
+digraph hdx_scope {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  q [kind=actor label=<<B>A question</B><BR/><small>in English</small>>];
+  filter [kind=step label=<<B>Fixed filter</B><BR/><small>the group of Tunisia</small>>];
+  in [kind=decision label=<Is the dataset<BR/>tagged Tunisia?>];
+  out [kind=stop label=<<B>Not found here</B>>];
+  mark [kind=decision label=<Marked as personal<BR/>or held back?>];
+  closed [kind=stop label=<<B>Not opened</B><BR/><small>with the reason</small>>];
+  kind [kind=decision label=<What kind of file?>];
+  read [kind=ok label=<<B>Rows or text</B><BR/><small>CSV, Excel, PDF</small>>];
+  link [kind=step label=<<B>Address only</B><BR/><small>maps, images, other hosts</small>>];
+
+  q -> filter;
+  filter -> in;
+  in -> mark [label="yes"];
+  in -> out [label="no" kind=no];
+  mark -> kind [label="no"];
+  mark -> closed [label="yes" kind=no];
+  kind -> read [label="table or PDF"];
+  kind -> link [label="anything else"];
+}

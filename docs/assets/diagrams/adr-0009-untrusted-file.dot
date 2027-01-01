@@ -1,0 +1,25 @@
+// title: Where a file from a portal is read
+// alt: Legacy Excel files and PDF files are read in a separate process that is stopped at a time limit or a memory limit. XLSX, CSV, HTML and XML are read in the server behind size and depth limits. Every result then loses its hidden characters. What the content says is not checked, because false data that is well formed cannot be recognised.
+digraph adr_0009_untrusted_file {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  f [kind=portal label=<<B>A file from a portal</B><BR/><small>not trusted</small>>];
+  k [kind=decision label=<Legacy XLS or PDF?>];
+  w [kind=step label=<<B>Separate process</B><BR/><small>time and memory limits</small>>];
+  i [kind=step label=<<B>In the server</B><BR/><small>size and depth limits</small>>];
+  x [kind=stop label=<<code>budget_exceeded</code><BR/><small>only this call fails</small>>];
+  s [kind=step label=<<B>Hidden characters removed</B>>];
+  ok [kind=ok label=<<B>The answer</B><BR/><small>its content is not vouched<BR/>for</small>>];
+
+  f -> k;
+  k -> w [label="yes"];
+  k -> i [label="no"];
+  w -> x [label="past a limit" kind=no];
+  i -> x [label="past a limit" kind=no];
+  w -> s;
+  i -> s;
+  s -> ok;
+}

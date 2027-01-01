@@ -1,0 +1,25 @@
+// title: Why the reasons did not reproduce
+// alt: A cause diagram of the August re-verification. Six mistakes lead to one pattern. A query that ignores accents was taken for a count of a subject. A catch-all field was taken for a subject filter. One root address stood for twenty file addresses. Five tries were made against a host that answers 17 percent of the time. One selector was assumed on 210 pages. A plain curl was used without the client's trust store. The pattern is a measurement taken once, by a method nobody wrote down, and quoted as a permanent property.
+digraph one_measurement {
+  // @style
+  rankdir=LR;
+  nodesep=0.16;
+  ranksep=0.8;
+
+  a [kind=step label=<<B>An accent missed</B><BR/><small>taken for a count of a<BR/>subject</small>>];
+  b [kind=step label=<<B>A catch-all field</B><BR/><small>taken for a filter</small>>];
+  c [kind=step label=<<B>One root address</B><BR/><small>stood for twenty files</small>>];
+  d [kind=step label=<<B>Five tries</B><BR/><small>on a host up 17% of the time</small>>];
+  e [kind=step label=<<B>One selector</B><BR/><small>assumed on 210 pages</small>>];
+  f [kind=step label=<<B>A plain </B><code>curl</code><BR/><small>without the client's anchors</small>>];
+  p [kind=stop label=<<B>One measurement, method</B><BR/><B>not written down</B><BR/><small>quoted as a permanent<BR/>property</small>>];
+  g [kind=ok label=<<B>A test re-runs it</B><BR/><small><code>decisions_live.rs</code></small>>];
+
+  a -> p;
+  b -> p;
+  c -> p;
+  d -> p;
+  e -> p;
+  f -> p;
+  p -> g [label=<closed by>];
+}

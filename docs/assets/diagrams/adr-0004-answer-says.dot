@@ -1,0 +1,19 @@
+// title: What an answer says about its own data, and what it does not
+// alt: An answer carries four signals, which are how recent it is, whether rows are missing, whether the file was read safely, and whether sources disagree. It carries five dates, and a date the source does not state is null. It repeats the terms the publisher states. It gives no quality score, no measure of accuracy and no legal conclusion.
+digraph adr_0004_answer_says {
+  // @style
+  rankdir=TB;
+  nodesep=0.22;
+  ranksep=0.4;
+
+  a [kind=program label=<<B>An answer</B>>];
+  s [kind=ok label=<<B>Four signals</B><BR/><small>how recent, what is missing,<BR/>how it was read, what<BR/>disagrees</small>>];
+  d [kind=ok label=<<B>Five dates</B><BR/><small>null when none is stated</small>>];
+  t [kind=ok label=<<B>Stated terms</B><BR/><small>in the publisher's words</small>>];
+  q [kind=stop label=<<B>Not given</B><BR/><small>score, accuracy, legal<BR/>conclusion</small>>];
+
+  a -> s;
+  a -> d;
+  a -> t;
+  a -> q [kind=no];
+}

@@ -1,0 +1,28 @@
+// title: The parts of the publications program
+// alt: A component diagram. The tools take the question, check its arguments and shape the answer. They call the registry, which holds the fixed list of publications and can withhold one. The registry calls the adapter of the publisher, which knows its pages, titles, layouts and notes. The adapter asks tn-http for every page and file, and tn-tabular to turn bytes into cells, lines or text, which for XLS and PDF happens in a worker process. Only tn-http reaches the publishers' sites.
+digraph publications_components {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.42;
+
+  t [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>Tools</B><BR/><small>check, call, shape</small>>];
+  r [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>Registry</B><BR/><small>the list, and the switch</small>>];
+  a [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>Adapter</B><BR/><small>one per publisher</small>>];
+  h [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>tn-http</B><BR/><small>hosts, pace, certificates</small>>];
+  b [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>tn-tabular</B><BR/><small>cells, lines, text</small>>];
+  w [class="k-dev" shape=box3d style=solid margin="0.24,0.14" label=<<B>Worker process</B><BR/><small>XLS and PDF</small>>];
+  s [kind=portal label=<<B>Publishers' sites</B>>];
+  subgraph cluster_own { kind=group label="tn-publications";
+    t;
+    r;
+    a;
+  }
+
+  t -> r [kind=no arrowhead=vee];
+  r -> a [kind=no arrowhead=vee];
+  a -> h [kind=no arrowhead=vee];
+  a -> b [kind=no arrowhead=vee];
+  b -> w [kind=no arrowhead=vee];
+  h -> s;
+}

@@ -71,10 +71,10 @@ lines on stderr around it.
 |---|---|---|
 | Tools appear but every call fails | No network, or the network needs a proxy | Ask "which portals can you reach?". `list_portals` reports each portal's live status and, for one that is `unavailable`, the reason. Where the portals are reached only through a proxy, set `HTTPS_PROXY` for the server: its HTTP client honours the standard proxy variables ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment)). A portal reported as `refused` serves no HTTPS and this deployment refuses plaintext: it is never contacted or re-checked. In the first minute after launch a failing portal may still show `connecting`, with no reason yet |
 | A call says a portal "has not answered yet", or `list_portals` shows it `connecting` | Portals are checked in the background after launch, and this one has not answered its first check: it is slow, or failing and retrying | Ask again in a minute. A call gives a portal's first check ten seconds before saying so; the reason it failed, once its check gives up, is in `list_portals` and in the log |
-| One portal is always unavailable | That portal is down. `catalogue-data.transport.tn` last answered on 2026-10-05 and had not answered by 2026-12-18 ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)) | Use `tn-opendata-mcp`, which can often answer from the national catalog's copy. No restart is needed when the portal comes back: an unavailable portal is checked again every five minutes, and by the first call that needs it after that |
+| One portal is always unavailable | That portal is down, or you are outside Tunisia and it answers only inside: on 2027-01-01 eight sites did ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md#eight-sites-answer-only-inside-tunisia-on-some-days)). `catalogue-data.transport.tn` last answered on 2026-10-05 and did not answer Tunis either on 2027-01-01 ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)) | Use `tn-opendata-mcp`, which can often answer from the national catalog's copy. No restart is needed when the portal comes back: an unavailable portal is checked again every five minutes, and by the first call that needs it after that |
 | A portal that was working turns `unavailable` mid-session, and `list_portals` says it "stopped answering" | Three requests to it in a row got no answer: each failed after its retries, or a search gave up waiting for it after its request was sent. A request that only waited in this server's own request limit is not counted. Any answer in between, even "not found", starts the count again | Nothing to do. It is checked again five minutes later, like any unavailable portal, and used again once it answers |
 | A call fails as `portal_unavailable`, and the message says the time budget was spent | The portal accepted the request and answered too slowly. One upstream request, its retries and waits included, stops after 270 seconds, so that a tool call ends inside the server's own ten-minute limit | The error is retryable: try again later. `list_portals` shows whether the portal answers its checks |
-| `search_ins_indicators` and `get_ins_observations` fail with `IncorrectRequest`, and the cube list is dated 2026-08-02 | On 2026-12-21 INS refused its catalogue request from two networks outside Tunisia, and from one of them every other request tried, well-formed or not. No network in Tunisia was tried. The cause is at the portal and not in the arguments. `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` answer from the catalogue recorded on 2026-08-02 and say so | Try again later. Testing from a network in Tunisia, or telling INS, is item OA-45 of the [owner page](../01-program/OWNER-ACTIONS.md) |
+| `search_ins_indicators` and `get_ins_observations` fail with `IncorrectRequest`, and the cube list is dated 2026-08-02 | On 2026-12-21 INS refused its catalogue request from two networks outside Tunisia, and from one of them every other request tried, well-formed or not. On 2027-01-01 its pages opened in Tunis; its data requests were not tried there. The arguments are not the cause. `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` answer from the catalogue recorded on 2026-08-02 and say so | From abroad, try again later. In Tunisia, run the command of item OA-45 of the [owner page](../01-program/OWNER-ACTIONS.md#oa-45-run-one-request-to-the-statistics-portal-from-tunisia) and report what it prints |
 | `list_portals` shows openculture unavailable, "refused by this deployment", and `tn-ins-mcp` refuses every call that needs its portal | `TN_REFUSE_PLAINTEXT=1` is set, or this is a remote server without `TN_REFUSE_PLAINTEXT=0`, and those two portals serve no HTTPS | Expected under that setting. Over stdio unset it; on a remote server set `TN_REFUSE_PLAINTEXT=0`; they are then reached over plain HTTP, with a `plaintext_transport` caveat on every result |
 | A resource is refused as `host_not_allowed`: a non-standard port, an address that is not public, or a redirect into plaintext | The resource's URL, or a redirect it answered with, points somewhere the servers do not go: another port on a portal's host, a portal name that resolved to a private or local address, or an HTTPS download redirected to plain HTTP | Retrying gives the same answer. Try another resource of the same dataset. If a portal's name resolves to a private address for every call, check the machine's DNS |
 
@@ -205,6 +205,8 @@ A line `ignoring cache file that is not safe to read` names one entry that was s
 its owner, mode, type or size.
 
 ## TLS certificate errors
+
+![A decision tree for a certificate error. If the host is under data.gov.tn and the error is unable to get local issuer certificate, the portal sends the wrong intermediate, and the pinned one is the fix. Otherwise run curl. If curl fails too, the cause is the portal or the path to it. If curl succeeds and the error is NameConstraintViolation, a proxy on your network replaces the certificate.](../assets/diagrams/certificate-error-tree.svg)
 
 Two certificate failures look alike. The one on `*.data.gov.tn` is a defect of the portal
 and reproduces everywhere. A `NameConstraintViolation` on other portals comes from a proxy on
@@ -341,15 +343,11 @@ as well as the status code.
 
 ### HTTP 404 from a CKAN action that should exist
 
-Check, in order:
-
-1. The host. Transport's API is `catalogue-data.transport.tn`, not `data.transport.tn`.
-   Openculture's prefix is `/api/3/action/`, not `/apiaction/`.
-2. An `/en/` locale. data.gov.tn and agridata serve only `fr` and `ar`, and
-   `/en/api/3/action/` returns 404. Use the bare `/api/3/action/`.
-3. Openculture's CKAN version. It ran 2016-era 2.5.3, which lacks parts of the modern Action
-   API, and reported 2.11.7 on 2026-12-11 and again on 2026-12-21. Check the detected capability rather than
-   assuming either.
+| Check | What is right |
+|---|---|
+| The host | transport's API is `catalogue-data.transport.tn`, not `data.transport.tn`. Openculture's prefix is `/api/3/action/`, not `/apiaction/` |
+| An `/en/` locale | data.gov.tn and agridata serve only `fr` and `ar`, so `/en/api/3/action/` returns 404. Use the bare `/api/3/action/` |
+| Openculture's CKAN version | it reported 2.11.7 on 2026-12-11 and again on 2026-12-21. It once ran 2.5.3, which lacks parts of the modern Action API: check the detected capability |
 
 ### Connection reset on port 443
 

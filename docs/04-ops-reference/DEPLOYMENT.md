@@ -1,14 +1,14 @@
 # Deployment Guide
 
-This guide tells an operator how to install one of the programs and run it, either locally
-over stdio or as a remote Streamable HTTP service. A desktop user needs only
-[Local stdio](#local-stdio): it is the default and takes no configuration. Remote mode is
-opt-in, and nothing in it applies to a desktop install.
+How to install one of the programs and run it: on one computer over stdio, or as a shared
+service over HTTP. A desktop user needs only [Local stdio](#local-stdio), which takes no
+configuration. Everything under [Remote mode](#remote-mode) is for an operator.
+
+![A deployment diagram. On your computer the assistant starts the program and speaks to it over stdin and stdout. As a shared service the program listens on port 8080 behind a reverse proxy that ends TLS on port 443, with its token file and its cache on the same host. Both ways the program reads the portals over the internet.](../assets/diagrams/deployment-two-ways.svg)
 
 ## Contents
 
 - [Deployment modes](#deployment-modes)
-- [Recommended defaults](#recommended-defaults)
 - [Install flow](#install-flow)
 - [Environment](#environment)
 - [Remote mode](#remote-mode)
@@ -17,10 +17,16 @@ opt-in, and nothing in it applies to a desktop install.
 
 ## Deployment modes
 
+| You want | Transport | Start |
+|---|---|---|
+| A program for yourself: Claude Desktop, Cursor, a command line | stdio | nothing to set |
+| One server for a team, or a hosted connector | Streamable HTTP | `TN_MCP_TRANSPORT=http` and [the required settings](#required) |
+| One local process that keeps the cache for several windows | Streamable HTTP on loopback | the same |
+| HTTP+SSE | not offered: the specification deprecates it | |
+
 ### Local stdio
 
-Claude Desktop, Cursor and developer machines use this mode. The client launches the binary
-and speaks JSON-RPC over its stdin and stdout. No environment variable selects it.
+The client starts the program and speaks JSON-RPC over its stdin and stdout.
 
 ```json
 {
@@ -30,29 +36,16 @@ and speaks JSON-RPC over its stdin and stdout. No environment variable selects i
 }
 ```
 
-Diagnostics go to stderr, always, because stdout carries the protocol stream.
+Diagnostics go to stderr, always, because stdout carries the protocol.
 
 ### Remote Streamable HTTP
 
-Team or shared deployments, where several clients use one server, run this mode. Set
-`TN_MCP_TRANSPORT=http`; [Remote mode](#remote-mode) lists everything it needs.
-
-HTTP+SSE is not implemented and will not be: the current specification deprecates it and
-`TRANSPORTS.md` excludes it.
+Several clients use one server. [Remote mode](#remote-mode) lists what it needs.
 
 ### Optional local daemon
 
-Use a local daemon only for a cache-heavy or multi-window setup in which one local process
-owns the cache. The single-owner rule in `state-and-cache-policy.md` applies: two processes
-must not share a cache directory.
-
-## Recommended defaults
-
-| Use case | Transport |
-|---|---|
-| Claude Desktop, Cursor, developer CLI | stdio |
-| Team server, shared remote service | Streamable HTTP |
-| Anything new | never SSE |
+Two processes must not share a cache directory (`state-and-cache-policy.md`). A local process
+that several windows use is the way to share one.
 
 ## Install flow
 
@@ -90,170 +83,133 @@ a value that is neither `http` nor `stdio` logs a warning naming `TN_MCP_TRANSPO
 
 #### Standard streams
 
-Over stdio, on Linux, a program reads and writes on its event loop when both streams are
-anonymous pipes or both are connected Unix stream sockets. A message then costs no hand-off
-to another thread ([measured](PERFORMANCE.md#the-standard-stream-change-in-120)). A shell and
-most launchers hand a program anonymous pipes; a client built on Node hands it sockets.
-Everything else uses the plain blocking handles, as before: macOS, Windows, a terminal, a
-file, a named pipe, a socket that listens or was never connected.
+On Linux, a program reads and writes on its event loop when both streams are anonymous pipes or
+both are connected Unix stream sockets. A message then needs no second thread
+([measured](PERFORMANCE.md#the-standard-stream-change-in-120)). Shells and most launchers give
+pipes; a client built on Node gives sockets.
 
-A pipe is opened a second time, so nothing a wrapper script shares is changed. Pipes the
-program cannot open again use the plain handles: pipes that belong to another user, or a
-system without `/proc`. A socket cannot be opened twice. It is marked non-blocking while the
-program serves, and the mark is taken off when the program stops because its input ended. A
-program stopped by a signal leaves the mark, `SIGTERM` and `SIGINT` included. A socket that
-standard error also writes to, as under `2>&1`, is never marked and is read with the plain
-handles.
+| The streams are | What the program does |
+|---|---|
+| anonymous pipes | opens each pipe a second time, so nothing that a wrapper script shares is changed |
+| connected Unix sockets | marks the socket non-blocking while it serves, and takes the mark off when its input ends. A program stopped by a signal, `SIGTERM` and `SIGINT` included, leaves the mark |
+| a socket that standard error also writes to (`2>&1`) | uses the plain blocking handles |
+| a pipe of another user, or a system without `/proc` | plain handles |
+| a named pipe (`mkfifo`) | plain handles. Opened a second time, it would not show that its writer had already gone, and the program would wait for ever |
+| a terminal, a file, a socket that listens or was never connected | plain handles |
+| anything on macOS or Windows | plain handles |
 
-A named pipe, the kind `mkfifo` makes, keeps the plain handles. Opened a second time, it
-tells the program that its writer has gone only if a writer was there after that opening. A
-program whose input was written and closed before it started answered what it had been sent
-and then waited for ever. With the plain handles it sees the end of input and stops.
+| To | Set |
+|---|---|
+| use the plain handles whatever the streams are, if a client stops getting answers | `TN_MCP_STDIO=blocking`. A value that is neither `auto` nor `blocking` logs a warning and means `auto` |
+| see what was chosen, and why | `RUST_LOG=debug`, line `standard streams`. The MCP library's own choice is on the line `stdio_pipes:`, shown only with `TN_LOG_UNTRUSTED=1` |
 
-`TN_MCP_STDIO=blocking` selects the plain handles whatever the streams are. Set it if a
-client stops getting answers after an upgrade to 1.2.0; nothing else changes. A value that is
-neither `auto` nor `blocking` logs a warning naming the variable and means `auto`.
-
-With `RUST_LOG=debug` the line `standard streams` says what was chosen: sockets on the event
-loop, the plain handles and why (the setting, a named pipe), or that the choice was left to
-the MCP library. The library reports its own choice between pipes on the event loop and the
-plain handles on a line that starts `stdio_pipes:`, which is shown only with
-`TN_LOG_UNTRUSTED=1`.
-
-Every program answers `--version` (its name and version on one line) and `--help` (what it
-is, the variables it reads most, a pointer to the README's Configuration section) on
-standard output and exits 0, without serving or reading the network.
+Every program answers `--version` and `--help` on standard output and exits 0, without serving
+or reading the network.
 
 A server reads two more things from the environment, in both modes:
 
-- Proxy variables: the HTTP client honours `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and
-  `NO_PROXY` (and their lower-case forms), so where the portals are reached only through an
-  outbound proxy, set them for the server. No setting turns this off. With a proxy variable
-  set, the proxy resolves the portals' names and the server's own check that a name does not
-  resolve to a loopback, private or other non-public address does not run: the proxy must
-  filter egress by address, and the server logs a warning once, naming the variables, when it
-  starts with one set ([`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md#proxy-environment-variables-bypass-the-address-check-287)).
-- The state folder: when `TN_DRIFT_BASELINE` is unset, the file is
-  `tunisia-open-data-mcp/drift-baseline.json` under `XDG_STATE_HOME`, else under `LOCALAPPDATA`,
-  else under `$HOME/.local/state`.
+| What | How it is used |
+|---|---|
+| `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY`, `NO_PROXY`, and their lower-case forms | The HTTP client follows them, and no setting turns that off. The proxy then resolves the portals' names, so the server's own check against private addresses does not run: the proxy must filter by address. The server logs one warning at start that names the variables ([`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md#proxy-environment-variables-bypass-the-address-check-287)) |
+| The state folder, when `TN_DRIFT_BASELINE` is unset | `tunisia-open-data-mcp/drift-baseline.json` under `XDG_STATE_HOME`, else `LOCALAPPDATA`, else `$HOME/.local/state` |
 
 #### When the input ends
 
-The program stops at once if it owes no answer. If it owes one, it finishes the requests it
-has read, writes their answers, and stops when the last is written. It has ten seconds for
-that, counted from the end of the input, and `TN_MCP_STDIO_EOF_GRACE_SECS` changes them. When
-the time is up it stops with status 0, whatever is unfinished: a call still running, or an
-answer nobody reads. One line on standard error then says how many answers were dropped and
-names the setting.
+| The program | Then |
+|---|---|
+| owes no answer | stops at once |
+| owes answers | finishes the requests it has read, writes their answers and stops |
+| is not done after ten seconds (`TN_MCP_STDIO_EOF_GRACE_SECS`) | stops with status 0. One line on standard error says how many answers were dropped |
 
-An MCP client reads its answers before it ends the input, so the setting matters to a shell
-pipeline. A call that reads a large file can take minutes: raise the setting for it. The
-maximum is a minute more than a tool call may take.
+An MCP client reads its answers before it ends the input, so this matters to a shell pipeline.
+Raise the setting for a call that reads a large file. The maximum is a minute more than a tool
+call may take.
 
 #### Lines that are not messages
 
-A line that is not JSON is answered with the error `-32700`, "Parse error", which carries no
-`id`. A line that is JSON and not a message is answered with `-32600`, "Invalid request",
-with the line's `id` when that is a string or a whole number of 64 bits. An empty line is
-ignored. The session goes on in every case, and such a line before the handshake does not
-open one.
+| The line | Answer |
+|---|---|
+| is not JSON | error `-32700`, "Parse error", without an `id` |
+| is JSON but not a message | error `-32600`, "Invalid request", with the `id` when it is a string or a whole number of 64 bits |
+| is empty | none |
+| is longer than 16 MiB (16,777,216 bytes with its line end) | it is thrown away as it arrives, then answered once with `-32600` and a message that names the limit. No answer when the input ends inside it |
 
-A line longer than 16 MiB (16,777,216 bytes, its line end included) is discarded as it arrives.
-When it ends it is answered once with `-32600` and a message that names the limit. An input that
-ends inside such a line gets no answer to it.
+The session goes on in every case, and such a line before the handshake does not open one.
 
-The answer to such a line carries its `id` when the first 8 KiB of the line show it. They must
-begin a JSON object with one member `id` at its top level, complete there, whose value is a
-string or a whole number of 64 bits, written without a fraction or an exponent. In every other
-case the answer has no `id`: the member comes later, is cut at that point, appears twice, or
-stands only inside another value such as `params`. A client that writes `id` before `params` gets
-it back. Nothing else of the line is kept.
+The `id` of a line that is too long is found only in its first 8 KiB, and only when it stands
+complete at the top level of the JSON object, once, as a string or a whole number of 64 bits
+without fraction or exponent. A client that writes `id` before `params` gets it back.
 
 #### Pings
 
-A client that opened its session with `initialize` is sent a `ping` 60 seconds after its
-`notifications/initialized`, then every 60 seconds. A client of revision `2026-07-28` sends no
-`initialize` and gets no ping: that revision has none.
+A client that opened its session with `initialize` is sent pings. A client of revision
+`2026-07-28` is not: that revision has none.
 
-A ping waits for its answer for 30 seconds, or for one interval when that is shorter, and the
-next is not sent before. A ping that has no answer by then is given up: the program sends
-`notifications/cancelled` with its id and the reason `request timeout`. The first ping that goes
-unanswered logs a warning, the next one answered logs that the client is back, and the line
-`stopped` gives the total in `unanswered_pings`.
+| Moment | What the program does |
+|---|---|
+| 60 seconds after `notifications/initialized`, then every 60 seconds | sends a `ping` (`TN_MCP_PING_INTERVAL_SECS`) |
+| 30 seconds without an answer, or one interval when that is shorter | gives the ping up: sends `notifications/cancelled` with its id and the reason `request timeout`. The next ping is not sent before |
+| first ping missed | logs a warning; the next answer logs that the client is back |
+| three missed in a row (`TN_MCP_PING_MISSES`), about three and a half minutes after the last answer | takes the connection for failed. It reads no further, gives calls up to five seconds, and exits with status 0 within about six |
 
-After three unanswered pings in a row the program takes the connection for failed and stops.
-With the default interval that is about three and a half minutes after the last ping the client
-answered. `TN_MCP_PING_MISSES` sets the number, and `0` keeps the session open however many are
-missed. An answer in time starts the count again, an error included. An answer that comes after the
-ping was given up is ignored. A request from the client does not start the count again either,
-because it does not show that the client reads.
+An answer in time starts the count again, even if it is an error. An answer that comes too late
+is ignored. A request from the client does not start the count again, because it does not show
+that the client reads. `0` for `TN_MCP_PING_MISSES` never stops the program.
 
-One line on standard error says that the program stops for this reason and names
-`TN_MCP_PING_MISSES` and `TN_MCP_PING_INTERVAL_SECS`. The program reads no further, gives the
-calls in progress up to five seconds to finish and be written, and exits with status 0, within
-about six seconds even if nothing reads its output. When answers were left unfinished, a line on
-standard error says how many were dropped. `TN_MCP_STDIO_EOF_GRACE_SECS` does not apply here.
+The line on standard error names both settings, and another says how many answers were dropped.
+The line `stopped` gives the total in `unanswered_pings`. `TN_MCP_STDIO_EOF_GRACE_SECS` does not
+apply here.
 
-A script that takes every line it reads for an answer to its own request must set
-`TN_MCP_PING_INTERVAL_SECS=0`, or skip the lines that carry a `method`.
+A script that takes every line it reads for an answer must set `TN_MCP_PING_INTERVAL_SECS=0`, or
+skip the lines that carry a `method`.
 
 ### Plaintext portals
 
-Two portals serve no HTTPS: openculture and INS. `TN_REFUSE_PLAINTEXT=1` refuses every
-plaintext request, so those two cannot be reached, and `list_portals` reports them with
-`reachability` `refused`.
+Two portals serve no HTTPS: openculture and INS.
 
-Over stdio the variable is unset by default: the two portals are reached in plaintext and
-every affected result says so.
+| `TN_REFUSE_PLAINTEXT` | Over stdio | In remote mode |
+|---|---|---|
+| unset or empty | both are read over HTTP, and every affected result says so | refused |
+| `1` | refused | refused |
+| `0` | read over HTTP | read over HTTP, with a warning at start |
+| anything else, such as `false` | read over HTTP | refused, with a warning that names the value |
 
-In remote mode (`TN_MCP_TRANSPORT=http`) the default is to refuse. Unset, empty or any value
-but exactly `0` refuses them, and only `0` reaches them in plaintext; the server then logs a
-warning at start. A value that is neither `0` nor `1`, such as `false`, is named in a warning
-and refuses. Set `0` only when the clients and the network between this server and those
-portals can be trusted with query text.
+`list_portals` shows a refused portal with `reachability` `refused`. Set `0` in remote mode only
+when you trust the network between this server and those portals with the words of a question.
 
 ### Refreshing the INS catalogue
 
-`TN_INS_CACHE_DIR` is opt-in for two reasons. A stdio server spawned by a desktop client
-should not scatter state uninvited. The cache also takes a single-owner lock, so a fixed
-default path would make a second copy of the server fail to start. When the lock is already
-held, the server logs a warning and runs from memory; nothing is corrupted, because it does
-not write.
-
-To refresh, delete the directory or wait for the 24-hour TTL. There is no refresh tool: a
-tool would hand a model an operational lever over a portal that unthrottled requests have
-taken down once, and refreshing is an operator's decision about staleness, not an answer to a
-user's question.
-
-When the portal refuses or does not answer and no cached catalogue is left, the server answers
-from the catalogue recorded on 2026-08-02 that ships inside the program
-([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). It needs no
-setting and no cache directory. The answer is marked as recorded.
+| Question | Answer |
+|---|---|
+| Why is `TN_INS_CACHE_DIR` not set by default? | A program started by a desktop client should not leave files uninvited. And the cache has one owner: with a fixed path, a second copy could not use it |
+| What if another process holds the cache? | The server logs a warning and runs from memory. It writes nothing, so nothing is damaged |
+| How do I refresh it? | Delete the directory, or wait for the 24 hours to end |
+| Why is there no tool for it? | A model would hold a lever over a portal that requests without a limit have taken down once |
+| What if the portal does not answer and nothing is cached? | The server answers from the catalogue recorded on 2026-08-02 that ships inside it, and marks the answer as recorded ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)) |
 
 #### The cache directory is checked
 
-A directory the server creates is made `0700`. One that already exists is checked when it is
-opened (ADR-0009, decision 6; a private directory is the control, no hash is stored):
+A directory the server creates is made `0700`. One that exists is checked when it is opened
+(ADR-0009, decision 6):
 
-- Refused: a directory that belongs to another user, or that its group or other users can
-  write to. The INS server logs `cannot use the disk cache; continuing in memory` with the
-  reason and runs without persistence. Fix: `chmod 700 "$TN_INS_CACHE_DIR"` and make sure the
-  server's user owns it.
-- Used, with a warning: a directory others can read but not write (a `0755` one). `chmod 700`
-  it.
-- Entry files skipped, with a warning and without being deleted: one that is a link or not
-  a regular file, belongs to another user, is writable by group or others, or is over
-  64 MiB. A skipped entry costs one refetch.
-- The stored write time is not taken at its word. An entry ages from the older of the time
-  written inside it and its file's modification time, so a file forged to say it was written
-  just now is not served as fresh once its file is old.
+| Found | Result | Do |
+|---|---|---|
+| The directory belongs to another user, or its group or others can write to it | refused: the log says `cannot use the disk cache; continuing in memory` | `chmod 700 "$TN_INS_CACHE_DIR"`, and let the server's user own it |
+| Others can read the directory (`0755`) | used, with a warning | `chmod 700` |
+| An entry is a link, is not a regular file, belongs to another user, can be written by others, or is over 64 MiB | that entry is skipped, with a warning, and not deleted | nothing: it costs one read of the portal |
+| An entry says it was written later than its file | its age is counted from the older of the two times, so a forged time does not make old data fresh | |
 
-The checks need Unix permissions. On Windows only the file type and size apply, and the
-directory's access control is the operator's to set.
+On Windows only the type of a file and its size are checked, and access to the directory is
+yours to set.
 
 ## Remote mode
 
-Each request to `/mcp` passes these checks, in this order, before a tool runs. The sections below describe each one.
+Only the proxy may reach the server, and the server reaches only the sources and, in OAuth mode,
+the authorization server:
+
+![A network diagram with three zones. From the internet, assistants reach the proxy on port 443. In your network the proxy alone reaches the server on port 8080. The server goes out to the portals on port 443, to two portals on port 80, and in OAuth mode to the authorization server on port 443. Nothing else may reach port 8080.](../assets/diagrams/network-zones.svg)
+
+Each request to `/mcp` passes these checks, in this order, before a tool runs:
 
 ![A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 403 to an Origin that is not allowed, then 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host that is not allowed. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.](../assets/diagrams/remote-request-path.svg)
 
@@ -264,18 +220,17 @@ export TN_MCP_TRANSPORT=http
 export TN_MCP_TOKEN="$(openssl rand -hex 32)"
 ```
 
-The server refuses to start without a token, or without the settings of
-[OAuth mode](#oauth-mode), where an authorization server issues the tokens. The upstream portals are public and keyless, but
-the server is a caching, retrying, rate-limited front end to fragile ministry websites, and
-left open it amplifies traffic pointed at them. A token shorter than 32 characters is refused
-too, because a guessable token makes the deployment look solved, and nobody audits it again.
+The server does not start without a token, or the settings of [OAuth mode](#oauth-mode). The
+data is public, but the server stands in front of fragile ministry websites, and open it would
+multiply traffic pointed at them.
 
-A token that contains a known placeholder text (`replace-me`, `change-me`, `your-token` and
-similar) is refused, and the error does not print it. `examples/hosted/env.example` ships
-with no token value, and a test keeps it so.
+| A start is refused with | Why |
+|---|---|
+| a token shorter than 32 characters | it can be guessed, and a server that looks protected is not checked again |
+| a token that holds a placeholder (`replace-me`, `change-me`, `your-token` and similar) | it was copied from an example. The error does not print it |
+| `TN_MCP_AUTH=public` or `TN_MCP_PUBLIC_ACK` | there is no public mode (ADR-0001, ADR-0007) |
 
-There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` or
-`TN_MCP_PUBLIC_ACK` set fails with a message that says so.
+`examples/hosted/env.example` ships with no token value, and a test keeps it so.
 
 ### Settings
 
@@ -311,281 +266,227 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_PING_INTERVAL_SECS` | `60` | Seconds between the pings of a session, from 0 to 86400; `0` sends none. Any other value is refused at start. See [Pings in a session](#pings-in-a-session), as for the next one |
 | `TN_MCP_PING_MISSES` | `3` | How many pings in a row may go unanswered in a session before it is ended, from 0 to 100; `0` never ends one for that. Any other value is refused at start |
 
-A request the protocol library refuses, such as a `Host` that is not allowed (`403`), a method
-other than `POST`, `GET` and `DELETE` (`405`; other than `POST` with sessions off), a wrong `Accept` or `Content-Type` (`406`, `415`) or an oversized body
-(`413`), is answered with a JSON-RPC error.
+#### How a refused request is answered
 
-The error carries the `id` of the request it answers, so a client can tell which of its requests was
-refused. This holds for every JSON-RPC refusal of a `POST` that passed the token check: for its
-`Accept`, its `Content-Type`, its session or the session limit. The server reads the body for it,
-within the size and the time any body has, so the refusal comes when the body has arrived. The
-error has no `id` member, and never a null one, when:
+Always with a JSON-RPC error:
+
+| Refused for | Status | Code |
+|---|---|---|
+| a `Host` that is not allowed | `403` | |
+| a method other than `POST`, `GET` and `DELETE`, or other than `POST` with sessions off | `405` | |
+| a wrong `Accept`, a wrong `Content-Type` | `406`, `415` | |
+| a body that is too large | `413` | |
+| an `MCP-Protocol-Version` that differs from the one in the body, or that is not text | `400` | `-32020` |
+| an `MCP-Protocol-Version` that is not served, when the body names the same or none | `400` | `-32022`, with the revisions served |
+
+For a `POST` that passed the token check, the error carries the `id` of the request, so the
+client knows which one was refused. The server reads the body for that, within the size and time
+of any body. The error has no `id` member, and never a null one, when:
 
 - the body is too large, too slow, not JSON, a notification or a response, or holds no usable `id`;
 - the request is refused for its `Host` or its `Origin`, which happens without reading the body;
 - the request is not a `POST`.
 
-A wrong `MCP-Protocol-Version` header gets `400`, on `initialize` as on any other request:
-
-- `-32020` when the header and the body name different revisions, whichever of them is served,
-  and when the header is not text.
-- `-32022`, with the revisions the server serves, when the header names one it does not serve
-  and the body names the same one or none.
-
-The bind is loopback by default because exposing the port to a network should be something
-someone typed. When you do expose it, the server logs a warning saying so.
+The server listens on loopback until you say otherwise. When you open it to a network, it logs a
+warning.
 
 #### Browser origins
 
-A request to `/mcp` that carries an `Origin` not on `TN_MCP_ALLOWED_ORIGINS` is refused with
-`403`, before the token is checked: with a valid token, a wrong one or none, the answer is the
-same, as the transport specification requires. Such a request costs no rate limit. The body is a
-JSON-RPC error with no `id` and code `-32600`: `Forbidden: Origin header is not allowed`, or
-`Forbidden: Invalid Origin header` for a value that does not read as an origin. With no origin
-listed, every page on another site is refused. A request without an `Origin` header (every
-client that is not a browser page) is not affected, and the probes do not check it.
+| A request to `/mcp` with | Answer |
+|---|---|
+| no `Origin` (every client that is not a web page) | served as usual |
+| an `Origin` on `TN_MCP_ALLOWED_ORIGINS` | served as usual |
+| any other `Origin` | `403` before the token is checked, whatever the token. It costs no rate limit. The body is an error `-32600` without an `id`: `Forbidden: Origin header is not allowed`, or `Forbidden: Invalid Origin header` |
+| more than one `Origin` | `403`, before the token |
+| more than one `Host` | `400`, after the token |
+| the server's own loopback address as `Origin` | served, by the rule below |
 
-One origin is served without being listed: the server's own address, on loopback. A request
-whose `Host` is `localhost`, an address in `127.0.0.0/8` or `[::1]` is served when its `Origin`
-is `http` with the same host and the same port as that `Host`. A port that is not written is
-80, in both. Some clients send their target as `Origin`, and such a request does not come from
-another site. A `Host` that names anything else keeps the old rule: its origin is listed or
-refused, whether or not the two match. `Host` is still checked against `TN_MCP_ALLOWED_HOSTS`,
-so a DNS-rebinding request, which names the attacker's host in both headers, is refused as
-before. The rule is off when `TN_MCP_ALLOWED_HOSTS` names no loopback address. An entry
-counts when it is a name or an address, with or without a port: `localhost`,
-`127.0.0.1:8080`, `[::1]`. An entry written any other way, such as `[127.0.0.1]` or
-`localhost:080`, leaves the rule off.
+With no origin listed, every page on another site is refused. The probes do not check `Origin`.
 
-A header sent twice is not chosen between. A request with more than one `Origin` is refused
-with `403` before the token is checked, and a request with more than one `Host` is answered
-`400` after it, whatever the values are. A browser sends one of each.
+**The server's own address.** A request whose `Host` is `localhost`, an address in `127.0.0.0/8`
+or `[::1]` is served when its `Origin` is `http` with the same host and port. A port that is not
+written is 80, in both. Some clients send their target as `Origin`, and that is not another
+site. `Host` is still checked against `TN_MCP_ALLOWED_HOSTS`, so an attack by DNS rebinding,
+which names the attacker's host in both headers, is refused. The rule is off for a request when:
 
-The server judges the `Host` it receives, which is not always the address a browser used.
-Three things turn the rule off for a request, because each says so:
+| Sign | Why it turns the rule off |
+|---|---|
+| `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` or `Via` is present | the request came through a proxy |
+| `Sec-Fetch-Site` is not `same-origin` | the browser says the page is another site. A page cannot set it |
+| another scheme than `http` | it is not this server's address |
+| `TN_MCP_ALLOWED_HOSTS` names no loopback address. `localhost`, `127.0.0.1:8080` and `[::1]` count; `[127.0.0.1]` and `localhost:080` do not | you closed loopback |
 
-- a forwarding header: `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`,
-  `X-Forwarded-Proto` or `Via`;
-- a `Sec-Fetch-Site` header that is not `same-origin`. A browser sets it, and a page cannot;
-- a request made over another scheme than `http`.
-
-Behind a proxy, [pass `Host` through](#behind-a-proxy). The reasoning is in
+Behind a proxy, [pass `Host` through](#behind-a-proxy). The reasons are in
 [ADR-0019](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md).
 
-Each entry must be `null`, or a scheme, host and port, or `:*` for any port (for example
-`https://app.example.org:443`). The server refuses to start on any other entry, because the
-edge would otherwise drop it without a word.
-
-Listing an origin is necessary and not sufficient: the edge answers no CORS preflight, so a
-page on another origin also needs a proxy in front that does.
+**Writing the list.** An entry is `null`, or a scheme, host and port, or `:*` for any port:
+`https://app.example.org:443`. The server does not start on any other entry. A listed origin is
+not enough for a page on another site: the edge answers no CORS preflight, so that page needs a
+proxy that does.
 
 #### Time limits on a connection
 
-`TN_MCP_BODY_SECONDS` (30 by default) bounds the total time a request body may take to
-arrive, counted from the end of its headers. The ten-second limit below still applies to each
-pause; this one stops a client that sends a byte every few seconds. Server work after the
-body is in is not counted. The default is a first value, not a measured one: set it from real
-request sizes and durations.
+| Limit | Value | What happens |
+|---|---|---|
+| A request body arrives whole | `TN_MCP_BODY_SECONDS`, 30 | counted from the end of its headers. The work that follows is not counted |
+| A connection makes progress | 10 seconds, fixed | closed when it made no request, when its headers or its body pause that long, when the client stops reading the answer, or when it is idle between two requests. The client opens another |
+| An HTTP/2 connection is alive | pinged after 20 quiet seconds | closed after 10 more without an answer |
+| Connections at once | 512, fixed | one more is closed at once, and a warning says so |
+| Accepting fails (no descriptors left) | waits 50 ms, doubling to one second | the first failure is logged, then one in twenty (#298) |
 
-Two limits are fixed rather than set, because a limit that has to be found and set is one
-most deployments do not have:
+The 30 seconds are a first value, not a measured one: set it from your own requests. The fixed
+limits are fixed because one that has to be found is one most servers would not have (#297,
+SEC-17). A tool call that runs for minutes is not affected.
 
-- At most 512 connections at once. One more is closed as soon as it is accepted, and a
-  warning says so. A deployment behind a proxy holds far fewer: the proxy pools them. If
-  accepting a connection itself fails (descriptor exhaustion), the server waits 50 ms,
-  doubling to one second while it keeps failing, and logs the first failure and then one
-  in twenty (#298).
-- Ten seconds to make progress. A connection that has made no request ten seconds after
-  it opened is closed, whatever it sent: nothing, a few bytes of the HTTP/2 preface, or an
-  HTTP/2 preface with no stream. So is a request whose headers take longer than that to
-  arrive (the slow-loris pattern), a request body that goes ten seconds without a byte, and
-  a response the client goes ten seconds without reading. An HTTP/1 keep-alive connection
-  idle for ten seconds between requests is closed the same way; the client opens
-  another. An HTTP/2 connection is pinged after twenty seconds of quiet and closed if the
-  ping goes unanswered for ten more. A request body also has the total deadline above: one
-  that keeps sending just inside the ten seconds is cut off when the deadline runs out, not
-  when the body ends (#297). A tool call that runs for minutes is unaffected: none of these
-  waits on the client while the server works (SEC-17, M10 review).
-
-**What the limits do not stop.** A client that does make progress (a request every few
-seconds on each of its connections, or HTTP/2 connections whose streams it keeps open) can
-still hold all 512, and the probes share them: an orchestrator's health check is refused
-while they are full. Without a token it takes the probes, which are open by design. A
-deployment reachable from the internet needs a proxy in front that limits connections per
-client; this server cannot tell clients apart behind one.
+**What these limits do not stop.** A client that keeps making progress can hold all 512, and the
+health probes share them. Without a token it can do so on the probes, which are open. A server
+that the internet can reach needs a proxy that limits connections per client: behind one, this
+server cannot tell clients apart.
 
 ### Endpoints
 
-| Path | Auth | Purpose |
+| Path | Credential | Purpose |
 |---|---|---|
 | `POST/GET/DELETE /mcp` | required | The MCP endpoint |
 | `GET /.well-known/oauth-protected-resource`, and the same followed by the path of `TN_MCP_OAUTH_RESOURCE` | none | [OAuth mode](#oauth-mode) only: which authorization server issues tokens for this server. An `Origin` or a `Host` that is not allowed is refused, as on `/mcp`. In the default mode it is `404` |
-| `GET /healthz` | none | Liveness |
-| `GET /readyz` | none for the status | Readiness. The full report (version, auth mode, portal, call, upstream-request and cache detail) goes only to a caller that may use `/mcp` (a valid token), or to anyone with `TN_MCP_READYZ_DETAIL=1`; everyone else gets `{"status": …}` alone, because the version says which advisories apply |
+| `GET /healthz` | none | The process lives |
+| `GET /readyz` | none for the status | The process can serve. Without a token it says `{"status": …}` and nothing else, because the version tells which advisories apply. A caller with a valid token, or anyone when `TN_MCP_READYZ_DETAIL=1`, gets the full report |
 
-Probes are unauthenticated and unthrottled on purpose: an orchestrator does not carry a
-bearer token, and a rate-limited liveness probe eventually restarts a healthy process under
-load. Neither body reveals more than `list_portals` already returns to any caller.
+The probes ask for no credential and have no rate limit: an orchestrator carries no token, and a
+probe that is throttled ends up restarting a healthy process under load.
 
-**Readiness does not depend on the portals.** `/readyz` reports `ok` as long as the process
-can serve MCP, even with every ministry unreachable. If readiness depended on portal
-availability, a rolling deploy during an outage would bring up a pod that never becomes
-ready while the old pod is drained anyway, and a partial outage would become a total one. It
-would also contradict the design: these servers keep answering so that a model or an
-operator can ask why data is missing. Availability is in the response body, where a
-dashboard can alert on it and a load balancer does not act on it.
+**`/readyz` does not depend on the portals.** It says `ok` while the process can serve, even with
+every ministry unreachable. Otherwise an update during an outage would start a server that never
+becomes ready and stop the old one, and a partial outage would become a total one. Whether a
+portal answers is in the body, where a dashboard can watch it.
 
 #### What the readiness body reports
 
-The body is read when the probe asks, not at startup. The portals are checked in the
-background once the server is listening, so a probe in the first seconds shows them without
-a `checked_at`. A portal that is down is checked again every five minutes, and `/readyz`
-shows it available again once it answers.
+The body is read when the probe asks. The portals are checked in the background once the server
+listens, so in the first seconds they show no `checked_at`. A portal that is down is checked
+again every five minutes.
 
-The body carries the process-wide counters from
-[`OBSERVABILITY.md`](OBSERVABILITY.md#metrics), as they stand when the probe asks:
+| Part of the body | Holds |
+|---|---|
+| `calls` | tool calls, by outcome |
+| `upstream` | `retries`, and `failures`: requests that a portal did not serve (unreachable, server errors or rate limits past the retries, a refused certificate). A `404` for an id that a model guessed does not count, because the portal answered |
+| `cache` | `hits`, `misses`, `stale_served`, `incomplete_refreshes` |
+| `parsing` | `slots_held` and `abandoned`: the two parsing slots, and those held by a file whose caller was answered at the deadline |
+| `sessions` | `open` now, and since the start `opened`, `refused_full` (past `TN_MCP_SESSION_MAX`), `ended_idle`, `ended_unanswered_pings`, `refused_credential` (named with another token than the one that opened it) |
+| `auth`, `auth_failures`, `auth_refusals` | `bearer` or `oauth`; the requests refused for their credential; the same by [reason](OBSERVABILITY.md#security-events-of-the-remote-edge) |
+| `rate_limited`, `origin_refused` | requests answered `429`; requests answered `403` for their `Origin` |
+| `oauth_key_refresh_failures` | fetches of the issuer's keys that failed |
 
-- `calls`, by outcome.
-- `upstream`: `retries` and `failures`.
-- `cache`: `hits`, `misses`, `stale_served` and `incomplete_refreshes`.
-- `parsing`: `slots_held` and `abandoned`, the two parsing slots and those held by a parse
-  whose caller was answered at the deadline.
-- `sessions`: `open` now, and since the start `opened`, `refused_full` (an `initialize` past
-  `TN_MCP_SESSION_MAX`), `ended_idle`, `ended_unanswered_pings` and `refused_credential` (a session named with another
-  token than the one that opened it).
+Everything counts from the start of the process and is in the
+[metrics snapshot](OBSERVABILITY.md#metrics) too.
 
-`upstream.failures` counts requests a portal did not serve: unreachable, server errors or
-rate limiting past the retries, a refused certificate. It does not count a 404 for an id a
-model guessed, which is the portal answering. A rising count with every portal reported
-available means a portal is failing calls between its checks. A portal with three requests
-in a row that got no answer, and no answer between them, is marked unavailable for that
-reason and checked again five minutes later. `upstream.retries` counts retries, not
-requests: one answered on its fourth attempt adds three.
+| You see | It means |
+|---|---|
+| `upstream.failures` rises while every portal shows available | a portal fails calls between two checks. After three requests in a row without an answer it is marked unavailable and checked again five minutes later |
+| `upstream.retries` is 3 | one request was answered at its fourth attempt, for example: it counts retries, not requests |
 
-The body also carries `auth_failures`, the requests refused for their credential,
-`auth_refusals`, the same requests by reason
-([the reasons](OBSERVABILITY.md#security-events-of-the-remote-edge)), and `rate_limited`, the requests refused with `429`, and `origin_refused`, the requests refused
-with `403` for their `Origin`. `oauth_key_refresh_failures` counts the fetches of the issuer's
-keys that failed, in OAuth mode. All of them count from the start of the process and are in the
-metrics snapshot too. `auth` is `bearer`, or `oauth` in OAuth mode.
+**Refused requests in the log.** Each line has the address of the peer, as `peer=<ip>`:
 
-Refused requests are logged with the peer address, as `peer=<ip>` on the `auth_refused` (a
-`401`, `400` or `403`), `rate_limited` (a `429`), `session_refused` (a `503` or a `404`) and
-`origin_refused` (a `403`) events. The `rate_limited` and `session_refused` lines also name
-the token label. To
-keep a flood from writing a line per request, the first ten refusals of one kind from one
-peer in a minute are logged (the events are listed in [`OBSERVABILITY.md`](OBSERVABILITY.md))
-and after that one in a hundred is, each line saying how many were left out
-(`lines_left_out`); the counters still count every refusal.
+| Event | For |
+|---|---|
+| `auth_refused` | `401`, `400`, `403` |
+| `rate_limited` | `429`, with the token's label |
+| `session_refused` | `503` or `404`, with the token's label |
+| `origin_refused` | `403` |
 
-Nobody is blocked for failing authentication. Behind a reverse proxy the peer address is the
-proxy's, and refusing it would lock out every client behind it. Find a prober in the log,
-then block its address at the proxy or the firewall.
+In one minute the first ten refusals of one kind from one peer are logged, then one in a hundred,
+each line with the number left out (`lines_left_out`). The counters count them all
+([`OBSERVABILITY.md`](OBSERVABILITY.md)).
+
+Nobody is blocked for a wrong credential: behind a proxy the peer is the proxy, and refusing it
+would lock out everyone. Find the address in the log and block it at the proxy or the firewall.
 
 ### Sessions for clients of earlier revisions
 
-A client of `2025-11-25` or an earlier revision works in a session. Nothing has to be set for
-it: `initialize` opens one, its answer names it in `Mcp-Session-Id`, and the client sends that
-header on every later request. A `2026-07-28` client has no session, and nothing here applies to
-it. [ADR-0022](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md) holds
-the reasons.
+A client of `2025-11-25` or an earlier revision works in a session. Nothing has to be set for it.
+A `2026-07-28` client has none, and nothing here applies to it
+([reasons](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md)).
+
+![A state machine. An initialize request opens a session when fewer than 256 are open, and is refused with 503 otherwise. An open session is idle or serving a call. It ends when the client deletes it, after 300 seconds without use, after three unanswered pings, or when the server stops. A request that names an ended session gets 404.](../assets/diagrams/adr-0022-session-life.svg)
 
 | A request at an earlier revision | Answer |
 |---|---|
-| `initialize` | A session, or `503` with `Retry-After` when `TN_MCP_SESSION_MAX` are open |
+| `initialize` | A session, named in `Mcp-Session-Id`, which the client sends on every later request. Or `503` with `Retry-After` when `TN_MCP_SESSION_MAX` are open |
 | any other, without `Mcp-Session-Id` | `400` |
 | any, naming a session that is unknown, has ended or was opened with another token | `404`; the client starts again with `initialize` |
 | `DELETE` | `202`, and the session is over |
 | `GET` | The session's event stream. With `Last-Event-ID`, the rest of a stream that was cut |
 
-What a session gives the client:
+| In a session | What happens |
+|---|---|
+| `notifications/cancelled` arrives | the call it names stops. The reason is in the log |
+| the connection is lost during a call | the call goes on, to its end or to ten minutes. A `GET` with `Last-Event-ID` fetches the answer up to a minute after that |
+| nothing uses it for `TN_MCP_SESSION_IDLE_SECS` | it ends. A running call and an open stream are uses |
+| [three pings in a row](#pings-in-a-session) go unanswered | it ends |
+| the server stops | every session ends |
 
-- `notifications/cancelled` stops the call it names. The reason is in the log.
-- A lost connection does not stop a call. It runs to its end, or to the ten-minute deadline,
-  and the client can fetch the answer with a `GET` that carries `Last-Event-ID`, up to a minute
-  after the call has ended.
+An event id names one event of a session:
 
-A session ends when nothing has used it for `TN_MCP_SESSION_IDLE_SECS`. A call that is running
-and a client connected to the stream both count as use. A session also ends when its client
-leaves [three pings in a row](#pings-in-a-session) unanswered. Shutdown ends every session.
+| `Last-Event-ID` | What the `GET` gets |
+|---|---|
+| `initialize`, the one event of the answer to `initialize` | an empty stream that ends at once: nothing follows |
+| `get-1`, `get-2`, …, the first events of the streams opened by a plain `GET` | what the session has kept for that stream, from the start |
+| a `get-` number the session never gave | an empty stream |
 
-An event id names one event of a session. The stream that answers `initialize` has one event
-with an id, `initialize`. A `GET` that carries it as `Last-Event-ID` gets an empty stream that
-ends at once, since nothing follows that answer. The streams opened by a `GET` without
-`Last-Event-ID` start with the ids `get-1`, `get-2` and so on. A `GET` that carries one of these
-gets what the session has kept for that stream, from the start; one the session never gave gets
-an empty stream.
+The stream that a `GET` opens carries no response and no progress of a call. A late answer of a
+call that was cancelled just as it ended is dropped. A session that ends while its stream is being
+opened gives `404`.
 
-The stream a `GET` opens carries no response and no progress of a call. If a call is cancelled
-just as it ends, its late answer is dropped. If the session ends while the stream is being
-opened, the answer is `404`.
-
-**Behind a load balancer**, a session lives in the process that opened it. Route each client to
-one instance, for example by hashing the `Authorization` header, or set
-`TN_MCP_LEGACY_SESSIONS=0` on every instance. With sessions off, a client of an earlier revision
-is served as a `2026-07-28` client is: each request stands alone, a `notifications/cancelled` is
-accepted and ignored, and closing the connection stops the call.
-
-**A proxy must not buffer the answers.** In a session they are event streams. nginx needs
-`proxy_buffering off` for `/mcp`.
-
-**Memory.** `tn-opendata-mcp` held 15.7 MB with no session and 36.9 MB with 256 idle ones, about
-83 kB a session (resident memory of the static x86-64 release build, 2026-12-22, median of three
-runs, after the same 256 clients had connected). The answer of a call is kept for a minute after
-the call ends, so sessions in use hold more.
-
-A session belongs to the token that opened it, by the token's label. Give each token a label
-(see [Token rotation and compromise](#token-rotation-and-compromise)): a token without one is
-known by its place in the list. When the list changes, a token that moves loses its sessions,
-and the token that takes its place could use them if it knew their ids.
+| For the operator | |
+|---|---|
+| Several instances behind a load balancer | A session lives in the process that opened it. Send each client to one instance, for example by a hash of `Authorization`, or set `TN_MCP_LEGACY_SESSIONS=0` everywhere. With sessions off each request stands alone, `notifications/cancelled` is accepted and ignored, and closing the connection stops the call |
+| A proxy in front | It must not buffer the answers, which are event streams. nginx needs `proxy_buffering off` for `/mcp` |
+| Memory | `tn-opendata-mcp` held 15.7 MB with no session and 36.9 MB with 256 idle ones, about 83 kB each (resident memory of the static x86-64 release build, 2026-12-22, median of three runs, after the same 256 clients had connected). Answers are kept for a minute after a call, so sessions in use hold more |
+| Tokens | A session belongs to the label of the token that opened it. Give every token a label ([Token rotation and compromise](#token-rotation-and-compromise)). A token without one is known by its place in the list: when the list changes it can lose its sessions, and the token that takes its place could use them if it knew their ids |
 
 #### Pings in a session
 
-A client that holds its session's event stream open (its `GET`) is sent a `ping` on it. The first
-comes `TN_MCP_PING_INTERVAL_SECS` after the stream opened, and the next as long after the last was
-answered or given up. A ping waits for its answer for 30 seconds, or for one interval when that is
-shorter, and no other is sent meanwhile. When a ping is given up, `notifications/cancelled` with its
-id and the reason `request timeout` follows on the same stream. Neither has an event id, so neither
-is sent again on a stream that is opened later. A client without an open stream gets none, and neither
-does a `2026-07-28` client.
+A client that keeps its event stream open (its `GET`) is sent pings on it. A client without an
+open stream gets none, and neither does a `2026-07-28` client.
 
-After three unanswered pings in a row the server takes the client for gone and ends the session: its
-streams close, and a later request that names the session gets `404`. A call that is running loses
-its answer and is stopped five seconds later. With the default interval that is four and a half minutes after the stream opened or the
-client last answered. `TN_MCP_PING_MISSES` sets the number, and `0` keeps the session however many
-are missed. An answer in time starts the count again, an error included. An answer that comes after
-the ping was given up gets `202` and is ignored. Another request from the client does not start the
-count again.
+![A sequence. Sixty seconds after the client opened its stream the server sends a ping. An answer within thirty seconds starts the count again. Without one the ping is cancelled. After three unanswered pings in a row the session ends and a later request gets 404.](../assets/diagrams/session-pings.svg)
 
-The first unanswered ping in a row logs a warning with the token's label, and the next answer logs
-that the client is back. Another warning says that the session is ended. In `/readyz`,
-`sessions.pings_unanswered` counts the pings and `sessions.ended_unanswered_pings` the sessions
-ended for them. A ping whose stream closed before the answer came is not counted, and not cancelled.
+| Point | Rule |
+|---|---|
+| When a ping is sent | `TN_MCP_PING_INTERVAL_SECS` (60) after the stream opened, then as long after the last one was answered or given up |
+| How long it waits | 30 seconds, or one interval when that is shorter. No other is sent meanwhile |
+| When it is given up | `notifications/cancelled` follows on the same stream, with its id and the reason `request timeout`. Neither has an event id, so neither is sent again on a later stream |
+| After three in a row (`TN_MCP_PING_MISSES`; `0` never) | the session ends: streams close, later requests get `404`, and a running call is stopped five seconds later. With the defaults that is four and a half minutes after the stream opened or the client last answered |
+| An answer in time, an error included | starts the count again. It gets `202`, counts against the rate limit and has its `request` line in the log |
+| An answer that comes too late | gets `202` and is ignored |
+| Another request from the client | does not start the count again |
+| A stream that closes before the answer comes | the ping is neither counted nor cancelled |
 
-The answer is a `POST` like any other: it gets `202`, counts against the rate limit and has its
-`request` line in the log. With `0` there is no ping, and the stream still carries a comment line
-every 15 seconds, so nothing between server and client takes it for dead.
+The log says when the first ping is missed, with the token's label, when the client is back, and
+when the session ends. `/readyz` counts the pings in `sessions.pings_unanswered` and the sessions
+ended for them in `sessions.ended_unanswered_pings`. With `TN_MCP_PING_INTERVAL_SECS=0` there is no
+ping, and a comment line every 15 seconds keeps the stream alive.
 
 ### The token file is checked
 
-`TN_MCP_TOKEN_FILE` is held to the same checks when it is read at start and each time it is
-read again. It is refused when it is not a regular file, is over 64 KiB, can be written by
-its group or by other users (whoever can add a line can mint a token), or belongs to a user
-who is neither the one running the server nor root. At start the server does not start; on a
-reload the previous tokens stay in force and one warning gives the reason. It is used with a
-warning when other users can read it, since container secrets are often mounted `0444`;
-`chmod 600` it where you can. Ownership is checked where `/proc` names the process's user
-(Linux); on other systems the writable and size checks still apply, and none of them apply
-where there are no Unix permissions.
+`TN_MCP_TOKEN_FILE` is checked at start and each time it is read again:
+
+| Found | Result |
+|---|---|
+| not a regular file; over 64 KiB; writable by its group or by others (who can add a line can make a token); owned by someone who is neither the server's user nor root | refused. At start the server does not start. Later, the tokens it holds stay in force and one warning gives the reason |
+| readable by others | used, with a warning, because container secrets are often mounted `0444`. `chmod 600` it where you can |
+
+The owner is checked where `/proc` names the process's user (Linux). Elsewhere the size and the
+write permission are still checked, and nothing is where there are no Unix permissions.
 
 ### Token rotation and compromise
 
-`TN_MCP_TOKEN` and `TN_MCP_TOKEN_FILE` take a list, so no client is refused during a
-rotation. Each token has a label, the name the logs use instead of the token. In a token file
-a line is `label=token`; a line with no label is called `token-N`, N being its position in
-the list from one. A label is 1 to 32 characters of letters, digits, `-`, `_` and `.`, and no
-two tokens share one. The file may hold the tokens one per line or comma-separated. Blank
-lines, lines starting with `#` and a leading byte-order mark are skipped:
+`TN_MCP_TOKEN` and `TN_MCP_TOKEN_FILE` take a list, so a token can be changed without refusing
+anyone:
+
+![A sequence. The operator adds the new token to the file. The server looks at the file every five seconds, checks every token and accepts both. Clients move to the new one. The operator removes the old line, the server reads the file again, and the old token gets 401.](../assets/diagrams/token-rotation.svg)
+
+Each token has a label, which the logs use in its place. In the file a line is `label=token`:
 
 ```text
 # who holds which token (a comment is a whole line)
@@ -593,20 +494,24 @@ alice=<64 hex characters from openssl rand -hex 32>
 ci-bot=<another one>
 ```
 
+| Point | Rule |
+|---|---|
+| A label | 1 to 32 letters, digits, `-`, `_` and `.`. No two tokens share one |
+| A line without a label | is called `token-N`, its place in the list from one |
+| Separators | one token per line, or commas |
+| Skipped | blank lines, lines that start with `#`, a byte-order mark at the start |
+
 #### How the server re-reads the file
 
-The server looks at the token file every five seconds. When its modification time or size
-has changed, it reads the file again, checks every token by the rules it applied at start,
-and swaps the whole set in. A token removed from the file is refused with `401` from the next
-request after that, so within about five seconds of saving and always inside 30. No restart
-is needed and no connection is dropped. The log shows `token file reloaded` with the token
-count and the labels now accepted. Tokens given in `TN_MCP_TOKEN` are read once: changing one
-needs a restart.
+Every five seconds the server looks at the file's size and time. When either has changed it reads
+the file, checks every token by the rules it used at start, and swaps the whole set.
 
-A file that cannot be used changes nothing. If it is unreadable, empty, holds only comments,
-or holds a weak, repeated or duplicate-labelled token, the previous set stays in force and
-one `token file not reloaded` warning gives the reason (never a token). Fix the file and save
-it again.
+| The file is now | What happens |
+|---|---|
+| valid | the new set counts from the next request, without a restart or a lost connection. A removed token gets `401` within about five seconds of saving, and always within 30. The log says `token file reloaded`, with the number and the labels |
+| unreadable, empty, only comments, or with a weak, repeated or same-label token | nothing changes. One warning, `token file not reloaded`, gives the reason and never a token. Correct the file and save it again |
+
+Tokens in `TN_MCP_TOKEN` are read once: changing one needs a restart.
 
 #### Rotating a token
 
@@ -630,11 +535,12 @@ watched: with `TN_MCP_TOKEN` the same steps need a restart.
 
 ### OAuth mode
 
-In OAuth mode the server accepts access tokens that an authorization server you choose issued
-for it, and no static token. Use it for clients whose only authenticated option is OAuth. The
-server is a resource server as OAuth 2.1 defines it: it checks tokens and issues none.
-[ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md) records why
-there are two modes.
+The server accepts access tokens that an authorization server you choose issued for it, and no
+static token. Use it for clients whose only way to sign in is OAuth. This server checks tokens and
+issues none, as a resource server of OAuth 2.1
+([why there are two modes](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)).
+
+![A sequence. The server fetches the issuer's public keys at start. A client calls without a token and gets 401 with the address of the metadata. It reads which issuer to use, gets a token there, and calls again. The server checks the signature, the issuer, the audience, the times and the scopes, and runs the tool.](../assets/diagrams/adr-0021-oauth-token.svg)
 
 ```sh
 export TN_MCP_TRANSPORT=http
@@ -643,68 +549,61 @@ export TN_MCP_OAUTH_ISSUER=https://login.example.org
 export TN_MCP_OAUTH_RESOURCE=https://tn-mcp.example.org/mcp
 ```
 
-`TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` turn the mode on together. The server refuses
-to start, naming the settings, when:
+`TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` turn the mode on together. The server does not
+start, and names the setting, when:
 
-- one OAuth setting is present without another it needs;
-- a static token is configured too;
-- the issuer, the resource or the key address is not an `https` URL (`http` is allowed for a
-  loopback host only), holds a user name or a fragment, or, for the issuer, a query;
-- the path of the resource ends in more than one slash;
-- `TN_MCP_OAUTH_SCOPES` holds `offline_access`, in any letter case: a server asks for the scopes of its operations,
-  and the client decides whether to ask for a refresh token;
-- `TN_MCP_OAUTH_SCOPE_IMPLIES` holds more than 64 pairs, a pair that is not two scopes with one
-  `>` between them, or one that names the same scope twice;
-- `TN_MCP_BIND` is not a loopback address and `TN_MCP_TLS_AT_PROXY=1` is not set
-  ([below](#tls-in-front-of-oauth-mode));
-- the issuer's keys cannot be fetched, or none of them can check a token.
+| Setting | Problem |
+|---|---|
+| any OAuth setting | another it needs is missing, or a static token is set too |
+| issuer, resource, address of the keys | not an `https` URL (`http` is allowed for a loopback host only), or holds a user name or a fragment; for the issuer, a query |
+| `TN_MCP_OAUTH_RESOURCE` | its path ends in more than one slash |
+| `TN_MCP_OAUTH_SCOPES` | holds `offline_access`, in any letter case: a server asks for the scopes of its operations, and the client decides about a refresh token |
+| `TN_MCP_OAUTH_SCOPE_IMPLIES` | more than 64 pairs, a pair that is not two scopes with one `>` between them, or one that names a scope twice |
+| `TN_MCP_BIND` | not loopback, without `TN_MCP_TLS_AT_PROXY=1` ([below](#tls-in-front-of-oauth-mode)) |
+| the issuer's keys | cannot be fetched, or none of them can check a token |
 
 #### TLS in front of OAuth mode
 
-An access token must not cross a network unencrypted, and this server speaks plain HTTP. There
-are two ways to run it:
+An access token must not cross a network unencrypted, and this server speaks plain HTTP:
 
-- **The proxy is on the same host.** Leave `TN_MCP_BIND` at a loopback address, as the example
-  above does. Nothing else is needed.
-- **The proxy reaches the server over a network**, such as a container network. The listener is
-  then not loopback, and the server starts only when you state that TLS is in front of it:
+| The proxy is | Do |
+|---|---|
+| on the same host | leave `TN_MCP_BIND` on loopback, as above. Nothing else |
+| reached over a network, such as a container network | state that TLS is in front of the server, as below |
 
 ```sh
 export TN_MCP_BIND=0.0.0.0:8080     # reachable by the proxy
 export TN_MCP_TLS_AT_PROXY=1        # a proxy ends TLS, and the hop to here is private
 ```
 
-The container image listens on `0.0.0.0:8080`, so OAuth mode needs the variable there. The
-addresses that count as loopback are `127.0.0.0/8` and `::1`; `0.0.0.0` and `::` do not. The
-server cannot check the statement. It logs it at start. Before you set it, make sure that nothing
-but the proxy can reach the port.
+The container image listens on `0.0.0.0:8080`, so OAuth mode needs the variable there. Loopback
+means `127.0.0.0/8` and `::1`; `0.0.0.0` and `::` are not loopback. The server cannot check your
+statement, and logs it at start. Before you set it, make sure that only the proxy can reach the
+port.
 
 #### What the authorization server must issue
 
-- A signed JWT access token. The algorithms accepted are `RS256`, `RS384`, `RS512`, `PS256`,
-  `PS384`, `PS512`, `ES256`, `ES384` and `EdDSA` with Ed25519. An RSA key has at least 2048 bits.
-- `iss` equal to `TN_MCP_OAUTH_ISSUER`, character for character.
-- `aud` equal to `TN_MCP_OAUTH_RESOURCE`, or a list that holds it. Both are compared in one
-  canonical form: scheme and host in lower case, without the slash the path ends in. The port, the
-  rest of the path and its case must match exactly. The metadata document publishes that form:
-  `https://TN-MCP.example.org/mcp/` is published as `https://tn-mcp.example.org/mcp`. A client
-  asks for it with the `resource` parameter of RFC 8707. Many authorization servers need the
-  resource registered first.
-- `exp`, always. `nbf` and `iat` are checked when present. The clocks may differ by 60 seconds.
-- The scopes of `TN_MCP_OAUTH_SCOPES`, if set, or scopes that imply them, in `scope` (separated by
-  spaces) or `scp` (a list or a string).
-- At most 8 KiB for the whole token.
-- Any `typ` header: it is not checked, because many authorization servers do not write
-  `at+jwt`. The audience is what keeps out a token made for another server.
-- Metadata at `/.well-known/oauth-authorization-server` (RFC 8414) or
-  `/.well-known/openid-configuration`, which names the same issuer and a `jwks_uri`. Set
-  `TN_MCP_OAUTH_JWKS_URL` for a server that publishes neither.
+A signed JWT access token of at most 8 KiB:
 
-Registering clients, signing people in and withdrawing a grant are the authorization server's
-work. A token it withdraws is accepted here until it expires, so give tokens a short life.
+| Part | Requirement |
+|---|---|
+| Signature | `RS256`, `RS384`, `RS512`, `PS256`, `PS384`, `PS512`, `ES256`, `ES384`, or `EdDSA` with Ed25519. An RSA key has at least 2048 bits |
+| `iss` | equal to `TN_MCP_OAUTH_ISSUER`, character for character |
+| `aud` | `TN_MCP_OAUTH_RESOURCE`, or a list that holds it. Both are compared in one form: scheme and host in lower case, without the last slash of the path. The port and the rest of the path must match exactly. `https://TN-MCP.example.org/mcp/` is published as `https://tn-mcp.example.org/mcp` |
+| `exp` | always. `nbf` and `iat` are checked when present. The clocks may differ by 60 seconds |
+| `scope` (separated by spaces) or `scp` (a list or a string) | the scopes of `TN_MCP_OAUTH_SCOPES`, if set, or scopes that imply them |
+| `typ` | anything: many authorization servers do not write `at+jwt`. The audience is what keeps out a token made for another server |
 
-Not supported: opaque tokens and token introspection, tokens bound to a client's key (DPoP or
-mutual TLS), and more than one issuer.
+The issuer publishes metadata at `/.well-known/oauth-authorization-server` (RFC 8414) or
+`/.well-known/openid-configuration`, which names the same issuer and a `jwks_uri`. For one that
+publishes neither, set `TN_MCP_OAUTH_JWKS_URL`. A client asks for this server's audience with the
+`resource` parameter of RFC 8707, and many authorization servers need the resource registered
+first.
+
+| Not done here | Who does it |
+|---|---|
+| Registering clients, signing people in, withdrawing a grant | the authorization server. A token it withdraws works here until it expires, so give tokens a short life |
+| Opaque tokens and introspection, tokens bound to a client's key (DPoP, mutual TLS), more than one issuer | not supported |
 
 #### Scopes that imply others
 
@@ -738,82 +637,58 @@ The default mode answers the first three the same way, with `realm="mcp"` in pla
 
 #### The issuer's keys
 
-The server fetches the issuer's public keys at start and every ten minutes. A token that names a
-key the server does not hold causes one more fetch, at most once a minute, so a key rotation needs
-no restart. When a fetch fails, the last good keys stay in force, an `oauth_keys_not_refreshed`
-warning is written and `oauth_key_refresh_failures` rises. A key the issuer removes is refused
-after the next successful fetch.
+| When | The server |
+|---|---|
+| at start, then every ten minutes | fetches the issuer's public keys |
+| a token names a key it does not hold | fetches them once more, at most once a minute. So a key rotation needs no restart |
+| a fetch fails | keeps the last good keys, writes the warning `oauth_keys_not_refreshed` and raises `oauth_key_refresh_failures` |
+| the issuer removes a key | refuses it after the next successful fetch |
 
-Each fetch is a `GET` without a credential, limited to 10 seconds and 256 KiB. It goes to the host
-you configured, or to the one that host's metadata or an `https` redirect names, and uses the
-proxy variables of the environment ([Environment](#environment)). It is the only request the server makes to
-a host that is not a portal. No tool and no caller can direct it.
+A fetch is a `GET` without a credential, limited to 10 seconds and 256 KiB. It goes to the host
+you configured, or to the one that host's metadata or an `https` redirect names, and follows the
+proxy variables of the [environment](#environment). It is the only request the server makes to a
+host that is not a source, and no tool and no caller can direct it.
 
 #### Callers, logs and limits
 
-A caller is known by a label, `oauth-` and 24 hexadecimal characters: a hash of the token's `iss`,
-`sub` and `client_id` (or `azp`). The label is where a token label would be, in the `request` and
-`rate_limited` events. Each caller has its own rate bucket, and the ceiling for all callers
-together is sized for four. No log line holds a token or the value of a claim.
+A caller is known by a label: `oauth-` and 24 hexadecimal characters, a hash of the token's `iss`,
+`sub` and `client_id` (or `azp`). It stands where a token's label would, in the `request` and
+`rate_limited` events. Each caller has its own rate, and the ceiling for all together is sized for
+four. No log line holds a token or the value of a claim.
 
 ### Behind a proxy
 
-Terminate TLS at a reverse proxy or ingress. This server does not terminate TLS: deployments
-of this shape already have a proxy that renews certificates and knows the real client
-address, and a second certificate story would be one more thing to let expire. The project
-already tracks one pinned certificate.
-
-A bearer token of either kind can be read by whoever sees the hop between the proxy and this
-server, so keep that hop on the same host or on a private network. In
-[OAuth mode](#tls-in-front-of-oauth-mode) the server refuses to listen beyond loopback until you
-state with `TN_MCP_TLS_AT_PROXY=1` that this is so. With static tokens it starts, and logs a
-warning that it is bound beyond loopback.
-
-For the same reason the rate limit is never keyed by the peer address. Behind a proxy every
-request appears to come from the proxy, and trusting `X-Forwarded-For` without knowing the
-hop count is a spoofing vector. Limits per client address belong at the layer that knows who
-the client is.
-
-Have the proxy pass the client's `Host` through, and list only the public name in
-`TN_MCP_ALLOWED_HOSTS`. Some proxies rewrite `Host` to the upstream address unless told
-otherwise: nginx needs `proxy_set_header Host $host;` and Apache needs `ProxyPreserveHost On`.
-A server that receives a loopback `Host` for every request cannot tell a public request from a
-local one. The Host allowlist then checks the proxy's upstream address and nothing else, and
-the [own-address rule for origins](#browser-origins) compares against that address too. With
-`Host` passed through and only the public name listed, a loopback `Host` is refused and that
-rule is off.
+| Point | What to do | Why |
+|---|---|---|
+| TLS | End it at the proxy | The proxy renews certificates and knows the real address of a client. This server does not do TLS |
+| The hop from the proxy to this server | Keep it on one host or on a private network | Whoever sees it can read a token. In [OAuth mode](#tls-in-front-of-oauth-mode) the server does not start beyond loopback until you state it with `TN_MCP_TLS_AT_PROXY=1`. With static tokens it starts and logs a warning |
+| `Host` | Pass the client's through: nginx needs `proxy_set_header Host $host;`, Apache `ProxyPreserveHost On` | If every request arrives with a loopback `Host`, the server cannot tell a public request from a local one |
+| `TN_MCP_ALLOWED_HOSTS` | List only the public name | A loopback `Host` is then refused, and the [own-address rule for origins](#browser-origins) is off |
+| Limits per client address | Set them at the proxy | Here every request seems to come from the proxy, and `X-Forwarded-For` can be forged. The rate limit counts per token |
 
 #### Rate limits
 
-The key is the token label (see [Token rotation and compromise](#token-rotation-and-compromise)).
+![A request first takes from its token's own bucket of 10 a second with 20 at once. Then it takes from the server's bucket, which is as large as all tokens together. An empty bucket answers 429 with Retry-After. A tool call then waits for the source's own rate, from 1 to 10 requests a second, for at most 20 seconds.](../assets/diagrams/rate-buckets.svg)
 
-- Every token has its own bucket of `TN_MCP_RPS` requests a second with a burst of
-  `TN_MCP_BURST`. A holder that spends its bucket gets `429` with `Retry-After`; the other
-  tokens are untouched.
-- Behind the per-token buckets is one bucket for the whole server, the same rate and burst
-  times the number of tokens, so it is the ceiling for every holder together. With one
-  token the two are the same size.
-- At most 1024 callers' buckets are kept. At that number the ones quiet long enough to be full
-  again are dropped; if none is, a new caller shares one bucket with others. A reload that
-  removes a token drops its bucket.
-- Every authenticated request is charged, `initialize` and `tools/list` included. Telling a
-  tool call from the rest would mean reading the request body at the edge, which version 1
-  does not do. The per-host limits in the HTTP client are what protect a portal.
-- The `rate limited` log line names the token (`token=<label>`), which bucket was empty
-  (`bucket=caller` or `server`) and how many times that token has been refused.
+| Point | Rule |
+|---|---|
+| Each token | `TN_MCP_RPS` requests a second, `TN_MCP_BURST` at once. Past that it gets `429` with `Retry-After`, and the other tokens notice nothing |
+| The whole server | one more bucket, the same rate and burst times the number of tokens |
+| What is charged | every request with a valid token, `initialize` and `tools/list` included. Telling a tool call from the rest would mean reading the body at the edge |
+| How many callers are remembered | 1024. Beyond that, buckets that are full again are dropped; if there is none, a new caller shares one. Removing a token drops its bucket |
+| In the log | `rate limited` names the token (`token=<label>`), the bucket that was empty (`bucket=caller` or `server`) and how often that token has been refused |
 
-The rate limit tracks what the portals can absorb, not what this process could serve. The
-HTTP client holds each portal host to 5 requests a second, except `catalog.data.gov.tn` at 10
-and `dataportal.ins.tn` at 2. The finance ministry's `www.finances.gov.tn`, which is not a portal, gets
-1 a second. The evidence for each rate is in
-[`ENDPOINT-REFERENCE.md`](ENDPOINT-REFERENCE.md#which-tool-calls-which-endpoint).
-Unthrottled probing has taken the INS portal down once during this project.
+The limit follows what the portals can take, not what this process could serve. Whatever the
+callers do, the HTTP client holds each portal host to 5 requests a second, except
+`catalog.data.gov.tn` at 10 and `dataportal.ins.tn` at 2. Publishers' own sites, such as
+`www.finances.gov.tn`, get 1 a second. The evidence for each is in
+[`ENDPOINT-REFERENCE.md`](ENDPOINT-REFERENCE.md#which-tool-calls-which-endpoint). Requests without
+a limit have taken the INS portal down once during this project.
 
 ### Connecting a hosted client
 
-A client that runs somewhere else (a connector configured in a web interface rather than a
-binary on your laptop) needs four things to line up. Three of them fail loudly. The fourth,
-`TN_MCP_ALLOWED_HOSTS`, costs an afternoon.
+A client that runs somewhere else, such as a connector set up in a web page, needs four things to
+line up. Three fail loudly. The fourth, `TN_MCP_ALLOWED_HOSTS`, costs an afternoon: set it first.
 
 ```sh
 export TN_MCP_TRANSPORT=http
@@ -822,16 +697,8 @@ export TN_MCP_ALLOWED_HOSTS=tn-mcp.example.org   # the name clients use
 export TN_MCP_TOKEN="$(openssl rand -hex 32)"
 ```
 
-Terminate TLS at a proxy in front, forward to `TN_MCP_BIND`, and give the client
-`https://tn-mcp.example.org/mcp` and the token. A worked file is in
-[`examples/hosted/`](../../examples/hosted/).
-
-Set `TN_MCP_ALLOWED_HOSTS` first. It defaults to loopback because a default that accepted any
-`Host` would be a DNS-rebinding hole in every local install. A hosted deployment that does
-not set it refuses every request that arrives with the public name in `Host`, and the refusal
-says nothing about hostnames: `/readyz`
-still answers, the process looks healthy, the logs are quiet, and the failure reads like a
-routing problem.
+End TLS at a proxy, forward to `TN_MCP_BIND`, and give the client `https://tn-mcp.example.org/mcp`
+and the token. A worked file is in [`examples/hosted/`](../../examples/hosted/).
 
 | Forgotten | What you see | Fix |
 |---|---|---|
@@ -842,92 +709,86 @@ routing problem.
 | TLS | The client refuses a plaintext URL before it sends anything | Terminate at the proxy; this server does not |
 | `TN_MCP_TLS_AT_PROXY`, in OAuth mode | The server does not start: `OAuth mode does not listen on 0.0.0.0:8080 as it stands` | Set it to `1` once the TLS proxy is in front ([TLS in front of OAuth mode](#tls-in-front-of-oauth-mode)) |
 
-Two kinds of client cannot connect at all:
+The default is loopback because one that accepted any `Host` would open every local install to DNS
+rebinding.
 
-- A client that sends no credential. Public mode was removed. A client that requires OAuth
-  connects to a server in [OAuth mode](#oauth-mode), and to no other.
-- A client that speaks only HTTP+SSE. That transport is deprecated in the current
-  specification and excluded on purpose. See
-  [`COMPATIBILITY.md` § Clients](../01-program/COMPATIBILITY.md#clients).
+| A client that | Can it connect? |
+|---|---|
+| sends no credential | no: there is no public mode |
+| requires OAuth | to a server in [OAuth mode](#oauth-mode), and to no other |
+| speaks only HTTP+SSE | no ([`COMPATIBILITY.md` § Clients](../01-program/COMPATIBILITY.md#clients)) |
 
-Before you hand over the URL, run `curl https://<host>/readyz`. It is unauthenticated and
-reports the version, uptime, portal availability and whether the server is asking for a
-credential. If that answers and `/mcp` still does not, look at the `Host` allowlist first.
+Before you hand over the URL, run `curl https://<host>/readyz`. If it answers and `/mcp` does not,
+look at `TN_MCP_ALLOWED_HOSTS` first.
 
 ### Shutdown
 
-`SIGTERM` and `SIGINT` both start a graceful drain: the listener stops accepting and
-in-flight requests get `TN_MCP_DRAIN_SECONDS` to finish. A call that is running when the
-signal arrives is answered, not aborted. A session's own event stream is closed at once, so it
-does not hold the drain, and every session is ended after it. Whatever is still running when the time is up is cut
-off, and the metrics snapshot is logged on the way out.
+`SIGTERM` and `SIGINT` both start it:
+
+![At SIGTERM or SIGINT the server stops accepting connections and closes the sessions' own event streams. Calls that are running get the drain time to finish and are answered. What still runs when the time is up is cut off. The metrics are written to the log and the process ends.](../assets/diagrams/shutdown-drain.svg)
+
+A call that is running when the signal arrives is answered, if it ends within
+`TN_MCP_DRAIN_SECONDS` (20). A session's own event stream closes at once, so that it does not hold
+the drain, and every session ends after it.
 
 ### Not supported yet
 
-**Multi-tenancy.** Do not host several tenants in one process. `state-and-cache-policy.md`
-requires one cache volume per server with a single owner, so two tenants would share a cache
-with no isolation between them. Shared hosting needs a design pass first, and one cache
-volume per replica, never a shared directory, which would break the single-owner refresh
-rule.
+**Several tenants in one process.** They would share one cache with nothing between them
+(`state-and-cache-policy.md`: one owner per cache directory). Shared hosting needs its own design,
+and one cache directory per instance, never a shared one.
 
 ### Admission limits
 
-Beyond the request rate over HTTP, three limits bound what a process accepts at once (#161),
-and over stdio a fourth bounds how many tool calls it answers a second (#530). They are
-first measured guesses, not tuned values; set them after measuring your own host.
+Beyond the request rate, these limits bound what a process accepts at once (#161, #530). They are
+first guesses that have been measured, not tuned values: set them after measuring your own host.
 
-- Calls in flight: `TN_MCP_MAX_IN_FLIGHT` (32) in all, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` (16)
-  for one portal. The excess is refused before the tool runs, with a retryable
-  `budget_exceeded` error whose message says which limit was reached. No class of call has
-  priority over another (ADR-0012).
-- Files held: `TN_MCP_MAX_FILES_HELD` (4). A place is taken before the download starts, so
-  ten callers cannot hold ten files while two are parsed.
-- The wait for a portal's rate limit is cut at 20 s: a request still queued then fails with
-  a retryable `budget_exceeded` error, without being sent and without counting against the
-  portal.
-- Calls a second, over stdio only: a token bucket of `TN_MCP_STDIO_CALL_BURST` (100) calls
-  that fills again at `TN_MCP_STDIO_CALL_RPS` (50) a second. Only tool calls are charged:
-  `initialize`, `ping` and `tools/list` are not, and nor is a call refused before admission,
-  for an unknown tool name, an unknown argument or a value over a declared limit. A call over the rate is refused with a retryable
-  `budget_exceeded` that says how long to wait, and is counted as a call outcome, not in
-  `tool_calls_refused_busy`. Both settings are read once, at the first tool call.
+| Limit | Setting | Past it |
+|---|---|---|
+| Tool calls in flight, in all | `TN_MCP_MAX_IN_FLIGHT` (32) | refused before the tool runs |
+| Tool calls in flight, for one portal | `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` (16) | the same, so a portal that never answers cannot take every place |
+| Files held | `TN_MCP_MAX_FILES_HELD` (4) | the call waits for a place, taken before the download starts |
+| The wait for a portal's rate limit | 20 seconds, fixed | the request fails without being sent, and does not count against the portal |
+| Tool calls a second, over stdio only | `TN_MCP_STDIO_CALL_BURST` (100) at once, then `TN_MCP_STDIO_CALL_RPS` (50) a second | refused, with how long to wait. Both are read once, at the first tool call |
 
-The metrics snapshot reports `tool_calls_in_flight`, `tool_calls_refused_busy`,
-`download_bytes_held` and `download_bytes_peak` ([`OBSERVABILITY.md`](OBSERVABILITY.md)). A
-value that is not a positive whole number is ignored, with a warning, and the default is
-used.
+Every refusal is a retryable `budget_exceeded` that says which limit was reached. No kind of call
+has priority over another (ADR-0012). Over stdio only tool calls are charged: not `initialize`,
+`ping` or `tools/list`, and not a call with an unknown name, an unknown argument or a value over its
+limit.
+
+The metrics report `tool_calls_in_flight`, `tool_calls_refused_busy`, `download_bytes_held` and
+`download_bytes_peak` ([`OBSERVABILITY.md`](OBSERVABILITY.md)). A call over the stdio rate is counted
+as an outcome, not in `tool_calls_refused_busy`. A setting that is not a positive whole number is
+ignored with a warning, and the default is used.
 
 ## The parse worker
 
-The CKAN binaries read a legacy XLS file or a PDF in a child process: the same executable
-started with the hidden argument `--tn-parse-worker`. While such a file is read, the process
-list shows a second, short-lived process with that name, for typically well under a second.
-It holds up to 512 MiB and is killed at 28 seconds or past that memory, and the tool call
-then fails with `budget_exceeded` while the server keeps serving.
+Programs that read a legacy XLS file or a PDF do it in a child process: the same program, started
+with the hidden argument `--tn-parse-worker`.
 
-Nothing needs configuring. The executable must stay in place while the server runs:
-replacing the file under a running server (an upgrade without a restart) makes the next
-legacy XLS or PDF read fail with an internal error until the server is restarted. Details and
-the measurements: [`parser-worker.md`](../05-architecture/parser-worker.md).
+![The server process receives a legacy XLS file or a PDF. It starts its own executable again in worker mode, sends one request on the worker's standard input and reads one JSON answer on its standard output. The answer is a table, page text or a refusal, and it reaches the caller. If the worker runs too long, holds too much resident memory, writes too much, or dies without an answer, the server kills it and the call fails with budget_exceeded.](../assets/diagrams/parse-worker.svg)
+
+| You may notice | Explanation |
+|---|---|
+| a second process with the same name, for well under a second as a rule | the worker |
+| a call that fails with `budget_exceeded` while the server goes on | the worker passed 512 MiB or 28 seconds and was stopped |
+| internal errors on XLS and PDF after an upgrade | the program's file was replaced under a running server. Restart it |
+
+Nothing has to be configured ([measurements](../05-architecture/parser-worker.md)).
 
 ## Packaging notes
 
-- The native binary is the primary artifact. A release ships a Linux x86_64 archive, and a
-  Linux ARM archive when `cargo-zigbuild` and a zig compiler were on the build machine; macOS and
-  Windows build from source
-  ([RELEASE.md](RELEASE.md#what-a-release-produces)).
-- From 0.13.0 the servers are also packed as MCP Bundles, one file each that an assistant
-  installs directly, for Linux x86_64 only ([BUNDLES.md](BUNDLES.md)).
-- The OCI image is optional and mainly useful for remote servers. The `Dockerfile` copies a
-  directory `oci/<arch>/` of unpacked musl binaries, which the release workflow's `image`
-  job lays out. No release so far has published an image.
-- The image is `FROM scratch` plus one file of trust anchors: Mozilla's roots as packaged by
-  the pinned Alpine `ca-certificates`, at `/etc/ssl/certs/ca-certificates.crt`
-  (`SSL_CERT_FILE` points at it). That is all the portal clients trust through the platform
-  verifier; the TunTrust profile keeps its own single anchor. The bundle is refreshed by
-  publishing a new image, never at run time. Mount your own bundle over that path to trust a
-  corporate proxy's root.
-- Verify a download with `sha256sum -c --ignore-missing SHA256SUMS`
-  (`shasum -a 256 -c --ignore-missing SHA256SUMS` on macOS). Build-provenance attestations
-  exist only for a release built by the workflow route; no release so far has any
-  ([RELEASE.md](RELEASE.md#verifying-a-download)).
+| Form | For | Notes |
+|---|---|---|
+| Native program | everyone | Linux x86_64, and Linux ARM when `cargo-zigbuild` and a zig compiler were on the build machine. macOS and Windows build from source ([RELEASE.md](RELEASE.md#what-a-release-produces)) |
+| MCP Bundle | an assistant that installs one file | Linux x86_64 only ([BUNDLES.md](BUNDLES.md)) |
+| OCI image | remote servers | `FROM scratch`, with the static programs from `oci/<arch>/`. No release so far has published one |
+
+The image trusts one file: Mozilla's roots, as packaged by the pinned Alpine `ca-certificates`, at
+`/etc/ssl/certs/ca-certificates.crt` (`SSL_CERT_FILE` points at it). The TunTrust profile keeps its
+own anchor. The file is refreshed with a new image, never while running. To trust the root of a
+company proxy, mount your own file over that path.
+
+Verify a download with `sha256sum -c --ignore-missing SHA256SUMS`
+(`shasum -a 256 -c --ignore-missing SHA256SUMS` on macOS). Build provenance exists only for a
+release built by the workflow route, and no release so far has any
+([RELEASE.md](RELEASE.md#verifying-a-download)).

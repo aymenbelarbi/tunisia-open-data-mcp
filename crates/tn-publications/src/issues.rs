@@ -275,6 +275,9 @@ pub enum Kind {
     MarketPrices,
     /// The rain of a day, and of the season to that day.
     DailyRainfall,
+    /// The water observatory's post on the alerts of a month, or of a whole year: `Carte de la
+    /// soif`.
+    WaterAlerts,
 }
 
 impl Kind {
@@ -312,6 +315,12 @@ impl Kind {
             }
             // `Pluviométrie`, and once `Pluviométire`.
             Self::DailyRainfall => fold(title).starts_with("pluviomet"),
+            // A feast is no month: `Ramadan 2021`, `Aid Al-Adhha 2025`.
+            Self::WaterAlerts => {
+                let title = fold(title);
+                let feast = title.contains("ramadan") || title.contains("aid ");
+                title.contains("carte de la soif") && !feast
+            }
         }
     }
 
@@ -362,6 +371,14 @@ impl Kind {
                 let period = period_of(title)?;
                 Some((day_id(period.last, period.day?), period))
             }
+            // `Carte de la soif - Octobre 2026`, and of a year `Carte de la soif - 2024`.
+            Self::WaterAlerts => {
+                if let Some(period) = period_of(title) {
+                    return Some((month_id(period.last), period));
+                }
+                let year = words(title).iter().rev().find_map(|word| year(word))?;
+                Some((year.to_string(), months(year, 1, 12)))
+            }
         }
     }
 
@@ -371,6 +388,7 @@ impl Kind {
         match self {
             Self::EnergyBalance => !id.contains('-'),
             Self::MarketPrices => id >= "2021-07",
+            Self::WaterAlerts => false,
             _ => true,
         }
     }
@@ -401,6 +419,7 @@ impl Kind {
             Self::EnergyBalance => "yearly energy balance",
             Self::MarketPrices => "monthly file of wholesale prices",
             Self::DailyRainfall => "daily rainfall report",
+            Self::WaterAlerts => "post on the alerts of a month",
         }
     }
 }

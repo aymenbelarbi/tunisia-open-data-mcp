@@ -1,0 +1,24 @@
+// title: How a question set tests the tools
+// alt: An assistant gets a question in plain words and picks a tool. A script compares every figure in its answer with what the tools returned, and a person reads the answers it marks. A wrong choice or figure changes the tool's name, description or the shape of its answer, and the questions are asked again.
+digraph assistant_questions_loop {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.35;
+
+  q [kind=actor label=<<B>A question</B><BR/><small>in plain words</small>>];
+  a [kind=program label=<<B>An assistant</B><BR/><small>picks the tool</small>>];
+  s [kind=step label=<<B>Script checks each figure</B><BR/><small>against what the tools<BR/>returned</small>>];
+  h [kind=step label=<<B>Marked answers read by</B><BR/><B>hand</B>>];
+  d [kind=decision label=<Right tool, figure,<BR/>year?>];
+  ok [kind=ok label=<<B>Recorded here</B>>];
+  c [kind=step label=<<B>Change the tool</B><BR/><small>name, description, shape of<BR/>the answer</small>>];
+
+  q -> a;
+  a -> s;
+  s -> h;
+  h -> d;
+  d -> ok [label="yes"];
+  d -> c [label="no"];
+  c -> q [label="ask again" kind=back];
+}

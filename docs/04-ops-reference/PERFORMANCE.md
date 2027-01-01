@@ -1,23 +1,18 @@
 # Performance
 
-On loopback, with the portals answered from recorded files, the slowest tool call answers in
-61 ms at the median and every other one in under 26 ms, and a cached call answers in under
-35 ms; the eight release programs start and answer
-`initialize` in under 25 ms at the median, list their tools in under 5 ms the first time and
-under 1 ms after it, hold under 16 MiB at rest and are each under 17.5 MB on disk. Beside a
-reference server on the official Python SDK, `tn-opendata-mcp` lists the same tools 3.8 times
-faster over stdio and serves 3.5 to 8 times the requests per second over HTTP
-([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)). Beside four
-reference servers written by the protocol's maintainers, the 1.3.0 programs start at least 5 times
-faster, hold at least 4.5 times less memory and have a lower median `ping`
-([comparison](#the-same-measure-on-130)). The heaviest parse allowed, a 29 MB CSV at the cell cap,
-takes about 1.5 s and 300 MiB. Each figure below has its date, machine, build profile, method and
-budget, and names the test that holds the budget.
+How fast and how large a call is, measured on portal answers recorded in files, with the test that holds each budget. The
+portals' own network latency is not measured
+([what a user sees from a slow portal](#what-a-user-sees-from-a-slow-portal)). The byte size of each tool's answer is in
+[RESPONSE-SIZES.md](RESPONSE-SIZES.md).
 
-The page answers how fast and how large a call is on recorded portal answers, how that was
-measured, and which test enforces each budget. It leaves the byte size of each tool's answer to
-[RESPONSE-SIZES.md](RESPONSE-SIZES.md). The portals' own network latency is not measured: see
-[What a user sees from a slow portal](#what-a-user-sees-from-a-slow-portal).
+| Question | Answer |
+|---|---|
+| How long does a tool call take? | the slowest 61 ms at the median, every other under 26 ms; from the cache under 35 ms |
+| How fast does a program start? | the eight release programs measured answer `initialize` in under 25 ms at the median, and list their tools in under 5 ms the first time, under 1 ms after it |
+| How much does it need? | under 16 MiB at rest, and under 17.5 MB on disk |
+| Beside a reference server on the official Python SDK | `tn-opendata-mcp` lists the same tools 3.8 times faster over stdio and serves 3.5 to 8 times the requests per second over HTTP ([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)) |
+| Beside four reference servers by the protocol's maintainers | the 1.3.0 programs start at least 5 times faster, hold at least 4.5 times less memory and have a lower median `ping` ([comparison](#the-same-measure-on-130)) |
+| What is the heaviest parse allowed? | a 29 MB CSV at the cell cap: about 1.5 s and 300 MiB |
 
 ## Contents
 
@@ -93,6 +88,8 @@ the machine was shared. Its largest figures were 17,147,800 bytes, a 24.0 ms `in
 a 4.06 ms `tools/list` median and a 20,244 KiB peak.
 
 ## Compared with a reference server on the official Python SDK
+
+![Requests answered per second over HTTP with 32 connections, measured on one machine on 21 December 2026. For the list of tools this program answered 2,953 and the reference server on the Python SDK 371. For the list of portals 4,009 against 1,776. For a ping 12,805 against 2,282.](../assets/diagrams/perf-http.svg)
 
 On 2026-12-21 `tn-opendata-mcp` answered `tools/list` in 0.72 ms at the median over stdio. A
 reference server on the official Python SDK took 2.76 ms for the same answer. Over HTTP the
@@ -223,7 +220,7 @@ times at the peak, and 41,344 kB is over the 40,960 kB budget that
 
 The programs keep musl's allocator for three reasons. The timed rows are calls that reach no
 portal; a tool call spends its time waiting for a portal, which no allocator shortens. Memory
-is held for as long as a program runs, and an assistant can run several of the eight at once.
+is held for as long as a program runs, and an assistant can run several programs at once.
 The measurement is one run of one program, made on the day of the release.
 
 Reconsider if a hosted deployment serves many clients at once and its rate of calls is
@@ -348,34 +345,33 @@ A reference server is the same program in every column, so its rows show how far
 differ: 0.053 to 0.079 ms and 17,000 to 21,625 calls per second for the TypeScript servers across
 all the runs.
 
-- **Pipes and sockets both gain.** Given a socket pair, 1.1.0 itself took 0.074 to 0.111 ms and
-  answered 8,904 to 11,378 calls per second, so the gain comes from the program and not from the
-  kind of stream.
-- **Calls that do work gain less.** `tools/list` took 0.092 to 0.731 ms over pipes where 1.1.0 took
-  0.177 to 0.943 ms, and `list_portals` 0.101 to 0.188 ms where 1.1.0 took 0.169 to 0.351 ms.
-- **Start-up and memory did not move.** Cold start was 7.81 to 22.65 ms, and resident memory after
-  the loops 9,520 to 16,220 kB.
-- **Beside the TypeScript servers the programs are now level or ahead in this harness.** The gap is
-  a few hundredths of a millisecond, and another client can order the two differently. It is not a
-  ranking.
+| | |
+|---|---|
+| Pipes and sockets both gain | Given a socket pair, 1.1.0 itself took 0.074 to 0.111 ms and answered 8,904 to 11,378 calls per second, so the gain comes from the program and not from the kind of stream. |
+| Calls that do work gain less | `tools/list` took 0.092 to 0.731 ms over pipes where 1.1.0 took 0.177 to 0.943 ms, and `list_portals` 0.101 to 0.188 ms where 1.1.0 took 0.169 to 0.351 ms. |
+| Start-up and memory did not move | Cold start was 7.81 to 22.65 ms, and resident memory after the loops 9,520 to 16,220 kB. |
+| Beside the TypeScript servers the programs are now level or ahead in this harness | The gap is a few hundredths of a millisecond, and another client can order the two differently. It is not a ranking. |
 
 What these figures do not cover:
 
-- **macOS and Windows.** The change is for Linux. Elsewhere the programs read their streams as in
-  1.1.0, and nothing was measured there.
-- **`TN_MCP_STDIO=blocking`.** The setting selects the path of 1.1.0. It was not timed again with
-  this harness.
-- **A quiet machine.** The six later runs started at a load average of 1.0 to 1.9, because a build
-  ran beside them; the two runs of 1.1.0 over pipes started at 0.5 to 1.1.
-- **The released files.** The figures are of a build of the tree, not of the 1.2.0 release archive.
-- **The last change before the cut.** After these runs the choice of streams gained one check at
-  start-up: a socket must have a peer. It runs once per process, changes nothing per message, and
-  was not timed again.
+| | |
+|---|---|
+| macOS and Windows | The change is for Linux. Elsewhere the programs read their streams as in 1.1.0, and nothing was measured there. |
+| `TN_MCP_STDIO=blocking` | The setting selects the path of 1.1.0. It was not timed again with this harness. |
+| A quiet machine | The six later runs started at a load average of 1.0 to 1.9, because a build ran beside them; the two runs of 1.1.0 over pipes started at 0.5 to 1.1. |
+| The released files | The figures are of a build of the tree, not of the 1.2.0 release archive. |
+| The last change before the cut | After these runs the choice of streams gained one check at start-up: a socket must have a peer. It runs once per process, changes nothing per message, and was not timed again. |
 
 To repeat it, run `scripts/bench-compare/outside.sh` as [Running the harness](#running-the-harness)
 describes, once with `--streams pipes` and once with `--streams sockets`.
 
 ### The same measure on 1.3.0
+
+![The time from starting a program to its answer to initialize, in milliseconds on a log scale, measured on one machine on 22 December 2026. The programs of this project took 6.64 to 17.92. The four reference servers of the protocol's maintainers took 100.22 to 458.40.](../assets/diagrams/perf-start.svg)
+
+![Resident memory in megabytes, measured on one machine on 22 December 2026. The programs of this project held 9.9 to 16.0. The four reference servers of the protocol's maintainers held 73.1 to 130.6.](../assets/diagrams/perf-memory.svg)
+
+![The median round trip of a ping over stdio, in milliseconds on a log scale, measured on one machine on 22 December 2026. The programs of this project took 0.037 to 0.039. The four reference servers of the protocol's maintainers took 0.051 to 0.482.](../assets/diagrams/perf-ping.svg)
 
 On 2026-12-22 every program of 1.3.0 started faster than every reference server, held less
 memory and had a lower median `ping`. The harness, the counts and the reference servers are
@@ -398,27 +394,14 @@ over pipes; a single value means both runs gave it.
 | server-filesystem 1.0.0 (TypeScript) | 106.89 to 108.48 | 129,024 to 130,632 | 0.051 to 0.052 | 0.098 to 0.103 | 23,450 to 23,453 | 13,157 | 0.339 to 0.342 |
 | mcp-server-time 2026.12.18 (Python) | 452.37 to 458.40 | 73,104 | 0.471 to 0.482 | 0.558 to 0.568 | 2,058 to 2,078 | 4,105 | 0.576 to 0.582 |
 
-- **Cold start.** 6.64 to 17.92 ms for the programs, 100.22 to 109.44 ms for the TypeScript
-  servers and 452.37 to 458.40 ms for the Python one.
-- **Resident memory after the loops.** 9,868 to 15,988 kB, 128,832 to 130,632 kB and
-  73,104 kB.
-- **`ping`.** The median was 0.037 to 0.039 ms for the programs, 0.051 to 0.052 ms for the
-  TypeScript servers and 0.471 to 0.482 ms for the Python one. In each run the slowest program
-  was at least 0.013 ms ahead of the fastest reference server. The p99 ranges
-  overlap: 0.053 to 0.065 ms against 0.091 to 0.103 ms. Back to back, the programs answered
-  24,291 to 24,945 pings per second and the TypeScript servers 23,017 to 23,531.
-- **`tools/list`.** 0.089 to 0.563 ms for answers of 12,316 to 96,136 bytes. The reference
-  servers took 0.184 to 0.582 ms for 4,105 to 13,157 bytes.
-- **Against 1.2.1.** Two runs of the 1.2.1 archive, made at 17:06 UTC on 2026-12-22, gave
-  8.71 to 22.93 ms for a cold start, 9,808 to 16,228 kB of resident memory and
-  0.037 to 0.048 ms for `ping`. Version 1.3.0 adds nothing to the path of a `ping`: the
-  stdio rate limit is charged on tool calls only, and the cursor check runs on list requests.
-  Between sessions a TypeScript reference server, the same program each time, moved by up to
-  0.022 ms on `ping`. The `tools/list` answers have the size they had in 1.2.1, byte for byte.
-- **The stdio rate limit.** The harness sets `TN_MCP_STDIO_CALL_RPS` and
-  `TN_MCP_STDIO_CALL_BURST` out of the way, so no timed call is refused. With the defaults a
-  program serves 100 calls at once and 50 a second after that
-  ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)).
+| | |
+|---|---|
+| Cold start | 6.64 to 17.92 ms for the programs, 100.22 to 109.44 ms for the TypeScript servers and 452.37 to 458.40 ms for the Python one. |
+| Resident memory after the loops | 9,868 to 15,988 kB, 128,832 to 130,632 kB and 73,104 kB. |
+| `ping` | The median was 0.037 to 0.039 ms for the programs, 0.051 to 0.052 ms for the TypeScript servers and 0.471 to 0.482 ms for the Python one. In each run the slowest program was at least 0.013 ms ahead of the fastest reference server. The p99 ranges overlap: 0.053 to 0.065 ms against 0.091 to 0.103 ms. Back to back, the programs answered 24,291 to 24,945 pings per second and the TypeScript servers 23,017 to 23,531. |
+| `tools/list` | 0.089 to 0.563 ms for answers of 12,316 to 96,136 bytes. The reference servers took 0.184 to 0.582 ms for 4,105 to 13,157 bytes. |
+| Against 1.2.1 | Two runs of the 1.2.1 archive, made at 17:06 UTC on 2026-12-22, gave 8.71 to 22.93 ms for a cold start, 9,808 to 16,228 kB of resident memory and 0.037 to 0.048 ms for `ping`. Version 1.3.0 adds nothing to the path of a `ping`: the stdio rate limit is charged on tool calls only, and the cursor check runs on list requests. Between sessions a TypeScript reference server, the same program each time, moved by up to 0.022 ms on `ping`. The `tools/list` answers have the size they had in 1.2.1, byte for byte. |
+| The stdio rate limit | The harness sets `TN_MCP_STDIO_CALL_RPS` and `TN_MCP_STDIO_CALL_BURST` out of the way, so no timed call is refused. With the defaults a program serves 100 calls at once and 50 a second after that ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). |
 
 The same measure on the 1.2.1 archive is in this page's history:
 `git show 76596ce:docs/04-ops-reference/PERFORMANCE.md`.
@@ -435,62 +418,31 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Ten later changes replaced counts in that file and in the debug baseline, and two added
-rows. Every time, CPU and memory figure of the rows that were there is still the 2026-12-19
-measurement.
+Later changes replaced counts in that file and in the debug baseline, or added rows. Every time, CPU and memory figure of the
+rows that were there is still the 2026-12-19 measurement.
 
-- On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
-  `tools_list_bytes`, and the `response_bytes` of the CKAN search and dataset metadata cases and
-  of the workflow built from them. The new counts are those a run on the merged tree measured.
-- On 2026-12-21, for #358 and #184: the six handshake `tools_list_bytes` rose by 720 (the
-  value-state counts on three tools), and the `response_bytes` of `get_ins_observations` rose by
-  310 and of `read_environment_inventory` by 136 (the `field_classes` declarations), in both
-  transports and in the two workflows built from them.
-- On 2026-12-21, for #477 and #478: the six handshake `tools_list_bytes` fell by 29 (the number
-  formats left the output schemas, and the descriptions of the search tools gained their first
-  sentence), and the `response_bytes` of `list_portals` rose by 84 (`checked_at_utc`), in both
-  transports.
-- On 2026-12-22, for #504: the `response_bytes` of `list_ins_cubes` rose by 9,360 and of
-  `describe_ins_cube` by 120 (`declared_period`), and of `get_ins_observations` by 54
-  (`frequencies`), in both transports and in the workflow built from them.
-- On 2026-12-22, for #516: the six handshake `tools_list_bytes` rose by 41 (a row-window cell
-  is declared as text, a number, a boolean or `null`).
-- On 2026-12-22, for #538 and #540: the six handshake `tools_list_bytes` rose by 184 (a count's
-  range is in its description, not in two keywords), and by another 332 at `2026-07-28`, where
-  every result names the server. The `response_bytes` over HTTP, which is at that revision, rose
-  by 332 on the CKAN server, 322 on INS, 317 on the environment server and 356 on the interior
-  one, and by the same for each call of a workflow. Over stdio they did not change.
-- On 2026-12-28, for #615: the six handshake `tools_list_bytes` rose by 73 (the description of
-  `read_pdf_resource` says that numbers are kept apart and no table is rebuilt).
-- On 2026-12-28, for #570: the six handshake `tools_list_bytes` rose by 212 (the caveat tag
-  `transformed_text` in each tool's output schema, and the order of Arabic in the description of
-  `read_pdf_resource`).
-- On 2026-12-28, for #571: the rows of `tn-publications-mcp` were added, measured that day on the
-  4-core Intel Xeon machine type the table below gives, with the same command. No count of another
-  program changed.
-- On 2026-12-28, for #616: the `response_bytes` of `read_publication_table` rose by 1,790 for the
-  five years it shows by default, because each value now carries its year and status. Its times are
-  those measured for #571, before the change.
-- On 2026-12-28, for #577: the rows of `list_publication_issues` and of the workflow from the list of
-  months to one table were added, and those of `list_publications` and `search` on that program
-  measured again, because their lists now hold the monthly bulletin. Reading the recorded bulletin of
-  December 2025 (11 pages, 683 KB) takes the workflow 60 ms, 54 of them for parsing. The other rows
-  and counts did not change, except 12 bytes of `read_publication_table` over HTTP.
-- On 2026-12-28, for #578: the rows of `read_publication_text` were added, and the other rows of
-  `tn-publications-mcp` measured again. The `response_bytes` of `list_publications` rose from 8,606 to
-  13,962 and those of `search` from 4,786 to 6,188, because the list has three more publications. The first
-  three pages of the recorded finance law of 2027 take 28 ms, 26 of them for parsing. No count of another
-  program changed.
-- On 2026-12-28, for #581: the `response_bytes` of `list_publications` rose from 13,962 to 18,240, because
-  the list has two more publications, and answers over HTTP by 50 bytes, because the program's description is
-  longer. The times are those measured for #578, before the change.
-- On 2026-12-28, for #582: the `response_bytes` of `list_publications` rose from 18,240 to 20,240, because it
-  names ten tables of the energy report. No other count changed.
-- On 2026-12-28, for #583: it rose to 20,490, because the list names the table of the yearly energy balance.
-- On 2026-12-28, for #589: it rose to 22,546, because the list has one publication more, the wholesale food prices.
-- On 2026-12-28, for #586: it rose to 25,692, because the list has the daily rainfall too, and answers over HTTP by 29 bytes,
-  because the program's description names it.
-- On 2026-12-28, for #587: it rose to 25,716, because the list names the two tables of the rainfall reports.
+| Date | Issue | What changed |
+|---|---|---|
+| 2026-12-20 | #257 | Script labels and a caveat add bytes: the six handshake `tools_list_bytes`, and the `response_bytes` of the CKAN search and dataset metadata cases and of the workflow built from them. The new counts are those a run on the merged tree measured. |
+| 2026-12-21 | #358 and #184 | The six handshake `tools_list_bytes` rose by 720 (the value-state counts on three tools), and the `response_bytes` of `get_ins_observations` rose by 310 and of `read_environment_inventory` by 136 (the `field_classes` declarations), in both transports and in the two workflows built from them. |
+| 2026-12-21 | #477 and #478 | The six handshake `tools_list_bytes` fell by 29 (the number formats left the output schemas, and the descriptions of the search tools gained their first sentence), and the `response_bytes` of `list_portals` rose by 84 (`checked_at_utc`), in both transports. |
+| 2026-12-22 | #504 | The `response_bytes` of `list_ins_cubes` rose by 9,360 and of `describe_ins_cube` by 120 (`declared_period`), and of `get_ins_observations` by 54 (`frequencies`), in both transports and in the workflow built from them. |
+| 2026-12-22 | #516 | The six handshake `tools_list_bytes` rose by 41 (a row-window cell is declared as text, a number, a boolean or `null`). |
+| 2026-12-22 | #538 and #540 | The six handshake `tools_list_bytes` rose by 184 (a count's range is in its description, not in two keywords), and by another 332 at `2026-07-28`, where every result names the server. The `response_bytes` over HTTP, which is at that revision, rose by 332 on the CKAN server, 322 on INS, 317 on the environment server and 356 on the interior one, and by the same for each call of a workflow. Over stdio they did not change. |
+| 2026-12-28 | #615 | The six handshake `tools_list_bytes` rose by 73 (the description of `read_pdf_resource` says that numbers are kept apart and no table is rebuilt). |
+| 2026-12-28 | #570 | The six handshake `tools_list_bytes` rose by 212 (the caveat tag `transformed_text` in each tool's output schema, and the order of Arabic in the description of `read_pdf_resource`). |
+| 2026-12-28 | #571 | The rows of `tn-publications-mcp` were added, measured that day on the 4-core Intel Xeon machine type the table below gives, with the same command. No count of another program changed. |
+| 2026-12-28 | #616 | The `response_bytes` of `read_publication_table` rose by 1,790 for the five years it shows by default, because each value now carries its year and status. Its times are those measured for #571, before the change. |
+| 2026-12-28 | #577 | The rows of `list_publication_issues` and of the workflow from the list of months to one table were added, and those of `list_publications` and `search` on that program measured again, because their lists now hold the monthly bulletin. Reading the recorded bulletin of December 2025 (11 pages, 683 KB) takes the workflow 60 ms, 54 of them for parsing. The other rows and counts did not change, except 12 bytes of `read_publication_table` over HTTP. |
+| 2026-12-28 | #578 | The rows of `read_publication_text` were added, and the other rows of `tn-publications-mcp` measured again. The `response_bytes` of `list_publications` rose from 8,606 to 13,962 and those of `search` from 4,786 to 6,188, because the list has three more publications. The first three pages of the recorded finance law of 2027 take 28 ms, 26 of them for parsing. No count of another program changed. |
+| 2026-12-28 | #581 | The `response_bytes` of `list_publications` rose from 13,962 to 18,240, because the list has two more publications, and answers over HTTP by 50 bytes, because the program's description is longer. The times are those measured for #578, before the change. |
+| 2026-12-28 | #582 | The `response_bytes` of `list_publications` rose from 18,240 to 20,240, because it names ten tables of the energy report. No other count changed. |
+| 2026-12-28 | #583 | The `response_bytes` of `list_publications` rose to 20,490, because the list names the table of the yearly energy balance. |
+| 2026-12-28 | #589 | The `response_bytes` of `list_publications` rose to 22,546, because the list has one publication more, the wholesale food prices. |
+| 2026-12-28 | #586 | The `response_bytes` of `list_publications` rose to 25,692, because the list has the daily rainfall too, and answers over HTTP by 29 bytes, because the program's description names it. |
+| 2026-12-28 | #587 | The `response_bytes` of `list_publications` rose to 25,716, because the list names the two tables of the rainfall reports. |
+
+![Bars for the median time of the first call of a tool, in milliseconds, measured against a local portal. get_administrative_divisions 60.73, read_publication_text 28.03, get_interior_dataset 25.36, get_ins_observations 16.54, search_ins_indicators 13.90, read_environment_inventory 10.91, search_interior_datasets 7.76, read_publication_table 3.01, list_publication_issues 2.80, list_ins_cubes 1.53. The other seven take under 1.3.](../assets/diagrams/perf-tools.svg)
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -549,7 +501,7 @@ recorded fixtures are small, so the generated inputs give the throughput.
 | generated, 100,000 rows by 10 columns (the row cap) | XLSX | 3,314,655 | 100,000 | 654.6 / 716.1 / 849.9 | 4.6 |
 | `fixtures/publications/finances/service-dette-2026-07-31.xls`, the largest recorded XLS, measured on 2026-12-28 | XLS | 76,288 | 39 | 0.22 / 0.24 / 0.29 | 318.1 |
 | `crates/tn-tabular/fixtures/far-cell.xls`, a hostile file | XLS | 5,632 | refused | 0.007 / 0.007 / 0.012 | n/a |
-| `fixtures/pdf/rapport_minimal_2026-12-18.pdf`, the largest recorded PDF | PDF | 779 | 1 | 0.14 / 0.14 / 0.36 | 5.5 |
+| `fixtures/pdf/rapport_minimal_2026-12-18.pdf`, one line of text | PDF | 779 | 1 | 0.14 / 0.14 / 0.36 | 5.5 |
 | generated, 20 text pages | PDF | 40,513 | 20 | 5.0 / 6.8 / 10.7 | 5.9 |
 | generated, 200 text pages | PDF | 402,845 | 200 | 64.0 / 72.2 / 80.0 | 5.6 |
 

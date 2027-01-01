@@ -1,0 +1,21 @@
+// title: Which source wins when two disagree
+// alt: What exists and what the code does wins over everything. Then comes the latest dated measurement of a portal, then an accepted decision record, then the policies of the programme, then the specification of one portal, and last the rules on where documents go. The losing document is corrected in the same change.
+digraph which_document_wins {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.25;
+
+  a [kind=program label=<<B>1. The tree</B><BR/><small>code and golden files</small>>];
+  b [kind=portal label=<<B>2. Latest measurement of a</B><BR/><B>portal</B>>];
+  c [kind=doc label=<<B>3. Accepted decision</B><BR/><B>record</B>>];
+  d [kind=doc label=<<B>4. Policy of the programme</B>>];
+  e [kind=doc label=<<B>5. Specification of one</B><BR/><B>portal</B>>];
+  f [kind=doc label=<<B>6. </B><code>CLAUDE.md</code><BR/><small>where documents go</small>>];
+
+  a -> b;
+  b -> c;
+  c -> d;
+  d -> e;
+  e -> f;
+}

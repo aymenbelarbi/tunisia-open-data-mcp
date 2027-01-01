@@ -5,6 +5,8 @@ envelope and measured on the recorded fixtures. It is for the operator sizing a 
 network link, and it is the table a per-tool response budget (ADR-0006, #121) has to start
 from. It sets no budget itself.
 
+![An answer has a structured part and a text copy of it. The structured part holds the data, which grows with the rows asked for, and three parts that cost about the same on every call, which are the source, the caveats and the warnings.](../assets/diagrams/parts-of-an-answer.svg)
+
 ## How the sizes are measured
 
 Every measured tool is called once through a real client over the in-memory pipe, against a
@@ -51,34 +53,36 @@ diff to review.
 <!-- response-sizes:begin -->
 | family | tool | window | whole result | text mirror | structured | data | source | caveats | warnings | other |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ckan | `search_tunisian_open_data` | recorded answer | 5962 | 2853 | 2853 | 1823 | 360 | 286 | 342 | 0 |
-| ckan | `get_dataset_metadata` | recorded answer | 9190 | 4437 | 4437 | 2547 | 488 | 659 | 701 | 0 |
-| ckan | `list_themes` | recorded answer | 2696 | 1256 | 1256 | 719 | 356 | 34 | 105 | 0 |
-| ckan | `search` | recorded answer | 3480 | 1655 | 1655 | 0 | 0 | 215 | 0 | 1400 |
+| ckan | `search_tunisian_open_data` | recorded answer | 6094 | 2915 | 2915 | 1854 | 391 | 286 | 342 | 0 |
+| ckan | `get_dataset_metadata` | recorded answer | 9256 | 4468 | 4468 | 2547 | 519 | 659 | 701 | 0 |
+| ckan | `list_themes` | recorded answer | 2762 | 1287 | 1287 | 719 | 387 | 34 | 105 | 0 |
+| ckan | `search` | recorded answer | 3546 | 1686 | 1686 | 0 | 0 | 215 | 0 | 1431 |
 | ckan | `list_portals` | recorded answer | 2422 | 1130 | 1130 | 900 | 211 | 0 | 0 | 0 |
-| ins | `list_ins_cubes` | recorded answer | 40396 | 19183 | 19183 | 18476 | 338 | 94 | 233 | 0 |
-| ins | `describe_ins_cube` | recorded answer | 2952 | 1369 | 1369 | 662 | 338 | 94 | 233 | 0 |
-| ins | `search_ins_indicators` | recorded answer | 3764 | 1794 | 1794 | 106 | 338 | 599 | 709 | 0 |
-| ins | `get_ins_observations` | limit 1 | 4366 | 2027 | 2027 | 704 | 337 | 140 | 297 | 490 |
-| ins | `get_ins_observations` | limit 5 | 5142 | 2387 | 2387 | 1064 | 337 | 140 | 297 | 490 |
-| ins | `get_ins_observations` | limit 15 | 6822 | 3163 | 3163 | 1950 | 337 | 94 | 233 | 490 |
-| ins | `search` | recorded answer | 11478 | 5425 | 5425 | 0 | 0 | 0 | 0 | 5413 |
-| environment | `list_environment_inventories` | recorded answer | 4510 | 2125 | 2125 | 1518 | 426 | 34 | 105 | 0 |
-| environment | `read_environment_inventory` | limit 1 | 4006 | 1882 | 1882 | 1212 | 426 | 34 | 105 | 46 |
-| environment | `read_environment_inventory` | limit 10 | 14704 | 7139 | 7139 | 6469 | 426 | 34 | 105 | 46 |
-| environment | `read_environment_inventory` | limit 63 | 75915 | 37215 | 37215 | 36545 | 426 | 34 | 105 | 46 |
-| environment | `search` | recorded answer | 1454 | 657 | 657 | 0 | 0 | 0 | 0 | 645 |
-| interior | `search_interior_datasets` | limit 1 | 2848 | 1324 | 1324 | 597 | 546 | 34 | 105 | 0 |
-| interior | `search_interior_datasets` | limit 5 | 5366 | 2529 | 2529 | 1802 | 546 | 34 | 105 | 0 |
-| interior | `search_interior_datasets` | limit 10 | 8738 | 4148 | 4148 | 3421 | 546 | 34 | 105 | 0 |
-| interior | `get_interior_dataset` | recorded answer | 119050 | 58289 | 58289 | 56106 | 594 | 748 | 799 | 0 |
-| interior | `get_administrative_divisions` | recorded answer | 27876 | 13120 | 13120 | 10997 | 579 | 700 | 741 | 44 |
+| ins | `list_ins_cubes` | recorded answer | 40462 | 19214 | 19214 | 18476 | 369 | 94 | 233 | 0 |
+| ins | `describe_ins_cube` | recorded answer | 3018 | 1400 | 1400 | 662 | 369 | 94 | 233 | 0 |
+| ins | `search_ins_indicators` | recorded answer | 3830 | 1825 | 1825 | 106 | 369 | 599 | 709 | 0 |
+| ins | `get_ins_observations` | limit 1 | 4432 | 2058 | 2058 | 704 | 368 | 140 | 297 | 490 |
+| ins | `get_ins_observations` | limit 5 | 5208 | 2418 | 2418 | 1064 | 368 | 140 | 297 | 490 |
+| ins | `get_ins_observations` | limit 15 | 6888 | 3194 | 3194 | 1950 | 368 | 94 | 233 | 490 |
+| ins | `search` | recorded answer | 12204 | 5766 | 5766 | 0 | 0 | 0 | 0 | 5754 |
+| environment | `list_environment_inventories` | recorded answer | 4576 | 2156 | 2156 | 1518 | 457 | 34 | 105 | 0 |
+| environment | `read_environment_inventory` | limit 1 | 4072 | 1913 | 1913 | 1212 | 457 | 34 | 105 | 46 |
+| environment | `read_environment_inventory` | limit 10 | 14770 | 7170 | 7170 | 6469 | 457 | 34 | 105 | 46 |
+| environment | `read_environment_inventory` | limit 63 | 75981 | 37246 | 37246 | 36545 | 457 | 34 | 105 | 46 |
+| environment | `search` | recorded answer | 1520 | 688 | 688 | 0 | 0 | 0 | 0 | 676 |
+| interior | `search_interior_datasets` | limit 1 | 2914 | 1355 | 1355 | 597 | 577 | 34 | 105 | 0 |
+| interior | `search_interior_datasets` | limit 5 | 5432 | 2560 | 2560 | 1802 | 577 | 34 | 105 | 0 |
+| interior | `search_interior_datasets` | limit 10 | 8804 | 4179 | 4179 | 3421 | 577 | 34 | 105 | 0 |
+| interior | `get_interior_dataset` | recorded answer | 119116 | 58320 | 58320 | 56106 | 625 | 748 | 799 | 0 |
+| interior | `get_administrative_divisions` | recorded answer | 27942 | 13151 | 13151 | 10997 | 610 | 700 | 741 | 44 |
 | interior | `search` | recorded answer | 840 | 374 | 374 | 0 | 0 | 349 | 0 | 2 |
-| publications | `list_publications` | recorded answer | 25716 | 12435 | 12435 | 12202 | 214 | 0 | 0 | 0 |
-| publications | `list_publication_issues` | recorded answer | 10710 | 5133 | 5133 | 4336 | 442 | 34 | 105 | 157 |
-| publications | `read_publication_table` | first_year 2026 | 6042 | 2794 | 2794 | 1916 | 456 | 34 | 105 | 224 |
-| publications | `read_publication_table` | first_year 2016 | 36150 | 17173 | 17173 | 16295 | 456 | 34 | 105 | 224 |
-| publications | `read_publication_table` | first_year 1986 | 71762 | 34107 | 34107 | 33229 | 456 | 34 | 105 | 224 |
-| publications | `read_publication_text` | recorded answer | 30261 | 14945 | 14945 | 13814 | 435 | 219 | 270 | 148 |
-| publications | `search` | recorded answer | 6188 | 2931 | 2931 | 0 | 0 | 0 | 0 | 2919 |
+| publications | `list_publications` | recorded answer | 51876 | 25151 | 25151 | 24918 | 214 | 0 | 0 | 0 |
+| publications | `list_publication_issues` | recorded answer | 10776 | 5164 | 5164 | 4336 | 473 | 34 | 105 | 157 |
+| publications | `read_publication_table` | first_year 2026 | 6108 | 2825 | 2825 | 1916 | 487 | 34 | 105 | 224 |
+| publications | `read_publication_table` | first_year 2016 | 36216 | 17204 | 17204 | 16295 | 487 | 34 | 105 | 224 |
+| publications | `read_publication_table` | first_year 1986 | 71828 | 34138 | 34138 | 33229 | 487 | 34 | 105 | 224 |
+| publications | `read_publication_text` | recorded answer | 30327 | 14976 | 14976 | 13814 | 466 | 219 | 270 | 148 |
+| publications | `get_foreign_trade` | recorded answer | 2862 | 1326 | 1326 | 542 | 434 | 34 | 105 | 152 |
+| publications | `search_public_procurement` | recorded answer | 7780 | 3693 | 3693 | 2880 | 467 | 34 | 105 | 148 |
+| publications | `search` | recorded answer | 9776 | 4651 | 4651 | 0 | 0 | 0 | 0 | 4639 |
 <!-- response-sizes:end -->

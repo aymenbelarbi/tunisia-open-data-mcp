@@ -1,0 +1,25 @@
+// title: The five tests a source passes before it is read
+// alt: A source is read when it answers without an account, payment or robot check, is about Tunisia, has a dated record of how it works, is not a register of private persons, and has a way to notice when it changes. One failed test keeps it out. Its terms of reuse are reported and do not decide. Every answer names the kind of publisher.
+digraph adr_0024_five_tests {
+  // @style
+  rankdir=LR;
+  nodesep=0.14;
+  ranksep=0.4;
+
+  a [kind=step label=<<B>Public</B><BR/><small>no account, payment or robot<BR/>check</small>>];
+  b [kind=step label=<<B>About Tunisia</B><BR/><small>and asked about</small>>];
+  c [kind=step label=<<B>Recorded</B><BR/><small>a dated entry says how it<BR/>works</small>>];
+  d [kind=step label=<<B>No register of private</B><BR/><B>persons</B>>];
+  e [kind=step label=<<B>Watched</B><BR/><small>a change would be noticed</small>>];
+  q [kind=decision label=<Do all five hold?>];
+  ok [kind=ok label=<<B>Read</B><BR/><small>the kind of publisher is<BR/>shown</small>>];
+  no [kind=stop label=<<B>Left out</B>>];
+
+  a -> q;
+  b -> q;
+  c -> q;
+  d -> q;
+  e -> q;
+  q -> ok [label="yes"];
+  q -> no [label="no" kind=no];
+}

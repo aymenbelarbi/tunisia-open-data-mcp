@@ -1,0 +1,23 @@
+// title: How an answer says whether it is complete
+// alt: If no source answered, the call fails and names each source. If some source or part of one was missed, the answer is partial and gives the reason. If every source answered but rows were dropped by a limit, the answer is truncated and gives the next offset. Otherwise it is complete.
+digraph adr_0006_complete_or_not {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  a [kind=decision label=<Did any source<BR/>answer?>];
+  b [kind=decision label=<Was a source, or<BR/>part of one,<BR/>missed?>];
+  c [kind=decision label=<Were rows dropped<BR/>by a limit?>];
+  ok [kind=ok label=<<code>complete</code>>];
+  tr [kind=step label=<<code>truncated</code><BR/><small>with the next offset</small>>];
+  pa [kind=step label=<<code>partial</code><BR/><small>with a reason and each<BR/>source's status</small>>];
+  er [kind=stop label=<<B>Error, can be retried</B><BR/><small>each source is named</small>>];
+
+  a -> b [label="yes"];
+  a -> er [label="no" kind=no];
+  b -> c [label="no"];
+  b -> pa [label="yes"];
+  c -> tr [label="yes"];
+  c -> ok [label="no"];
+}

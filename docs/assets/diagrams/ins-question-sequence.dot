@@ -1,0 +1,77 @@
+// title: From a question to figures of the statistics institute
+// alt: A sequence between the assistant, tn-ins-mcp and the portal of the statistics institute. The assistant lists the cubes, and the program asks GetStructure once a day. It searches an indicator, and the program asks GetDimensionElements. It asks for observations, and the program sends GetData. If no value comes back the program asks GetDataBorders: years 0 to 0 mean that there is no data at any period, other years mean that the window was wrong. The answer carries the source of the indicator.
+digraph ins_question_sequence {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  f5 [kind=stop shape=box fixedsize=true width=5.399 height=1.075 pos="147.4,-360.7!" label=""];
+  a [kind=actor pos="0.0,0!" label=<<B>Assistant</B>>];
+  p [kind=program pos="135.2,0!" label=<<B>tn-ins-mcp</B>>];
+  i [kind=portal pos="284.8,0!" label=<<B>INS portal</B>>];
+  b1 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=5.242 pos="135.2,-240.9!" label=""];
+  b2 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=4.319 pos="284.8,-233.9!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-443.6!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="135.2,-443.6!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="284.8,-443.6!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-56.2!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="131.2,-56.2!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-82.4!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="280.8,-82.4!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="280.8,-108.6!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-108.6!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-134.8!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="131.2,-134.8!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-161.0!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="280.8,-161.0!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="280.8,-199.4!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-199.4!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-225.6!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="131.2,-225.6!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-238.6!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="154.2,-238.6!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="154.2,-252.6!"];
+  p21 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-252.6!"];
+  p22 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-277.8!"];
+  p23 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="280.8,-277.8!"];
+  p24 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="280.8,-304.0!"];
+  p25 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-304.0!"];
+  p26 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-359.2!"];
+  p27 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="280.8,-359.2!"];
+  p28 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="280.8,-385.4!"];
+  p29 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="139.2,-385.4!"];
+  p30 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="131.2,-425.6!"];
+  p31 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-425.6!"];
+  t0 [kind=plain fixedsize=true width=1.035 height=0.169 margin=0 fontsize=9 pos="67.6,-47.6!" label=<list_ins_cubes>];
+  t1 [kind=plain fixedsize=true width=0.903 height=0.169 margin=0 fontsize=9 pos="210.0,-73.8!" label=<GetStructure>];
+  t2 [kind=plain fixedsize=true width=1.628 height=0.169 margin=0 fontsize=9 pos="210.0,-100.0!" label=<78 cubes, kept 24 hours>];
+  t3 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="67.6,-126.2!" label=<search_ins_indicators>];
+  t4 [kind=plain fixedsize=true width=1.431 height=0.169 margin=0 fontsize=9 pos="210.0,-152.4!" label=<GetDimensionElements>];
+  t5 [kind=plain fixedsize=true width=1.826 height=0.339 margin=0 fontsize=9 pos="210.0,-184.7!" label=<the indicators, with their<BR/>sources>];
+  t6 [kind=plain fixedsize=true width=1.431 height=0.169 margin=0 fontsize=9 pos="67.6,-217.0!" label=<get_ins_observations>];
+  t7 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="212.1,-245.6!" label=<check every dimension>];
+  t8 [kind=plain fixedsize=true width=0.573 height=0.169 margin=0 fontsize=9 pos="210.0,-269.2!" label=<GetData>];
+  t9 [kind=plain fixedsize=true width=1.299 height=0.169 margin=0 fontsize=9 pos="210.0,-295.4!" label=<values, or nothing>];
+  t10 [kind=plain fixedsize=true width=1.035 height=0.169 margin=0 fontsize=9 pos="210.0,-350.6!" label=<GetDataBorders>];
+  t11 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="210.0,-376.8!" label=<0 to 0, or real years>];
+  t12 [kind=plain fixedsize=true width=1.628 height=0.169 margin=0 fontsize=9 pos="67.6,-417.0!" label=<values, source, caveats>];
+  g5 [kind=plain fixedsize=true width=0.292 height=0.17 margin=0 fontsize=9 pos="-30.5,-332.0!" label=<<B>opt</B>>];
+  g5g [kind=plain fixedsize=true width=0.778 height=0.17 margin=0 fontsize=9 pos="34.0,-332.0!" label=<[no value]>];
+
+  a -> p1 [kind=no arrowhead=none];
+  p -> p2 [kind=no arrowhead=none];
+  i -> p3 [kind=no arrowhead=none];
+  p4 -> p5;
+  p6 -> p7;
+  p8 -> p9 [kind=back arrowhead=vee];
+  p10 -> p11;
+  p12 -> p13;
+  p14 -> p15 [kind=back arrowhead=vee];
+  p16 -> p17;
+  p18 -> p19 [arrowhead=none];
+  p19 -> p20 [arrowhead=none];
+  p20 -> p21;
+  p22 -> p23;
+  p24 -> p25 [kind=back arrowhead=vee];
+  p26 -> p27;
+  p28 -> p29 [kind=back arrowhead=vee];
+  p30 -> p31 [kind=back arrowhead=vee];
+}

@@ -1,0 +1,41 @@
+// title: Requests per second over HTTP, 32 connections
+// alt: Requests answered per second over HTTP with 32 connections, measured on one machine on 21 December 2026. For the list of tools this program answered 2,953 and the reference server on the Python SDK 371. For the list of portals 4,009 against 1,776. For a ping 12,805 against 2,282.
+digraph perf_http {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  p1 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,12.0!"];
+  p2 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,-182.0!"];
+  t3 [kind=plain fixedsize=true width=0.126 height=0.19 margin=0 pos="168.0,-192.0!" label=<0>];
+  p4 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="290.9,12.0!"];
+  p5 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="290.9,-182.0!"];
+  t6 [kind=plain fixedsize=true width=0.339 height=0.19 margin=0 pos="290.9,-192.0!" label=<4000>];
+  p7 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="413.7,12.0!"];
+  p8 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="413.7,-182.0!"];
+  t9 [kind=plain fixedsize=true width=0.339 height=0.19 margin=0 pos="413.7,-192.0!" label=<8000>];
+  p10 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="536.6,12.0!"];
+  p11 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="536.6,-182.0!"];
+  t12 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="536.6,-192.0!" label=<12000>];
+  t13 [kind=plain fixedsize=true width=1.401 height=0.19 margin=0 pos="547.5,-207.0!" label=<requests per second>];
+  t14 [kind=plain fixedsize=true width=1.685 height=0.19 margin=0 pos="93.3,-4.0!" label=<<B>Tool list, this program</B>>];
+  m0 [kind=actor shape=box fixedsize=true width=1.399 height=0.15 pos="213.3,-4.0!" label=""];
+  t15 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="285.4,-4.0!" label=<2,953>];
+  t16 [kind=plain fixedsize=true width=1.472 height=0.19 margin=0 pos="101.0,-34.0!" label=<Tool list, reference>];
+  m1 [kind=actor shape=box fixedsize=true width=0.297 height=0.15 pos="173.7,-34.0!" label=""];
+  t17 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="201.0,-34.0!" label=<371>];
+  t18 [kind=plain fixedsize=true width=1.543 height=0.19 margin=0 pos="98.5,-64.0!" label=<<B>Portals, this program</B>>];
+  m2 [kind=actor shape=box fixedsize=true width=1.849 height=0.15 pos="229.6,-64.0!" label=""];
+  t19 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="317.9,-64.0!" label=<4,009>];
+  t20 [kind=plain fixedsize=true width=1.331 height=0.19 margin=0 pos="106.1,-94.0!" label=<Portals, reference>];
+  m3 [kind=actor shape=box fixedsize=true width=0.897 height=0.15 pos="195.3,-94.0!" label=""];
+  t21 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="249.3,-94.0!" label=<1,776>];
+  t22 [kind=plain fixedsize=true width=1.331 height=0.19 margin=0 pos="106.1,-124.0!" label=<<B>Ping, this program</B>>];
+  m4 [kind=actor shape=box fixedsize=true width=5.601 height=0.15 pos="364.6,-124.0!" label=""];
+  t23 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="590.6,-124.0!" label=<12,805>];
+  t24 [kind=plain fixedsize=true width=1.118 height=0.19 margin=0 pos="113.8,-154.0!" label=<Ping, reference>];
+  m5 [kind=actor shape=box fixedsize=true width=1.112 height=0.15 pos="203.0,-154.0!" label=""];
+  t25 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="264.8,-154.0!" label=<2,282>];
+  p1 -> p2 [kind=back arrowhead=none];
+  p4 -> p5 [kind=back arrowhead=none];
+  p7 -> p8 [kind=back arrowhead=none];
+  p10 -> p11 [kind=back arrowhead=none];
+}

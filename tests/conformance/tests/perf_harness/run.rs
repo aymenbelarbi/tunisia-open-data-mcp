@@ -97,12 +97,16 @@ pub(crate) fn interior_server(address: &str) -> tn_html_crawl::InterieurMcpServe
 }
 
 pub(crate) fn publications_server(address: &str) -> tn_publications::PublicationsMcpServer {
-    let client = tn_publications::PublisherClient::over(
+    let clients = [
         tn_publications::Publisher::Finances,
-        loopback_http(address),
-        url::Url::parse(&format!("http://{address}/")).expect("url"),
-    );
-    tn_publications::PublicationsMcpServer::over([client])
+        tn_publications::Publisher::Procurement,
+        tn_publications::Publisher::Statistics,
+    ]
+    .map(|publisher| {
+        let site = url::Url::parse(&format!("http://{address}/")).expect("url");
+        tn_publications::PublisherClient::over(publisher, loopback_http(address), site)
+    });
+    tn_publications::PublicationsMcpServer::over(clients)
 }
 
 /// Run `$body` with `$make` bound to a fresh server of `$family` over the portal at

@@ -1,20 +1,17 @@
 # Hosted clients and a static header credential
 
-This page answers which hosted MCP clients accept a static header credential, that is
-`Authorization: Bearer <token>` with a token the operator issued, which is the credential
-the remote mode of these servers takes by default. A server in
-[OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) takes access tokens of an authorization
-server instead, and this page does not cover it. It is the open question of
-[ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md)
-("What stays open"), and the answer comes from the vendors' own documentation, read on a
-stated date.
+Which hosted MCP clients can send `Authorization: Bearer <token>` with a token the operator issued? The
+remote mode of these servers takes that by default. The answer comes from the vendors' own pages, read on
+2026-12-19 and 2026-12-20.
 
-**State on 2026-12-20: answered for six client families, from vendor pages read on 2026-12-19
-and 2026-12-20.** Two accept a static bearer credential (Claude's custom connector, Mistral's
-Le Chat), three are unclear (ChatGPT, Microsoft Copilot Studio, Perplexity's custom connectors)
-and one is not established (Gemini Enterprise). The OpenAI API guide for remote MCP tools passes
-an `authorization` field it describes as an OAuth access token. That field is a request
-parameter for developers and not a connector setting, so it has no row.
+![If the client's settings take a fixed bearer token or Authorization header, it connects with the token the operator issued. Claude's custom connector and Mistral's Le Chat do. If it only offers an OAuth sign-in, it needs a server in OAuth mode. For four others the vendor's pages do not settle it.](../assets/diagrams/hosted-credential.svg)
+
+It answers the open question of
+[ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md). A server in
+[OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) takes the access tokens of an authorization
+server instead and is not covered here. The OpenAI API guide for remote MCP tools passes an
+`authorization` field it calls an OAuth access token: a parameter for developers, not a connector
+setting, so it has no row.
 
 A row can be wrong tomorrow. Where this page and a vendor's current page differ, the vendor's
 page wins as the latest dated observation
@@ -22,24 +19,20 @@ page wins as the latest dated observation
 
 ## What the server needs from a client
 
-- Streamable HTTP to `https://<host>/mcp` (HTTP+SSE-only clients are not targeted).
-- A request header `Authorization: Bearer <token>`, set once by the person configuring the
-  connector, and sent on every request.
-- No OAuth sign-in: a client whose only authenticated option is the OAuth flow connects only to a
-  server in OAuth mode ([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)).
-
-A client "accepts a static header credential" for this purpose when its connector
-configuration lets the operator enter that header or a bearer token as a fixed value, without
-sending the operator through an OAuth sign-in.
+| Needed | Detail |
+|---|---|
+| Streamable HTTP | to `https://<host>/mcp`; clients that speak only HTTP+SSE are not targeted |
+| A fixed header | `Authorization: Bearer <token>`, entered once by the person who configures the connector and sent on every request |
+| No OAuth sign-in | a client that offers only OAuth connects to a server in OAuth mode ([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)) |
 
 ## Findings
 
-One row per hosted client family. A row is filled only by reading the vendor's documentation
-page and writing down the address, the date read and the sentence that decides the answer.
-`Accepts` means the page says the operator can enter a bearer token or an `Authorization`
-header value. `Unclear` means the page describes an API key or header option without saying
-what is sent. `Not established` means the page was read and does not settle it. `Not read`
-means no page was read, and a client family with that entry has nothing else filled in.
+| Entry | Meaning |
+|---|---|
+| `Accepts` | the page says the operator can enter a bearer token or an `Authorization` value |
+| `Unclear` | the page describes an API key or a header without saying what is sent |
+| `Not established` | the page was read and does not settle it |
+| `Not read` | no page was read, and nothing else is filled in |
 
 | Client family | Static header credential | Page read | Date read | Deciding sentence |
 |---|---|---|---|---|

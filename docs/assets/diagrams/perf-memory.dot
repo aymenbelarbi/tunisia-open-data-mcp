@@ -1,0 +1,25 @@
+// title: Memory held after the first answers
+// alt: Resident memory in megabytes, measured on one machine on 22 December 2026. The programs of this project held 9.9 to 16.0. The four reference servers of the protocol's maintainers held 73.1 to 130.6.
+digraph perf_memory {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  p1 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,12.0!"];
+  p2 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,-62.0!"];
+  t3 [kind=plain fixedsize=true width=0.126 height=0.19 margin=0 pos="168.0,-72.0!" label=<0>];
+  p4 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="321.6,12.0!"];
+  p5 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="321.6,-62.0!"];
+  t6 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="321.6,-72.0!" label=<50>];
+  p7 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="475.1,12.0!"];
+  p8 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="475.1,-62.0!"];
+  t9 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="475.1,-72.0!" label=<100>];
+  t10 [kind=plain fixedsize=true width=0.693 height=0.19 margin=0 pos="573.0,-87.0!" label=<megabytes>];
+  t11 [kind=plain fixedsize=true width=1.047 height=0.19 margin=0 pos="116.3,-4.0!" label=<<B>These programs</B>>];
+  m0 [kind=actor shape=box fixedsize=true width=0.400 height=0.15 pos="207.7,-4.0!" label=""];
+  t12 [kind=plain fixedsize=true width=0.835 height=0.19 margin=0 pos="259.2,-4.0!" label=<9.9 to 16.0>];
+  t13 [kind=plain fixedsize=true width=1.260 height=0.19 margin=0 pos="108.7,-34.0!" label=<Reference servers>];
+  m1 [kind=actor shape=box fixedsize=true width=2.593 height=0.15 pos="480.9,-34.0!" label=""];
+  t14 [kind=plain fixedsize=true width=0.976 height=0.19 margin=0 pos="616.4,-34.0!" label=<73.1 to 130.6>];
+  p1 -> p2 [kind=back arrowhead=none];
+  p4 -> p5 [kind=back arrowhead=none];
+  p7 -> p8 [kind=back arrowhead=none];
+}

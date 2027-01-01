@@ -1,0 +1,88 @@
+{
+ "success": true,
+ "result": {
+  "id": "22fa4ead-3d49-44db-84de-b109ac517aa0",
+  "name": "unhcr-population-data-for-tun",
+  "title": "Tunisia - Data on forcibly displaced populations and stateless persons",
+  "notes": "Data collated by UNHCR, containing information about forcibly displaced populations and stateless persons, spanning across more than 70 years of statistical activities.  The data includes the countries / territories of asylum and origin.  Specific resources are available for end-year population totals, demographics, asylum applications, decisions, and solutions availed by refugees and IDPs (resettlement, naturalisation or returns).  ",
+  "metadata_created": "2020-07-30T14:26:04.386779",
+  "metadata_modified": "2026-11-24T16:47:33.338058",
+  "last_modified": "2026-11-24T16:24:52.854378",
+  "license_id": "cc-by-igo",
+  "license_title": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+  "num_resources": 10,
+  "organization": {
+   "id": "abf4ca86-8e69-40b1-92f7-71509992be88",
+   "name": "unhcr",
+   "title": "UNHCR - The UN Refugee Agency"
+  },
+  "groups": [
+   {
+    "id": "tun",
+    "name": "tun",
+    "title": "Tunisia"
+   }
+  ],
+  "tags": [
+   {
+    "name": "asylum seekers"
+   },
+   {
+    "name": "internally displaced persons-idp"
+   },
+   {
+    "name": "population"
+   },
+   {
+    "name": "refugees"
+   },
+   {
+    "name": "stateless persons"
+   }
+  ],
+  "dataset_source": "UNHCR",
+  "dataset_date": "[1951-01-01T00:00:00 TO 2026-06-30T23:59:59]",
+  "data_update_frequency": "365",
+  "caveats": "",
+  "methodology": "Other",
+  "state": "active",
+  "private": false,
+  "resources": [
+   {
+    "id": "1ce20f38-ca07-486f-82b9-b75d65e7a333",
+    "package_id": "22fa4ead-3d49-44db-84de-b109ac517aa0",
+    "name": "End-year stock population figures for forcibly displaced persons originating from Tunisia",
+    "description": "Data collated by UNHCR, containing end-year stock population figures for forcibly displaced persons originating from Tunisia.\nData is available since 1951.\n",
+    "format": "CSV",
+    "url": "https://data.humdata.org/dataset/22fa4ead-3d49-44db-84de-b109ac517aa0/resource/1ce20f38-ca07-486f-82b9-b75d65e7a333/download/end_year_population_totals_originating_tun.csv",
+    "download_url": "https://data.humdata.org/dataset/22fa4ead-3d49-44db-84de-b109ac517aa0/resource/1ce20f38-ca07-486f-82b9-b75d65e7a333/download/end_year_population_totals_originating_tun.csv",
+    "datastore_active": false,
+    "size": 48574,
+    "mimetype": "",
+    "last_modified": "2026-11-24T16:24:52.851760",
+    "created": "2020-07-30T14:26:04.405730",
+    "microdata": false,
+    "resource_type": "file.upload",
+    "url_type": "upload"
+   },
+   {
+    "id": "82736db7-f59d-4b93-b1c3-22991f3109a0",
+    "package_id": "22fa4ead-3d49-44db-84de-b109ac517aa0",
+    "name": "End-year stock population figures for forcibly displaced and stateless persons residing in Tunisia",
+    "description": "Data collated by UNHCR, containing end-year stock population figures for forcibly displaced and stateless persons residing in Tunisia.\nData is available since 1951.\n",
+    "format": "CSV",
+    "url": "https://data.humdata.org/dataset/22fa4ead-3d49-44db-84de-b109ac517aa0/resource/82736db7-f59d-4b93-b1c3-22991f3109a0/download/end_year_population_totals_residing_tun.csv",
+    "download_url": "https://data.humdata.org/dataset/22fa4ead-3d49-44db-84de-b109ac517aa0/resource/82736db7-f59d-4b93-b1c3-22991f3109a0/download/end_year_population_totals_residing_tun.csv",
+    "datastore_active": false,
+    "size": 28934,
+    "mimetype": "",
+    "last_modified": "2026-11-24T16:24:52.852368",
+    "created": "2020-07-30T14:26:04.405720",
+    "microdata": false,
+    "resource_type": "file.upload",
+    "url_type": "upload"
+   }
+  ]
+ }
+}

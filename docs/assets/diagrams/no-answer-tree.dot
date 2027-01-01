@@ -1,0 +1,25 @@
+// title: What a program does when a source does not answer
+// alt: A decision tree for a source that does not answer. The request is tried again, five times by default and within 270 seconds. If a complete value is still in the cache within its grace period, it is given with a stale caveat. If not, and other sources answered, the answer holds what they gave and names what is missing. For the statistics institute's list of cubes, the catalogue recorded on 2 August 2026 is used and marked as recorded. Otherwise the call is an error that can be retried. No program asks another portal by itself.
+digraph no_answer_tree {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.36;
+
+  q [kind=step label=<<B>The source does not answer</B><BR/><small>tried again, up to 270 s</small>>];
+  d1 [kind=decision label=<A complete value<BR/>still in the cache?>];
+  a1 [kind=ok label=<<B>Give it</B><BR/><small><code>stale</code>, with its age</small>>];
+  d2 [kind=decision label=<Did other sources<BR/>of the call answer?>];
+  a2 [kind=ok label=<<B>Give what they gave</B><BR/><small><code>partial_coverage</code></small>>];
+  d3 [kind=decision label=<The list of INS<BR/>cubes?>];
+  a3 [kind=ok label=<<B>The recorded catalogue</B><BR/><small>marked as recorded</small>>];
+  e [kind=stop label=<<B>Error</B><BR/><small><code>portal_unavailable</code>, can be<BR/>retried</small>>];
+
+  q -> d1;
+  d1 -> a1 [label=<yes>];
+  d1 -> d2 [label=<no> kind=no];
+  d2 -> a2 [label=<yes>];
+  d2 -> d3 [label=<no> kind=no];
+  d3 -> a3 [label=<yes>];
+  d3 -> e [label=<no> kind=no];
+}

@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#535](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/535), [#536](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/536), [#537](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/537), [#538](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/538), [#539](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/539), [#540](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/540), [#541](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/541) and [#547](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/547) |
 
+![A line longer than 16 MiB is discarded and answered with error -32600. A line that is not JSON is answered with -32700. JSON that is not a message is answered with -32600. A message goes to the server. In every case there is one answer and the session goes on. When the input ends, the program stops within ten seconds.](../../assets/diagrams/adr-0023-a-line-of-input.svg)
+
 ## Context and problem
 
 [The comparison with the specification](../../07-reference/SPECIFICATION-COMPARISON.md) of
@@ -47,61 +49,55 @@ statements, which fall under seven questions:
 
 ### A line that is not a message
 
-- A (chosen): answer it in front of the SDK. A line that is not JSON gets `-32700` with no
-  `id`. A line that is JSON and not a message gets `-32600` with its `id` when one can be
-  read. A line longer than 16 MiB is discarded as it comes and gets `-32600` with a message
-  that names the limit, and with its `id` when its first 8 KiB show one. The session goes on.
-- B: leave it to the SDK. The client that sent a faulty request waits for an answer that
-  never comes.
+| Option | Taken |
+|---|---|
+| A. Answer it in front of the SDK. A line that is not JSON gets `-32700` with no `id`. A line that is JSON and not a message gets `-32600` with its `id` when one can be read. A line longer than 16 MiB is discarded as it comes and gets `-32600` with a message that names the limit, and with its `id` when its first 8 KiB show one. The session goes on | **yes** |
+| B. Leave it to the SDK. The client that sent a faulty request waits for an answer that never comes | no |
 
 ### After the input ends
 
-- A (chosen): a bound, ten seconds by default, set by `TN_MCP_STDIO_EOF_GRACE_SECS`. The
-  program stops at once when it owes nothing, as soon as the last owed answer is written,
-  and when the bound is reached whatever is unfinished.
-- B: no bound, as before. An answer is never lost, and a program whose reader has stalled
-  never stops.
-- C: stop at once. A shell pipeline that closes its input after one request loses the
-  answer.
+| Option | Taken |
+|---|---|
+| A. A bound, ten seconds by default, set by `TN_MCP_STDIO_EOF_GRACE_SECS`. The program stops at once when it owes nothing, as soon as the last owed answer is written, and when the bound is reached whatever is unfinished | **yes** |
+| B. No bound, as before. An answer is never lost, and a program whose reader has stalled never stops | no |
+| C. Stop at once. A shell pipeline that closes its input after one request loses the answer | no |
 
 ### Pings
 
-- A (chosen): over stdio, ping a session that opened with `initialize`, every 60 seconds,
-  set by `TN_MCP_PING_INTERVAL_SECS`. A ping that goes unanswered is logged and counted.
-  Three in a row end the session, as a failed connection does. `TN_MCP_PING_MISSES` sets the
-  number, and `0` never ends it.
-- B: send none, as ADR-0020 decided. It leaves a SHOULD of revision `2025-11-25` unmet.
-- C: log the missed pings and never end the session. The specification's ping page says that
-  timeouts should be treated as connection failures, and a program whose client has stopped
-  reading would run until someone stops it.
+| Option | Taken |
+|---|---|
+| A. Over stdio, ping a session that opened with `initialize`, every 60 seconds, set by `TN_MCP_PING_INTERVAL_SECS`. A ping that goes unanswered is logged and counted. Three in a row end the session, as a failed connection does. `TN_MCP_PING_MISSES` sets the number, and `0` never ends it | **yes** |
+| B. Send none, as ADR-0020 decided. It leaves a SHOULD of revision `2025-11-25` unmet | no |
+| C. Log the missed pings and never end the session. The specification's ping page says that timeouts should be treated as connection failures, and a program whose client has stopped reading would run until someone stops it | no |
 
 ### A count outside its range
 
-- A (chosen): keep the behaviour, change the schema. The bound a handler does not enforce
-  leaves the schema, and the description states the range and what happens outside it.
-- B: refuse the value. It is what the schema said, and it breaks calls that worked.
+| Option | Taken |
+|---|---|
+| A. Keep the behaviour, change the schema. The bound a handler does not enforce leaves the schema, and the description states the range and what happens outside it | **yes** |
+| B. Refuse the value. It is what the schema said, and it breaks calls that worked | no |
 
 ### The metadata keys
 
-- A (chosen): write `io.github.aymenbelarbi/notes` and `io.github.aymenbelarbi/error`
-  beside the old keys, with the same values. The old keys are deprecated since 1.4.0 and
-  leave in the next major version.
-- B: rename them at once. A client that reads the old key loses its notes in a minor
-  version.
-- C: keep the old keys. The specification asks for a reverse DNS prefix.
+| Option | Taken |
+|---|---|
+| A. Write `io.github.aymenbelarbi/notes` and `io.github.aymenbelarbi/error` beside the old keys, with the same values. The old keys are deprecated since 1.4.0 and leave in the next major version | **yes** |
+| B. Rename them at once. A client that reads the old key loses its notes in a minor version | no |
+| C. Keep the old keys. The specification asks for a reverse DNS prefix | no |
 
 ### The server's name
 
-- A (chosen): put it in the `_meta` of every result of revision `2026-07-28`. The cost is
-  317 to 356 bytes a result, measured.
-- B: send it once, as ADR-0020 decided. It leaves a SHOULD of that revision unmet.
+| Option | Taken |
+|---|---|
+| A. Put it in the `_meta` of every result of revision `2026-07-28`. The cost is 317 to 356 bytes a result, measured | **yes** |
+| B. Send it once, as ADR-0020 decided. It leaves a SHOULD of that revision unmet | no |
 
 ### The end of a subscription
 
-- A (chosen): send `notifications/cancelled` with the request's id and a reason, then the
-  final result. The cancellation page requires the first; the subscriptions page asks for
-  the second.
-- B: the final result alone, as before. It leaves a MUST of the cancellation page unmet.
+| Option | Taken |
+|---|---|
+| A. Send `notifications/cancelled` with the request's id and a reason, then the final result. The cancellation page requires the first; the subscriptions page asks for the second | **yes** |
+| B. The final result alone, as before. It leaves a MUST of the cancellation page unmet | no |
 
 ## Decision
 

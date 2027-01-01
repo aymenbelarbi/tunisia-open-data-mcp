@@ -198,7 +198,10 @@ pub enum HttpError {
     ///
     /// Not certificate rejection — that is [`Self::CertificateRejected`], for
     /// the reasons given there.
-    #[error("transport failure contacting {host} after {attempts} attempt(s)")]
+    #[error(
+        "transport failure contacting {host} after {attempts} attempt(s){}",
+        from_abroad(host)
+    )]
     Transport {
         /// The host being contacted.
         host: String,
@@ -449,6 +452,16 @@ pub(crate) fn firewall_block(content_type: &str, body: &[u8]) -> Option<Option<S
             .collect::<String>()
     });
     Some(id.filter(|id| !id.is_empty()))
+}
+
+/// What silence can mean from abroad: on 2027-01-01 five of the sites answered a probe in Tunis and
+/// none elsewhere (`docs/07-reference/REVERIFY-2027-01-01.md`).
+fn from_abroad(host: &str) -> &'static str {
+    if host.ends_with(".tn") {
+        " (some Tunisian sites answer only inside Tunisia, so from abroad it may look down and be working)"
+    } else {
+        ""
+    }
 }
 
 #[cfg(test)]

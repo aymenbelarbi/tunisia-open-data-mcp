@@ -1,0 +1,17 @@
+// title: From the program to a first answer
+// alt: Get the program, put its path into the client's configuration, restart the client, and ask a question. The client starts the program itself. No key, account, port or variable is needed.
+digraph connect_three_steps {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.3;
+
+  a [kind=step label=<<B>Get the program</B>>];
+  b [kind=step label=<<B>Name its path</B><BR/><small>in the client</small>>];
+  c [kind=step label=<<B>Restart the client</B>>];
+  d [kind=ok label=<<B>Ask a question</B><BR/><small>the answer names its source</small>>];
+
+  a -> b;
+  b -> c;
+  c -> d;
+}

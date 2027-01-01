@@ -1,0 +1,19 @@
+// title: The indicators are a tree
+// alt: A hierarchy diagram of the statistics institute's indicators. 21 themes at the top hold groups, nested up to seven deep, and the indicators are at the ends. In the example the theme Agriculture, with 471 nodes, holds the group Données structurelles, which holds the indicator Superficie agricole utilisée totale. A name such as Nord stands in several branches, so only its path identifies it.
+digraph indicator_tree {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  r [kind=store label=<<B>RDS_DICT_INDICATORS_NSO</B><BR/><small>7,361 elements</small>>];
+  a [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>Agriculture</B><BR/><small>471 nodes, seven deep</small>>];
+  b [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>20 other themes</B>>];
+  c [class="k-comp" shape=component style=solid margin="0.26,0.12" label=<<B>Données structurelles</B><BR/><small>a group: no figures</small>>];
+  d [kind=ok label=<<B>Superficie agricole</B><BR/><B>utilisée totale</B><BR/><small>an indicator</small>>];
+
+  r -> a [dir=both arrowtail=diamond arrowhead=none];
+  r -> b [dir=both arrowtail=diamond arrowhead=none];
+  a -> c [dir=both arrowtail=diamond arrowhead=none];
+  c -> d [dir=both arrowtail=diamond arrowhead=none];
+}

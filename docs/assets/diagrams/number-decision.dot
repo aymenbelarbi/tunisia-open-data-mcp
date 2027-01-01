@@ -1,0 +1,33 @@
+// title: Is this text a number
+// alt: A decision tree for the text of one cell. Empty text is null. A leading zero as in 007 makes it a code. A percent sign, an exponent or a word such as NaN makes it text. One separator followed by exactly three digits, as in 1,234, can be read in two ways and stays text with a caveat. Everything else, such as 12,5 or 4 069 681, is a number, and its text stays beside it.
+digraph number_decision {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.34;
+
+  q [kind=step label=<<B>The text of a cell</B>>];
+  a [kind=decision label=<Empty?>];
+  b [kind=decision label=<Leading zero, as in<BR/><code>007</code>?>];
+  c [kind=decision label=<<code>%</code>, an exponent,<BR/>or a word?>];
+  d [kind=decision label=<Two readings, as in<BR/><code>1,234</code>?>];
+  n [kind=ok label=<<B>A number</B><BR/><small>its text stays beside it</small>>];
+  e [kind=stop label=<<code>null</code><BR/><small><code>empty</code></small>>];
+  f [kind=stop label=<<B>Text, a code</B><BR/><small><code>code</code></small>>];
+  g [kind=stop label=<<B>Text</B><BR/><small><code>percent</code>, <code>non_finite</code>,<BR/><code>not_a_number</code></small>>];
+  h [kind=stop label=<<B>Text, with a caveat</B><BR/><small><code>ambiguous</code></small>>];
+  { rank=same; a; e; }
+  { rank=same; b; f; }
+  { rank=same; c; g; }
+  { rank=same; d; h; }
+
+  q -> a;
+  a -> b [label=<no>];
+  b -> c [label=<no>];
+  c -> d [label=<no>];
+  d -> n [label=<no>];
+  a -> e [label=<yes> kind=no];
+  b -> f [label=<yes> kind=no];
+  c -> g [label=<yes> kind=no];
+  d -> h [label=<yes> kind=no];
+}

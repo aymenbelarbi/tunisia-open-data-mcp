@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#555](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/555) |
 
+![The assistant uses one set of tools. The program looks the publication up in a registry, which names the adapter of its publisher. The adapter knows the pages, titles and table layouts. It never opens a connection or a file itself: the shared web client fetches and the separate reader process parses. A new publisher adds an adapter and no tool.](../../assets/diagrams/adr-0025-one-program.svg)
+
 ## Context and problem
 
 [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) admits publishers that put files on their
@@ -117,6 +119,17 @@ The six questions of [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) for a new too
 - the program passes ten publishers, or its tool list passes 25,000 bytes;
 - a second program needs the crate;
 - the trial of #616 shows that an assistant does not find the program.
+
+## Reviewed on 2027-01-01
+
+The list of tools passed 25,000 bytes with the finance laws, on 2026-12-28, and the program now has eight publishers and
+eight tools. The program stays one:
+
+- its list is under 40,000 bytes, and that of `tn-opendata-mcp` has been over 75,000 since the first release;
+- a second program would repeat `list_publications`, `search` and `fetch` in the assistant's context;
+- the new subjects, trade and tenders, needed a tool each, whichever program holds it.
+
+The next review is at more than ten publishers or 50,000 bytes.
 
 ## Related work
 

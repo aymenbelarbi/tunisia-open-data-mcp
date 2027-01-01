@@ -18,7 +18,7 @@ The rule: no spec may state a base URL that is not listed as verified here.
 - [Transport security per host](#transport-security-per-host)
 - [Maintainer note](#maintainer-note)
 
-![Five server programs cover the seven portals and one ministry's site. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of nine publishers. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Verified CKAN bases
 
@@ -26,10 +26,11 @@ The rule: no spec may state a base URL that is not listed as verified here.
 |---|---|---|---|
 | data.gov.tn | `https://catalog.data.gov.tn/api/3/action/` | 2.9.7 | 2,953 (2026-12-21) |
 | agridata | `https://catalog.agridata.tn/api/3/action/` | 2.10.4 | 1,167 (2026-12-21) |
-| transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 (2026-08-01; not answering since 2026-10-12) |
+| transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 (2026-08-01; not answering since 2026-10-12, in Tunis either on 2027-01-01) |
 | openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 (2026-12-21) |
+| hdx | `https://data.humdata.org/api/3/action/`, always with `groups:"tun"` | 2.11.7 | 161 on Tunisia (2027-01-01) |
 
-Locale prefixes (`/fr/api/3/action/`) work on all four and are unnecessary. `/en/` returns
+Locale prefixes (`/fr/api/3/action/`) work on the four government portals and are unnecessary. `/en/` returns
 404 on data.gov.tn and agridata, because only the `fr` and `ar` locales exist.
 
 ## Hosts that are not APIs: do not use
@@ -180,7 +181,7 @@ already read are kept.
 
 ## DCAT export (data.gov.tn, agridata, openculture, not transport)
 
-`dcat_json_interface` is installed on three of the four CKAN portals.
+`dcat_json_interface` is installed on three of the four government CKAN portals.
 
 DCAT is paginated at 100 datasets per page, so the national catalog still takes about 29
 requests. The sizes below are one page each. Use `?page=N` (1-based); a page past the end
@@ -223,9 +224,10 @@ State on 2026-12-21, from 23:06 to 23:15 UTC: every POST to `/WebApi/`, on all f
 answered `IncorrectRequest`, including a body that is not XML and an empty body. The web pages
 `/`, `/en`, `/fr`, `/en/Api` and `/fr/DataAnalysis` answered 403 or 404.
 `GET /WebApi/GetStructure` still answered `Method not allowed`, so the `GET` check above passes
-while no data can be read. The cause is at the portal and not in the request. No network in
-Tunisia was tried
+while no data can be read. The cause is not in the request
 ([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
+On 2027-01-01 `/`, `/en/Api` and `/fr/DataAnalysis` answered 200 in Tunis and nothing abroad; no POST was
+tried in Tunisia ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 4).
 
 While the portal refuses and no cached catalogue is left, `tn-ins-mcp` answers the cube listing
 and description from the catalogue it recorded on 2026-08-02
@@ -277,6 +279,29 @@ An entry of the prices links its file, or a page `/post/fr/<number>` that links 
 The shared client may reach these three hosts since #564, over HTTPS only and at one request a
 second: the finance ministry through the TunTrust anchor, the two others through the ordinary store.
 A request may take 60 seconds, and 120 on the energy site.
+
+### Central Bank, procurement, statistics institute, Eurostat, UN Comtrade, water observatory
+
+Read by `tn-publications-mcp` since 1.9.0. Verified on 2027-01-01, the first three from Tunis only
+([RECON-2027-01-01](../07-reference/RECON-2027-01-01.md#3-the-central-bank-wwwbctgovtn)).
+
+```
+https://www.bct.gov.tn/bct/siteprod/stat_mens_csv.jsp?pilote=PL<table>&cat='0','V<table>001',…&db=<yyyymmdd>&df=<yyyymmdd>&la=
+https://www.marchespublics.gov.tn/fr/appels-doffres?draw=1&start=<n>&length=<m>     with X-Requested-With: XMLHttpRequest
+https://www.marchespublics.gov.tn/fr/resultats?draw=1&start=<n>&length=<m>          the same
+https://www.marchespublics.gov.tn/fr/resultats/Award-<number>
+https://www.ins.tn/sites/default/files-ftp3/files/commerce_exterieur/data/commerce_<year>.csv   also nsh.csv, pays.csv
+https://www.ins.tn/enquetes/<page of the census or the survey>
+https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?…
+https://comtradeapi.un.org/public/v1/preview/C/<A or M>/HS?…
+https://www.watchwater.tn/fr/blog/publications/?page=<n>     and the posts it links
+```
+
+One request a second to each, over HTTPS. The procurement site goes through the TunTrust anchor, the others through the ordinary
+store. A request to the institute may take 120 seconds, because a year of trade weighs 10 MB. The full parameters are in
+[MCP-14](../02-server-specs/MCP-14-ins-tn-14.md#2-base-urls-and-files) to
+[MCP-17](../02-server-specs/MCP-17-watchwater-tn-17.md#2-base-urls-and-pages) and
+[MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md#2-base-urls-and-endpoints).
 
 ### Register: `registre.data.gov.tn`
 

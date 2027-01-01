@@ -1,0 +1,23 @@
+// title: When a request from a web page is served
+// alt: A request that names an origin is served when the operator listed that origin. Otherwise it is served only when the server was called by a loopback name, the origin is http with the same host and port, and nothing shows that it came through a proxy or from another site. Every other origin is refused.
+digraph adr_0019_own_origin {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  r [kind=actor label=<<B>A request with an </B><code>Origin</code>>];
+  l [kind=decision label=<Did the operator<BR/>list it?>];
+  h [kind=decision label=<Same loopback name<BR/>and port, over<BR/>http?>];
+  p [kind=decision label=<Any sign of a proxy<BR/>or another site?>];
+  ok [kind=ok label=<<B>Served</B><BR/><small>token and rate still checked</small>>];
+  no [kind=stop label=<<B>Refused</B><BR/><small>403</small>>];
+
+  r -> l;
+  l -> ok [label="yes"];
+  l -> h [label="no"];
+  h -> p [label="yes"];
+  h -> no [label="no" kind=no];
+  p -> ok [label="no"];
+  p -> no [label="yes" kind=no];
+}

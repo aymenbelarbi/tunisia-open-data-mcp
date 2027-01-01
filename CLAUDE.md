@@ -37,6 +37,13 @@ The repository must contain these spec files in `docs/02-server-specs/`:
 - `MCP-11-finances-gov-tn-11.md`
 - `MCP-12-energiemines-gov-tn-12.md`
 - `MCP-13-onagri-nat-tn-13.md`
+- `MCP-14-ins-tn-14.md`
+- `MCP-15-bct-gov-tn-15.md`
+- `MCP-16-marchespublics-gov-tn-16.md`
+- `MCP-17-watchwater-tn-17.md`
+- `MCP-18-isie-tn-18.md`
+- `MCP-19-humanitarian-data-exchange-19.md`
+- `MCP-20-partner-trade-records-20.md`
 
 ## Shared Rust architecture rules
 All MCP implementations are Rust binaries in `servers/`, with shared crates in `crates/`. Every crate and binary is prefixed `tn-`.
@@ -102,7 +109,7 @@ Always include links to any portal docs pages, API info pages, or public dataset
 An endpoint may be labelled "Confirmed" or "Verified" only if it is backed by a live probe
 recorded in `docs/07-reference/RECON-2026-08.md` or in a re-verification that followed it
 (`docs/07-reference/REVERIFY-2026-08-17.md`, `docs/07-reference/REVERIFY-2026-12-11.md`,
-`docs/07-reference/REVERIFY-2026-12-21.md`), or, for the three first publishers of files, in
+`docs/07-reference/REVERIFY-2026-12-21.md`, `docs/07-reference/REVERIFY-2027-01-01.md`), or, for the three first publishers of files, in
 `docs/07-reference/RECON-2026-12-27.md`, and for the sources after them in
 `docs/07-reference/RECON-2027-01-01.md`.
 Where they disagree, the latest re-verification wins over RECON and over any earlier one
@@ -140,6 +147,9 @@ When adding or revising a spec:
 6. Put generated assets elsewhere, never inside the spec directory.
 
 ## Precedence when documents disagree
+
+![What exists and what the code does wins over everything. Then comes the latest dated measurement of a portal, then an accepted decision record, then the policies of the programme, then the specification of one portal, and last the rules on where documents go. The losing document is corrected in the same change.](docs/assets/diagrams/which-document-wins.svg)
+
 This is the one precedence rule of the repository; other documents link here rather than
 state their own. When two sources disagree, the first that applies below wins, and the other
 document is corrected in the same change:

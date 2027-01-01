@@ -1,0 +1,20 @@
+// title: Where Cursor's file goes
+// alt: If only one project needs the server, put mcp.json in the folder .cursor of that project and commit it, so that everyone on the repository has the same tools. If every project needs it, put the file in the folder .cursor of your home. Then reload Cursor, which should list tn-opendata with twenty tools.
+digraph cursor_place {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  q [kind=decision label=<Who needs the<BR/>server?>];
+  p [kind=step label=<<code>.cursor/mcp.json</code><B> in the</B><BR/><B>project</B><BR/><small>can be committed: it holds no<BR/>secret</small>>];
+  h [kind=step label=<<code>~/.cursor/mcp.json</code><BR/><small>every project of yours</small>>];
+  r [kind=step label=<<B>Reload Cursor</B>>];
+  ok [kind=ok label=<<code>tn-opendata</code><B> with twenty</B><BR/><B>tools</B>>];
+
+  q -> p [label="one project"];
+  q -> h [label="every project"];
+  p -> r;
+  h -> r;
+  r -> ok;
+}

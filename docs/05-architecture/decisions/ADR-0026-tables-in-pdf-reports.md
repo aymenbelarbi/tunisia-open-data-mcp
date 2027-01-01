@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#557](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/557) |
 
+![Numbers are placed in the column they stand in. A page whose title, columns or rows are not the ones recorded is refused. What the publisher prints is checked against itself: a figure that fails is left out and named. When more than one in ten fails, the whole table is refused. A refusal gives the page, the file's address and the way to read the text instead.](../../assets/diagrams/adr-0026-table-or-text.svg)
+
 ## Context and problem
 
 The monthly budget bulletins, the monthly energy report and the rainfall reports are PDF files. A PDF

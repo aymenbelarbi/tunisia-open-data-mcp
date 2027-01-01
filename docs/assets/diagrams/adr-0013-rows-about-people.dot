@@ -1,0 +1,24 @@
+// title: What happens to a row that may name a person
+// alt: A row is returned as the portal published it, with nothing added and no other source searched for that person. The contact fields of a catalogue record are left out. Nothing is stored beyond the cache and no row is logged. A register lists datasets that may hold such rows. A filter is built only when a qualified legal review asks for one.
+digraph adr_0013_rows_about_people {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  r [kind=portal label=<<B>A row</B><BR/><small>as the portal published it</small>>];
+  c [kind=portal label=<<B>A catalogue record</B><BR/><small>with contact fields</small>>];
+  o [kind=ok label=<<B>Returned unchanged</B><BR/><small>nothing added, no person<BR/>looked up</small>>];
+  l [kind=stop label=<<B>Contact fields left out</B>>];
+  g [kind=store label=<<B>Register</B><BR/><small>datasets that may name people</small>>];
+  v [kind=decision label=<Does a legal review<BR/>ask for a filter?>];
+  n [kind=step label=<<B>Nothing is filtered</B>>];
+  b [kind=step label=<<B>A filter is built</B><BR/><small>for the columns it names</small>>];
+
+  r -> o;
+  c -> l [kind=no];
+  r -> g [label="identifiers only"];
+  g -> v;
+  v -> n [label="not so far"];
+  v -> b [label="if it does" kind=back];
+}

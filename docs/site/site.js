@@ -30,12 +30,13 @@
       show.unobserve(e.target); e.target.classList.add("in"); e.target.classList.remove("wait");
     }), { rootMargin: "0px 0px -12% 0px", threshold: 0.08 });
     const below = (el) => el.getBoundingClientRect().top > innerHeight * 0.9;
-    $$("main h2, main .body, main .note, .portal, .plist li, .six li, .steps li, .cover, .prompts li, .jump li, .big-p, .kv>div, .faq details, .go li, .end .acts, .big>li>.code").forEach((el) => {
-      if (!below(el) || el.closest(".hero, .toc, .viewer")) return;
+    $$("main h2, main .body, main .note, .portal, .fam, .plist li, .six li, .steps li, .cover, .prompts li, .jump li, .big-p, .kv>div, .faq details, .go li, .end .acts, .big>li>.code").forEach((el) => {
+      if (!below(el) || el.closest(".hero, .toc, .viewer, .family .note")) return;
       const mates = [...el.parentNode.children].filter((c) => c.tagName === el.tagName);
       el.style.setProperty("--n", Math.min(4, el.matches("li,div,details") ? mates.indexOf(el) % 5 : 0));
       el.classList.add("rv"); show.observe(el);
     });
+    $$(".grid tbody tr").forEach((tr, r) => tr.style.setProperty("--r", r));
     $$("[data-play]").forEach((el) => { if (below(el)) { el.classList.add("wait"); show.observe(el); } });
   }
   if (matchMedia("(hover: hover)").matches && !still.matches) $$(".cover").forEach((c) => {
@@ -125,6 +126,15 @@
     put(px, py, (big ? 1.1 : 0.62) * s * (0.94 + 0.06 * sin(t * 2.2 + x * 9)), (big ? 0.95 : 0.8) * k, 1, 1);
     put(px, py, (big ? max(11, s * 0.17) : max(6.5, s * 0.095)), k, 1, 0);
   };
+  /* The families of the page of sources: how many each holds, and the arc it takes. */
+  const COUNT = [7, 6, 3, 1], FIRST = [0, 7, 13, 16], FAM = COUNT.flatMap((n, f) => Array(n).fill(f));
+  const ARC = [TAU * 0.98, TAU * 0.74, TAU * 0.5, TAU * 0.14], START = [0, 0.35, 3.5, TAU * 0.74 + 0.5];
+  /* The page of sources: dots and place of each portal's disc (datasets counted in 2026, divided by four); Tunis and
+     eight places that record trade with it, on a unit globe, with their angle from Tunis. */
+  const DISC = [[738, -0.62, 0], [292, 0.95, 0.28], [82, 0.62, -0.72], [53, 1.27, -0.62], [34, 1.72, -0.42], [20, 0.28, 0.95], [2, 0.5, 1.12]], rtl = root.dir === "rtl";
+  const globe = (lon, lat) => { const a = (lon - 14) * Math.PI / 180, e = lat * Math.PI / 180, c = 0.5, y = sin(e), z = cos(e) * cos(a); return [cos(e) * sin(a), -(y * cos(c) - z * sin(c)), z * cos(c) + y * sin(c)]; };
+  const HOME = globe(10.2, 36.8), TRADE = [[2.3, 48.9], [-3.7, 40.4], [37.6, 55.8], [77.2, 28.6], [36.8, -1.3], [3.4, 6.5], [-46.6, -23.5], [-74, 40.7]].map((p) => { const v = globe(...p); v.push(Math.acos(v[0] * HOME[0] + v[1] * HOME[1] + v[2] * HOME[2])); return v; });
+  const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
   const scenes = {
     dust: { at: dust, delay: (i) => h1[i] },
     map: Object.assign(country(0.62), { more(b, t, g) { beacon(b, mapScale(b), TUNIS[0], TUNIS[1], t, clamp((g - 1.1) / 0.7), true); } }),
@@ -170,6 +180,102 @@
       },
       delay: (i) => h1[i],
       more(b, t, g) { const k = clamp((g - 0.5) / 0.7); put(b.cx, b.cy, b.hub * 5, 0.8 * k, 1, 1); put(b.cx, b.cy, 16 + sin(t * 2) * 1.2, k, 1, 0); },
+    },
+    /* Seventeen sources on three orbits around Tunis, grouped by who publishes them. The family in view is lit
+       and its data flows in; the page's words say which family that is. */
+    atlas: {
+      spot(j, t) {
+        const f = FAM[j], n = COUNT[f], k = j - FIRST[f], a = START[f] + (k + 0.5) / n * ARC[f] + t * 0.045;
+        const r = [0.56, 0.8, 1, 0.8][f]; return [cos(a) * r, sin(a) * r, f];
+      },
+      scale: (b) => min(b.w, b.h) * 0.47,
+      at(i, t, b) {
+        const s = scenes.atlas.scale(b), q = h3[i], on = +b.el.dataset.focus;
+        if (q < 0.14) return dust(i, t);
+        if (q < 0.26) { const a = h1[i] * TAU + t * (0.2 + h2[i] * 0.3), r = 0.04 + 0.12 * Math.sqrt(h2[i]); sheet(cos(a) * r, sin(a) * r, 0, b, s); Z = 1.5 + h2[i] * 1.5; A = 0.85 - h2[i] * 0.5; R = h2[i] < 0.4 ? 1 : 0; return; }
+        const j = i % 17, p = scenes.atlas.spot(j, t), lit = !on || p[2] === on - 1, z = 0.05 * sin(t * 0.8 + j);
+        if (q < 0.5) { const a = h1[i] * TAU + t * (h2[i] < 0.5 ? 0.35 : -0.25), r = 0.055 + 0.035 * h2[i] * h2[i]; sheet(p[0] + cos(a) * r, p[1] + sin(a) * r, z, b, s); Z = 1.4 + h2[i] * 1.2; A = lit ? 0.9 : 0.2; R = 0; return; }
+        if (q < 0.62) { const a = h1[i] * TAU, r = [0.56, 0.8, 1][i % 3]; sheet(cos(a) * r, sin(a) * r, 0, b, s); Z = 1.2; A = 0.16; R = 0; return; }
+        const u = (h1[i] + t * (0.05 + h2[i] * 0.035)) % 1, v = 1 - u, w = sin(u * Math.PI) * (0.16 + (h2[i] - 0.5) * 0.07);
+        sheet(p[0] * v - p[1] * w, p[1] * v + p[0] * w, z * v, b, s);
+        Z = 1.4 + h2[i] * 1.5; A = (lit ? 0.72 : 0.09) * min(1, u * 9) * min(1, v * 7); R = on && lit && h2[i] > 0.72 ? 1 : 0;
+      },
+      delay: (i) => (i % 17) / 17 * 0.6 + h1[i] * 0.4,
+      more(b, t, g) {
+        const s = scenes.atlas.scale(b), on = +b.el.dataset.focus, k0 = clamp((g - 0.3) / 0.6);
+        sheet(0, 0, 0, b, s); const cx = X, cy = Y; put(cx, cy, s * 0.62, 0.8 * k0, 1, 1); put(cx, cy, max(11, s * 0.085) * (1 + 0.05 * sin(t * 2.2)), k0, 1, 0);
+        for (let j = 0; j < 17; j++) {
+          const p = scenes.atlas.spot(j, t), lit = !on || p[2] === on - 1, k = clamp((g - 0.5 - j * 0.045) / 0.4); sheet(p[0], p[1], 0.05 * sin(t * 0.8 + j), b, s);
+          const x = X, y = Y; put(x, y, (lit ? max(8, s * 0.06) : max(5, s * 0.035)) * k, (lit ? 1 : 0.4) * k, 0, 0);
+          if (on && lit) { const q = (t * 0.3 + j * 0.21) % 1; put(x, y, s * (0.08 + q * 0.24), (1 - q) * 0.7 * k, 1, 2); }
+        }
+      },
+    },
+    /* The four kinds of source on the page of sources. Each has its own picture, drawn by the same dots, which fly
+       from one picture to the next as the page moves. White is what is published, red is what an answer uses. */
+    /* Data portals: one dot for about four datasets, one disc for each portal. A search passes and its finds turn red. */
+    seeds: {
+      at(i, t, b) {
+        let j = 0, k = i; while (j < 7 && k >= DISC[j][0]) k -= DISC[j++][0];
+        if (j > 6) return dust(i, t);
+        const d = DISC[j], a = k * 2.39996 + t * (j % 2 ? -0.11 : 0.07), r = 0.034 * Math.sqrt(k + 0.6), x = d[1] + cos(a) * r, y = d[2] + sin(a) * r, s = min(b.w / 3.75, b.h / 2.42);
+        const far = ((t * 0.62) % 5.4 - 2) - (rtl ? -x : x), hit = h3[i] < 0.085 && far > 0 ? clamp(1 - far / 1.9) : 0, edge = Math.exp(-far * far * 90);
+        sheet(x - 0.19, y - 0.05, 0.07 * sin(r * 9 - t * 1.4) + edge * 0.1, b, s);
+        Z *= max(1.7, s * 0.0235) * (1 + edge * 0.45 + hit * 0.7); A = 0.56 + h3[i] * 0.25 + edge * 0.4 + hit * 0.5; R = hit > 0 ? min(1, hit * 2.4) : 0;
+      },
+      delay: (i) => min(1, i / 1221) * 0.55 + h1[i] * 0.45,
+    },
+    /* Public bodies' own sites: six reports on a turning stand. The one in front sets its words out as a table. */
+    pages: {
+      at(i, t, b) {
+        if (i >= 1152) return dust(i, t);
+        const j = i % 6, n = (i / 6) | 0, row = (n / 12) | 0, c = n % 12, q = t / 3.6, turn = q | 0, f = q - turn, go = smooth(0.72, 1, f), a = (j - turn - go) * TAU / 6;
+        const here = ((turn % 6) + 6) % 6, m = j === here ? smooth(0.06, 0.36, f) : j === (here + 5) % 6 ? 1 - smooth(0, 0.3, f) : 0, l = row % 6 === 5 ? 0.35 : 0.78 + h1[j * 31 + row] * 0.22;
+        const x0 = -0.44 + c / 11 * 0.88 * l, x1 = [-0.44, -0.1, 0.14, 0.38][(c / 3) | 0] + (c % 3) * 0.036, x = x0 + (x1 - x0) * m, y = (row - 7.5) * (0.078 + 0.004 * m), front = clamp((cos(a) + 1) / 2), s = min(b.w / 2.75, b.h / 1.5);
+        sheet(x * cos(a) + sin(a) * 1.12, y - 0.02 * sin(t * 0.9 + j), cos(a) * 1.5 - x * sin(a) - 0.7, b, s);
+        const pick = m * (row === 9 ? 1 : 0), head = m * (row === 0 ? 1 : 0);
+        Z *= max(1.6, s * 0.0255) * (1 + pick * 0.3 + head * 0.15); A = (0.1 + 0.74 * front * front) * (0.8 + h3[i] * 0.3) + head * 0.4 + pick * 0.3; R = pick;
+      },
+      delay: (i) => (i % 6) / 6 * 0.6 + h1[i] * 0.4,
+    },
+    /* International bodies: the same trade written down at both ends. What the partner wrote comes back in red. */
+    twice: {
+      spin: (t) => -0.2 + sin(t * 0.21) * 0.34,
+      point(v, t, b, s) { const a = scenes.twice.spin(t), x = v[0] * cos(a) + v[2] * sin(a), z = v[2] * cos(a) - v[0] * sin(a); sheet(x, v[1], z, b, s); return z; },
+      at(i, t, b) {
+        const s = min(b.w, b.h) * 0.46;
+        if (i < 680) {
+          const y = 1 - (i + 0.5) / 340, r = Math.sqrt(1 - y * y), a = i * 2.39996, z = scenes.twice.point([cos(a) * r, y, sin(a) * r], t, b, s);
+          Z *= max(1.6, s * 0.0135); A = z > 0 ? 0.62 - z * 0.3 : 0.07; R = 0; return;
+        }
+        if (i >= 1320) return dust(i, t);
+        const k = i % TRADE.length, back = h3[i] < 0.5, u = (h1[i] + t * (0.09 + h2[i] * 0.03)) % 1, v = back ? 1 - u : u, e = TRADE[k], w = sin((1 - v) * e[3]) / sin(e[3]), g = sin(v * e[3]) / sin(e[3]), up = 1 + sin(v * Math.PI) * (back ? 0.3 : 0.14) * (0.55 + e[3] * 0.7) + (h2[i] - 0.5) * 0.018;
+        const z = scenes.twice.point([(HOME[0] * w + e[0] * g) * up, (HOME[1] * w + e[1] * g) * up, (HOME[2] * w + e[2] * g) * up], t, b, s);
+        Z = 1.8 + h2[i] * 1.4; A = (z > -0.15 ? 0.92 : 0.1) * min(1, u * 9) * min(1, (1 - u) * 9); R = back ? 1 : 0;
+      },
+      delay: (i) => (i < 680 ? i / 680 * 0.5 : 0.35 + h1[i] * 0.65),
+      more(b, t, g) {
+        const s = min(b.w, b.h) * 0.46, k = clamp((g - 0.9) / 0.6);
+        TRADE.forEach((e, j) => { const z = scenes.twice.point(e, t, b, s), x = X, y = Y, a = clamp(z * 4 + 0.6) * k, q = (t * 0.34 + j * 0.37) % 1; put(x, y, max(6, s * 0.034), a, 0, 0); put(x, y, s * (0.04 + q * 0.16), (1 - q) * 0.55 * a, 0, 2); });
+        scenes.twice.point(HOME, t, b, s); const x = X, y = Y, q = (t * 0.34) % 1; put(x, y, s * 0.42, 0.85 * k, 1, 1); put(x, y, max(9, s * 0.07), k, 1, 0); put(x, y, s * (0.07 + q * 0.26), (1 - q) * 0.7 * k, 1, 2);
+      },
+    },
+    /* Civil society: each report falls like a drop, and the water around it moves. */
+    drops: {
+      fall(k, t) { const q = t / 4.6 + k / 5, c = Math.floor(q), r = (n) => { const v = sin(c * 12.9898 + k * 78.233 + n * 37.719) * 43758.5453; return v - Math.floor(v); }; return [(r(1) - 0.5) * 2.1, (r(2) - 0.5) * 1.25, (q - c) * 4.6]; },
+      at(i, t, b) {
+        if (i >= 1352) return dust(i, t);
+        if (b.seen !== t) { b.seen = t; b.fall = [0, 1, 2, 3, 4].map((k) => scenes.drops.fall(k, t)); }
+        const c = i % 52, q = (i / 52) | 0, x = (c - 25.5) * 0.058 + (q & 1) * 0.029, y = (q - 12.5) * 0.074; let h = 0.016 * sin(x * 3 + t * 0.8) + 0.014 * sin(y * 4 - t), red = 0;
+        for (const d of b.fall) { const a = d[2] - 1.05; if (a < 0) continue; const l = Math.hypot(x - d[0], y - d[1]), e = (l - a * 0.42) / 0.1, v = Math.exp(-e * e) * Math.exp(-a * 0.9); h += v * 0.17; red = max(red, v * clamp(1.25 - l * 1.6)); }
+        const s = min(b.w / 3.1, b.h / 1.5); sheet(x, y * 0.52 - h + 0.22, -y * 0.9, b, s);
+        Z *= max(1.5, s * 0.019) * (1 + h * 4.5); A = clamp(0.38 + h * 4.6) * (1 - Math.pow(Math.abs(x) / 1.56, 4) * 0.75) * (1 - Math.pow(Math.abs(y) / 1, 4) * 0.5); R = clamp(red * 1.5);
+      },
+      delay: (i) => min(1, Math.hypot((i % 52) / 26 - 1, ((i / 52) | 0) / 13 - 1) / 1.5) * 0.8 + h1[i] * 0.2,
+      more(b, t, g) {
+        const s = min(b.w / 3.1, b.h / 1.5), k = clamp((g - 0.8) / 0.6);
+        for (const d of b.fall || []) { const a = d[2] / 1.05; if (a > 1) continue; for (let n = 0; n < 4; n++) { const e = a - n * 0.035; if (e < 0) continue; sheet(d[0], d[1] * 0.52 + 0.22 - 1.05 * (1 - e * e), -d[1] * 0.9, b, s); put(X, Y, max(3, s * 0.045) * (1 - n * 0.2), (0.95 - n * 0.24) * k * min(1, a * 5), 1, 0); } }
+      },
     },
     bars: {
       at(i, t, b) {

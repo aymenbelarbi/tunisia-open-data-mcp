@@ -1,0 +1,54 @@
+// title: Two callers, one read
+// alt: A sequence. Two callers ask for the same value, which is not in the cache. The first starts the read and the second waits for it. The portal is asked once. The value is stored when it is complete, and both callers get it. A failure is shared the same way.
+digraph single_flight {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  a [kind=actor pos="0.0,0!" label=<<B>Caller A</B>>];
+  b [kind=actor pos="92.0,0!" label=<<B>Caller B</B>>];
+  ca [kind=store pos="184.5,0!" label=<<B>Cache</B>>];
+  po [kind=portal pos="314.0,0!" label=<<B>Portal</B>>];
+  b2 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=2.883 pos="184.5,-168.2!" label=""];
+  b3 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=1.286 pos="314.0,-136.9!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-286.0!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="92.0,-286.0!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="184.5,-286.0!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="314.0,-286.0!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-68.4!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="180.5,-68.4!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="188.5,-94.6!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="310.0,-94.6!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="92.0,-120.8!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="180.5,-120.8!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="310.0,-179.2!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="188.5,-179.2!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="188.5,-192.2!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="203.5,-192.2!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="203.5,-216.6!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="188.5,-216.6!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="180.5,-241.8!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-241.8!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="180.5,-268.0!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="92.0,-268.0!"];
+  t0 [kind=plain fixedsize=true width=1.101 height=0.339 margin=0 fontsize=9 pos="138.2,-53.7!" label=<a value it does<BR/>not hold>];
+  t1 [kind=plain fixedsize=true width=0.639 height=0.169 margin=0 fontsize=9 pos="249.2,-86.0!" label=<one read>];
+  t2 [kind=plain fixedsize=true width=1.035 height=0.169 margin=0 fontsize=9 pos="138.2,-112.2!" label=<the same value>];
+  n3 [class="k-doc" shape=note style=solid fixedsize=true width=2.153 height=0.308 margin=0 pos="138.2,-143.9!" label=<<small>waits for the read under way</small>>];
+  t4 [kind=plain fixedsize=true width=1.035 height=0.169 margin=0 fontsize=9 pos="249.2,-170.6!" label=<the whole file>];
+  t5 [kind=plain fixedsize=true width=1.299 height=0.339 margin=0 fontsize=9 pos="254.2,-204.4!" label=<stores it, only if<BR/>complete>];
+  t6 [kind=plain fixedsize=true width=0.705 height=0.169 margin=0 fontsize=9 pos="138.2,-233.2!" label=<the value>];
+  t7 [kind=plain fixedsize=true width=1.035 height=0.169 margin=0 fontsize=9 pos="138.2,-259.4!" label=<the same value>];
+
+  a -> p1 [kind=no arrowhead=none];
+  b -> p2 [kind=no arrowhead=none];
+  ca -> p3 [kind=no arrowhead=none];
+  po -> p4 [kind=no arrowhead=none];
+  p5 -> p6;
+  p7 -> p8;
+  p9 -> p10;
+  p11 -> p12 [kind=back arrowhead=vee];
+  p13 -> p14 [arrowhead=none];
+  p14 -> p15 [arrowhead=none];
+  p15 -> p16;
+  p17 -> p18 [kind=back arrowhead=vee];
+  p19 -> p20 [kind=back arrowhead=vee];
+}

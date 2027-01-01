@@ -1,0 +1,35 @@
+// title: What a file passes before it is read
+// alt: A downloaded file first meets a size cap, then a look at its first bytes, then a limit on how far it may expand. Legacy XLS and PDF are then read by a worker process that is stopped at 28 seconds or 512 MiB, and other tables in the server within a cell limit. A file that fails a step is refused with the reason.
+digraph file_gate {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.32;
+
+  f [kind=doc label=<<B>A file from a portal</B>>];
+  a [kind=decision label=<Under the size cap?>];
+  b [kind=decision label=<Do its first bytes<BR/>match its format?>];
+  c [kind=decision label=<Does it expand<BR/>within the limits?>];
+  d [kind=decision label=<XLS or PDF?>];
+  w [kind=program label=<<B>Worker process</B><BR/><small>28 s and 512 MiB at most</small>>];
+  g [kind=step label=<<B>Parser in the server</B><BR/><small>stops at the cell limit</small>>];
+  t [kind=ok label=<<B>Table or text</B><BR/><small>cleaned, then returned</small>>];
+  x1 [kind=stop label=<<B>Too large</B>>];
+  x2 [kind=stop label=<<B>Not what it says</B>>];
+  x3 [kind=stop label=<<B>A bomb, or too sparse</B>>];
+  { rank=same; a; x1; }
+  { rank=same; b; x2; }
+  { rank=same; c; x3; }
+
+  f -> a;
+  a -> b [label=<yes>];
+  b -> c [label=<yes>];
+  c -> d [label=<yes>];
+  d -> g [label=<no>];
+  d -> w [label=<yes>];
+  g -> t;
+  w -> t;
+  a -> x1 [label=<no> kind=no];
+  b -> x2 [label=<no> kind=no];
+  c -> x3 [label=<no> kind=no];
+}

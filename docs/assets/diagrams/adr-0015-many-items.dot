@@ -1,0 +1,21 @@
+// title: How a question about several items is answered
+// alt: Statistics on several indicators are asked in one call of up to 20 keys, which makes one data request. Any other tool takes one item, and the assistant calls it once for each. Tools that read several files on their own have a cap that a test holds. An item that fails is named, and the others are still returned.
+digraph adr_0015_many_items {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  q [kind=actor label=<<B>A question about several</B><BR/><B>items</B>>];
+  k [kind=decision label=<Are they indicators<BR/>of the statistics<BR/>institute?>];
+  o [kind=ok label=<<B>One call</B><BR/><small><code>get_ins_observations</code>, 1 to<BR/>20 keys</small>>];
+  m [kind=step label=<<B>One call for each item</B><BR/><small>made by the assistant</small>>];
+  c [kind=step label=<<B>Tools that read several</B><BR/><B>files</B><BR/><small>capped, and the cap is tested</small>>];
+  f [kind=ok label=<<B>What was read</B><BR/><small>the item that failed is named</small>>];
+
+  q -> k;
+  k -> o [label="yes"];
+  k -> m [label="no"];
+  m -> f;
+  c -> f;
+}

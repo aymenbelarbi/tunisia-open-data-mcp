@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#512](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/512) |
 
+![A request that names an origin is served when the operator listed that origin. Otherwise it is served only when the server was called by a loopback name, the origin is http with the same host and port, and nothing shows that it came through a proxy or from another site. Every other origin is refused.](../../assets/diagrams/adr-0019-own-origin.svg)
+
 ## Context and problem
 
 In remote mode a program refuses a request whose `Origin` header is not listed in
@@ -37,30 +39,12 @@ to. Refusing it protects nothing, and it makes a correct client fail.
 
 ## Options considered
 
-### Option A: serve a request whose origin is the loopback address it was sent to (chosen)
-
-The edge recognises one case before the transport library checks the list: the request was
-sent to a loopback name, and its `Origin` is `http` with that same host and port.
-
-### Option B: serve any request whose origin matches its `Host`
-
-Simpler to state, and wrong on two counts. The request a DNS-rebinding attack sends matches
-too: it carries the attacker's name in both headers. And for a name served to the network
-through a TLS proxy, a page injected over plain HTTP at the same name would match, because
-`Host` carries no scheme.
-
-### Option C: list the loopback origins at start
-
-Add `http://localhost:<port>`, `http://127.0.0.1:<port>` and `http://[::1]:<port>` to the list
-with the port the program listens on. It needs no code on the request path. It fails when the
-port the client uses is not the port the program listens on: a container's published port, an
-SSH tunnel, a local proxy. It also serves a page from one loopback name asking under another,
-which is a cross-origin request to a browser.
-
-### Option D: leave the rule as it is and record the failed check
-
-The check stays failed against every program, and a client that sends its target as `Origin`
-keeps failing against a server on `localhost`.
+| Option | What it means | Taken |
+|---|---|---|
+| A. Serve a request whose origin is the loopback address it was sent to | The edge recognises one case before the transport library checks the list: the request was sent to a loopback name, and its `Origin` is `http` with that same host and port | **yes** |
+| B. Serve any request whose origin matches its `Host` | Simpler to state, and wrong on two counts. The request a DNS-rebinding attack sends matches too: it carries the attacker's name in both headers. And for a name served to the network through a TLS proxy, a page injected over plain HTTP at the same name would match, because `Host` carries no scheme | no |
+| C. List the loopback origins at start | Add `http://localhost:<port>`, `http://127.0.0.1:<port>` and `http://[::1]:<port>` to the list with the port the program listens on. It needs no code on the request path. It fails when the port the client uses is not the port the program listens on: a container's published port, an SSH tunnel, a local proxy. It also serves a page from one loopback name asking under another, which is a cross-origin request to a browser | no |
+| D. Leave the rule as it is and record the failed check | The check stays failed against every program, and a client that sends its target as `Origin` keeps failing against a server on `localhost` | no |
 
 ## Decision
 

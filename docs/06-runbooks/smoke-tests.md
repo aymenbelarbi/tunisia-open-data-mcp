@@ -62,7 +62,8 @@ curl -sS "https://catalog.agridata.tn/api/3/action/package_search?rows=0" | jq -
 # again on 2026-12-21 INS answered `IncorrectRequest` to every request made from the
 # development network and 403 on its home page, while GitHub's runners had data on
 # 2026-12-07. Later on 2026-12-21 GitHub's runners and requests of any shape were refused
-# too; no network in Tunisia was tried (REVERIFY-2026-12-21 § 2, § 10 and § 11).
+# too (REVERIFY-2026-12-21 § 2, § 10 and § 11). In Tunis its pages answered 200 on
+# 2027-01-01; no POST was tried there (REVERIFY-2027-01-01 § 4).
 for op in GetData GetStructure GetDataBorders GetDimensionElements; do
   printf '%s: ' "$op"
   curl -sS "http://dataportal.ins.tn/WebApi/$op" | grep -o 'Method not allowed\|Endpoint not found'

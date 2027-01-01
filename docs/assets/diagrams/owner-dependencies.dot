@@ -1,0 +1,25 @@
+// title: Which owner action waits for which
+// alt: A dependency diagram of the owner actions that wait for one another. Publishing the release pages, OA-01, comes before listing the servers in the MCP Registry, OA-40. The publishers' answers, OA-05, feed the legal review of reuse terms, OA-07, which the same lawyer can join with OA-09. Deciding on Windows, OA-15, decides whether the worker tests, OA-36, are required. Accepting the residual risks, OA-13, comes before the sign-off of the threat model, OA-32. Choosing models and a budget, OA-39, comes before the recorded gallery of OA-19.
+digraph owner_dependencies {
+  // @style
+  rankdir=LR;
+  nodesep=0.16;
+  ranksep=1.5;
+
+  a [kind=step label=<<B>OA-01</B><BR/><small>publish the releases</small>>];
+  b [kind=step label=<<B>OA-40</B><BR/><small>list in the MCP Registry</small>>];
+  c [kind=step label=<<B>OA-05</B><BR/><small>ask for reuse terms</small>>];
+  d [kind=step label=<<B>OA-07</B><BR/><small>legal review of terms</small>>];
+  e [kind=step label=<<B>OA-15</B><BR/><small>decide on Windows</small>>];
+  f [kind=step label=<<B>OA-36</B><BR/><small>worker tests there</small>>];
+  g [kind=step label=<<B>OA-13</B><BR/><small>accept the risks</small>>];
+  h [kind=step label=<<B>OA-32</B><BR/><small>sign off the threat model</small>>];
+  i [kind=step label=<<B>OA-39</B><BR/><small>models and a budget</small>>];
+  j [kind=step label=<<B>OA-19</B><BR/><small>guides and their gallery</small>>];
+
+  a -> b [label=<a published release>];
+  c -> d [label=<the answers>];
+  e -> f [label=<if supported>];
+  g -> h [label=<the decision>];
+  i -> j [label=<model access>];
+}

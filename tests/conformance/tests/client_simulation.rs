@@ -479,8 +479,8 @@ async fn every_portal_token_a_server_emits_is_one_the_grammar_documents() {
     let documented = documented_portal_tokens();
     assert_eq!(
         documented.len(),
-        10,
-        "the grammar in `id.rs` no longer lists ten portals; if that is deliberate the \
+        16,
+        "the grammar in `id.rs` no longer lists eleven portals; if that is deliberate the \
          count here moves with it: {documented:?}"
     );
 

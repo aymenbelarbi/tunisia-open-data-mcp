@@ -19,7 +19,7 @@ use std::collections::BTreeSet;
 use tn_ckan_server::PortalId;
 use tn_mcp_common::terms::{ReviewStatus, TermsRegister, register};
 
-/// Every source a server in this repository serves: the four CKAN portals (ids from
+/// Every source a server in this repository serves: the CKAN portals (ids from
 /// `PortalId`) and the sources that are not CKAN.
 fn served_sources() -> BTreeSet<String> {
     let mut ids: BTreeSet<String> = PortalId::ALL
@@ -34,6 +34,11 @@ fn served_sources() -> BTreeSet<String> {
             "finances",
             "energiemines",
             "onagri",
+            "bct",
+            "marchespublics",
+            "eurostat",
+            "comtrade",
+            "watchwater",
         ]
         .map(str::to_owned),
     );
@@ -143,8 +148,7 @@ fn removing_an_entry_fails_the_check() {
     );
 
     let mut r = register().clone();
-    r.entries
-        .retain(|e| e.id != "host:www.marchespublics.gov.tn");
+    r.entries.retain(|e| e.id != "marchespublics");
     let found = problems(&r);
     assert!(
         found

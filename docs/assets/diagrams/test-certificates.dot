@@ -1,0 +1,20 @@
+// title: The certificates of the revocation test
+// alt: The throwaway certificates of one test. The root signs an intermediate with the serial 0BADC0DE. One revocation list names that serial, and the check must fail. The other names nothing, and the check must pass. A third certificate, valid for one day from 11 December 2026, is the failing case of the expiry check.
+digraph test_certificates {
+  // @style
+  rankdir=LR;
+  nodesep=0.28;
+  ranksep=0.9;
+
+  r [kind=store label=<<code>root.pem</code>>];
+  i [kind=doc label=<<code>intermediate-0BADC0DE.pem</code>>];
+  a [kind=stop label=<<code>revokes-0BADC0DE.crl</code><BR/><small>the check must fail</small>>];
+  b [kind=ok label=<<code>revokes-nothing.crl</code><BR/><small>the check must pass</small>>];
+  e [kind=stop label=<<code>expires-soon-0E5D1E.pem</code><BR/><small>fails the expiry check</small>>];
+  { rank=same; i; a; b; }
+
+  r -> i [label=<signs>];
+  r -> a [label=<signs>];
+  r -> b [label=<signs>];
+  a -> i [label=<names it> kind=no];
+}

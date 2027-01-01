@@ -149,6 +149,11 @@ impl Site {
                 let path = request.split(' ').nth(1).unwrap_or_default().to_owned();
                 serving.asked.lock().unwrap().push(path.clone());
                 let body = serving.files.lock().unwrap().get(&path).cloned();
+                // A whole answer, for a status of its own.
+                if let Some(whole) = body.as_ref().filter(|b| b.starts_with(b"HTTP/1.1 ")) {
+                    let _ = stream.write_all(whole);
+                    continue;
+                }
                 let (line, kind, body) = match body {
                     Some(b) if path.contains(".xls") => ("200 OK", "application/vnd.ms-excel", b),
                     Some(b) if path.ends_with(".pdf") => ("200 OK", "application/pdf", b),

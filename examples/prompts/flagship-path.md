@@ -17,7 +17,7 @@ data sat in a spreadsheet on the same portal.
 > What Tunisian open-data portals can you reach, and which ones actually let you
 > query data rather than just download files?
 
-The assistant calls `list_portals`. You get four portals with live availability, detected
+The assistant calls `list_portals`. You get five portals with live availability, detected
 CKAN extensions and measured DataStore coverage: agridata around 62% (2026-08), the national
 catalog 4.1% (2026-12-21).
 
@@ -154,6 +154,15 @@ answer gives the budget law and the result of 2025 and the budget law of 2026, e
 and its cell in the ministry's workbook.
 
 A plan and a result are different figures. If the assistant gives one number, ask which it is.
+
+### Foreign trade (`tn-publications-mcp`)
+
+> How much extra virgin olive oil did Spain record from Tunisia in each month of 2024?
+
+The assistant calls `get_foreign_trade` once, with `eurostat/trade`, the product code `150920` and the
+direction `from_tunisia`. The answer gives twelve lines, each with a quantity in units of 100 kg and a value
+in euros, and says that this is Spain's record and not Tunisia's. It works from any country. The
+statistics institute's own record, `ins/trade`, answers only inside Tunisia.
 
 ## What every answer carries
 

@@ -1032,6 +1032,27 @@ fn hostile_finances_workbook(chosen: &dyn Fn(usize, usize, &str) -> bool) -> Vec
     writer.finish().expect("finish").into_inner()
 }
 
+/// The subjects and buyers of a list of notices, each with the hostile text after it.
+fn poison_notices(src: &str) -> String {
+    fn poison(value: &mut Value) {
+        match value {
+            Value::Object(fields) => {
+                for (name, field) in fields {
+                    match field {
+                        Value::String(text) if name.ends_with("_fr") => text.push_str(HOSTILE),
+                        other => poison(other),
+                    }
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(poison),
+            _ => {}
+        }
+    }
+    let mut feed: Value = serde_json::from_str(src).expect("a recorded list");
+    poison(&mut feed);
+    feed.to_string()
+}
+
 /// Every tool of `tn-publications-mcp`, over a site whose pages, workbook and list are hostile.
 async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
     // The one link of the page points at the `.xlsx` and carries a raw right-to-left override
@@ -1057,9 +1078,26 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
         tn_conformance::root().join("fixtures/publications/finances/bulletin-2025-12.pdf"),
     )
     .expect("the recorded bulletin");
+    // A list of notices and the institute's names, each with hidden characters in its words.
+    let notices = poison_notices(&read_fixture(
+        "fixtures/publications/marchespublics/awards-newest-2027-01-01.json",
+    ));
+    let names = read_fixture("fixtures/publications/ins/nsh-sample.csv")
+        .replace("vierge extra", &format!("vierge {HOSTILE}"));
+    let countries = read_fixture("fixtures/publications/ins/pays.csv")
+        .replace("ESPAGNE", &format!("ESPAGNE {HOSTILE}"));
+    let trade = read_fixture("fixtures/publications/ins/commerce_2026-sample.csv");
     let (base, asked) = upstream(move |asked| {
         if asked.path.ends_with(".pdf") {
             ("200 OK", "application/pdf", bulletin.clone())
+        } else if asked.path.contains("/resultats") {
+            ("200 OK", "application/json", notices.clone().into_bytes())
+        } else if asked.path.ends_with("/nsh.csv") {
+            ("200 OK", "text/csv", names.clone().into_bytes())
+        } else if asked.path.ends_with("/pays.csv") {
+            ("200 OK", "text/csv", countries.clone().into_bytes())
+        } else if asked.path.ends_with("/commerce_2026.csv") {
+            ("200 OK", "text/csv", trade.clone().into_bytes())
         } else if asked.path.contains("/telechargement") {
             (
                 "200 OK",
@@ -1081,12 +1119,16 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
         }
     })
     .await;
-    let client = tn_publications::PublisherClient::over(
+    let clients = [
         tn_publications::Publisher::Finances,
-        loopback_http(&base),
-        url::Url::parse(&format!("{base}/")).expect("site"),
-    );
-    let server = tn_publications::PublicationsMcpServer::over([client]);
+        tn_publications::Publisher::Procurement,
+        tn_publications::Publisher::Statistics,
+    ]
+    .map(|publisher| {
+        let site = url::Url::parse(&format!("{base}/")).expect("site");
+        tn_publications::PublisherClient::over(publisher, loopback_http(&base), site)
+    });
+    let server = tn_publications::PublicationsMcpServer::over(clients);
     let report = call_every_tool(
         server,
         &|tool, argument| match (tool, argument) {
@@ -1097,6 +1139,16 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
             ("read_publication_text", "find") => Some(json!("recettes")),
             (_, "from_page") => Some(json!(1)),
             (_, "pages") => Some(json!(10)),
+            ("search_public_procurement", "publication") => Some(json!("marchespublics/awards")),
+            ("search_public_procurement", "award" | "published_from" | "published_to") => {
+                Some(Value::Null)
+            }
+            ("get_foreign_trade", "publication") => Some(json!("ins/trade")),
+            ("get_foreign_trade", "product") => Some(json!("150920")),
+            ("get_foreign_trade", "partner") => Some(json!("724")),
+            ("get_foreign_trade", "flow") => Some(json!("from_tunisia")),
+            ("get_foreign_trade", "year") => Some(json!(2026)),
+            ("get_foreign_trade", "month") => Some(json!(1)),
             (_, "publication") => Some(json!("finances/public-finance-indicators")),
             (_, "first_year") => Some(json!(1986)),
             // Left out: they are for the bulletin, which `extra` reads.
@@ -1112,7 +1164,7 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
             "read_publication_table",
             json!({ "publication": "finances/monthly-budget", "table": "tax-revenue" }),
         )],
-        6,
+        8,
         every_optional,
     )
     .await;
@@ -1141,11 +1193,13 @@ async fn no_publications_tool_returns_a_hidden_character_from_a_hostile_file() {
             report.carried,
             BTreeSet::from([
                 "fetch".to_owned(),
+                "get_foreign_trade".to_owned(),
                 "list_publication_issues".to_owned(),
                 "read_publication_table".to_owned(),
-                "read_publication_text".to_owned()
+                "read_publication_text".to_owned(),
+                "search_public_procurement".to_owned()
             ]),
-            "the four tools that read the ministry's pages did not all carry their text:\n\n{}",
+            "the six tools that read a publisher's pages did not all carry their text:\n\n{}",
             shown(&report)
         );
     }

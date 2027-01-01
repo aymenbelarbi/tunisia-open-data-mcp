@@ -19,11 +19,11 @@ The four single-portal programs are for debugging a portal and have none.
 
 | Bundle | What the server reads |
 |---|---|
-| `tn-opendata-mcp-<version>-<platform>-<processor>.mcpb` | The national catalog and the agriculture, transport and culture portals |
+| `tn-opendata-mcp-<version>-<platform>-<processor>.mcpb` | The national catalog, the agriculture, transport and culture portals, and the datasets on Tunisia of the Humanitarian Data Exchange |
 | `tn-ins-mcp-<version>-<platform>-<processor>.mcpb` | The National Institute of Statistics |
 | `tn-environnement-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Environment's data inventories |
 | `tn-interieur-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of the Interior's catalogue |
-| `tn-publications-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Finance's six yearly budget and debt series, its monthly budget bulletin, and the text of the finance laws, budget reports and debt brochures |
+| `tn-publications-mcp-<version>-<platform>-<processor>.mcpb` | What public bodies put on their own sites: the finance ministry's budget and debt series, bulletins and laws, the energy reports, wholesale food prices and daily rain, the Central Bank's rates and external debt, public tenders, foreign trade and the census files; what Eurostat and UN Comtrade recorded of Tunisia's trade; and the water cuts that citizens reported |
 
 A bundle holds one program for one operating system and one processor.
 

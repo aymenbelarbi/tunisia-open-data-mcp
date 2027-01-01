@@ -14,6 +14,9 @@ where it stops. It is written for the person who changes it or reviews it.
 | Tier | 1, by the owner's decision of 2026-12-27 |
 | Program | `tn-publications-mcp`, shared with the energy report and ONAGRI ([ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md)) |
 | Evidence | [`RECON-2026-12-27.md` § 1](../07-reference/RECON-2026-12-27.md#1-the-finance-ministry-wwwfinancesgovtn) |
+
+![The ministry's pages link three kinds of file. A yearly workbook is read cell by cell and gives rows with a year and a status. A monthly bulletin is read as seven tables whose sums are checked first. A law, a half-yearly report or a debt brochure is read as text, page by page.](../assets/diagrams/finance-files.svg)
+
 | Recorded files | [`fixtures/publications/finances/`](../../fixtures/publications/README.md) |
 
 ## Contents
@@ -94,7 +97,7 @@ a budget law. The row below it completes the header where it holds more of them.
 | `LFC 2017` | empty | the amended budget law, in one cell |
 | `2012.0` | `Act` | a value for 2012 whose status the file does not explain; indicators file, column AC |
 
-So capitals, dots and spaces do not count, and a year may be stored as text or as a number. A column
+Capitals, dots and spaces do not count, and a year may be stored as text or as a number. A column
 that fits no line of this table stops the reading, and the answer names it.
 
 **Reading the rows.**
@@ -109,34 +112,29 @@ that fits no line of this table stops the reading, and the answer names it.
 | `(*)`, `(**)`, `(1)`, `(2)` in front of a text | a note. The table ends at the first note |
 | Numbers with no label and no row straight above, or after the first note | not served. The answer counts them and names the cells |
 
-**Rows without a label.** 1,688 of the 6,112 numbers stand in such rows. They look like the change
-from the year before, and 1,344 of them are. The other 344 compare with something else: the
-amended budget of the year before, the budget of the same year, or a result two years old. The
-sheets do not say which, so a label written here would be wrong for one number in five. The figures
-they are worked out from are all served.
+**Why those rows are not served.** Of the 6,112 numbers, these stand without a label:
 
-**Working figures.** The last line of the table is needed: the ministry left some in the sheets, for
-example `29821` in cells AS49 and AU49 of the expenditure file and a block below row 47 of the
-non-tax revenue file. There are 11 such numbers.
+| Numbers | What they are | Why no label is written here |
+|---|---|---|
+| 1,344 | the change from the year before | the sheets do not say so, and the next line looks the same |
+| 344 | a comparison with the amended budget of the year before, the budget of the same year, or a result two years old | a label would be wrong for one number in five |
+| 11 | working figures the ministry left in the sheets, such as `29821` in cells AS49 and AU49 of the expenditure file and a block below row 47 of the non-tax revenue file | they belong to no row |
+
+The figures they are worked out from are all served.
 
 **Units.** `En MD` and `( en MDT )` are millions of dinars. `(en % du PIB)` is a share of GDP stored
 as a fraction: `0.055` is 5.5%.
 
 ## How a bulletin is found and read
 
-**The list.** Each page of the list holds ten documents, the latest upload first: a title and a link
-whose text is only `Télécharger`. 186 documents stood there on 2026-12-28, and 143 of them are
-monthly bulletins: their title names the provisional results of the execution of the budget. The
-others are half-yearly reports, notes and citizen budgets. A page with fewer than ten documents that
-is not the last, or a full page that links no other, is an error.
-
-**The month.** It comes from the title, never from the file's name or its date of upload. `à fin
-Novembre 2025` is January to November 2025, `à fin Avril et Mai 2018` runs to May, and `à fin 2019`
-is the year. Every bulletin of the list has a period by this rule. If one had none, it would not be
-offered, and every answer that could miss it would say so and give its address. When two bulletins cover one
-period, the later upload is read and the other is marked `replaced`: March, April and May 2017 are there
-twice. Every month from January 2022 to December 2025 is listed. Before that some are missing, mostly
-January.
+| Question | Rule |
+|---|---|
+| Which documents are bulletins? | Those whose title names the provisional results of the execution of the budget: 143 of the 186 on the list on 2026-12-28. The others are half-yearly reports, notes and citizen budgets |
+| How is the list read? | Ten documents a page, the latest upload first: a title, and a link whose text is only `Télécharger`. A page with fewer than ten that is not the last, or a full page that links no other, is an error |
+| Which month? | From the title, never from the file's name or its date of upload. `à fin Novembre 2025` is January to November 2025, `à fin Avril et Mai 2018` runs to May, `à fin 2019` is the year |
+| What if a title gives no month? | No title lacks one today. Such a bulletin would not be offered, and every answer that could miss it would say so and give its address |
+| What if two cover one period? | The later upload is read and the other is marked `replaced`: March, April and May 2017 are there twice |
+| Which months are there? | Every month from January 2022 to December 2025. Before that some are missing, mostly January |
 
 **The tables.** The seven tables stand one a page, on pages 5 to 11 of the bulletins measured. The
 program looks at pages 5 to 12.
@@ -166,9 +164,11 @@ the first. The rows of a form, their labels, their totals and their units are in
 | `January`, over two years | January, provisional |
 | nothing | the result of a whole year |
 
-A mark nobody pinned stops the reading. So do two marks that contradict each other, a month over two
-years that do not follow each other, years without a mark that do not, and a page where no column ends
-in the month of the title.
+The reading stops at
+
+- a mark nobody pinned, or two marks that contradict each other;
+- a month over two years that do not follow each other, or years without a mark that do not;
+- a page where no column ends in the month of the title.
 
 **The rows.** A number belongs to the column it stands in ([ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md)).
 A row is named by the ministry's French words. The lines of growth rates are read, used as a check and
@@ -176,6 +176,8 @@ not served. A label of ours spells out what the page abbreviates or repeats: `De
 stands twice in `balance`, once under the interest and once under the principal.
 
 **The checks.**
+
+![A table of a monthly bulletin passes four gates. Its column marks must be known and agree with the title. Most sums of each column must hold. No year may be compared with a later one. At most one figure in ten may be left out. A table that fails one gate is refused. A single figure that fails its sum is left out and named.](../assets/diagrams/bulletin-checks.svg)
 
 | Check | When it fails |
 |---|---|
@@ -186,9 +188,9 @@ stands twice in `balance`, once under the interest and once under the principal.
 | No more than one figure in ten is left out | the table is refused |
 
 **What was measured.** On 2026-12-28 the reader was run on 35 bulletins, from February 2018 to December
-2025: 222 of 245 tables were read, 4,060 rows and 30,723 figures. Poppler, which shares no code with it,
+2025. It read 222 of 245 tables, 4,060 rows and 30,723 figures. Poppler, which shares no code with it,
 finds every one of those rows on its page, with the same numbers in the same order and the same
-French words beside them. 11 tables have a figure or a row left out, and the answer names it.
+French words. In 11 tables a figure or a row is left out, and the answer names it.
 
 | Not read | Why |
 |---|---|
@@ -214,6 +216,8 @@ stays out: drafts, presentations and annexes of a law, notes, citizen budgets, a
 A second program reads the same issue in each of the 261 titles of the three lists. Two uploads with one
 title are one document: the later file is read and the other address stands in `also_at`.
 
+![A class diagram. A PublicationText has the publication, the issue, the pages where the words were found, how many pages the file has and the next page to ask for. It has one or more PageText: the number of the page in the file, and its text.](../assets/diagrams/publication-text-type.svg)
+
 **The text.** The worker process extracts it page by page. Arabic is put in the order it is read, and a
 number keeps its columns apart. There is no OCR. What cannot be read is refused with the file's address:
 
@@ -224,21 +228,26 @@ number keeps its columns apart. There is no OCR. What cannot be read is refused 
 
 **The page.** `from_page` counts the pages of the file. The source address opens the PDF on it.
 
-**The words.** With `find`, only the pages that have the words are returned. The words and the page are
-compared without accents, vowel signs and spaces, because these files break some words in two. A number
-is compared whole, so `الفصل 18` is not found in `2018`. When no page has the words side by side, the pages
-that have each of them are taken.
+**The words.** With `find`, only the pages that have the words are returned:
+
+| Rule | Why |
+|---|---|
+| Accents, vowel signs and spaces do not count | these files break some words in two |
+| A number is compared whole | `الفصل 18` must not be found in `2018` |
+| When no page has the words side by side, the pages that have each of them are taken | |
 
 ## 4. Data model
 
-One shape for every publication, described in
-[#567](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/567): a header per column, a
-place per row, and each value under its year and status, such as `"2025 result": -9249.05999999999`.
-The column's letter and the row's number give the cell. The values were a plain list at first, and
-an assistant counting along it took the wrong year or status in 8 of 3,580 cells
-([the measurement](../07-reference/ASSISTANT-QUESTIONS.md#why-each-value-names-its-year)).
-The number is the one stored in the workbook, not the rounded one it shows: Excel shows the deficit
-of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on this page are rounded.
+![A class diagram. A PublicationTable belongs to a publication and an issue, and has a unit, a note, known faults and what was left out. It has columns, each with a label, a year, the months it covers, a status and its place in the file. It has rows, each with a label, a unit, the row it is a share of, its place, and values that stand under the label of their column.](../assets/diagrams/publication-table-type.svg)
+
+One shape serves every publication ([#567](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/567)). A
+value stands under its year and status, such as `"2025 result": -9249.05999999999`, and the column's letter with
+the row's number gives its cell.
+
+| Choice | Why |
+|---|---|
+| Each value names its year | An assistant that counts along a plain list takes the wrong year or status: 8 of 3,580 cells when it was measured ([the measurement](../07-reference/ASSISTANT-QUESTIONS.md#why-each-value-names-its-year)) |
+| The stored number, not the rounded one | Excel shows the deficit of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on this page are rounded |
 
 | Field | Values here |
 |---|---|
@@ -252,15 +261,16 @@ of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on th
 | `left_out` | in a workbook, the numbers no label explains: `unlabelled_rows`, by row, and `cells`, one by one. In a bulletin, `rows` and `values` that failed a check, each with its reason |
 | `known_faults` | what is known to be wrong in the ministry's own figures, when the year it is in is shown (section 12) |
 
-**A result is not a final account.** The files do not say whether the accounts of a year are closed.
-The ministry's bulletin for December 2025 calls its own figures provisional, so the answer says that
-a recent result can change.
+**How to read a figure**
 
-**A month is a running total.** The bulletin prints January to the end of a month, never the month
-alone. The difference between two bulletins is not the month either when the ministry corrected the
-earlier one: of 6,663 figures that several of the 35 bulletins hold, 5,376 are the same in all.
+| It is | It is not |
+|---|---|
+| a result, as the ministry last published it. The ministry's bulletin for December 2025 calls its own figures provisional, so the answer says that a recent result can change | a final account: the files do not say whether the accounts of a year are closed |
+| in a bulletin, January to the end of a month | the month alone. The difference between two bulletins is not the month either when the ministry corrected the earlier one: of 6,663 figures that several of the 35 bulletins hold, 5,376 are the same in all |
 
 ## 5. Query patterns
+
+![A sequence between an assistant, tn-publications-mcp, its worker process and a publisher's site. The assistant asks for a table of an issue. The program reads the page that lists the files, then downloads the one it needs. The worker reads the file under limits of time and memory. The program checks the sums. If they hold it answers with the rows, the unit and the source. If they do not it refuses the table and gives the address of the file. A second question about the same file costs no request.](../assets/diagrams/publication-question.svg)
 
 One call answers a usual question. Without `first_year` it returns the five latest years.
 
@@ -276,22 +286,19 @@ One call answers a usual question. Without `first_year` it returns the five late
 All in millions of dinars, columns BK, BL and BM, read from the recorded files. The call for each is
 `read_publication_table(publication="…", first_year=2025)`.
 
-Three sample questions and the requests they cost on an empty cache:
+What a question costs on an empty cache:
 
-1. *How large was the deficit in 2025?* The page and the workbook: two requests.
-2. *How much tax does the 2026 budget expect?* Two requests.
-3. *How has debt service moved since 2015?* Two requests, with `first_year=2015`.
+| Question | Call | Requests |
+|---|---|---|
+| How large was the deficit in 2025? | the yearly file | 2: the page and the workbook |
+| How much tax does the 2026 budget expect? | the yearly file | 2 |
+| How has debt service moved since 2015? | the same, with `first_year=2015` | 2 |
+| How much tax came in by November 2025? | `read_publication_table(publication="finances/monthly-budget", issue="2025-11", table="tax-revenue")` | 2 for the newest bulletin; an older month one more for each page of the list before it, up to 31 |
+| What do the first pages of the 2027 law say? | `read_publication_text(publication="finances/finance-laws", issue="2027")` | 2 for the first three pages; an older law one more for each page of the list before it, up to 12 |
+| Which pages name article 18? | the same, with `find="الفصل 18"` | the same |
 
-A second question about the same file within 24 hours costs none.
-
-**A month.** `read_publication_table(publication="finances/monthly-budget", issue="2025-11",
-table="tax-revenue")`. Without `issue` it is the newest bulletin, without `table` the `balance`. The
-newest costs two requests, an older month one more for each page of the list before it, up to 31. The
-other tables of a bulletin already read cost none.
-
-**A law.** `read_publication_text(publication="finances/finance-laws", issue="2027")` gives its first three
-pages in two requests, and with `find="الفصل 18"` the pages that name article 18. An older law costs one more for each page of the list before it, up to 12. The next
-pages of the same law cost none.
+A second question about the same file within 24 hours costs none, and neither do the other tables of a bulletin or
+the next pages of a law already read. Without `issue` a bulletin is the newest one, without `table` it is the `balance`.
 
 ## 6. Tools
 
@@ -299,7 +306,7 @@ pages of the same law cost none.
 and `fetch`, all read-only, defined in
 [ADR-0025](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) and
 described in the
-[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools).
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--public-figures-from-publishers-own-sites-8-tools).
 There is no tool for this ministry alone. The six yearly publications are one file each, which the
 ministry replaces, so they have no issue to choose. `list_publication_issues` lists the documents of the
 others, with the bulletins before 2018.
@@ -314,14 +321,13 @@ properties of a file, which name an employee.
 
 ## 7. Access, pace and security
 
-- HTTPS only. The certificate comes from TunTrust Services CA. The ordinary certificate store
-  refuses the host, and the anchor this project already carries accepts it. The certificate is due
-  for renewal on 2027-01-12.
-- No account and no key. One request a second.
-- The files are untrusted input. A workbook is parsed in the worker process with its time and
-  memory limits, and so is a bulletin, like every legacy XLS file and every PDF
-  ([`parser-worker.md`](../05-architecture/parser-worker.md)).
-- Only `www.finances.gov.tn` may be reached. A link to another host is not followed.
+| Subject | Rule |
+|---|---|
+| Transport | HTTPS only. The certificate comes from TunTrust Services CA, which the ordinary store refuses and the anchor this project carries accepts. It is due for renewal on 2027-01-12 |
+| Access | no account, no key |
+| Pace | one request a second |
+| Files | not trusted: workbooks and bulletins are read in the worker process, with limits of time and memory ([`parser-worker.md`](../05-architecture/parser-worker.md)) |
+| Hosts | `www.finances.gov.tn` only. A link to another host is not followed |
 
 ## 8. Errors
 
@@ -340,45 +346,42 @@ properties of a file, which name an employee.
 
 ## 9. Code layout
 
-The crate `crates/tn-publications` holds the registry (`registry.rs`), this
-publisher's adapter (`finances.rs`) and the tools (`server.rs`). The adapter knows the pages, the file
-names and the rules of section 3. `issues.rs` reads the list and the titles, `bulletin.rs` a bulletin, and
-`bulletin_layouts.rs` holds what is pinned. `tn-http`
-makes the requests and `tn-tabular` parses the files. The program is `servers/tn-publications-mcp`.
+| File in `crates/tn-publications` | What it does |
+|---|---|
+| `registry.rs` | names the publications |
+| `finances.rs` | this publisher's adapter: the pages, the file names and the rules of section 3 |
+| `issues.rs` | reads the list and the titles |
+| `bulletin.rs`, `bulletin_layouts.rs` | read a bulletin, and hold what is pinned |
+| `server.rs` | the tools |
+
+`tn-http` makes the requests and `tn-tabular` parses the files. The program is `servers/tn-publications-mcp`.
 
 ## 10. Tests
 
-- Every number of the six recorded workbooks equals the value a second, independent reader gives for
-  the same cell: 6,112 numbers, by a count with xlrd on 2026-12-28.
-- One case per line of the header table, taken from the real files.
-- A workbook with a column `LF 2027` is read with no change to the code. One with an unknown header
-  is refused.
-- Every number is accounted for: 4,318 are served, 1,688 stand in rows without a label, 11 are
-  working figures, and the last 95 are the years of the headers and the numbers of the rows.
-- A page without the expected link is an error, and so is a page with two.
-- One call makes two requests, a second one none, and two at once share the download.
-- A site that stops answering, a layout that changed and a publication that is withheld.
-- A workbook cut short or with changed bytes is an error or a table. The fuzz target `finances_workbook`
-  ran for ten minutes on 2026-12-28 without a crash
-  ([record](../../fuzz/README.md#run-record)). On that day the tests ran 93% of the module's lines.
-- Questions to a real assistant, at each release
-  ([record](../07-reference/ASSISTANT-QUESTIONS.md)).
-- Hidden characters planted in the page, the file's name, the sheet's name and every label reach no
-  answer.
-- The ministry's own totals: in 373 of 378 columns the parts add up to the total within a million
-  dinars, or the two ratios imply the same GDP within 4%. Section 12 has the other five.
-- **The bulletins.** Two are recorded, December 2025 and March 2019, one of each form. Every row read
-  from them is a line that Poppler finds on the page. Their budget laws and results equal the yearly
-  workbooks in 24 cells, within a tenth of a million dinars. Changed pages show each check failing
-  once: a total, a part, a column, two years exchanged, a mark lost or unknown, a missing row, a picture.
-- **The list.** Four of its pages are recorded. All 183 different titles have the period a second program
-  reads in them, and every month of 2024 and 2025 is there.
-- **The texts.** Four pages of the finance law of 2027 are recorded. Ten passages of page 4, typed from its image,
-  stand in the text the tool returns. All 261 titles of the three lists have the issue the second program gives.
-- **Live**, every Monday and by hand: `publications_live.rs` reads the six workbooks and the newest
-  bulletin from the site and checks the same totals. On 2026-12-28 it found nothing in 14 requests and
-  22 seconds.
-  [What to do about a finding](../06-runbooks/smoke-tests.md#publishers-of-files).
+**The six workbooks**
+
+| What is tested | Result or rule |
+|---|---|
+| Every number against a second, independent reader | 6,112 numbers equal, by a count with xlrd on 2026-12-28 |
+| Every number is accounted for | 4,318 are served, 1,688 stand in rows without a label, 11 are working figures, and the last 95 are the years of the headers and the numbers of the rows |
+| The ministry's own totals | in 373 of 378 columns the parts add up within a million dinars, or the two ratios imply the same GDP within 4%. Section 12 has the other five |
+| The headers | one case per line of the header table, from the real files. A column `LF 2027` is read with no change to the code; an unknown header is refused |
+| The page | without the expected link, or with two, it is an error |
+| Requests | one call makes two, a second one none, and two at once share the download |
+| Failures | a site that stops answering, a layout that changed, a publication that is withheld |
+| Damaged files | a workbook cut short or with changed bytes is an error or a table. The fuzz target `finances_workbook` ran ten minutes on 2026-12-28 without a crash ([record](../../fuzz/README.md#run-record)). The tests ran 93% of the module's lines that day |
+| Hidden characters | planted in the page, the names and every label, they reach no answer |
+
+**The documents and the live site**
+
+| What is tested | Result or rule |
+|---|---|
+| The bulletins of December 2025 and March 2019, one of each form | every row is a line that Poppler finds on the page. Their budget laws and results equal the yearly workbooks in 24 cells, within a tenth of a million dinars |
+| Changed bulletin pages | each check fails once: a total, a part, a column, two years exchanged, a mark lost or unknown, a missing row, a picture |
+| The list of bulletins, four pages recorded | all 183 different titles have the period a second program reads in them, and every month of 2024 and 2025 is there |
+| The texts | ten passages of page 4 of the finance law of 2027, typed from its image, stand in the text returned. All 261 titles of the three lists have the issue the second program gives |
+| Questions to a real assistant | at each release ([record](../07-reference/ASSISTANT-QUESTIONS.md)) |
+| The live site, every Monday and by hand | `publications_live.rs` reads the six workbooks and the newest bulletin and checks the same totals. On 2026-12-28 it found nothing in 14 requests and 22 seconds ([what to do about a finding](../06-runbooks/smoke-tests.md#publishers-of-files)) |
 
 ## 11. Deployment
 
@@ -403,10 +406,9 @@ other programs. No setting is needed.
 
 **In this specification.**
 
-- **The laws that cannot be read**: 15 of 32. Reading them needs OCR, which this project does not do.
-- **The bulletins before 2018**: they are read as text, and the layouts of their tables have not been looked at.
-- **`Act`**, the second header of 2012 in the indicators file: the file does not explain it. The debt
-  under it, 31,420.3 million dinars, is the result of 2012 in the debt file, so it probably marks a
-  result. The answer keeps `not_stated`, and the ministry has not been asked.
-- **The rhythm of the workbooks**: on 2026-12-28 they had last changed between 2026-07-31 and
-  2026-09-01. How often they change is not known.
+| | |
+|---|---|
+| The laws that cannot be read | 15 of 32. Reading them needs OCR, which this project does not do. |
+| The bulletins before 2018 | They are read as text, and the layouts of their tables have not been looked at. |
+| `Act` | The second header of 2012 in the indicators file: the file does not explain it. The debt under it, 31,420.3 million dinars, is the result of 2012 in the debt file, so it probably marks a result. The answer keeps `not_stated`, and the ministry has not been asked. |
+| The rhythm of the workbooks | On 2026-12-28 they had last changed between 2026-07-31 and 2026-09-01. How often they change is not known. |

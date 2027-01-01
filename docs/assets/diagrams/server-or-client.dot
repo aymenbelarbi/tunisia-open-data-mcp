@@ -1,0 +1,21 @@
+// title: Is the fault in the server or in the client?
+// alt: Send one line of JSON to the program from a terminal. If nothing valid comes back, the fault is in the server or its path. If twenty tools come back, ask for the state of the portals. If a portal is unavailable, its reason is in the answer. If all is well, the fault is in the client's configuration.
+digraph server_or_client {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  a [kind=actor label=<<B>A client shows nothing</B>>];
+  q [kind=decision label=<<code>tools/list</code> by<BR/>hand: twenty tools?>];
+  s [kind=stop label=<<B>The server or its path</B>>];
+  p [kind=decision label=<<code>list_portals</code>: all<BR/>available?>];
+  u [kind=step label=<<B>A portal is down</B><BR/><small>the reason is in the answer</small>>];
+  c [kind=ok label=<<B>The client's configuration</B>>];
+
+  a -> q;
+  q -> s [label="no" kind=no];
+  q -> p [label="yes"];
+  p -> u [label="no"];
+  p -> c [label="yes"];
+}

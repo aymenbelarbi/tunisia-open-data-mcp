@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#542](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/542) |
 
+![A state machine. An initialize request opens a session when fewer than 256 are open, and is refused with 503 otherwise. An open session is idle or serving a call. It ends when the client deletes it, after 300 seconds without use, after three unanswered pings, or when the server stops. A request that names an ended session gets 404.](../../assets/diagrams/adr-0022-session-life.svg)
+
 ## Context and problem
 
 Revision `2026-07-28` has a stateless core, and the servers were built for it: over HTTP each
@@ -16,16 +18,13 @@ request stood alone, at every revision. The revisions before it assume a session
 deployed clients use one of them. [The comparison with the specification](../../07-reference/SPECIFICATION-COMPARISON.md)
 listed five statements that a server without sessions cannot meet for those clients:
 
-- B-94: the receiver of a cancellation should stop the call, free what it holds and send no
-  answer. A `notifications/cancelled` over HTTP is a request of its own, and without a session
-  nothing says which client's call it names.
-- B-97: the reason of a cancellation should be logged. An ignored notification logs nothing.
-- B-122: the initialization phase must be the first interaction. A server that remembers
-  nothing cannot tell a first request from a second.
-- T-30: an event stream should start with an event that carries an id and empty data, so that a
-  client can come back for the rest. There was nothing to come back to.
-- T-37: a lost connection should not be read as a cancellation. Without a session the answer
-  could not be delivered later, so the call was stopped.
+| Area | State when this was decided |
+|---|---|
+| B-94 | The receiver of a cancellation should stop the call, free what it holds and send no answer. A `notifications/cancelled` over HTTP is a request of its own, and without a session nothing says which client's call it names. |
+| B-97 | The reason of a cancellation should be logged. An ignored notification logs nothing. |
+| B-122 | The initialization phase must be the first interaction. A server that remembers nothing cannot tell a first request from a second. |
+| T-30 | An event stream should start with an event that carries an id and empty data, so that a client can come back for the rest. There was nothing to come back to. |
+| T-37 | A lost connection should not be read as a cancellation. Without a session the answer could not be delivered later, so the call was stopped. |
 
 ## Decision drivers
 
@@ -38,15 +37,12 @@ listed five statements that a server without sessions cannot meet for those clie
 
 ## Options considered
 
-- A (chosen): sessions for the earlier revisions, on by default, with a setting that turns
-  them off, a limit on their number and an idle time.
-- B: no sessions, as before. Simple, and right for `2026-07-28`. The five statements stay open
-  for the clients most people have.
-- C: sessions kept in a store that several instances share. It removes the load-balancer
-  constraint and needs a store, a format and an owner for it, for a server that otherwise keeps
-  nothing.
-- D: accept a request of an earlier revision without a session when none is named. It would
-  keep every present client working and leave B-122 unmet.
+| Option | Taken |
+|---|---|
+| A. Sessions for the earlier revisions, on by default, with a setting that turns them off, a limit on their number and an idle time | **yes** |
+| B. No sessions, as before. Simple, and right for `2026-07-28`. The five statements stay open for the clients most people have | no |
+| C. Sessions kept in a store that several instances share. It removes the load-balancer constraint and needs a store, a format and an owner for it, for a server that otherwise keeps nothing | no |
+| D. Accept a request of an earlier revision without a session when none is named. It would keep every present client working and leave B-122 unmet | no |
 
 ## Decision
 

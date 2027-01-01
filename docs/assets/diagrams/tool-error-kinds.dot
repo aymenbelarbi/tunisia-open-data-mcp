@@ -1,0 +1,33 @@
+// title: The nine kinds of failure
+// alt: A tree of the nine error kinds. Two are protocol errors: unknown tool and internal. Seven are tool errors that a model can read and act on: invalid arguments, portal unavailable, not found, unsupported resource, host not allowed, budget exceeded and upstream rejected.
+digraph tool_error_kinds {
+  // @style
+  rankdir=LR;
+  nodesep=0.14;
+  ranksep=0.7;
+
+  t [kind=doc label=<<B>ToolErrorKind</B>>];
+  p [kind=step label=<<B>Protocol error</B><BR/><small>the request was impossible,<BR/>or the server broke</small>>];
+  q [kind=step label=<<B>Tool error</B><BR/><small>the model can read it and act</small>>];
+  p1 [kind=plain label=<<code>UnknownTool</code>>];
+  p2 [kind=plain label=<<code>Internal</code>>];
+  q1 [kind=plain label=<<code>InvalidArguments</code>>];
+  q2 [kind=plain label=<<code>NotFound</code>>];
+  q3 [kind=plain label=<<code>UnsupportedResource</code>>];
+  q4 [kind=plain label=<<code>HostNotAllowed</code>>];
+  q5 [kind=plain label=<<code>PortalUnavailable</code>>];
+  q6 [kind=plain label=<<code>UpstreamRejected</code>>];
+  q7 [kind=plain label=<<code>BudgetExceeded</code>>];
+
+  t -> p [arrowhead=none];
+  t -> q [arrowhead=none];
+  p -> p1 [arrowhead=none];
+  p -> p2 [arrowhead=none];
+  q -> q1 [arrowhead=none];
+  q -> q2 [arrowhead=none];
+  q -> q3 [arrowhead=none];
+  q -> q4 [arrowhead=none];
+  q -> q5 [arrowhead=none];
+  q -> q6 [arrowhead=none];
+  q -> q7 [arrowhead=none];
+}

@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12. The nearest point is the one [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md) left open: whether any client benefits from resources |
 | Decision issue | [#445](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/445) Show the rows of `read_tabular_resource` as a table in assistants that support MCP Apps |
 
+![The tool that reads a table returns the same rows to every client. A client that supports MCP Apps also shows one fixed page with those rows. The page can sort them and ask the assistant to open the source address. It cannot call a tool or load anything.](../../assets/diagrams/adr-0014-table-page.svg)
+
 ## Context and problem
 
 `read_tabular_resource` returns the rows of a portal file: column names with an inferred type, up to 500 rows, the file's source address, its licence statement and any warnings. The result is text and JSON. A person who asks to see a file reads it only after the assistant has rewritten it as a table, and that rewriting is the assistant's work, not the server's.
@@ -37,27 +39,14 @@ The problem: whether to serve a page at all, for which tool, and under what limi
 
 ## Options considered
 
-### Option A: stay with text results
+| Option | What it means | Taken |
+|---|---|---|
+| A. Stay with text results | Nothing changes and ADR-0011 decision 5 stays whole. The person keeps reading whatever table the assistant writes from the JSON | no |
+| B. One display-only page for `read_tabular_resource` | One static page, compiled into the program, shown for one tool. It displays the rows it is handed, sorts the rows shown, and can ask the assistant to open the file's source address. It calls no tool and loads nothing from any origin. Cost: the `resources` capability is declared by the programs that list the tool, the tool's description grows by one sentence, and about 278 kB of page is added to each of those programs. A third-party JavaScript file is vendored and must be kept current by hand | **yes** |
+| C. Pages for more tools | Search results, transport stops on a map, indicator series as a chart. Each is a separate page to write and check, and each adds to the tool list. No client evaluation exists (epic #83), so there is no evidence yet on which of them a person would use | no |
+| D. A page that calls tools | The page could fetch the next rows itself. A page that calls tools makes portal requests the model did not ask for, each charged to the rate limits, and the calls would need their own authorisation and visibility rules. Nothing measured says paging through the assistant is a problem | no |
 
-Nothing changes and ADR-0011 decision 5 stays whole. The person keeps reading whatever table the assistant writes from the JSON.
-
-### Option B: one display-only page for `read_tabular_resource` (chosen)
-
-One static page, compiled into the program, shown for one tool. It displays the rows it is handed, sorts the rows shown, and can ask the assistant to open the file's source address. It calls no tool and loads nothing from any origin.
-
-Cost: the `resources` capability is declared by the programs that list the tool, the tool's description grows by one sentence, and about 278 kB of page is added to each of those programs. A third-party JavaScript file is vendored and must be kept current by hand.
-
-### Option C: pages for more tools
-
-Search results, transport stops on a map, indicator series as a chart. Each is a separate page to write and check, and each adds to the tool list. No client evaluation exists (epic #83), so there is no evidence yet on which of them a person would use.
-
-### Option D: a page that calls tools
-
-The page could fetch the next rows itself. A page that calls tools makes portal requests the model did not ask for, each charged to the rate limits, and the calls would need their own authorisation and visibility rules. Nothing measured says paging through the assistant is a problem.
-
-## Proposed decision and rationale
-
-Option B. It gives the owner's request its smallest useful form: the one tool whose result is a table gets a table. Because the page is a constant and display-only, each of the six security points of ADR-0011 decision 6 has a short, checkable answer. Options C and D are declined for now, not rejected: each needs evidence this repository does not have.
+Why: option B is the smallest form of the owner's request: the one tool whose result is a table gets a table. C and D wait for evidence that people need them.
 
 ## Decision
 
@@ -85,9 +74,11 @@ Status: ACCEPTED. Every point is decided; what is not yet known is listed below.
 
 ## What stays open
 
-- **No run in an assistant.** The page was checked on 2026-12-19 in headless Chromium against the SDK's own host code (26 checks, `scripts/widget-check/check.sh`). Whether Claude or any other assistant shows it as intended has not been tried.
-- **Licence notices.** Whether the notices file meets the terms of the vendored code's licences is a question for qualified review. This record draws no legal conclusion.
-- **Benefit.** No client evaluation exists (epic #83). Whether people use the table is not measured.
+| Point | State |
+|---|---|
+| No run in an assistant | The page was checked on 2026-12-19 in headless Chromium against the SDK's own host code (26 checks, `scripts/widget-check/check.sh`). Whether Claude or any other assistant shows it as intended has not been tried. |
+| Licence notices | Whether the notices file meets the terms of the vendored code's licences is a question for qualified review. This record draws no legal conclusion. |
+| Benefit | No client evaluation exists (epic #83). Whether people use the table is not measured. |
 
 ## Consequences and trade-offs
 
@@ -98,17 +89,21 @@ Status: ACCEPTED. Every point is decided; what is not yet known is listed below.
 
 ## Affected components, contracts, questions and data domains
 
-- Code: `crates/tn-ckan-server/src/widget.rs`, `crates/tn-ckan-server/src/server.rs`, `crates/tn-mcp-common/src/identity.rs`.
-- Contract: the tool schema golden files of those five programs, the capability register, the protocol-feature table in `docs/01-program/COMPATIBILITY.md`, the threat model.
-- Data domains: none new. The page shows what `read_tabular_resource` already returns.
+| What | Which |
+|---|---|
+| Code | `crates/tn-ckan-server/src/widget.rs`, `crates/tn-ckan-server/src/server.rs`, `crates/tn-mcp-common/src/identity.rs`. |
+| Contract | The tool schema golden files of those five programs, the capability register, the protocol-feature table in `docs/01-program/COMPATIBILITY.md`, the threat model. |
+| Data domains | None new. The page shows what `read_tabular_resource` already returns. |
 
 ## Security, privacy, performance, migration, compatibility and Tunisia-specific implications
 
-- **Security.** The six answers above. The page's own text names no other origin (`the_page_we_wrote_names_no_other_origin`), and the browser check confirms that hostile HTML in a cell is shown as text and that nothing is loaded from another origin.
-- **Privacy.** The page shows the person the same rows the model received and sends them nowhere. The posture of ADR-0013 is unchanged.
-- **Performance.** Reading the page costs no portal request. The page is built once per process.
-- **Compatibility.** Released in a minor version. A client that ignores `_meta` and resources observes one longer description and nothing else.
-- **Tunisia-specific.** Cell text sets its own direction, so Arabic and French values in one table each read correctly. Numbers are shown as the server returned them, with no reformatting.
+| Concern | Effect |
+|---|---|
+| Security | The six answers above. The page's own text names no other origin (`the_page_we_wrote_names_no_other_origin`), and the browser check confirms that hostile HTML in a cell is shown as text and that nothing is loaded from another origin. |
+| Privacy | The page shows the person the same rows the model received and sends them nowhere. The posture of ADR-0013 is unchanged. |
+| Performance | Reading the page costs no portal request. The page is built once per process. |
+| Compatibility | Released in a minor version. A client that ignores `_meta` and resources observes one longer description and nothing else. |
+| Tunisia-specific | Cell text sets its own direction, so Arabic and French values in one table each read correctly. Numbers are shown as the server returned them, with no reformatting. |
 
 ## Validation
 

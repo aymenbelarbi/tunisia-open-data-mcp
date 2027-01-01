@@ -1,0 +1,19 @@
+// title: Where an energy figure was read from under this decision
+// alt: The electricity, gas, oil and demand series and the older balances are in the national catalogue, and tn-opendata-mcp reads them. The monthly reports and the balances of 2014 and of 2017 to 2025 were on the ministry's own page only. Under this decision they were named with their address and not read.
+digraph adr_0018_energy_route {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  q [kind=actor label=<<B>An energy question</B>>];
+  d [kind=decision label=<Is it in the<BR/>national catalogue?>];
+  ok [kind=ok label=<<B>Read there</B><BR/><small>by <code>tn-opendata-mcp</code></small>>];
+  no [kind=stop label=<<B>Named, not read</B><BR/><small>the ministry's page is given</small>>];
+  x [kind=stop label=<<B>Figures extracted by this</B><BR/><B>project</B>>];
+
+  q -> d;
+  d -> ok [label="yes, older series"];
+  d -> no [label="no, monthly reports" kind=no];
+  q -> x [kind=no];
+}

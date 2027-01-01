@@ -1,0 +1,21 @@
+// title: How a spreadsheet becomes rows
+// alt: The steps of reading a file. Download it and detect its format. Decode the text and find the separator. Pick the header row, and say how sure that is. Give each column a type from its data. Cut cells and rows at the limits. Return the window asked for, with a count of the cells left as text.
+digraph spreadsheet_steps {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.34;
+
+  a [kind=doc label=<<B>The file</B><BR/><small>XLSX, XLS, CSV, TSV</small>>];
+  b [kind=step label=<<B>Decode</B><BR/><small>character set, separator</small>>];
+  c [kind=step label=<<B>Find the header</B><BR/><small><code>header_confidence</code></small>>];
+  d [kind=step label=<<B>Type each column</B><BR/><small>numbers, dates</small>>];
+  e [kind=step label=<<B>Cut</B><BR/><small>cells and rows at the limits</small>>];
+  f [kind=ok label=<<B>The window</B><BR/><small>and what was left as text</small>>];
+
+  a -> b;
+  b -> c;
+  c -> d;
+  d -> e;
+  e -> f;
+}

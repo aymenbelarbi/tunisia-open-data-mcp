@@ -1,13 +1,15 @@
 # Crosswalk
 
-The crosswalk records how two institutions' words relate when they use different terms for what
-may be the same thing. The rule is: never equate, always map. A relation never merges two values
-in an answer. It says what a reader may and may not conclude, and gives the evidence.
+Two institutions can use different words for what may be the same thing. The crosswalk says how such
+words relate, and what a reader may conclude. The rule: never equate, always map.
 
-Each entry uses one of five relations (ADR-0002 item 6): `exact`, `broader`, `narrower`,
-`related`, `not-equivalent`. Its status is `reviewed` when a maintainer read the evidence, or
-`unresolved` when the evidence does not settle it. No entry is a legal reading: where a legal
-answer would settle an entry, the entry says it is left open for qualified review.
+![Two institutions use different words for what may be the same thing. Each pair gets one of five relations, which are exact, broader, narrower, related and not equivalent, with the evidence read. If the evidence settles it the entry is reviewed, otherwise it is unresolved. An answer keeps both values and says which relation holds.](../assets/diagrams/crosswalk-map.svg)
+
+| Relation | Status |
+|---|---|
+| `exact`, `broader`, `narrower`, `related` or `not-equivalent` ([ADR-0002](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md) item 6) | `reviewed`: a maintainer read the evidence. `unresolved`: the evidence does not settle it |
+
+No entry is a legal reading. Where a legal answer would settle one, it is left open for qualified review.
 
 `tests/conformance/tests/glossary.rs` checks that each entry uses one of the five relations and
 one of the two statuses, that its evidence exists, and that both terms are in

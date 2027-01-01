@@ -40,6 +40,8 @@ Contributions and discussion are welcome in English, French and Arabic.
 
 ## Enforcement
 
+![A report goes to the maintainers in private. They review it and keep the reporter's name to themselves. The consequence grows with the behaviour, from a private written warning to a warning with consequences, a temporary ban and a permanent ban.](docs/assets/diagrams/conduct-steps.svg)
+
 Report unacceptable behaviour to the maintainers via
 [GitHub Security Advisories](../../security/advisories/new) or by contacting a maintainer
 directly. All complaints will be reviewed and investigated promptly and fairly. Maintainers

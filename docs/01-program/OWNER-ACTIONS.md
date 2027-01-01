@@ -26,13 +26,15 @@ Each item came from a GitHub issue that was closed when the item moved here, mos
 
 ## All items at a glance
 
+![A dependency diagram of the owner actions that wait for one another. Publishing the release pages, OA-01, comes before listing the servers in the MCP Registry, OA-40. The publishers' answers, OA-05, feed the legal review of reuse terms, OA-07, which the same lawyer can join with OA-09. Deciding on Windows, OA-15, decides whether the worker tests, OA-36, are required. Accepting the residual risks, OA-13, comes before the sign-off of the threat model, OA-32. Choosing models and a budget, OA-39, comes before the recorded gallery of OA-19. All other items can start today.](../assets/diagrams/owner-dependencies.svg)
+
 The groups below are in the order that unblocks the most: publishing first, then the
 settings, then the letters and the legal review, because their answers take the longest to
 come back. A finished item is removed; the last section says how.
 
 | Id | Item | Kind | From | What waits on it |
 |---|---|---|---|---|
-| OA-01 | Publish versions 1.0.0 to 1.7.0, the first public releases | publish | #55, #68, #483, #485, #508, #515, #522, #531, #545, #618 | The first release pages anyone can download from, and a tag for every version |
+| OA-01 | Publish versions 1.0.0 to 1.9.0, the first public releases | publish | #55, #68, #483, #485, #508, #515, #522, #531, #545, #618 | The first release pages anyone can download from, and a tag for every version |
 | OA-03 | Turn on Dependabot alerts and check private vulnerability reporting | account setting | #68 | Security alerts reaching you; the reporting route in `SECURITY.md` |
 | OA-04 | Delete eight leftover branches | account setting | #68 | A clean branch list |
 | OA-05 | Ask publishers in writing for their reuse terms | letter to a publisher | #169 | Register entries that say "not established"; input to OA-07 |
@@ -49,8 +51,8 @@ come back. A finished item is removed; the last section says how.
 | OA-18 | Decide agridata coverage for four subjects | decision | #92 | New search terms or tool descriptions for rain, irrigation, GDA and hill lakes |
 | OA-19 | Choose the guides' languages and appoint an Arabic reviewer | decision | #191, #68 | French and Arabic guides, a three-language glossary, a recorded gallery |
 | OA-21 | Steps for the workflows on GitHub Actions | decision | #55, #68 | The workflow route: attestations, a container image, scheduled runs |
-| OA-22 | Probe the transport portal from Tunisia, or ask its contact | live portal access | #66, #68 | The transport tools and their unverified figures |
-| OA-23 | Renew two recorded portal fixtures and set what may run on a schedule | live portal access | #277 | The certificate-chain test fixture, which expires 2026-12-26 |
+| OA-22 | Ask the transport portal's contact about the outage | live portal access | #66, #68 | The transport tools and their unverified figures |
+| OA-23 | Renew two recorded portal fixtures and set what may run on a schedule | live portal access | #277 | The certificate-chain test fixture, which expired on 2026-12-26 |
 | OA-24 | Survey validators, ranges and update cadence per source | live portal access | #200 | The retrieval mode and refresh window of each source |
 | OA-25 | Inventory the Tunisian reference registries | live portal access | #223 | Any registry beyond the 24 governorates |
 | OA-26 | Record real portal files in Arabic encodings and local workbook layouts | live portal access | #269 | Tests on real files, beside the synthetic ones |
@@ -70,42 +72,48 @@ come back. A finished item is removed; the last section says how.
 | OA-40 | List the servers in the MCP Registry | publish | #189 | Clients that find servers through the registry |
 | OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
-| OA-45 | Ask INS about its portal, or test it from a network in Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
+| OA-45 | Run one request to the statistics portal from Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
 | OA-47 | Report the glyph-width defect to the authors of `pdf-extract` | report to a library | #615 | Removing `crates/tn-tabular/src/pdf_widths.rs` |
-| OA-48 | Optional: open a Copernicus Data Space account | money or credentials | #693 | The publisher's own Sentinel files, in place of open copies |
-| OA-49 | Optional: open a Google Earth Engine account | money or credentials | #693 | Dynamic World land cover, which has no open route |
-| OA-50 | Optional: open a NASA Earthdata login | money or credentials | #693 | The JPL water-mass product, in place of NASA Goddard's open file |
-| OA-51 | Optional: open a JAXA account | money or credentials | #693 | JAXA's own elevation files, in place of an open copy |
-| OA-52 | Optional: get an OpenTopography API key | money or credentials | #693 | Its elevation API, for your own use only |
-| OA-53 | Optional: get a Global Fishing Watch token, and settle its licence first | money or credentials | #693 | Fishing activity at sea, which is left out today |
-| OA-54 | Optional: get an OpenAQ API key | money or credentials | #693 | Air quality measurements, which are left out today |
-| OA-55 | Ask the city of Sousse to make two map layers public again | letter to a publisher | #693 | The city's sector limits of 2020 and its urban growth layers |
+| OA-48 | Check five sites from a computer in Tunisia | live portal access | #790, #590 | Census and survey workbooks opened for the first time; the Central Bank, tenders and trade checked as thoroughly as the rest |
+| OA-49 | Optional: open a Copernicus Data Space account | money or credentials | #693 | The publisher's own Sentinel files, in place of open copies |
+| OA-50 | Optional: open a Google Earth Engine account | money or credentials | #693 | Dynamic World land cover, which has no open route |
+| OA-51 | Optional: open a NASA Earthdata login | money or credentials | #693 | The JPL water-mass product, in place of NASA Goddard's open file |
+| OA-52 | Optional: open a JAXA account | money or credentials | #693 | JAXA's own elevation files, in place of an open copy |
+| OA-53 | Optional: get an OpenTopography API key | money or credentials | #693 | Its elevation API, for your own use only |
+| OA-54 | Optional: get a Global Fishing Watch token, and settle its licence first | money or credentials | #693 | Fishing activity at sea, which is left out today |
+| OA-55 | Optional: get an OpenAQ API key | money or credentials | #693 | Air quality measurements, which are left out today |
+| OA-56 | Ask the city of Sousse to make two map layers public again | letter to a publisher | #693 | The city's sector limits of 2020 and its urban growth layers |
 
 ## Publish the release
 
-![You start from the files handed over for versions 1.0.0 to 1.7.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the nine versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
+![You start from the files handed over for versions 1.0.0 to 1.9.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the ten versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
 
-### OA-01 Publish versions 1.0.0 to 1.7.0, the first public releases
+### OA-01 Publish versions 1.0.0 to 1.9.0, the first public releases
 
-Push the tags and create the release pages of versions 1.0.0, 1.1.0, 1.2.0, 1.2.1, 1.3.0, 1.4.0, 1.5.0, 1.6.0 and 1.7.0, because
-the agent's session is refused both. No tag and no release page exist on GitHub (checked 2026-12-28): the
+Push the tags and create the release pages of versions 1.0.0, 1.1.0, 1.2.0, 1.2.1, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0 and 1.9.0, because
+the agent's session is refused both. No tag and no release page exist on GitHub (checked 2027-01-01): the
 session's push of the eighteen tags of the earlier versions was refused on 2026-12-21 with
-HTTP 403.
+HTTP 403, and so were the tag and the release page of 1.9.0 on 2027-01-01.
 
-Version 1.0.0 (2026-12-21) is the first release made for the public. Version 1.1.0
-(2026-12-22) adds a statistics server that answers from a recorded catalogue while INS refuses
-requests. Version 1.2.0 (2026-12-22) passes the two checks of the protocol's official
-conformance suite that 1.1.0 failed, and on Linux it reads its standard streams faster.
-Version 1.2.1 (2026-12-22) makes a program answer what it was asked after its input ends,
-and refuse a call with no network in three seconds, not ten. Version 1.3.0 (2026-12-22)
-closes what the comparison with the specification's text left open on the servers' side.
-Version 1.4.0 (2026-12-23) adds an OAuth 2.1 mode and HTTP sessions for clients
-of earlier revisions, and it meets the statements of that comparison that 1.3.0 left open.
-Version 1.5.0 (2026-12-28) adds the state budget and the public debt. Version 1.6.0
-(2026-12-28) adds the monthly bulletins and the text of the finance laws. Version 1.7.0
-(2026-12-28) is the latest: it adds the energy ministry's monthly report and yearly balances.
-Publish all nine, oldest first, so that every released number has its page and 1.7.0 is the
-one GitHub shows as latest.
+**The shortest way is 1.9.0 alone.** Its folder has a script: `sh publish.sh` checks the files, sets the tag and
+opens the release page, with the GitHub CLI signed in to your account. The earlier versions can follow or stay
+without a page.
+
+| Version | Date | What it brings |
+|---|---|---|
+| 1.0.0 | 2026-12-21 | the first release made for the public |
+| 1.1.0 | 2026-12-22 | a statistics server that answers from a recorded catalogue while INS refuses requests |
+| 1.2.0 | 2026-12-22 | two more checks of the protocol's official conformance suite passed; faster standard streams on Linux |
+| 1.2.1 | 2026-12-22 | answers after the input ends; a call with no network refused in three seconds |
+| 1.3.0 | 2026-12-22 | what the comparison with the specification's text left open on the servers' side |
+| 1.4.0 | 2026-12-23 | an OAuth 2.1 mode, and HTTP sessions for clients of earlier revisions |
+| 1.5.0 | 2026-12-28 | the state budget and the public debt |
+| 1.6.0 | 2026-12-28 | the monthly bulletins and the text of the finance laws |
+| 1.7.0 | 2026-12-28 | the energy ministry's monthly report and yearly balances |
+| 1.9.0 | 2027-01-01 | food prices, rain, the Central Bank, public tenders, foreign trade, the census files, the Humanitarian Data Exchange and reported water cuts |
+
+There is no 1.8.0. If you publish all ten, go from the oldest to the newest, so that GitHub shows 1.9.0 as latest. After
+1.9.0, an older version needs `--latest=false`.
 
 Each version is built in the agent's session, from the commit that carries it on `main`, and
 handed to you as a folder of files. One `RELEASE-GUIDE.md` holds every command below with its
@@ -133,7 +141,7 @@ Two things you did on 2026-12-21, and one to leave as it is:
 
 Then publish:
 
-1. In each of the nine folders of handed-over files, check them. The command prints `OK` for
+1. In each of the ten folders of handed-over files, check them. The command prints `OK` for
    each file:
 
    ```sh
@@ -142,13 +150,13 @@ Then publish:
    ```
 
 2. From a clone with ordinary git access, run the commands of `RELEASE-GUIDE.md` in order: fetch
-   `main`, create one annotated tag for each of the twenty-seven versions on the commit that
+   `main`, create one annotated tag for each of the twenty-eight versions on the commit that
    [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
-   (`v0.1.0` to `v0.17.0`, then `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.2.1`, `v1.3.0`, `v1.4.0`, `v1.5.0`, `v1.6.0` and `v1.7.0`),
-   push the tags, then create the release pages of the last nine, each with the files of its
+   (`v0.1.0` to `v0.17.0`, then `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.2.1`, `v1.3.0`, `v1.4.0`, `v1.5.0`, `v1.6.0`, `v1.7.0` and `v1.9.0`),
+   push the tags, then create the release pages of the last ten, each with the files of its
    folder.
 
-Only 1.0.0, 1.1.0, 1.2.0, 1.2.1, 1.3.0, 1.4.0, 1.5.0, 1.6.0 and 1.7.0 get a release page. The earlier versions were never published: each gets a tag,
+Only 1.0.0, 1.1.0, 1.2.0, 1.2.1, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0 and 1.9.0 get a release page. The earlier versions were never published: each gets a tag,
 so that its source stays reachable under the number the changelog gives it
 ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
 
@@ -643,7 +651,7 @@ steps wait on you:
    found none open and opened #488 with each host at 1; #488 was closed the same day, after
    triage. Reopen #66 before a Monday run to continue from 10. With no issue open, the next
    run starts again at 1
-   ([OA-22](#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact)).
+   ([OA-22](#oa-22-ask-the-transport-portals-contact-about-the-outage)).
 
 The publish and image jobs of `.github/workflows/release.yml` have never run, so their first
 run is also their first test. A dry run with `publish` left off exercises the build without
@@ -661,41 +669,29 @@ you, or a person you choose, on a network that reaches the portals, or your perm
 the agent to make the requests. Every request is read-only and keeps certificate
 verification on.
 
-### OA-22 Probe the transport portal from Tunisia, or ask its contact
+### OA-22 Ask the transport portal's contact about the outage
 
-Find out whether `catalogue-data.transport.tn` is down or refuses foreign addresses. It last
-answered on 2026-10-05. On 2026-12-11 port 443 reset every TLS handshake whatever server
-name was sent, and port 80 did not connect; on 2026-12-18 and on 2026-12-21 it still did not answer. From
-outside Tunisia the two causes look the same
-([KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
+`catalogue-data.transport.tn` last answered on 2026-10-05. On 2027-01-01 it gave no answer to a probe
+in Tunis either, so it is down and does not only refuse foreign addresses
+([REVERIFY-2027-01-01](../07-reference/REVERIFY-2027-01-01.md) § 4). Write to the contact whose address
+[KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)
+gives, and record the date and the answer.
 
-Two ways to tell them apart:
-
-1. From a Tunisian network, run `curl -v https://catalogue-data.transport.tn/` and keep the
-   output, or run `list_portals` and note what it reports for transport.
-2. Write to the portal's contact, whose address
-   [KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md) gives, and record the date
-   and the answer.
-
-Until then, `find_transport_stops` and `find_taxi_lines` fail with `portal_unavailable`, and
-the pinned transport resources and figures stay unverified since 2026-10-05. The drift
-count kept in #66, seeded by hand on 2026-12-11, stood at 10 failed runs in a row.
-
-Once you have an answer, the agent records it in the dated evidence
-([REVERIFY-2026-12-21.md](../07-reference/REVERIFY-2026-12-21.md) or a successor) and either
-re-verifies the transport tools or documents the portal as unreachable from abroad.
+Until the portal answers, `find_transport_stops` and `find_taxi_lines` fail with `portal_unavailable`,
+and the pinned transport resources and figures stay unverified since 2026-10-05. Once it does, the agent
+re-verifies the transport tools. `python3 scripts/probe-from-tunisia.py` asks it from Tunis again.
 
 From #66, and item 24 of #68.
 
 ### OA-23 Renew two recorded portal fixtures and set what may run on a schedule
 
 The leaf certificate in
-[`agridata-chain-2026-08-15.pem`](../../fixtures/tls/agridata-chain-2026-08-15.pem) expires
-on 2026-12-26 (checked 2026-12-19). The offline verifier uses a fixed recorded time, so the
-gate does not fail when it expires, but the fixture stops matching any chain the portal can
-serve.
+[`agridata-chain-2026-08-15.pem`](../../fixtures/tls/agridata-chain-2026-08-15.pem) expired
+on 2026-12-26, and the portal had not renewed its certificate on 2027-01-01. The offline verifier uses a fixed
+recorded time, so the gate does not fail, but the fixture matches no chain the portal can serve
+once it renews.
 
-1. Re-record the agriculture portal's certificate chain before the leaf expires. Keep the old
+1. Re-record the agriculture portal's certificate chain once it serves a new one. Keep the old
    file as a labelled historical case if tests still use it.
 2. Record what the Interior ministry's portal answers for an unknown slug: on 2026-08-17 it
    redirected to a home page with 58 `/pages/` markers, while the only soft-404 fixture,
@@ -817,19 +813,15 @@ resources (counted 2026-08-01); the recorded fixtures cannot say which have no o
 
 From #68 (comment of 2026-12-19, from #370).
 
-### OA-45 Ask INS about its portal, or test it from a network in Tunisia
+### OA-45 Run one request to the statistics portal from Tunisia
 
-On 2026-12-21 `dataportal.ins.tn` refused its catalogue request from two networks outside
-Tunisia: the development network, and GitHub's runners, which had read INS data on
-2026-12-07. From the development network it answered `IncorrectRequest` to everything else
-tried as well, well-formed or not, and its web pages answered 403 or 404. The
-evidence is in
-[`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests).
+Abroad, `dataportal.ins.tn` has refused or ignored every request since 2026-12-11. On 2027-01-01 its web
+pages answered 200 to a probe in Tunis
+([REVERIFY-2027-01-01](../07-reference/REVERIFY-2027-01-01.md) § 1). Its data come by POST, which that probe cannot send, so
+whether `tn-ins-mcp` works in Tunisia is not known.
 
-Two things need a person:
-
-1. Run this from a network in Tunisia. It prints `Status="Success"` if the portal answers
-   there, and `Status="IncorrectRequest"` if it does not:
+1. Run this on a computer in Tunisia. It prints `Status="Success"` if the portal serves its data there,
+   and `Status="IncorrectRequest"` if it does not:
 
    ```sh
    curl -s -X POST -H 'Content-Type: text/xml; charset=UTF-8' \
@@ -837,8 +829,8 @@ Two things need a person:
      http://dataportal.ins.tn/WebApi/GetStructure | head -c 200
    ```
 
-2. If it refuses there too, tell INS. The institute's own site still links to the portal and
-   to six of its pages.
+2. If it refuses there too, tell INS. The institute's own site linked to the portal and
+   to six of its pages on 2026-12-21.
 
 Until the portal answers, `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` answer
 from the catalogue recorded on 2026-08-02 and say so
@@ -849,6 +841,32 @@ that record's point 5 describes. Then probe the forms the INS specification list
 quarterly periods, a request sent with no period, the frequency codes and a has-data probe.
 
 From #490, #502 and #504.
+
+### OA-48 Check five sites from a computer in Tunisia
+
+The Central Bank, public procurement, the statistics institute's own site and the sites of the finance and
+energy ministries did not answer from abroad on 2027-01-01, where this project is developed. Version 1.9.0 reads
+the first three from pages recorded while they still answered, and from short answers of a probe in Tunis. What is not checked:
+
+- No workbook of the 2024 census or of the 2021 household survey has been opened.
+- One page of a contract award was compared, and none of an award won by a person or by several firms.
+- The assistant chose the right table for all 20 questions about these sites. What it makes of their figures is not known.
+
+1. On a computer in Tunisia, in a clone of the repository at `v1.9.0` or later, run the live checks. None may be skipped:
+
+   ```sh
+   cargo test --locked -p tn-publications --features live-tests --test publications_live -- --ignored --nocapture
+   ```
+
+2. Or start a session of the agent on that computer and ask for OA-48. It opens ten census workbooks and five
+   survey annexes and compares every number with a second reader, compares 50 awards and 50 days of exchange
+   rates with their pages, and asks the questions I01 to I20 of
+   [`questions.json`](../../tests/assistant-questions/questions.json) again.
+
+One more check waits for the agriculture catalogue, whose certificate expired on 2026-12-26: whether its dam file has the same
+figures as the dam reports of the agriculture observatory, on ten dates (#590). Until then the user guide names the catalogue for dam levels.
+
+From #590, #594, #596, #597, #600, #602, #603 and #790.
 
 ## Ask a person with the right skill or machine
 
@@ -1001,7 +1019,7 @@ One more layer, of hospitals and clinics, sits on the map account of an associat
 answered on 2027-01-01 that the account's subscription is cancelled. No account of yours
 would open it, so it has no item.
 
-### OA-48 Optional: open a Copernicus Data Space account
+### OA-49 Optional: open a Copernicus Data Space account
 
 Copernicus Data Space publishes the original Sentinel-1, Sentinel-2, Sentinel-3 and
 Sentinel-5P products. Its catalogue answered without an account on 2027-01-01. Its
@@ -1015,7 +1033,7 @@ files as an option a user turns on with their own account.
 
 From #693.
 
-### OA-49 Optional: open a Google Earth Engine account
+### OA-50 Optional: open a Google Earth Engine account
 
 Dynamic World, a near-real-time land cover product made from Sentinel-2 scenes, is reachable
 only through Google Earth Engine. Asked for it without an account on 2027-01-01, Earth Engine
@@ -1032,7 +1050,7 @@ on one.
 
 From #693.
 
-### OA-50 Optional: open a NASA Earthdata login
+### OA-51 Optional: open a NASA Earthdata login
 
 The water-mass product of NASA's Jet Propulsion Laboratory, from the GRACE and GRACE-FO
 satellites, is given to readers with an Earthdata login, by your registry. Its host did not
@@ -1046,7 +1064,7 @@ anything is built for the second.
 
 From #693.
 
-### OA-51 Optional: open a JAXA account
+### OA-52 Optional: open a JAXA account
 
 JAXA gives its own files of AW3D30, its 30 metre elevation model, to registered readers. Its
 dataset page was read on 2027-01-01:
@@ -1061,7 +1079,7 @@ use you intend.
 
 From #693.
 
-### OA-52 Optional: get an OpenTopography API key
+### OA-53 Optional: get an OpenTopography API key
 
 OpenTopography's API cuts an area out of several world elevation models. Asked without a key
 on 2027-01-01, it answered 401 and named the key. By your registry, its terms forbid sharing
@@ -1074,7 +1092,7 @@ Once you have a key, keep it in your own environment. Nothing is built for it un
 
 From #693.
 
-### OA-53 Optional: get a Global Fishing Watch token, and settle its licence first
+### OA-54 Optional: get a Global Fishing Watch token, and settle its licence first
 
 Global Fishing Watch publishes fishing activity at sea. Its API answered 401 without a token
 on 2027-01-01. By your registry, its data is under CC BY-NC 4.0, which allows non-commercial
@@ -1087,7 +1105,7 @@ writing for a licence that covers it. Then get the token and tell the agent.
 
 From #693.
 
-### OA-54 Optional: get an OpenAQ API key
+### OA-55 Optional: get an OpenAQ API key
 
 OpenAQ gathers air quality measurements from many providers. Its API answered 401 without a
 key on 2027-01-01. By your registry, each provider sets its own terms:
@@ -1101,7 +1119,7 @@ terms of each, before anything is built.
 
 From #693.
 
-### OA-55 Ask the city of Sousse to make two map layers public again
+### OA-56 Ask the city of Sousse to make two map layers public again
 
 The city of Sousse publishes its map layers on ArcGIS Online. Ten of them are open and in
 the plan. Two others ask for a sign-in:

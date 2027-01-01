@@ -1,0 +1,25 @@
+// title: The marks of the diagrams
+// alt: The shapes used in the diagrams of this repository. A person or client is a rounded box. A program of this project carries a red dot. A portal or another system carries a ring. A step is a plain box. A question is a diamond. A document is a folded sheet and a store is a cylinder. A good end has a check mark, and a refusal a cross and a dashed border. A solid arrow is the normal path, a dashed arrow the path after a failed check and a dotted arrow what comes back.
+digraph diagram_legend {
+  // @style
+  rankdir=LR;
+  nodesep=0.22;
+  ranksep=0.85;
+
+  a [kind=actor label=<<B>Person or client</B>>];
+  p [kind=program label=<<B>Program</B><BR/><small>of this project</small>>];
+  o [kind=portal label=<<B>Portal</B><BR/><small>or another system</small>>];
+  s [kind=step label=<<B>Step or part</B>>];
+  d [kind=decision label=<Question>];
+  t [kind=store label=<<B>Store</B>>];
+  k [kind=ok label=<<B>Good end</B>>];
+  x [kind=stop label=<<B>Refusal</B>>];
+  f [kind=doc label=<<B>Document</B>>];
+
+  o -> p [label=<comes back> kind=back];
+  p -> a [label=<goes to>];
+  s -> d [label=<goes to>];
+  d -> x [label=<a check failed> kind=no];
+  t -> f [label=<belongs with> arrowhead=none];
+  f -> k [arrowhead=none];
+}

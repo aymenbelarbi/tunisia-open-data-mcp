@@ -9,7 +9,7 @@ portal is marked unavailable with a reason that `list_portals` reports.
 ## Contents
 
 - [What a CKAN server does when it starts](#what-a-ckan-server-does-when-it-starts)
-- [What the other three servers do](#what-the-other-three-servers-do)
+- [What the other four servers do](#what-the-other-four-servers-do)
 - [How to confirm a server is up](#how-to-confirm-a-server-is-up)
 - [How a server treats a portal that is down](#how-a-server-treats-a-portal-that-is-down)
 - [Expected startup failures and what they mean](#expected-startup-failures-and-what-they-mean)
@@ -51,27 +51,22 @@ name in that tool's answer and is not skipped.
 
 ## What the other four servers do
 
-`tn-ins-mcp`, `tn-environnement-mcp`, `tn-interieur-mcp` and `tn-publications-mcp` make no request at startup. They
-discover lazily, because a ministry website should not be asked for something a client may
-never use:
+They make no request at startup: a ministry's website is not asked for something a client may never use.
 
-- `tn-ins-mcp` fetches its catalogue (and the 2.3 MB indicator dictionary) on first use. If
-  the portal refuses or does not answer for the catalogue then, the server uses the one
-  recorded on 2026-08-02 that ships inside it, and marks the answer as recorded.
-- `tn-environnement-mcp` scrapes its open-data page on first use.
-- `tn-interieur-mcp` crawls its index (21 pages per language) on first use.
-- `tn-publications-mcp` reads one page and one file the first time a series or the newest bulletin is
-  asked for, and up to 20 pages of the ministry's list for an older bulletin.
+| Program | On first use it reads |
+|---|---|
+| `tn-ins-mcp` | its catalogue and the 2.3 MB indicator dictionary. If the portal refuses, it uses the catalogue recorded on 2026-08-02 that ships inside it, and says so |
+| `tn-environnement-mcp` | the ministry's open-data page |
+| `tn-interieur-mcp` | its index, 21 pages per language |
+| `tn-publications-mcp` | one page and one file for a series or the newest bulletin; up to 20 pages of the ministry's list for an older bulletin |
 
-`tn-ins-mcp` opens its disk cache at startup when `TN_INS_CACHE_DIR` is set. It takes an
-operating-system lock on `.owner.lock` (`DiskStore::open`). A second process on the same
-directory gets `CacheError::AlreadyOwned`, logs a warning and runs from memory, so it cannot
-corrupt the first one's state. The kernel releases the lock when its process ends, however it
-ends, so a crash leaves nothing to delete by hand.
+`tn-ins-mcp` opens its disk cache at startup when `TN_INS_CACHE_DIR` is set. The other servers cache in memory.
 
-`tn-ins-mcp` also checks the directory first. A directory that belongs to another user, or that
-group or others can write to, is refused and the server runs from memory (`DEPLOYMENT.md`,
-"The cache directory is checked"). The other servers cache in memory.
+| The cache directory | Then |
+|---|---|
+| is free | the program takes an operating-system lock on `.owner.lock` (`DiskStore::open`). The kernel releases it when the process ends, so a crash leaves nothing to delete |
+| is held by another process | `CacheError::AlreadyOwned`: a warning, and the program runs from memory |
+| belongs to another user, or others can write to it | it is refused, and the program runs from memory (`DEPLOYMENT.md`, "The cache directory is checked") |
 
 ## How to confirm a server is up
 
@@ -80,45 +75,28 @@ Send one `tools/list` and one trivial tool call. The commands are in
 
 ## How a server treats a portal that is down
 
-A CKAN portal whose check fails is marked unavailable with a reason, which `list_portals`
-reports, and the server serves anyway. Failing the whole process because one of the four CKAN
-portals is down would make the common case (openculture 503s, transport timeouts) look like a
-total outage. The conformance suite builds the bundled server with
-`PortalRegistry::connect(&[])`, which has no portal at all, and expects a full tool surface.
-The per-portal binaries behave the same way: a binary that exits explains nothing, where one
-that serves can say why in `list_portals`.
+![A state diagram. At the start a portal is connecting while its first check runs. It becomes available when the check is answered and unavailable when it is not. Three requests in a row without an answer make an available portal unavailable. An unavailable portal is checked again every five minutes, or by the first call after five minutes, and becomes available when it answers. A portal that serves no HTTPS is refused when plaintext is refused, and is never contacted.](../assets/diagrams/portal-reachability.svg)
 
-The checks do not hold up startup. The CKAN servers answer `initialize` and `tools/list` at
-once and check the portals in the background. While a portal's first check runs, `list_portals`
-reports it as `reachability: connecting`, and a call to it waits up to ten seconds for the
-check before answering `portal_unavailable`, which is retryable.
-`servers/tn-opendata-mcp/tests/first_response.rs` starts the real binary with every portal
-blackholed and fails if the first answer takes more than five seconds.
+A CKAN server starts and serves even when every portal is down, because one dead portal of five is the common case. A
+binary that exits explains nothing; one that serves says why in `list_portals`. `initialize` and `tools/list` are
+answered at once, before any check ends.
 
-A portal that is down is checked again every five minutes, give or take a minute, and by the
-first call that needs it once five minutes have passed since its last check. One that comes
-back is used without a restart, logged as `portal recovered`, and compared with the capability
-baseline then, as it would have been at startup.
+| State in `list_portals` | How it is reached | What a call gets |
+|---|---|---|
+| `connecting` | the first check runs in the background | it waits up to ten seconds, then `portal_unavailable`, which is retryable |
+| available | the check is answered | the portal's answer |
+| unavailable, with a reason | the first check fails, or three requests in a row get no answer | `portal_unavailable`. The portal is checked again every five minutes, give or take a minute, and by the first call once five minutes have passed |
+| `refused` | the portal serves no HTTPS, and `TN_REFUSE_PLAINTEXT=1` is set, or the server is in remote mode without `TN_REFUSE_PLAINTEXT=0` | a refusal. The portal is never contacted |
 
-A portal that stops answering is noticed. Three requests in a row that get no answer mark an
-available portal unavailable, with the last failure and its cause as the reason. The portal is
-then checked again five minutes later like any other. A request gets no answer when it:
+| This counts as no answer | This does not |
+|---|---|
+| a request that failed after its retries on timeouts, refused connections or 5xx answers | any answer, a 404 included: it starts the count again |
+| one that `search` cut off at its twenty-two second budget while it was on the wire | one that only waited in this server's own request limit: `source_status` reports it as `failed` and says so |
+| | the download of a resource file |
 
-- failed after its retries on timeouts, refused connections or 5xx answers; or
-- was cut off by `search` at its twenty-second budget for each portal while the request was
-  on the wire.
-
-Any answer in between starts the count again, a 404 included, because it came from a portal
-that answered. Downloads of resource files do not count either way.
-
-A search whose request only waited in this server's own per-host request limit, and was never
-sent before its budget ended, is not counted. `source_status` reports it as `failed`, saying
-it waited for this server's request limit.
-
-A refused portal is not checked. With `TN_REFUSE_PLAINTEXT=1`, or in remote mode unless it is
-`0`, a portal that serves no HTTPS is reported by `list_portals` as `reachability: refused`,
-with the reason, and is never contacted or re-checked. The start-up log line counts refused
-portals separately.
+A portal that comes back is used without a restart, logged as `portal recovered` and compared with the capability
+baseline. `servers/tn-opendata-mcp/tests/first_response.rs` starts the real program with every portal blackholed and
+fails if the first answer takes more than five seconds.
 
 ## Expected startup failures and what they mean
 

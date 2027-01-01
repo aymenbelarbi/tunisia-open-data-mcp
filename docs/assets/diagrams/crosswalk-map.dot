@@ -1,0 +1,19 @@
+// title: Two words are related, never merged
+// alt: Two institutions use different words for what may be the same thing. Each pair gets one of five relations, which are exact, broader, narrower, related and not equivalent, with the evidence read. If the evidence settles it the entry is reviewed, otherwise it is unresolved. An answer keeps both values and says which relation holds.
+digraph crosswalk_map {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  a [kind=doc label=<<B>Word A</B><BR/><small>institution A</small>>];
+  b [kind=doc label=<<B>Word B</B><BR/><small>institution B</small>>];
+  r [kind=step label=<<B>One of five relations</B><BR/><small>with the evidence</small>>];
+  ok [kind=ok label=<<B>Both values kept</B><BR/><small>with the relation named</small>>];
+  no [kind=stop label=<<B>One merged value</B>>];
+
+  a -> r;
+  b -> r;
+  r -> ok;
+  r -> no [kind=no];
+}

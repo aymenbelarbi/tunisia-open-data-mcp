@@ -1,0 +1,25 @@
+// title: One process and one cache for each organisation
+// alt: Each organisation runs its own process with its own cache, and every caller that passes the edge gets every tool. Two organisations never share a process. There are no customers, tiers, quotas or billing.
+digraph adr_0008_one_operator {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Organisation A</B>>];
+  b [kind=actor label=<<B>Organisation B</B>>];
+  pa [kind=program label=<<B>Its own process</B><BR/><small>every tool for every caller</small>>];
+  pb [kind=program label=<<B>Its own process</B><BR/><small>every tool for every caller</small>>];
+  ca [kind=store label=<<B>Its own cache</B>>];
+  cb [kind=store label=<<B>Its own cache</B>>];
+  x [kind=stop label=<<B>A shared process</B>>];
+  y [kind=stop label=<<B>Tiers, quotas, billing</B>>];
+
+  a -> pa;
+  b -> pb;
+  pa -> ca;
+  pb -> cb;
+  a -> x [kind=no];
+  b -> x [kind=no];
+  pb -> y [kind=no];
+}

@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#610](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/610) |
 
+![When the publisher runs a server of its own, as the World Bank and the UN Statistics Division do, the user guide links to it. When the publisher has none, as with the Humanitarian Data Exchange, UN Comtrade and Eurostat, this project reads it. A server kept by a third party is not linked. Figures of two sources stand side by side and are never merged.](../../assets/diagrams/adr-0027-link-or-read.svg)
+
 ## Context and problem
 
 A Tunisian figure often has a counterpart abroad: the partner country's record of the same trade, or
@@ -37,11 +39,11 @@ Servers by third parties exist for all three.
 
 ## Options considered
 
-- **A: read them all.** One install answers everything. Six adapters would repeat what two official
-  servers already do.
-- **B: link to them all.** No upkeep. Partner trade records and the humanitarian catalogue would have
-  only servers by third parties, whose care this project cannot vouch for.
-- **C (chosen): link where the publisher runs a server, read where it does not.**
+| Option | Taken |
+|---|---|
+| A. Read them all. One install answers everything. Six adapters would repeat what two official servers already do | no |
+| B. Link to them all. No upkeep. Partner trade records and the humanitarian catalogue would have only servers by third parties, whose care this project cannot vouch for | no |
+| C. Link where the publisher runs a server, read where it does not | **yes** |
 
 ## Decision
 

@@ -1,0 +1,23 @@
+// title: What happens to a PDF that is hard to read
+// alt: A decision tree for a PDF. If the file itself is too costly, refers to itself without end, or is encrypted in a way that hides its size, it is refused with budget_exceeded. If one page would take more than 256 megabytes, or the parser fails on it, that page is left out and named and the others are read. Otherwise the whole text is returned. Pictures cost nothing, because their data is overwritten first.
+digraph pdf_refusals {
+  // @style
+  rankdir=TB;
+  nodesep=0.4;
+  ranksep=0.38;
+
+  a [kind=doc label=<<B>A PDF</B><BR/><small>pictures blanked first</small>>];
+  b [kind=decision label=<Is the whole file<BR/>too costly to<BR/>parse?>];
+  c [kind=stop label=<<B>Refused</B><BR/><small><code>budget_exceeded</code></small>>];
+  d [kind=decision label=<Is one page too<BR/>costly, or does it<BR/>fail?>];
+  e [kind=step label=<<B>That page left out</B><BR/><small>and named in the answer</small>>];
+  f [kind=ok label=<<B>The text, page by page</B>>];
+  { rank=same; b; c; }
+
+  a -> b;
+  b -> c [label=<yes> kind=no];
+  b -> d [label=<no>];
+  d -> e [label=<yes>];
+  d -> f [label=<no>];
+  e -> f [label=<the others>];
+}

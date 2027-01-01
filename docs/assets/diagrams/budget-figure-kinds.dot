@@ -1,0 +1,20 @@
+// title: Three figures for one budget year
+// alt: A state diagram of the figure for one year. It starts as a plan, in the budget law voted in the December before. An amended law can change it during the year. After the year it becomes a result. The ministry does not say when a result is final, so a citation gives the date it was read.
+digraph budget_figure_kinds {
+  // @style
+  rankdir=LR;
+  ranksep=0.5;
+  nodesep=0.5;
+
+  i [class="k-plain" shape=none fixedsize=true width=0.17 height=0.17 margin=0 label=<<FONT POINT-SIZE="34"><B>•</B></FONT>>];
+  b [kind=step label=<<B>Budget law</B><BR/><small>a plan, voted before the year</small>>];
+  m [kind=step label=<<B>Amended law</B><BR/><small>a new plan, during the year</small>>];
+  r [kind=step label=<<B>Result</B><BR/><small>what happened</small>>];
+  { rank=same; b; }
+  { rank=same; m; }
+
+  i -> b;
+  b -> m [label=<if it is changed>];
+  m -> r [label=<after the year>];
+  b -> r [label=<after the year>];
+}

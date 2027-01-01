@@ -1,16 +1,14 @@
 # Tunisia Open Data MCP Architecture Map
 
-This page maps the repository: its layout, crates, binaries, tools, tests, fixtures, scripts,
-workflows and branches. A contributor reads it to find where a change belongs.
+This page maps the repository: its layout, crates, binaries, tools, tests, fixtures, scripts, workflows and branches. A
+contributor reads it to find where a change belongs.
 
-The lists below are derived from the tree. Each one is a transcription of what exists, not a
-plan. When the document and the tree disagree, the tree is right and this file is a bug.
-Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
-`crates/*/Cargo.toml`, `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and
-`tests/conformance/golden/tool-surface.txt`. Do not edit them by hand.
+The lists are derived from the tree by `./scripts/regenerate-inventories.sh`, which reads `crates/*/Cargo.toml`,
+`servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and `tests/conformance/golden/tool-surface.txt`. Do not edit them
+by hand. When the document and the tree disagree, the tree is right and this file is a bug.
 
 <!-- derived-stamp:start -->
-Derived from the tree: 12 crates, 9 binaries, 41 tools,
+Derived from the tree: 12 crates, 9 binaries, 43 tools,
 26 scripts, 8 workflows, 97 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
@@ -60,8 +58,8 @@ There is no `output/` directory. Release artifacts are produced into `dist/` by
 | D. Binaries | Process entry points; portal selection only | `servers/*` |
 | E. Tests, docs, release | Conformance, fixtures, specs, packaging | `tests/`, `docs/`, `scripts/`, `.github/` |
 
-Layer C is not uniform, and that is deliberate. The four CKAN portals differ only by
-profile, so one server crate serves all four. INS and the environment ministry each have
+Layer C is not uniform, and that is deliberate. The five CKAN portals differ only by
+profile, so one server crate serves all of them. INS and the environment ministry each have
 a single consumer, so their tools live in their own client crate rather than in a
 one-portal server crate that would exist only for symmetry.
 
@@ -82,7 +80,7 @@ one-portal server crate that would exist only for symmetry.
 | `tn-html-crawl` | HTML discovery and crawling for the Tunisian portals that expose no API (CakePHP, Django, TYPO3), and the environment and interior MCP servers built on them. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-ins-client` | Plain-XML-over-HTTP client for the INS Prognoz statistics portal, XXE-safe by construction, and the MCP server built on it. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
 | `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-http`, `tn-observability` |
-| `tn-ckan-server` | The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Four portals share one implementation. | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
+| `tn-ckan-server` | The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Five portals share one implementation. | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-publications` | Tunisian public bodies that publish files on their own sites: which publications there are, how their tables and texts are read, and the MCP server that answers from them. | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 <!-- derived-crates:end -->
 
@@ -110,7 +108,7 @@ server publishes is § 6.
 | `tn-interieur-mcp` | 5 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 | `tn-openculture-mcp` | 13 | `tn-ckan-server` |
 | `tn-opendata-mcp` | 20 | `tn-ckan-server` |
-| `tn-publications-mcp` | 6 | `tn-mcp-remote`, `tn-observability`, `tn-publications`, `tn-tabular` |
+| `tn-publications-mcp` | 8 | `tn-mcp-remote`, `tn-observability`, `tn-publications`, `tn-tabular` |
 | `tn-transport-mcp` | 13 | `tn-ckan-server` |
 <!-- derived-binaries:end -->
 
@@ -134,21 +132,19 @@ MCP-06 (interior) is built: `tn-interieur-mcp` landed in M5. No binary exists fo
 
 ## 5. Binary strategy
 
-Both shapes ship, from one workspace. `tn-opendata-mcp` bundles the four CKAN portals and
-is the default artifact. `tn-datagovtn-mcp` (`catalog.data.gov.tn`), `tn-agridata-mcp`
-(`catalog.agridata.tn`), `tn-transport-mcp` (`catalogue-data.transport.tn`) and
-`tn-openculture-mcp` (`www.openculture.gov.tn`) are the same implementation pinned to one
-portal each, for debugging and specialist installs. The three other portals each have
-their own binary because they share no client with the CKAN four: `tn-ins-mcp`
-(`dataportal.ins.tn`), `tn-environnement-mcp` (`www.environnement.gov.tn`) and
-`tn-interieur-mcp` (`opendata.interieur.gov.tn`). `tn-publications-mcp` is the one binary for
-public bodies that put files on their own sites, whoever they are; it reads
-`www.finances.gov.tn` and `www.energiemines.gov.tn` so far.
+One workspace ships two shapes: one program for several portals, and one program for one source.
 
-The bundle does more than save an install. The national catalogue harvests the sector
-portals, so when one portal is down its error can name the national catalogue as a place to
-try, which a single-portal binary cannot. The server does not re-run the call there; the
-caller does ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)).
+| Program | Reads | For |
+|---|---|---|
+| `tn-opendata-mcp` | the five CKAN portals | the default. It can name the national catalogue as a place to try when a sector portal is down, because that catalogue harvests the others; the caller makes the call ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)) |
+| `tn-datagovtn-mcp` | `catalog.data.gov.tn` | the same code pinned to one portal, for debugging and specialist installs |
+| `tn-agridata-mcp` | `catalog.agridata.tn` | the same |
+| `tn-transport-mcp` | `catalogue-data.transport.tn` | the same |
+| `tn-openculture-mcp` | `www.openculture.gov.tn` | the same |
+| `tn-ins-mcp` | `dataportal.ins.tn` | its own client: the portal is not CKAN |
+| `tn-environnement-mcp` | `www.environnement.gov.tn` | the same |
+| `tn-interieur-mcp` | `opendata.interieur.gov.tn` | the same |
+| `tn-publications-mcp` | public bodies that put files on their own sites: the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal, the statistics institute's own site, Eurostat and UN Comtrade, and an association's water observatory | one program for all of them ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)) |
 
 ## 6. Tool surface
 
@@ -163,7 +159,7 @@ which fails CI on any rename, and the counts are asserted against the README.
 | `tn-ins-mcp` | `describe_ins_cube`, `fetch`, `get_ins_observations`, `list_ins_cubes`, `search`, `search_ins_indicators` |
 | `tn-interieur-mcp` | `fetch`, `get_administrative_divisions`, `get_interior_dataset`, `search`, `search_interior_datasets` |
 | `tn-opendata-mcp` | `fetch`, `find_agricultural_cooperatives`, `find_crop_production_data`, `find_cultural_events`, `find_cultural_sites`, `find_taxi_lines`, `find_transport_stops`, `find_water_resource_data`, `get_climate_observations`, `get_dataset_metadata`, `get_resource_schema`, `list_climate_stations`, `list_organizations`, `list_portals`, `list_themes`, `query_tabular_dataset`, `read_pdf_resource`, `read_tabular_resource`, `search`, `search_tunisian_open_data` |
-| `tn-publications-mcp` | `fetch`, `list_publication_issues`, `list_publications`, `read_publication_table`, `read_publication_text`, `search` |
+| `tn-publications-mcp` | `fetch`, `get_foreign_trade`, `list_publication_issues`, `list_publications`, `read_publication_table`, `read_publication_text`, `search`, `search_public_procurement` |
 <!-- derived-tools:end -->
 
 Portal-specific tools stay in their owning crate. The culture, transport and climate
@@ -319,7 +315,7 @@ in required CI: several portals are measurably flaky and would produce false fai
 <!-- derived-fixtures:start -->
 ```text
 fixtures/
-├── ckan/     18 files
+├── ckan/     24 files
 ├── csv/      2 files
 ├── html/     2 files
 ├── http/     1 file
@@ -327,7 +323,7 @@ fixtures/
 ├── offline/  4 files
 ├── pdf/      1 file
 ├── portals/  3 files
-├── publications/ 72 files
+├── publications/ 110 files
 ├── tls/      12 files
 ├── tsv/      1 file
 └── xlsx/     2 files

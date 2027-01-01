@@ -1,0 +1,17 @@
+// title: How to read a red job on GitHub
+// alt: A decision tree. A red job whose runner id is zero, which has no steps, or whose run ended in seconds was given no runner and says nothing about the commit. A red job with a real runner and a full list of steps failed on its merits and has to be fixed.
+digraph red_job {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.5;
+
+  r [kind=doc label=<<B>Red job</B>>];
+  d [kind=decision label=<Did a runner<BR/>execute its steps?>];
+  n [kind=stop label=<<B>No verdict</B><BR/><small>no runner was given</small>>];
+  f [kind=step label=<<B>It failed on its merits</B><BR/><small>read the log and fix it</small>>];
+
+  r -> d;
+  d -> n [label=<no> kind=no];
+  d -> f [label=<yes>];
+}

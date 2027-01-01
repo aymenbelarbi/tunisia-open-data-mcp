@@ -13,6 +13,8 @@ location and date. Whether any column holds personal data in the legal sense, wh
 relaying it is processing, and what follows from that, are questions for a lawyer
 qualified in Tunisian law and are not answered here.
 
+![Every column name of every recorded schema was matched against words for a name, a contact or a person, in French and English. Each match was then read with its dataset and set aside, as a place, an installation or a count, or given one of three classes. No portal was asked and no cell value was read. Arabic headers were not matched.](../assets/diagrams/register-method.svg)
+
 ## Classes
 
 Four classes, taken from ADR-0013. A class is a statement about a *column name and the

@@ -288,6 +288,22 @@ const ASSEMBLERS: &[Assembler] = &[
         portal_text: true,
     },
     Assembler {
+        tool: "get_foreign_trade",
+        modules: &[Module {
+            path: "crates/tn-publications/src/server.rs",
+            source: include_str!("../../../crates/tn-publications/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "search_public_procurement",
+        modules: &[Module {
+            path: "crates/tn-publications/src/server.rs",
+            source: include_str!("../../../crates/tn-publications/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
         tool: "read_publication_text",
         modules: &[Module {
             path: "crates/tn-publications/src/server.rs",

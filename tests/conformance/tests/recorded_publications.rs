@@ -78,7 +78,14 @@ fn no_recording_names_the_employee_who_made_it() {
                     "{shown}: a metadata stream may name the author; remove it"
                 );
             }
-            "html" => {}
+            // Text without properties.
+            "html" | "json" | "csv" => {}
+            // Made here: no workbook of the statistics institute was opened.
+            "xlsx" => assert!(
+                path.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("made-for-a-test")),
+                "{shown}: an author may stand in its properties"
+            ),
             other => panic!("{shown}: say here how a .{other} file is checked"),
         }
     }
@@ -94,7 +101,11 @@ fn every_recording_is_described_and_every_description_has_a_file() {
         .collect();
     let mut present: Vec<String> = recordings()
         .iter()
-        .map(|p| p.strip_prefix(&folder).unwrap().display().to_string())
+        // The README writes `/`, and Windows shows a path with `\`.
+        .map(|p| {
+            let shown = p.strip_prefix(&folder).unwrap().display().to_string();
+            shown.replace('\\', "/")
+        })
         .collect();
     let mut described: Vec<String> = described.into_iter().map(str::to_owned).collect();
     present.sort();
@@ -105,9 +116,22 @@ fn every_recording_is_described_and_every_description_has_a_file() {
 /// The template asks eight questions of every new source, and an empty answer is not allowed.
 #[test]
 fn every_site_answers_the_eight_questions() {
-    let record =
-        std::fs::read_to_string(root().join("docs/07-reference/RECON-2026-12-27.md")).unwrap();
-    for site in ["1. The finance", "2. The energy", "3. The agriculture"] {
+    let read = |name: &str| std::fs::read_to_string(root().join("docs/07-reference").join(name));
+    let record = [
+        read("RECON-2026-12-27.md").unwrap(),
+        read("RECON-2027-01-01.md").unwrap(),
+    ]
+    .join("\n");
+    for site in [
+        "1. The finance",
+        "2. The energy",
+        "3. The agriculture",
+        "2. The Humanitarian",
+        "3. The Central Bank",
+        "4. Public procurement",
+        "5. The statistics institute",
+        "6. What partner countries",
+    ] {
         let section = record.split(&format!("## {site}")).nth(1).expect(site);
         let section = section.split("\n## ").next().unwrap();
         for question in [
@@ -120,11 +144,16 @@ fn every_site_answers_the_eight_questions() {
             "7. Limits.",
             "8. Not examined.",
         ] {
-            let answer = section
-                .split(&format!("**{question}**"))
-                .nth(1)
+            // `**4. Size.**` in the first document, `4. **Size.**` in the second.
+            let (number, name) = question.split_once(' ').unwrap();
+            let answer = [format!("**{question}**"), format!("\n{number} **{name}**")]
+                .iter()
+                .find_map(|heading| section.split(heading.as_str()).nth(1))
                 .unwrap_or_else(|| panic!("{site} site does not answer {question}"));
-            let answer = answer.split("\n**").next().unwrap().trim();
+            let answer = answer.split("\n**").next().unwrap();
+            let next: usize = number.trim_end_matches('.').parse().unwrap();
+            let next = format!("\n{}. **", next + 1);
+            let answer = answer.split(next.as_str()).next().unwrap().trim();
             assert!(answer.len() > 20, "{site}: {question} has no answer");
         }
     }

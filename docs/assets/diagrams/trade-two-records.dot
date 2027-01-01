@@ -1,0 +1,23 @@
+// title: One shipment, recorded twice
+// alt: Goods leave Tunisia for Spain. Tunisia's statistics institute records them as an export. Spain records them as an import, which Eurostat publishes. UN Comtrade does the same for other countries. The program gives each record with its own unit and says why the two differ. It computes no difference and calls neither record wrong.
+digraph trade_two_records {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.45;
+
+  g [kind=plain label=<Goods go from Tunisia to a<BR/>partner country>];
+  tn [kind=portal label=<<B>Tunisia's record</B><BR/><small><code>ins/trade</code>, in dinars</small>>];
+  eu [kind=portal label=<<B>Partner's record, EU</B><BR/><small><code>eurostat/trade</code>, in euros</small>>];
+  un [kind=portal label=<<B>Partner's record, others</B><BR/><small><code>comtrade/trade</code>, in US<BR/>dollars</small>>];
+  ans [kind=program label=<<code>get_foreign_trade</code><BR/><small>one source a call, its own<BR/>unit</small>>];
+  note [kind=ok label=<<B>Both figures stand</B><BR/><small>with the reasons they differ</small>>];
+
+  g -> tn;
+  g -> eu;
+  g -> un;
+  tn -> ans;
+  eu -> ans;
+  un -> ans;
+  ans -> note;
+}

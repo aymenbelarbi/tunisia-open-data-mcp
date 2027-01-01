@@ -1,0 +1,28 @@
+// title: How far back a climate question reads
+// alt: An activity diagram. The tool reads the newest 2,000 rows of the station. Without a start date it answers from them. With one it reads older pages, until it meets a row older than the start, the station has no more rows, or five pages are read. After five pages it says that the window was not reached.
+digraph climate_pages {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.3;
+
+  i [class="k-plain" shape=none fixedsize=true width=0.17 height=0.17 margin=0 label=<<FONT POINT-SIZE="34"><B>•</B></FONT>>];
+  r [kind=step label=<<B>Read the newest 2,000 rows</B>>];
+  q [kind=decision label=<Is a start date<BR/>asked for?>];
+  o [kind=decision label=<A row older than<BR/>it, or no more<BR/>rows?>];
+  p [kind=decision label=<Five pages read?>];
+  m [kind=step label=<<B>Read the 2,000 rows before</B>>];
+  ok [kind=ok label=<<B>Answer</B><BR/><small>the window is complete</small>>];
+  cut [kind=stop label=<<B>Answer, with a caveat</B><BR/><small>window_not_reached</small>>];
+  { rank=same; p; cut; }
+
+  i -> r;
+  r -> q;
+  q -> o [label=<yes>];
+  q -> ok [label=<no>];
+  o -> ok [label=<yes>];
+  o -> p [label=<no>];
+  p -> cut [label=<yes> kind=no];
+  p -> m [label=<no>];
+  m -> o [kind=back];
+}

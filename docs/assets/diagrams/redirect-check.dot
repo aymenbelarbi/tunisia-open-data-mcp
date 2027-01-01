@@ -1,0 +1,38 @@
+// title: What is checked on every hop
+// alt: The first address and each redirect pass the same checks before a request is sent: the host is on the allowlist, the port is the default one of its scheme, the scheme is not weaker than before, no more than five redirects were followed, and the name resolves to a public address. One failure refuses the request, and the target is never asked.
+digraph redirect_check {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.32;
+
+  u [kind=doc label=<<B>An address</B><BR/><small>the first, or a redirect</small>>];
+  a [kind=decision label=<Is the host on the<BR/>allowlist?>];
+  b [kind=decision label=<Is it the default<BR/>port?>];
+  c [kind=decision label=<Still HTTPS, if it<BR/>was?>];
+  d [kind=decision label=<Within five<BR/>redirects?>];
+  e [kind=decision label=<Is the address<BR/>public?>];
+  s [kind=ok label=<<B>The request is sent</B>>];
+  x1 [kind=stop label=<<B>Not a known host</B><BR/><small><code>HostNotAllowed</code></small>>];
+  x2 [kind=stop label=<<B>Another service</B><BR/><small><code>PortNotAllowed</code></small>>];
+  x3 [kind=stop label=<<B>Encryption lost</B><BR/><small><code>RedirectDowngradedToPlaintext</code></small>>];
+  x4 [kind=stop label=<<B>A loop</B><BR/><small><code>TooManyRedirects</code></small>>];
+  x5 [kind=stop label=<<B>A private address</B><BR/><small><code>AddressNotPublic</code></small>>];
+  { rank=same; a; x1; }
+  { rank=same; b; x2; }
+  { rank=same; c; x3; }
+  { rank=same; d; x4; }
+  { rank=same; e; x5; }
+
+  u -> a;
+  a -> b [label=<yes>];
+  b -> c [label=<yes>];
+  c -> d [label=<yes>];
+  d -> e [label=<yes>];
+  e -> s [label=<yes>];
+  a -> x1 [label=<no> kind=no];
+  b -> x2 [label=<no> kind=no];
+  c -> x3 [label=<no> kind=no];
+  d -> x4 [label=<no> kind=no];
+  e -> x5 [label=<no> kind=no];
+}

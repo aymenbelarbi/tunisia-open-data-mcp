@@ -1,0 +1,23 @@
+// title: One answer from four datasets of the interior ministry
+// alt: A data-flow diagram. Four datasets of the interior ministry are joined by governorate: the delegations by name, 264 in all; the number of delegations, 274 in all; the number of sectors, 2,084; and the 24 capitals with their coordinates. The answer has 24 governorates and both delegation counts, each with the dataset that states it. A dataset that does not answer is named and its totals are left out.
+digraph governorates_join {
+  // @style
+  rankdir=LR;
+  nodesep=0.2;
+  ranksep=0.65;
+
+  a [kind=store label=<<B>Delegations by name</B><BR/><small>264</small>>];
+  b [kind=store label=<<B>Number of delegations</B><BR/><small>274</small>>];
+  c [kind=store label=<<B>Number of sectors</B><BR/><small>2,084</small>>];
+  d [kind=store label=<<B>Capitals</B><BR/><small>24, with coordinates</small>>];
+  j [kind=program label=<<B>get_administrative_divisions</B><BR/><small>joins them by governorate</small>>];
+  o [kind=ok label=<<B>24 governorates</B><BR/><small>both counts, each with its<BR/>dataset</small>>];
+  n [kind=stop label=<<B>Dataset named</B><BR/><small>its totals are absent, not<BR/>zero</small>>];
+
+  a -> j;
+  b -> j;
+  c -> j;
+  d -> j;
+  j -> o;
+  j -> n [label=<no answer> kind=no];
+}

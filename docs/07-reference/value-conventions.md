@@ -7,6 +7,8 @@ here is a legal or statistical conclusion. The page leaves the states a missing 
 [value-states.md](value-states.md), and each tool's arguments and result fields to
 [the tool reference](../04-ops-reference/TOOL-REFERENCE.md).
 
+![One module reads all numbers. Arabic-Indic digits are read as the digits they stand for. Text that can be read in one way only becomes a number and its text stays beside it. Text that is empty, ambiguous such as 1,234, a percentage, a code such as 007, or not a number gets no number and keeps its text with the reason.](../assets/diagrams/text-to-number.svg)
+
 ## Contents
 
 - [One grammar for numbers and dates](#one-grammar-for-numbers-and-dates-tn_mcp_commonnumber-tn_mcp_commondate)
@@ -24,37 +26,43 @@ here is a legal or statistical conclusion. The page leaves the states a missing 
 
 ## One grammar for numbers and dates (`tn_mcp_common::number`, `tn_mcp_common::date`)
 
-One module decides whether text is a number, and one whether it is a date. Spreadsheet
-cells (`Cell::as_f64`, column type inference), climate readings, INS values, place and
-Interior-capital coordinates and the Interior division counts all call it; no other place
-converts text to a number. A refusal has a name (`Reject`: `empty`, `ambiguous`, `percent`,
-`non_finite`, `code`, `not_a_number`), and the text the source wrote is always kept beside any
-number read from it. Nothing is converted, scaled or localised: `12%` is refused as `percent`
-rather than read as 12.
+One module decides whether text is a number, and one whether it is a date. Spreadsheet cells (`Cell::as_f64`, column type
+inference), climate readings, INS values, place and Interior-capital coordinates and the Interior division counts all call it;
+no other place converts text to a number. The text the source wrote is always kept beside any number read from it. Nothing is
+converted, scaled or localised: `12%` is refused as `percent` rather than read as 12.
 
-Two readers share the module. `read_number` is the general one, for a cell whose meaning is
-not known; its grammar is in the next section. `read_decimal` is for a field that is a decimal
-by its nature, a coordinate or a part of one: a comma there is the point (`36,123` is 36.123),
-a leading zero is allowed (`05` minutes), and grouping, an exponent and non-finite words are
-refused. `parse_count` reads a whole non-negative count (`24`, `05`, `1 234`).
+![A decision tree for the text of one cell. Empty text is null. A leading zero as in 007 makes it a code. A percent sign, an exponent or a word such as NaN makes it text. One separator followed by exactly three digits, as in 1,234, can be read in two ways and stays text with a caveat. Everything else, such as 12,5 or 4 069 681, is a number, and its text stays beside it.](../assets/diagrams/number-decision.svg)
 
-Arabic-Indic digits (U+0660-0669 and U+06F0-06F9), the Arabic decimal separator (U+066B) and
-thousands separator (U+066C) and the Arabic percent sign (U+066A) are read as the ASCII
-characters they stand for, in both readers: `٣٤` is 34, `١٬٢٣٤` is ambiguous like `1,234`.
+| Reader | For | How it differs |
+|---|---|---|
+| `read_number` | a cell whose meaning is not known | the grammar of the next section |
+| `read_decimal` | a field that is a decimal by its nature, such as a coordinate | a comma is the point (`36,123` is 36.123), a leading zero is allowed (`05` minutes), and grouping, an exponent and non-finite words are refused |
+| `parse_count` | a whole count that is not negative | `24`, `05`, `1 234` |
 
-Dates are read by `read_date`: `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, optionally followed by a space or
-`T` and `HH:MM` or `HH:MM:SS` (fractional seconds dropped, a trailing `Z` accepted), with months,
-days (by month and leap year), hours, minutes and seconds range-checked. The time basis is the
-wall-clock as published: no zone is applied or converted, and an explicit offset is not a shape
-this reader accepts. A date is compared as an instant, and a bound covers its whole period: `to`
-of `2019-02` runs to 2019-02-28 23:59:59 (29 in a leap year), `from` of `2019-02` starts on the
-first.
+| Written with | Read as |
+|---|---|
+| Arabic-Indic digits (U+0660-0669, U+06F0-06F9) | the digits they stand for: `٣٤` is 34 |
+| The Arabic decimal separator (U+066B), thousands separator (U+066C) and percent sign (U+066A) | their ASCII equivalents, in both readers: `١٬٢٣٤` is ambiguous like `1,234` |
 
-Four consequences follow from the shared grammar. INS values read a comma decimal and grouped
-thousands, while an ambiguous `1,234` and a percent cell keep their text with no value and an
-exponent such as `1E3` is not read. Arabic-Indic digits read as numbers, which can type a column
-of them `integer`. A coordinate with a comma decimal is read as a decimal whatever follows the
-comma. Division counts accept grouped thousands.
+**What follows for each source**
+
+| Source | Consequence |
+|---|---|
+| INS values | a comma decimal and grouped thousands are read. An ambiguous `1,234` and a percent cell keep their text with no value, and an exponent such as `1E3` is not read |
+| A column of Arabic-Indic digits | it can be typed `integer` |
+| A coordinate with a comma | a decimal, whatever follows the comma |
+| Division counts | grouped thousands are accepted |
+
+**Dates** are read by `read_date`.
+
+| Rule | Detail |
+|---|---|
+| Shapes | `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, then optionally a space or `T` and `HH:MM` or `HH:MM:SS`. Fractional seconds are dropped and a trailing `Z` is accepted |
+| Range checks | months, days (by month and leap year), hours, minutes and seconds |
+| Time basis | the wall clock as published: no zone is applied or converted, and an explicit offset is not a shape this reader accepts |
+| Bounds | a bound covers its whole period |
+
+![How a short date is read as a bound. From 2019-02 starts on the first of February at midnight. To 2019-02 runs to the 28th of February at 23:59:59, the end of the month, and to the 29th in a leap year. A reading dated 2019-02-14 falls inside, and one of 1 March does not.](../assets/diagrams/date-bounds.svg)
 
 ## Numbers in spreadsheet and CSV cells (`tn-tabular`)
 
@@ -89,29 +97,24 @@ not consulted: a cell shown as `5.00` that holds 5 is returned as 5.
 
 ## Climate readings
 
-`get_climate_observations` reads the portal's text `valeur` with the same grammar, so `47,5` and
-`4 069 681` read, and an ambiguous `1,234` is no reading (it is counted among the unparseable
-values) rather than 1.234. The reading is returned as `value` and, beside it, the text as the
-portal wrote it as `raw_value`. A row with no `unite` has `unit: null`: the literal `unknown`
-is not written, and `null` is not a claim that the reading is unitless. In
-`list_climate_stations`, a measurement some of whose rows state no unit has
-`unit_not_stated: true` and the units that were stated; no placeholder is listed.
+`get_climate_observations` reads the portal's text `valeur` with the same grammar.
+
+| The portal wrote | The answer has |
+|---|---|
+| `47,5` or `4 069 681` | the number in `value`, and the text in `raw_value` |
+| `1,234` | no reading: it is counted among the unparseable values |
+| no `unite` | `unit: null`. The literal `unknown` is not written, and `null` is not a claim that the reading is unitless |
+| some rows of a measurement without a unit | in `list_climate_stations`, `unit_not_stated: true` and the units that were stated; no placeholder is listed |
 
 ## Dates
 
-- A workbook date cell is rendered as ISO 8601: `2023-03-15`, or `2023-03-15T23:59:59` when it
-  has a time (`.mmm` is added when it has milliseconds). A duration is `h:mm:ss`.
-- A date-formatted cell whose number is outside what a date can be (negative, or past
-  9999-12-31) is returned as `#INVALID_DATE:<the number>` and counted in a caveat. It is never
-  clamped to a plausible date.
-- Dates in text cells and in portal fields are returned as the portal wrote them. Patterns
-  seen in the recorded fixtures: ISO 8601 (`2023-03-15`), and `DD/MM/YYYY hh:mm:ss` for the
-  INS `TIMESTAMP`. No pattern is converted into another.
-- INS observation periods are the exception that adds a companion: the label stays as sent in
-  `period` (`2014`, `2.2014`, the two forms the portal documents), and a point also carries
-  `period_start` and `period_end` as ISO 8601 dates (`2014-01-01` and `2014-12-31`;
-  `2016-02-01` and `2016-02-29`). A label in any other form has no companion dates. These two
-  fields are declared `transformed` in `field_classes`.
+| Where the date is | What comes back |
+|---|---|
+| A workbook date cell | ISO 8601: `2023-03-15`, or `2023-03-15T23:59:59` when it has a time (`.mmm` is added when it has milliseconds) |
+| A duration | `h:mm:ss` |
+| A date-formatted cell whose number cannot be a date (negative, or past 9999-12-31) | `#INVALID_DATE:<the number>`, counted in a caveat. It is never clamped to a plausible date |
+| A text cell or a portal field | as the portal wrote it. The recorded fixtures hold ISO 8601 (`2023-03-15`), and `DD/MM/YYYY hh:mm:ss` for the INS `TIMESTAMP`. No pattern is converted into another |
+| An INS observation period | the label as sent in `period` (`2014`, `2.2014`, the two forms the portal documents), with `period_start` and `period_end` beside it: `2014-01-01` and `2014-12-31`; `2016-02-01` and `2016-02-29`. A label in any other form has no companion dates. The two fields are declared `transformed` in `field_classes` |
 
 ## Time zone
 
@@ -121,20 +124,27 @@ saving since 2008 (IANA time zone database, <https://data.iana.org/time-zones/tz
 
 ## Units and currency
 
-Units and currency are returned as published. INS writes the Tunisian dinar as both `DT` and
-`Dt`; both occur and neither is rewritten. No value is converted, scaled or rounded.
+Units and currency are returned as published. No value is converted, scaled or rounded.
 
-A series whose INS unit is exactly `Dt` or `DT` also carries `unit_currency: "TND"` (ISO 4217),
-and one whose unit is `millime` or `millimes` carries `unit_currency: "TND"` and
-`unit_is_subunit: true`: a millime is a thousandth of a dinar, it is only tagged, and a value
-in it is never converted to dinars. A unit in any other form (`Million de dinars`, `dinar`,
-`Hectare`) has neither field: no unit is guessed to be money. These fields are declared
-`transformed` in `field_classes`. The Arabic sibling fields (`title_ar`, `notes_ar`) are
-returned as published, each with a `_script` label (`title_ar_script`, `notes_ar_script`) computed
-from the letters of the text: `arabic` (only Arabic letters, U+0600 to U+06FF, U+0750 to U+077F, U+FB50 to U+FDFF
-and U+FE70 to U+FEFF), `latin` (only ASCII letters and U+00C0 to U+024F), `mixed` (both) or
-`other` (neither). The label states the script, not the language. A field with no Arabic letter
-also draws a caveat. On the interior server `title_ar` carries `title_ar_script` the same way.
+| The source wrote | Fields beside it |
+|---|---|
+| INS unit exactly `Dt` or `DT` (both occur, neither is rewritten) | `unit_currency: "TND"` (ISO 4217) |
+| INS unit `millime` or `millimes` | `unit_currency: "TND"` and `unit_is_subunit: true`. A millime is a thousandth of a dinar; it is only tagged, and never converted to dinars |
+| Any other form (`Million de dinars`, `dinar`, `Hectare`) | neither: no unit is guessed to be money |
+
+These fields are declared `transformed` in `field_classes`.
+
+The Arabic sibling fields (`title_ar`, `notes_ar`) are returned as published, each with a label of its script
+(`title_ar_script`, `notes_ar_script`) computed from the letters of the text. The interior server does the same for `title_ar`.
+
+| Label | The text has |
+|---|---|
+| `arabic` | only Arabic letters: U+0600 to U+06FF, U+0750 to U+077F, U+FB50 to U+FDFF and U+FE70 to U+FEFF |
+| `latin` | only ASCII letters and U+00C0 to U+024F |
+| `mixed` | both |
+| `other` | neither |
+
+The label states the script, not the language. A field with no Arabic letter also draws a caveat.
 
 ## How to read the rest of this page
 
@@ -176,6 +186,7 @@ tenants and billing is missing.
 | `get_administrative_divisions` | `crawled pages` |
 | `get_climate_observations` | `climate readings` |
 | `get_dataset_metadata` | `catalogue records` |
+| `get_foreign_trade` | `lines of trade` |
 | `get_ins_observations` | `ins observations` |
 | `get_interior_dataset` | `crawled pages` |
 | `get_resource_schema` | `catalogue records` |
@@ -200,6 +211,7 @@ tenants and billing is missing.
 | `search` on `tn-publications-mcp` | `documents` |
 | `search_ins_indicators` | `ins catalogue` |
 | `search_interior_datasets` | `crawled pages` |
+| `search_public_procurement` | `procurement notices` |
 | `search_tunisian_open_data` | `catalogue records` |
 
 ## The families
@@ -255,6 +267,32 @@ count of its returned cells in each state; a blank cell is `empty` there (see
 | Precision and rounding | None applied: the double the workbook stores, not the rounded number it shows. The deficit of 2025 is `-9249.05999999999` where the sheet shows −9,249.06. | implemented | `crates/tn-publications/src/finances.rs#figure` | `crates/tn-publications/tests/finances_workbooks.rs#every_number_is_served_or_named_as_not_served` |
 | Dates and periods | `columns[].year` is a calendar year read from the header, and `label` is the header as written. `status` says what the figure is: `budget_law`, `amended_budget_law`, `result`, `provisional` or `not_stated`. `months` names the months a bulletin's column covers, always from January, and is absent for a whole year. | implemented | `crates/tn-publications/src/finances.rs#read_columns` | `crates/tn-publications/tests/finances_workbooks.rs#sixty_three_columns_from_1986_to_the_budget_law_of_2026` |
 | Unit and scale | `million TND`, `fraction of GDP` (`0.055` is 5.5%) or `fraction`, read from the sheet and written out in English. Nothing is converted or scaled. | implemented | `crates/tn-publications/src/finances.rs#unit_of` | `crates/tn-publications/tests/finances_workbooks.rs#units_come_from_the_sheet` |
+
+### `lines of trade`
+
+`get_foreign_trade`. What one source recorded of Tunisia's trade in one product: [MCP-14](../02-server-specs/MCP-14-ins-tn-14.md) for the institute's record, [MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md) for the partners'.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A line has a country and its number, a period, a quantity and a value. Both are numbers, and their units are stated once for the answer. | implemented | `crates/tn-publications/src/trade.rs#TradeLine` | `crates/tn-publications/tests/trade.rs#a_line_of_the_institute_is_given_as_it_stands` |
+| Null and empty | A quantity or a value that the source leaves empty is `null`. A country without a line traded nothing that the source recorded, and no line of zero is made for it. | implemented | `crates/tn-publications/src/trade.rs#figure`, `crates/tn-publications/src/trade.rs#read_comtrade` | `crates/tn-publications/tests/trade.rs#a_line_that_is_not_there_is_not_found` |
+| Decimal and thousands | The institute's file has a comma for decimals and no thousands: `1340600,405` is read as 1340600.405. The two others send JSON numbers. A figure written in another way makes the file one that changed, and no line of it is given. | implemented | `crates/tn-publications/src/trade.rs#figure` | `crates/tn-publications/tests/trade.rs#another_file_than_the_known_one_is_refused` |
+| Precision and rounding | None applied. | implemented | `crates/tn-publications/src/trade.rs#TradeLine` | `crates/tn-publications/tests/trade.rs#a_hundred_lines_are_those_of_the_file` |
+| Dates and periods | `period` is a month, `2026-01`, or a year, `2024`, written in one way whoever recorded it. | implemented | `crates/tn-publications/src/trade.rs#read_eurostat`, `crates/tn-publications/src/trade.rs#read_comtrade` | `crates/tn-publications/tests/trade.rs#comtrade_gives_a_year_or_a_month_of_one_country_or_all` |
+| Unit and scale | `quantity_unit` and `value_unit`: kilograms and dinars for the institute, 100 kilograms and euros for Eurostat, kilograms and US dollars for UN Comtrade. Nothing is converted, so two records are not added up. | implemented | `crates/tn-publications/src/trade.rs#Records` | `crates/tn-publications/tests/trade.rs#a_member_state_s_record_is_given_with_why_it_differs` |
+
+### `procurement notices`
+
+`search_public_procurement`. Lines of the procurement portal's own lists, and the page of one award, read by the rules of [MCP-16](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md).
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | Every field of a notice is text, except `small_firms_only`, which is true or false. | implemented | `crates/tn-publications/src/procurement.rs#Notice` | `crates/tn-publications/tests/procurement.rs#every_notice_of_an_answer_is_given_as_it_stands` |
+| Null and empty | What the site leaves empty is absent from the notice. What is left out on purpose is named in `award.withheld`. | implemented | `crates/tn-publications/src/procurement.rs#read_lines`, `crates/tn-publications/src/procurement.rs#read_award` | `crates/tn-publications/tests/procurement.rs#a_person_who_won_is_not_named` |
+| Decimal and thousands | An amount is the text of the page and is not read as a number. | implemented | `crates/tn-publications/src/procurement.rs#read_award` | `crates/tn-publications/tests/procurement.rs#an_award_gives_its_amounts_and_its_firm` |
+| Precision and rounding | None applied: no amount is calculated. | implemented | `crates/tn-publications/src/procurement.rs#read_award` | `crates/tn-publications/tests/procurement.rs#an_award_gives_its_amounts_and_its_firm` |
+| Dates and periods | `published` and `closes` are as the site writes them. `published_from` and `published_to` take a day, a month or a year and go to the site. | implemented | `crates/tn-publications/src/procurement.rs#lines_at` | `crates/tn-publications/tests/procurement.rs#a_search_goes_to_the_site_with_its_words_and_days` |
+| Unit and scale | The page states the currency beside the amount, and it stays there. | implemented | `crates/tn-publications/src/procurement.rs#read_award` | `crates/tn-publications/tests/procurement.rs#an_award_gives_its_amounts_and_its_firm` |
 
 ### `ins observations`
 

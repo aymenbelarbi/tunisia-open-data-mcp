@@ -1,0 +1,31 @@
+// title: Where a new file goes
+// alt: A decision tree for a new file. Code that one program needs goes in its server folder or its own crate. Code that two consumers need, or a boundary that must be enforced, goes in a shared crate under crates. A document goes under docs, in the folder of its purpose, and is named in the index. A recorded answer goes under fixtures. Build output goes to target or dist and is not committed.
+digraph where_a_file_goes {
+  // @style
+  rankdir=TB;
+  nodesep=0.22;
+  ranksep=0.42;
+
+  q [kind=step label=<<B>A new file</B>>];
+  d1 [kind=decision label=<What is it?>];
+  c [kind=step label=<<B>Code</B>>];
+  d [kind=doc label=<<B>A document</B>>];
+  f [kind=store label=<<B>A recorded answer</B>>];
+  b [kind=stop label=<<B>Build output</B><BR/><small>never committed</small>>];
+  d2 [kind=decision label=<Two consumers, or a<BR/>boundary to<BR/>enforce?>];
+  s [kind=ok label=<<B>A crate in </B><code>crates/</code>>];
+  o [kind=ok label=<<B>The crate</B><BR/><small>that uses it</small>>];
+  x [kind=ok label=<<code>docs/</code><BR/><small>named in the index</small>>];
+  y [kind=ok label=<<code>fixtures/</code><BR/><small>one folder per format</small>>];
+
+  q -> d1;
+  d1 -> c;
+  d1 -> d;
+  d1 -> f;
+  d1 -> b [kind=no];
+  c -> d2;
+  d2 -> s [label=<yes>];
+  d2 -> o [label=<no>];
+  d -> x;
+  f -> y;
+}

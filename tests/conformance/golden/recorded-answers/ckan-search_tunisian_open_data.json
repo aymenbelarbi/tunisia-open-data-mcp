@@ -44,6 +44,7 @@
             "period_end": null,
             "period_start": null,
             "producer": "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche",
+            "publisher_kind": "public_body",
             "source_updated_at": null,
             "terms_ref": "data-gov-tn",
             "terms_refs": [
@@ -74,6 +75,7 @@
         "period_end": null,
         "period_start": null,
         "producer": null,
+        "publisher_kind": "public_body",
         "source_updated_at": null,
         "terms_ref": "data-gov-tn",
         "terms_refs": [

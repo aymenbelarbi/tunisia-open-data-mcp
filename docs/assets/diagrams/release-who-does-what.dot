@@ -1,0 +1,31 @@
+// title: Who does what in a release
+// alt: Four lanes. The maintainer puts the changelog and the version in one commit. The script on the maintainer's machine runs the gate, builds the archives, starts every program with no network and writes the manifest. If the manifest says the run is not releasable, nothing is published. If it does, the owner tags the commit and pushes the tag, and GitHub shows the release page with the files the owner attached.
+digraph release_who_does_what {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  lane_m [kind=actor shape=box fixedsize=true width=8.250 height=1.090 pos="297.0,-42.2!" label=""];
+  name_m [kind=plain fixedsize=true width=0.917 height=0.181 margin=0 pos="41.0,-42.2!" label=<<B>Maintainer</B>>];
+  lane_s [kind=actor shape=box fixedsize=true width=8.250 height=1.306 pos="297.0,-134.5!" label=""];
+  name_s [kind=plain fixedsize=true width=0.917 height=0.181 margin=0 pos="41.0,-134.5!" label=<<B>Script</B>>];
+  lane_o [kind=actor shape=box fixedsize=true width=8.250 height=0.903 pos="297.0,-220.0!" label=""];
+  name_o [kind=plain fixedsize=true width=0.917 height=0.181 margin=0 pos="41.0,-220.0!" label=<<B>Owner</B>>];
+  lane_g [kind=actor shape=box fixedsize=true width=8.250 height=0.833 pos="297.0,-288.5!" label=""];
+  name_g [kind=plain fixedsize=true width=0.917 height=0.181 margin=0 pos="41.0,-288.5!" label=<<B>GitHub</B>>];
+  i [class="k-plain" shape=none fixedsize=true width=0.17 height=0.17 margin=0 label=<<FONT POINT-SIZE="34"><B>•</B></FONT>> pos="142.0,-42.2!"];
+  a [kind=step label=<<B>One commit</B><BR/><small>changelog and<BR/>version</small>> pos="270.0,-42.2!"];
+  b [kind=step label=<<B>Gate, build,</B><BR/><B>start</B><BR/><small>every program, no<BR/>network</small>> pos="270.0,-134.5!"];
+  c [kind=decision label=<Releasable?> pos="398.0,-134.5!"];
+  x [kind=stop label=<<B>Stop</B><BR/><small>fix it, run again</small>> pos="398.0,-42.2!"];
+  t [kind=step label=<<B>Tag the commit</B><BR/><small>then push the tag</small>> pos="398.0,-220.0!"];
+  u [kind=step label=<<B>Attach the files</B><BR/><small>by hand, no way back</small>> pos="526.0,-220.0!"];
+  p [kind=ok label=<<B>Release page</B>> pos="526.0,-288.5!"];
+  i -> a;
+  a -> b;
+  b -> c;
+  c -> x [kind=no];
+  l25 [kind=plain fixedsize=true width=0.243 height=0.17 margin=0 fontsize=9 pos="409.8,-88.4!" label=<no>];
+  c -> t;
+  l27 [kind=plain fixedsize=true width=0.309 height=0.17 margin=0 fontsize=9 pos="412.1,-177.2!" label=<yes>];
+  t -> u;
+  u -> p;
+}

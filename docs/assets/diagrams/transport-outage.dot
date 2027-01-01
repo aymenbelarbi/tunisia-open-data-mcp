@@ -1,0 +1,24 @@
+// title: The transport catalogue since August 2026
+// alt: A timeline of the transport catalogue. 1 August 2026: it answers and holds 136 datasets. 5 October: its last answer. 12 October: it can no longer be reached. 11 and 21 December: still no answer. 1 January 2027: no answer in Tunis either, in four rounds.
+digraph transport_outage {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  a0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0,0!"];
+  a1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="540,0!"];
+  a0 -> a1;
+  d1 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="0.0,0!"];
+  c1 [kind=ok pos="0.0,46!" label=<<B>It answers</B><BR/><small>1 August 2026, 136<BR/>datasets</small>>];
+  d1 -> c1 [arrowhead=none];
+  d2 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="232.2,0!"];
+  c2 [kind=step pos="232.2,-46!" label=<<B>Last answer</B><BR/><small>5 October</small>>];
+  d2 -> c2 [arrowhead=none];
+  d3 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="253.8,0!"];
+  c3 [kind=stop pos="253.8,46!" label=<<B>Not reachable</B><BR/><small>since 12 October</small>>];
+  d3 -> c3 [arrowhead=none];
+  d4 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="480.6,0!"];
+  c4 [kind=stop pos="480.6,-46!" label=<<B>Asked again</B><BR/><small>11 and 21 December,<BR/>no answer</small>>];
+  d4 -> c4 [arrowhead=none];
+  d5 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="540.0,0!"];
+  c5 [kind=stop pos="540.0,46!" label=<<B>Asked in Tunis</B><BR/><small>1 January 2027,<BR/>four rounds, no<BR/>answer</small>>];
+  d5 -> c5 [arrowhead=none];
+}

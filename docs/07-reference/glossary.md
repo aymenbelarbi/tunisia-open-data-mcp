@@ -16,6 +16,8 @@ table for its field or no row in the second table. Portal identifiers (the `port
 `id` in a portal list) are named in [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md)
 and are not listed here.
 
+![A word that the interface defines, such as stale or answered, has its meaning in the first table of the glossary. A word that comes from a source is passed on as written and listed as source only. When two source words may name the same thing, the crosswalk says how they relate. A test fails when an interface word has no entry.](../assets/diagrams/value-of-a-word.svg)
+
 ## Interface terms
 
 `Field` is the output field the value appears in.
@@ -60,12 +62,17 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `monthly` | `how_often` | A publication with one file for each month. `list_publication_issues` lists them. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
 | `daily` | `how_often` | A publication with one file for most days, such as the rainfall reports. `list_publication_issues` lists those of one year at a time. | `docs/02-server-specs/MCP-13-onagri-nat-tn-13.md` | this project | 2026-12-28 |
 | `half_yearly` | `how_often` | A publication with one file for June and one for December. `list_publication_issues` lists them. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
+| `quarterly` | `how_often` | A publication with one line for the end of each quarter, such as the external debt. | `docs/02-server-specs/MCP-15-bct-gov-tn-15.md` | this project | 2027-01-01 |
+| `once` | `how_often` | A census or a survey, whose files are not replaced by newer ones. `list_publication_issues` lists them by name. | `docs/02-server-specs/MCP-14-ins-tn-14.md` | this project | 2027-01-01 |
+| `from_tunisia` | `flow` | Goods that Tunisia sold: its exports. In the record of another country these are its imports from Tunisia, and the answer still says `from_tunisia`. | `docs/02-server-specs/MCP-14-ins-tn-14.md` | this project | 2027-01-01 |
+| `to_tunisia` | `flow` | Goods that Tunisia bought: its imports, and the other country's exports, whoever recorded them. | `docs/02-server-specs/MCP-14-ins-tn-14.md` | this project | 2027-01-01 |
 | `source_error` | `reason` | A cell of a yearly series that holds a spreadsheet error, such as `#DIV/0!`. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
 | `unreadable` | `reason` | A cell of a yearly series that holds text where a number should be. | `docs/02-server-specs/MCP-11-finances-gov-tn-11.md` | this project | 2026-12-28 |
 | `annual` | `frequency` | An INS series with one value per year. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |
 | `quarterly` | `frequency` | An INS series with one value per quarter. The portal form it is read from was not observed by this project. | `docs/07-reference/value-conventions.md` | this project | 2026-12-22 |
 | `monthly` | `frequency` | An INS series with one value per month. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |
 | `measured` | `kind` | A DataStore coverage figure that was counted, with its date. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `account_needed` | `kind` | The portal answers row queries to account holders only, so none is made. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-01 |
 | `unsampled` | `kind` | A DataStore coverage figure that was never measured; no figure is guessed. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `missing` | `value_state` | No field, no row, or a JSON null. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
 | `empty` | `value_state` | Present and blank. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |

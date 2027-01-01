@@ -1,16 +1,14 @@
 # MCP-05 — openculture.gov.tn Culture Open Data
 
-`www.openculture.gov.tn` is the Tunisian culture portal. It publishes cultural institutions,
-events, heritage and statistics, and `tn-openculture-mcp` reads it. It runs CKAN 2.11.7, an
-upgrade recorded on 2026-12-11, and it is served over HTTP only, with no TLS. This page tells a
-reviewer or contributor what the portal holds, how the two domain tools place its rows, and
-what the plaintext transport means for what you send.
+`www.openculture.gov.tn` is the portal of the culture ministry: institutions, events, heritage and statistics.
+`tn-openculture-mcp` reads it, over plain HTTP, because the portal offers no TLS. This page is for a reviewer
+or a contributor.
 
 | | |
 |---|---|
 | Portal | http://www.openculture.gov.tn, HTTP only, no TLS available |
-| Platform | CKAN 2.11.7 since an upgrade between 2026-08 and 2026-12-11; CKAN 2.5.3 (2016-era) with DataStore and datapusher before it |
-| Program | `tn-openculture-mcp`, also one of the four portals of the bundled `tn-opendata-mcp` |
+| Platform | CKAN 2.11.7 on 2026-12-11, with DataStore |
+| Program | `tn-openculture-mcp`, also one of the five portals of the bundled `tn-opendata-mcp` |
 | Server code | `tn-ckan-server`, shared with MCP-01, MCP-02 and MCP-04; client `tn-ckan-client`, whose `CkanClientConfig` carries the action-path prefix (`/api/3/action/` here, as everywhere) |
 | Tools | 13: MCP-01's eleven generic tools (see its § 0.1) plus the two domain tools, which take no `portal` argument ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
 | Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |
@@ -29,9 +27,7 @@ what the plaintext transport means for what you send.
 
 ## 0.1 Tools: what the spec asked for and what ships
 
-Status of 2026-08-03, corrected through 2026-12-18. The program is built and merged. The
-generic CKAN tools are shared with MCP-01 (see its § 0.1). The two domain tools are specific
-to this portal.
+The program is built. The generic tools are those of MCP-01 (§ 0.1). Two more belong to this portal:
 
 | Spec name | Implemented as | Notes |
 |---|---|---|
@@ -40,197 +36,130 @@ to this portal.
 
 ### Why the tools read a pinned resource map
 
-Both tools read a pinned resource map rather than searching:
-[`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), nine resources of
-the portal's 87, verified against the live portal on 2026-08-03.
+87 resources can be queried, and they have 87 different schemas. Most are tables of subsidies or statistics that
+name no place. Nine answer "where is it, and what is it called", so those nine are pinned in
+[`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), checked against the portal on
+2026-08-03:
 
-Only nine are pinned because the 87 queryable resources return 87 different schemas, most of
-them subsidy and statistics tables that name no entity and carry no coordinates. The nine
-answer "where is it and what is it called": 1,452 rows, of which about 1,210 map.
+![One bar for the 1,452 rows of the nine pinned culture resources, counted on 3 August 2026. About 1,210 can be put on a map. About 242 have no usable name or coordinates: they are left out and counted in a caveat.](../assets/diagrams/culture-rows-placed.svg)
 
 ### Three upstream properties the map absorbs
 
-Each was found by measurement, not by reading a dataset title.
+| What the portal sends | What the map does |
+|---|---|
+| Names with its own spelling: `Non_ de _ festivals`, `musse_name_f`, `Categoris`, and four spellings of latitude | keeps them as sent |
+| One resource all in Arabic (`المهرجان`), with axes called `X` and `Y` | names those columns |
+| 929 monuments with degrees, minutes and seconds (`36°55'3.90"N`), and museums with a French name on only 63 of 302 rows | reads the degrees, and a second name column |
 
-- Column names carry the portal's own typos (`Non_ de _ festivals`, `musse_name_f`,
-  `Categoris`), and latitude is spelled four different ways. The file records what the portal
-  sends, not what it should have sent.
-- One resource is keyed entirely in Arabic (`المهرجان`, with bare `X` and `Y` axes).
-- The 929 classified monuments store coordinates as degrees-minutes-seconds (`36°55'3.90"N`),
-  and the national museums populate the French name column for only 63 of 302 rows. The map declares a
-  fallback column and the parser reads DMS, so these rows are kept rather than dropped.
-
-`resource_map_live` revalidates the file against the portal and names the column that changed
-when one drifts.
+`resource_map_live` compares the file with the portal and names a column that changed.
 
 ### What a place listing guarantees
 
-- A row with no usable name, no usable coordinates or coordinates outside Tunisia (latitude 29
-  to 38.5, longitude 6 to 12.5) is left out and counted, per dataset, in a partial-coverage
-  caveat (#158).
-- The merged listing is held for 5 minutes, so following `next_offset` reads each resource
-  once, and the answer carries the time of that read (#157).
-- A DataStore field name with a control character is shown, and accepted by
-  `query_tabular_dataset`, written `\u{82}`. This portal has `Nombres d'activit\u{82}s 2023`
-  (#285).
+| Point | Rule |
+|---|---|
+| A row without a usable name or point, or outside Tunisia (latitude 29 to 38.5, longitude 6 to 12.5) | left out, and counted for each dataset in a caveat (#158) |
+| The list | kept for 5 minutes, so the next page costs no request. The answer carries the time it was read (#157) |
+| A column name with a control character | shown, and accepted by `query_tabular_dataset`, as `\u{82}`: this portal has `Nombres d'activit\u{82}s 2023` (#285) |
 
 ## What the portal publishes
 
-The portal publishes cultural institutions, events, heritage and statistics. The program
-searches cultural institutions and cultural events, offers generic CKAN discovery, and
-queries rows of read-only DataStore resources.
+| A user asks | The tool |
+|---|---|
+| Which museums, theatres or libraries are in this governorate? Which heritage sites? | `find_cultural_sites` |
+| Which festivals are in this town? | `find_cultural_events` |
+| Which datasets does the ministry publish? | `search_tunisian_open_data` |
 
-Questions it is built to answer:
-
-- Which museums, theaters or libraries exist in governorate X?
-- What cultural events are happening in city Y?
-- What heritage-site details are available?
-- What datasets does the ministry publish?
-
-What it does not do:
-
-- It offers no ticketing or booking.
-- It proxies no media.
-- It performs no write operation.
+It sells no ticket, passes on no picture or film, and writes nothing.
 
 ### What the portal held on 2026-08-01
 
-The prefix is `/api/3/action/` and the portal held 328 datasets. The column survey is in the
-section above.
-
-Search volumes: `q=festival` 52, `q=patrimoine` 45, `q=bibliotheque` 30, `q=musee` 18,
-`q=theatre` 8. Real dataset names include `liste-et-localisation-de-musees-nationaux`,
-`geolocalisation-des-festivals-d-ete-nabeul-2019`,
-`liste-de-l-inventaire-du-patrimoine-immateriel` and `subventions-arts-plastiques-2024`.
-
-Organizations: `ministere-des-affaires-culturelles`, `bibliotheque-nationale`,
-`centre-national-du-cinema-et-de-l-image-cnci`,
-`agence-de-mise-en-valeur-du-patrimoine-et-de-promotion-culturelle` and
-`centre-des-musiques-arabes-et-mediterraneennes-ennejma-ezzahra`. There are 12 groups,
-including `patrimoine`, `arts-sceniques`, `arts-plastiques`, `livre`,
-`manifestations-et-festivals-culturels`, `budget` and `culture-par-region`.
-
-Formats: CSV 298, XLSX 183, XLS 100, PDF 36, GeoJSON 3, KML 1. The portal is CSV-dominant,
-unlike agridata.
-
-DataStore is populated and better typed than agridata's. Resource
-`8694dfae-bde5-449f-83fc-9bb6d023932c` returns real typed fields: `Annee` (numeric),
-`Nombre_BP`, `Nombre_BP_IT`, `Nombre_de_lecteurs`, `Nombre_de_Abonnes`,
-`Nombre_de_livres_lus` and `Nombre_de_livres_pretes`. One field id contains a stray space,
-`Nombre_de _emprunteurs`, so field ids must be used verbatim and never reconstructed.
+| | |
+|---|---|
+| Datasets | 328 |
+| By word | `festival` 52, `patrimoine` 45, `bibliotheque` 30, `musee` 18, `theatre` 8 |
+| For example | `liste-et-localisation-de-musees-nationaux`, `geolocalisation-des-festivals-d-ete-nabeul-2019`, `liste-de-l-inventaire-du-patrimoine-immateriel`, `subventions-arts-plastiques-2024` |
+| Publishers | `ministere-des-affaires-culturelles`, `bibliotheque-nationale`, `centre-national-du-cinema-et-de-l-image-cnci`, `agence-de-mise-en-valeur-du-patrimoine-et-de-promotion-culturelle`, `centre-des-musiques-arabes-et-mediterraneennes-ennejma-ezzahra` |
+| Themes | 12, among them `patrimoine`, `arts-sceniques`, `arts-plastiques`, `livre`, `manifestations-et-festivals-culturels`, `budget`, `culture-par-region` |
+| Files | CSV 298, XLSX 183, XLS 100, PDF 36, GeoJSON 3, KML 1 |
+| Column types | better than agridata's. `8694dfae-bde5-449f-83fc-9bb6d023932c` has real numbers: `Annee`, `Nombre_BP`, `Nombre_BP_IT`, `Nombre_de_lecteurs`, `Nombre_de_Abonnes`, `Nombre_de_livres_lus`, `Nombre_de_livres_pretes` |
+| Column names | use them letter for letter: one is `Nombre_de _emprunteurs`, with a space |
 
 ## Endpoints and hosts
 
-The canonical base is `http://www.openculture.gov.tn/api/3/action/`. `/api/action/` and
-`/fr/api/3/action/` also return 200, and both the apex and `www.` respond.
+| Address | Result |
+|---|---|
+| `http://www.openculture.gov.tn/api/3/action/` | the one to use |
+| `/api/action/` and `/fr/api/3/action/` on the same host, and the host without `www.` | 200 as well |
+| `http://www.openculture.gov.tn/apiaction/status_show` | 404: this prefix does not exist |
 
-The `/apiaction/` prefix does not exist.
-`http://www.openculture.gov.tn/apiaction/status_show` returns 404 (154 bytes). The prefix in
-the original spec was almost certainly a typo for `/api/3/action/`. This portal uses the
-standard CKAN prefix like every other portal in the family. The client keeps the prefix as
-`CkanClientConfig::action_path_prefix`, set to `/api/3/action/` for every portal; an operator
-cannot change it.
+`CkanClientConfig::action_path_prefix` is `/api/3/action/` for every portal, and an operator cannot change it.
 
 ### No HTTPS: plaintext only
 
-`https://www.openculture.gov.tn/` fails with `Recv failure: Connection reset by peer`. Port
-443 is not served. All traffic to this portal, including any query parameters, travels in the
-clear. This is a real security constraint, and the program never downgrades silently:
+`https://www.openculture.gov.tn/` ends in `Recv failure: Connection reset by peer`. So what you ask this portal
+travels in the clear, and the program says so every time:
 
-- the portal's profile declares it;
-- each host is logged once at start-up;
-- every result carries a `plaintext_transport` caveat;
-- `list_portals` reports it;
-- `TN_REFUSE_PLAINTEXT=1` refuses the requests. Remote mode refuses them unless
-  `TN_REFUSE_PLAINTEXT=0`, and `list_portals` then reports `reachability` as `refused`.
+| Where | |
+|---|---|
+| At start | each such host is logged once |
+| In every result | a `plaintext_transport` caveat |
+| In `list_portals` | it is named |
+| `TN_REFUSE_PLAINTEXT=1` | refuses the portal. Remote mode refuses it unless `TN_REFUSE_PLAINTEXT=0`. `list_portals` then gives `reachability` as `refused` |
 
-The limit is recorded in [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md).
+See [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md).
 
 ### The portal's CKAN version
 
-The portal was upgraded to CKAN 2.11.7 by 2026-12-11
-([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)). The server was built
-against CKAN 2.5.3, a 2016 release that predates much of the modern Action API: it has no
-`activity` plugin and a different `package_search` facet behaviour. The shared client detects
-capabilities at runtime rather than assuming parity with the 2.9 and 2.10 portals, which is
-why the upgrade broke nothing.
+The portal ran CKAN 2.5.3, of 2016, in August 2026 and CKAN 2.11.7 on 2026-12-11
+([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)). The upgrade broke nothing, because the
+client asks each portal what it can do and does not assume a version.
 
 ### CKAN endpoints used
 
-- `package_search`
-- `package_show`
-- `resource_show`
-- `organization_list`
-- `organization_show`
-- `group_list`
-- `group_show`
-- `datastore_search`
+| Action | For |
+|---|---|
+| `package_search`, `package_show`, `resource_show` | datasets and resources |
+| `organization_list`, `organization_show` | publishers |
+| `group_list`, `group_show` | themes |
+| `datastore_search` | rows |
 
 ### Denylisted endpoints
 
-- Every CKAN write action, and any write or delete operation. The enumerated list is
-  `FORBIDDEN` in [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs),
-  which is executable.
-- `datastore_search_sql`, refused family-wide by design; see
-  [`ENDPOINT-REFERENCE.md`](../04-ops-reference/ENDPOINT-REFERENCE.md).
+| Excluded | Where it is held |
+|---|---|
+| Every CKAN action that writes or deletes | `FORBIDDEN` in [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs) |
+| `datastore_search_sql` | [`ENDPOINT-REFERENCE.md`](../04-ops-reference/ENDPOINT-REFERENCE.md) |
 
 ## What the program returns
 
-The program uses the generic CKAN structs. Its domain types are `CulturalInstitution`,
-`CulturalEvent` and `CulturalInstitutionType`.
+![A class diagram. Places has the portal, the collection, how many matched, the next offset, the day the map was checked and the resources that were read. It has many Place rows: name, latitude, longitude, venue, category, distance and the dataset the row came from. TaxiLines has many TaxiLine rows: the description as published, the governorate with its codes and the resource it came from.](../assets/diagrams/places-and-lines.svg)
 
-The actual DataStore columns were confirmed from live schema discovery and are pinned in
-`openculture.toml` (see "Why the tools read a pinned resource map"). The place rows the tools
-return are `name`, coordinates, venue or category where the portal records them, and the
-dataset each row came from.
+Both tools return `Places`. The columns they read are pinned in `openculture.toml`. The records of the catalogue
+itself are those of [MCP-01](./MCP-01-data-gov-tn.md#3-data-model).
 
 ## Limits, security and errors
 
-The source is public and read-only, and reads need no API key.
+| Subject | Rule |
+|---|---|
+| Access | public, read-only, no key |
+| Rate | 5 req/s, burst 10. The portal took 24 requests at once on 2026-08-06 and had answered 503 before, so the rate stayed low (`crates/tn-http/src/rate.rs`) |
+| Hosts | `www.openculture.gov.tn` and `openculture.gov.tn` (`crates/tn-http/src/allowlist.rs`) |
+| Writing | refused |
 
-- Rate limit: 5 req/s, burst 10. The portal tolerated concurrency 24 in the 2026-08-06
-  measurement and has returned 503 in earlier work, so it was left at the conservative rate
-  (`crates/tn-http/src/rate.rs`).
-- Outbound hosts are the shared allowlist in `crates/tn-http/src/allowlist.rs`. This portal's
-  API host is `www.openculture.gov.tn`, and the apex `openculture.gov.tn` is listed too.
-- Any request that attempts to hit a write path is rejected.
-
-Errors:
-
-- A pinned column that disappeared is reported by name, with what it probably became, and
-  says which collection loses what.
-- A row the tool cannot place is left out and counted in a caveat, never guessed.
-- A resource that did not answer is named in the partial-coverage caveat, and the listing is
-  not held.
+| Situation | Outcome |
+|---|---|
+| A pinned column is gone | it is named, with what it probably became and which list loses what |
+| A row cannot be placed | left out and counted, never guessed |
+| A resource did not answer | named in a caveat, and the list is not kept |
 
 ## Code, configuration and tests
 
-One `tn-ckan-server` serves all four CKAN portals; none of them has a crate of its own. The
-resource-map code is `resource_map.rs`, and the per-subject module is `places.rs`. The tools
-are `#[tool]` methods on one server type. The current crate inventory is
-[`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
-`Cargo.toml`.
-
-No environment variable is offered for this portal. `TN_OPENCULTURE_BASE_HOST`,
-`TN_OPENCULTURE_ACTION_PATH_PREFIX`, `TN_OPENCULTURE_RPS` and `TN_OPENCULTURE_CACHE_TTL_SECS`
-were asked for in the original spec and do not exist. The decision, per variable, is in
-[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer):
-a portal hostname is a security control rather than configuration, and a rate or TTL knob
-added before anyone reports a problem is a knob tuned by guessing. The variables this family
-does read are listed in
-[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment), and a conformance guard
-fails the build if the code reads one that is not documented.
-
-Tests:
-
-- Denylist tests (`tests/conformance/tests/read_only.rs`).
-- Resource-map parsing and validation tests, and `resource_map_live` against the portal.
-- Place-listing tests: DMS coordinates, drop counting, paging and the listing hold.
-- Live integration tests behind the `live-tests` feature (`culture_live.rs`).
-
-The program is a static binary and speaks stdio by default. Each portal is checked for
-availability and CKAN capabilities at start, and a portal that does not answer does not stop
-the server.
+| Subject | |
+|---|---|
+| Code | `tn-ckan-server` serves all five CKAN portals. `resource_map.rs` and `places.rs` hold this portal's subjects. Inventory: [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4 |
+| Variables | none for this portal. `TN_OPENCULTURE_BASE_HOST`, `TN_OPENCULTURE_ACTION_PATH_PREFIX`, `TN_OPENCULTURE_RPS` and `TN_OPENCULTURE_CACHE_TTL_SECS` were asked for and do not exist ([why](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)). Those that exist: [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment) |
+| Tests | the refused actions (`tests/conformance/tests/read_only.rs`); the resource map, and `resource_map_live` against the portal; degrees, counting, paging and the kept list; live tests behind `live-tests` (`culture_live.rs`) |
+| Deployment | one static program, over stdio unless told otherwise. Each portal is checked at start, and one that is silent does not stop the server |
 
 <!-- refuted-endpoint-documented: this file references endpoints that live probing
      proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

@@ -49,11 +49,13 @@ tn-opendata-mcp list_themes single-entity 1 whole
 tn-opendata-mcp query_tabular_dataset single-entity 3 whole
 tn-opendata-mcp read_pdf_resource single-entity 3 whole
 tn-opendata-mcp read_tabular_resource single-entity 3 whole
-tn-opendata-mcp search composes 4 per-item
+tn-opendata-mcp search composes 5 per-item
 tn-opendata-mcp search_tunisian_open_data single-entity 2 whole
 tn-publications-mcp fetch single-entity 2 whole
+tn-publications-mcp get_foreign_trade single-entity 3 whole
 tn-publications-mcp list_publication_issues single-entity 30 whole
 tn-publications-mcp list_publications single-entity 0 whole
 tn-publications-mcp read_publication_table single-entity 31 whole
 tn-publications-mcp read_publication_text single-entity 31 whole
 tn-publications-mcp search single-entity 0 whole
+tn-publications-mcp search_public_procurement single-entity 1 whole

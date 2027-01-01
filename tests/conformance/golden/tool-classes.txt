@@ -26,6 +26,7 @@ find_water_resource_data domain
 get_administrative_divisions domain
 get_climate_observations domain
 get_dataset_metadata platform
+get_foreign_trade domain
 get_ins_observations domain
 get_interior_dataset domain
 get_resource_schema platform
@@ -46,4 +47,5 @@ read_tabular_resource platform
 search platform
 search_ins_indicators domain
 search_interior_datasets domain
+search_public_procurement domain
 search_tunisian_open_data platform

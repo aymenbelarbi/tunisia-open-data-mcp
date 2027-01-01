@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#482](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/482) Rename the project and the repository; [#483](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/483) Renumber the version history |
 
+![Versions 0.1.0 to 0.6.0 keep their numbers. The versions once called 1.0.0 to 1.10.0 become 0.7.0 to 0.17.0, in the same order. Version 1.0.0 is then the first one published. No number names two versions, and the order of the numbers is the order of the dates.](../../assets/diagrams/adr-0016-numbers.svg)
+
 ## Context and problem
 
 Until 2026-12-21 the project had no name of its own. It was called `tn-gov-data-mcp`, after its repository.
@@ -30,21 +32,11 @@ Two questions follow. Which number does each existing version take? And which id
 
 ## Options considered
 
-### Option A: continue the 0.x series that exists (chosen)
-
-0.1.0 to 0.6.0 keep their numbers. 1.0.0 to 1.10.0 become 0.7.0 to 0.17.0, in order. The step each version took is kept: 1.5.1 was a fix release on 1.5.0 and becomes 0.12.1 on 0.12.0.
-
-No identifier ever names two versions. A commit message of August that says v0.4.0 stays right. The order of the numbers is the order of the dates. The cost is a series that reaches 0.17.0.
-
-### Option B: restart from 0.0.1
-
-Either all eighteen versions become 0.0.1 to 0.0.18, or the six early ones become 0.0.1 to 0.0.6 and the twelve later ones 0.1.0 to 0.11.0.
-
-In the second form, 0.1.0 to 0.6.0 would each name two different versions: the one cut in August or September, which commit messages and the changelog of that time call by that number, and a different one cut in December. That is the confusion the renumbering exists to end. The first form avoids it and flattens the history: a feature release and a fix release can no longer be told apart.
-
-### Option C: keep 1.x and launch as 2.0.0
-
-The brief rules it out: the launch is 1.0.0.
+| Option | What it means | Taken |
+|---|---|---|
+| A. Continue the 0.x series that exists | 0.1.0 to 0.6.0 keep their numbers. 1.0.0 to 1.10.0 become 0.7.0 to 0.17.0, in order. The step each version took is kept: 1.5.1 was a fix release on 1.5.0 and becomes 0.12.1 on 0.12.0. No identifier ever names two versions. A commit message of August that says v0.4.0 stays right. The order of the numbers is the order of the dates. The cost is a series that reaches 0.17.0 | **yes** |
+| B. Restart from 0.0.1 | Either all eighteen versions become 0.0.1 to 0.0.18, or the six early ones become 0.0.1 to 0.0.6 and the twelve later ones 0.1.0 to 0.11.0. In the second form, 0.1.0 to 0.6.0 would each name two different versions: the one cut in August or September, which commit messages and the changelog of that time call by that number, and a different one cut in December. That is the confusion the renumbering exists to end. The first form avoids it and flattens the history: a feature release and a fix release can no longer be told apart | no |
+| C. Keep 1.x and launch as 2.0.0 | The brief rules it out: the launch is 1.0.0 | no |
 
 ## Decision
 
@@ -83,10 +75,11 @@ The project is **Tunisia Open Data MCP**. Its repository is `aymenbelarbi/tunisi
 | 1.5.0 | (new) | 2026-12-28 | `a95cf60a193963fe3663052edc4fbea01da0c26c` |
 | 1.6.0 | (new) | 2026-12-28 | `cb58dc4bbc4cfc49136c1ed8b00a13356a223b17` |
 | 1.7.0 | (new) | 2026-12-28 | `a65d1cbca63a4345c6da00a545061e135ceaa67d` |
+| 1.9.0 | (new) | 2027-01-01 | `6a2db98f942063a2c36bfa83494e0b7e9e5017e3` |
 
 The date is the date of the version's changelog heading. The commit is the one the version was cut at; from 0.7.0 on it is also the commit `scripts/release-local.sh` built. The machine-readable copy of this table is [`release-history.txt`](../../../tests/conformance/golden/release-history.txt), and a test holds the changelog headings and this table to it.
 
-Version 1.1.0 was cut on 2026-12-22, after this record was accepted, and never carried another number. Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0. Version 1.2.0 was cut the same day, the same way; until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0. Version 1.2.1 was cut the same day; no earlier version carried that number. Version 1.3.0 was cut the same day; until 2026-12-21 the number 1.3.0 named the version now numbered 0.10.0. Version 1.4.0 was cut on 2026-12-23; until 2026-12-21 the number 1.4.0 named the version now numbered 0.11.0. Version 1.5.0 was cut on 2026-12-28; until 2026-12-21 the number 1.5.0 named the version now numbered 0.12.0. Version 1.6.0 was cut the same day; until 2026-12-21 the number 1.6.0 named the version now numbered 0.13.0. Version 1.7.0 was cut the same day; until 2026-12-21 the number 1.7.0 named the version now numbered 0.14.0.
+Version 1.1.0 was cut on 2026-12-22, after this record was accepted, and never carried another number. Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0. Version 1.2.0 was cut the same day, the same way; until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0. Version 1.2.1 was cut the same day; no earlier version carried that number. Version 1.3.0 was cut the same day; until 2026-12-21 the number 1.3.0 named the version now numbered 0.10.0. Version 1.4.0 was cut on 2026-12-23; until 2026-12-21 the number 1.4.0 named the version now numbered 0.11.0. Version 1.5.0 was cut on 2026-12-28; until 2026-12-21 the number 1.5.0 named the version now numbered 0.12.0. Version 1.6.0 was cut the same day; until 2026-12-21 the number 1.6.0 named the version now numbered 0.13.0. Version 1.7.0 was cut the same day; until 2026-12-21 the number 1.7.0 named the version now numbered 0.14.0. Version 1.9.0 was cut on 2027-01-01, and no 1.8.0 was: the owner asked for all remaining work in one version of that number. Until 2026-12-21 the numbers 1.8.0 and 1.9.0 named the versions now numbered 0.15.0 and 0.16.0.
 
 Every commit of the table is an ancestor of `main`: GitHub's comparison of each with `main` on 2026-12-21 reported it behind by no commit. A clone made with a limited depth does not hold the older ones until it fetches the full history.
 

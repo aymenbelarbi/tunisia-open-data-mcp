@@ -59,6 +59,10 @@ pub struct TermsEntry {
     pub name: String,
     /// The publisher as the source names it, or `None` where not established.
     pub publisher: Option<String>,
+    /// What kind of publisher a source has (ADR-0024): `public_body`, `international_body`,
+    /// `civil_society` or `citizen_reports`. A host entry has none.
+    #[serde(default)]
+    pub publisher_kind: Option<String>,
     /// Hosts this entry covers.
     pub hosts: Vec<String>,
     /// For a host entry, the source whose data it carries.
@@ -199,6 +203,10 @@ pub struct SourceTerms {
     /// Producer as the source names it; `null` when not stated.
     #[serde(default)]
     pub producer: Option<String>,
+    /// Who runs the source: `public_body`, `international_body`, `civil_society` or
+    /// `citizen_reports`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publisher_kind: Option<String>,
     /// Licence as published; `null` when each record states its own (read the record).
     #[serde(default)]
     pub licence: Option<Licence>,
@@ -251,6 +259,7 @@ impl SourceTerms {
             terms_refs: vec![entry.id.clone()],
             terms_ref: Some(entry.id.clone()),
             terms_review_status: Some(entry.review_status.as_str().to_owned()),
+            publisher_kind: entry.publisher_kind.clone(),
             ..Self::default()
         };
         if entry.licence_scope != "per_record" {

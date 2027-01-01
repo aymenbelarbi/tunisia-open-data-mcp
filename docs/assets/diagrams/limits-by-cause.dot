@@ -1,0 +1,19 @@
+// title: Where a limitation comes from, and what to do
+// alt: A limitation has one of four causes. The portal publishes it that way, and the answer carries a caveat. The portal does not answer, and the tool says so and when it was checked. The servers leave something out on purpose, and the answer names it. Something is not known yet, and it is listed as open.
+digraph limits_by_cause {
+  // @style
+  rankdir=TB;
+  nodesep=0.2;
+  ranksep=0.4;
+
+  q [kind=actor label=<<B>Something is missing or</B><BR/><B>wrong</B>>];
+  a [kind=step label=<<B>Published that way</B><BR/><small>read the caveat</small>>];
+  b [kind=stop label=<<B>Portal silent</B><BR/><small>try later, or from Tunisia</small>>];
+  c [kind=step label=<<B>Left out on purpose</B><BR/><small>named in the answer</small>>];
+  d [kind=step label=<<B>Not known yet</B><BR/><small>listed as open</small>>];
+
+  q -> a;
+  q -> b [kind=no];
+  q -> c;
+  q -> d;
+}

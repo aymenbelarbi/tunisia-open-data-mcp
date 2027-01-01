@@ -128,6 +128,8 @@ const EXPECTED: &[&str] = &[
     "tn-opendata-mcp: ~1.8%",
     "tn-opendata-mcp: ~21.7%",
     "tn-opendata-mcp: ~7.2%",
+    // A product's code, not a measurement.
+    "tn-publications-mcp: 150920",
 ];
 
 /// Every string under a `description` key, anywhere in a schema.

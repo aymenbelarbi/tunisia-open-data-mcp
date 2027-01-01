@@ -104,6 +104,42 @@ const KEY_SITES: &[KeySite] = &[
     },
     KeySite {
         file: "crates/tn-publications/src/server.rs",
+        source: "\"publication-bank-{name}-{from}-{to}\"",
+        doc: "publication-bank-{table}-{from}-{to}",
+        names: "one table of the central bank for a period: the publication and two days",
+    },
+    KeySite {
+        file: "crates/tn-publications/src/server.rs",
+        source: "\"publication-notices-{}-{}\"",
+        doc: "publication-notices-{publication}-{question}",
+        names: "one window of a list of notices: the publication, and a hash of the words, days and window",
+    },
+    KeySite {
+        file: "crates/tn-publications/src/server.rs",
+        source: "\"publication-award-{id}\"",
+        doc: "publication-award-{award}",
+        names: "the page of one award",
+    },
+    KeySite {
+        file: "crates/tn-publications/src/server.rs",
+        source: "\"publication-trade-names\"",
+        doc: "publication-trade-names",
+        names: "the institute's names of products and countries",
+    },
+    KeySite {
+        file: "crates/tn-publications/src/server.rs",
+        source: "\"publication-trade-{asked}\"",
+        doc: "publication-trade-{year}",
+        names: "one year of the institute's trade file",
+    },
+    KeySite {
+        file: "crates/tn-publications/src/server.rs",
+        source: "\"publication-partner-trade-{}-{}\"",
+        doc: "publication-partner-trade-{publication}-{question}",
+        names: "one answer of Eurostat or UN Comtrade: the publication, and a hash of the address asked",
+    },
+    KeySite {
+        file: "crates/tn-publications/src/server.rs",
         source: "\"publication-{name}-{}\"",
         doc: "publication-{publication}-{address}",
         names: "one parsed file: the publication, and a hash of the file's address",

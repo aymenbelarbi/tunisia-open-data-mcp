@@ -1,0 +1,33 @@
+// title: What an attacker could aim for
+// alt: An attack tree. The goal is harm through the server. It can be reached in four ways: false or hidden text that steers the model, a hostile file that exhausts the process, a flood that exhausts a portal, or a poisoned dependency. Under each way stands the control that answers it.
+digraph attack_tree {
+  // @style
+  rankdir=LR;
+  nodesep=0.16;
+  ranksep=0.42;
+
+  g [kind=stop label=<<B>Harm through</B><BR/><small>the server</small>>];
+  o [class="k-plain" shape=circle style=solid fixedsize=true width=0.46 height=0.46 margin=0 label=<<B>OR</B>>];
+  a [kind=step label=<<B>Steer the model</B><BR/><small>words planted in a title or a<BR/>cell</small>>];
+  b [kind=step label=<<B>Exhaust the process</B><BR/><small>zip bomb, huge sheet or PDF</small>>];
+  c [kind=step label=<<B>Exhaust a portal</B><BR/><small>flood, stolen token</small>>];
+  d [kind=step label=<<B>Poison the build</B><BR/><small>crate or archive</small>>];
+  a1 [kind=ok label=<<B>Hidden text removed</B><BR/><small>the rest is labelled</small>>];
+  a2 [kind=stop label=<<B>Visible text still passes</B><BR/><small>accepted risk</small>>];
+  b1 [kind=ok label=<<B>Caps and a worker</B><BR/><small>size, ratio, cells</small>>];
+  c1 [kind=ok label=<<B>Token and rate limits</B><BR/><small>per caller and per portal</small>>];
+  c2 [kind=stop label=<<B>A valid token spends its</B><BR/><B>share</B><BR/><small>accepted risk</small>>];
+  d1 [kind=ok label=<<B>Locked builds</B><BR/><small>scans, checksums</small>>];
+
+  g -> o [arrowhead=none];
+  o -> a [arrowhead=none];
+  o -> b [arrowhead=none];
+  o -> c [arrowhead=none];
+  o -> d [arrowhead=none];
+  a -> a1;
+  a -> a2 [kind=no];
+  b -> b1;
+  c -> c1;
+  c -> c2 [kind=no];
+  d -> d1;
+}

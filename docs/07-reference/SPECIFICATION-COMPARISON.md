@@ -12,6 +12,8 @@ judged again on the code of version 1.4.0, on 2026-12-23.
 **The result.** 319 statements bind a server. 226 are met, 87 do not apply to these
 servers, 6 are met in part and 0 are not met.
 
+![One bar for the 319 statements of the specification that bind a server, judged on version 1.4.0. 226 are met. 6 are met in part. None is not met. 87 do not apply, because they concern another side, a feature that is not offered or another kind of server.](../assets/diagrams/spec-319.svg)
+
 The 6 that are not fully met:
 
 - **Stated behaviours** (5).
@@ -77,39 +79,20 @@ The servers are built on the official Rust SDK, version 3.16.0, which acknowledg
 
 ## How the comparison was made
 
-1. **The text.** 33 pages of the specification were read, all but one on 2026-12-22: 22 of revision
-   `2026-07-28` and 11 of revision `2025-11-25`. They hold 688 normative keywords (MUST, SHOULD, MAY
-   and their negations). The page on the security of authorization was read on 2026-12-23.
-2. **First reading.** Every statement that carries a keyword and binds a server was given a row:
-   a verdict, the reason, and the test, code or document that shows it. A statement that binds
-   only a client has no row; the reading counted 175 of them.
-3. **Second reading.** Each row was then attacked against the code. That changed 12 verdicts and
-   added 5 statements the first reading had missed.
-4. **By hand.** The 35 rows left in part or not met after the second reading were checked again,
-   and one was closed by stating the schema dialect in COMPATIBILITY.md. Six inputs were sent to the
-   `tn-opendata-mcp` program of the release archive over stdio: a line that is not JSON, a
-   request with no method, `tools/list` and `resources/list` with a cursor the server never
-   issued, `subscriptions/listen`, and `ping`. Every test a row cites was checked to be
-   defined in the file the row names.
-5. **Version 1.3.0.** Eleven of the 34 rows were closed by code with tests, and two were decided
-   in [ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md).
-   The servers now take `subscriptions/listen`, so the seven rows about a subscription were
-   judged again: five are met, one still does not apply, and one (B-82) is not met. One MAY row
-   (T-M03) changed because the servers now use the option. The six inputs were sent again to
-   the 1.3.0 program.
+| Step | When | What was done | What it changed |
+|---|---|---|---|
+| The text | 2026-12-22, one page on the 23rd | 33 pages were read: 22 of revision `2026-07-28` and 11 of `2025-11-25`, with 688 normative keywords (MUST, SHOULD, MAY and their negations) | |
+| First reading | 2026-12-22 | a row for each statement that carries a keyword and binds a server: a verdict, the reason, and the test, code or document that shows it | 175 statements that bind only a client have no row |
+| Second reading | | each row attacked against the code | 12 verdicts changed, 5 statements added |
+| By hand | | the 35 rows left in part or not met, checked again. Six inputs were sent to `tn-opendata-mcp` of the release archive over stdio. Every cited test was checked to exist in the file its row names | one row closed |
+| Version 1.3.0 | | eleven of the 34 rows closed by code with tests, two decided in [ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md), the seven rows about a subscription judged again | five of the seven are met, one does not apply, one (B-82) is not met |
+| Version 1.4.0 | 2026-12-23 | sessions, OAuth mode and pings make more statements apply, so all 319 rows were judged again, in four rounds. In each, a second reading tried to refute every row the first had changed | a row about sessions is judged with sessions on, the default |
 
-6. **Version 1.4.0.** Sessions over HTTP, OAuth mode and pings make statements apply that did
-   not, so every row was judged again on the code of version 1.4.0, on 2026-12-23. The judging
-   ran in four rounds as the code changed. The first round read all 319 rows, and each later
-   one read the rows that a change could touch. In every round a second reading tried to refute
-   each row the first had changed. The specification's page on the security of authorization
-   was read the same day, for T-121. A row about sessions is judged with sessions on, which is
-   the default.
+The six inputs were a line that is not JSON, a request with no method, `tools/list` and `resources/list` with a cursor the server
+never issued, `subscriptions/listen`, and `ping`.
 
-The readings were automated. No person outside this project has reviewed the table.
-
-The comparison is a reading, not a test, and nothing reruns it. The tests the rows cite run in
-the gate.
+The readings were automated. No person outside this project has reviewed the table. The comparison is a reading, not a test, and
+nothing reruns it. The tests the rows cite run in the gate.
 
 ## What the comparison does not show
 

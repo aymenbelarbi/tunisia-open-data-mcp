@@ -50,6 +50,17 @@ pub enum CkanError {
         what: String,
     },
 
+    /// The portal holds it, outside the one group this client is limited to.
+    #[error("`{what}` on {portal} is not in the group `{group}`, the only part of it read here")]
+    OutOfScope {
+        /// Which portal.
+        portal: String,
+        /// The dataset or the file asked for.
+        what: String,
+        /// The group this client reads.
+        group: String,
+    },
+
     /// The caller asked for something the portal does not support.
     ///
     /// Notably bulk export: `dcat_json_interface` is installed on three of the four

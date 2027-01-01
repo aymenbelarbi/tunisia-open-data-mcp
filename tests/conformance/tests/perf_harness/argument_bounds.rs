@@ -193,7 +193,14 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
                 "id" if program == "tn-interieur-mcp" => json!("interieur:dataset:eau"),
                 "id" if program == "tn-environnement-mcp" => json!("environnement:sheet:anged"),
                 "id" if program == "tn-publications-mcp" => json!("finances:sheet:borrowing"),
+                "publication" if tool.name == "get_foreign_trade" => json!("ins/trade"),
+                "publication" if tool.name == "search_public_procurement" => {
+                    json!("marchespublics/tenders")
+                }
                 "publication" => json!("finances/borrowing"),
+                "product" => json!("150920"),
+                "flow" => json!("from_tunisia"),
+                "year" => json!(2026),
                 "id" => {
                     let portal = common::BINARIES
                         .iter()

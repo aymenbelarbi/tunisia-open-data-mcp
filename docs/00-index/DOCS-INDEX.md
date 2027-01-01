@@ -79,6 +79,13 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`MCP-11-finances-gov-tn-11.md`](../02-server-specs/MCP-11-finances-gov-tn-11.md) | The finance ministry's budget and debt workbooks: which files, how a year and its status are read, what is answered. |
 | [`MCP-12-energiemines-gov-tn-12.md`](../02-server-specs/MCP-12-energiemines-gov-tn-12.md) | The energy ministry's monthly report and yearly balances: which files, what a report holds, what is answered as text. |
 | [`MCP-13-onagri-nat-tn-13.md`](../02-server-specs/MCP-13-onagri-nat-tn-13.md) | The agriculture observatory's wholesale prices and daily rainfall: which months and days, how a file is read and checked, what is answered. |
+| [`MCP-14-ins-tn-14.md`](../02-server-specs/MCP-14-ins-tn-14.md) | The statistics institute's own site: foreign trade by product and country, the files of the census of 2024 and of the household survey. |
+| [`MCP-15-bct-gov-tn-15.md`](../02-server-specs/MCP-15-bct-gov-tn-15.md) | The Central Bank's tables: exchange and interest rates, external payments, external debt, and how the export is read. |
+| [`MCP-16-marchespublics-gov-tn-16.md`](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md) | Public tenders and their results: what is given, and why a person who won is not named. |
+| [`MCP-17-watchwater-tn-17.md`](../02-server-specs/MCP-17-watchwater-tn-17.md) | Water cuts that citizens reported, month by month: what the figures count and what they do not. |
+| [`MCP-18-isie-tn-18.md`](../02-server-specs/MCP-18-isie-tn-18.md) | Election results: which reports exist, and why no program reads them. |
+| [`MCP-19-humanitarian-data-exchange-19.md`](../02-server-specs/MCP-19-humanitarian-data-exchange-19.md) | The Tunisian datasets of the Humanitarian Data Exchange: what is read, how it differs from the government's catalogues, what is left out. |
+| [`MCP-20-partner-trade-records-20.md`](../02-server-specs/MCP-20-partner-trade-records-20.md) | What Eurostat and UN Comtrade recorded of the trade with Tunisia, and how the records are kept apart. |
 | [`DATA-MODEL-REFERENCE.md`](../04-ops-reference/DATA-MODEL-REFERENCE.md) | The data shapes the portals return and the domain models built from them. |
 | [`value-conventions.md`](../07-reference/value-conventions.md) | Per result family: types, nulls, number and date reading, units, each tied to code. |
 | [`value-states.md`](../07-reference/value-states.md) | The five value states, which code emits each, and the fixture that shows it. |
@@ -100,6 +107,7 @@ the current facts.
 | [`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) | What every portal answered on 2026-12-21, the date of version 1.0.0: counts, publisher update dates, licence tallies, and the two portals that did not answer. |
 | [`RECON-2026-12-27.md`](../07-reference/RECON-2026-12-27.md) | What three publishers of files answered on 2026-12-27 and after: the finance ministry, the energy ministry and the agriculture observatory. |
 | [`RECON-2027-01-01.md`](../07-reference/RECON-2027-01-01.md) | What the sources planned after those three answered on 2027-01-01 and after, beginning with the international publishers. |
+| [`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) | Which sources answered a network in Tunisia on 2027-01-01, and which answered abroad. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
 | [`ASSISTANT-QUESTIONS.md`](../07-reference/ASSISTANT-QUESTIONS.md) | Questions put to a real assistant: whether it found the right table and gave the right figure, and what changed as a result. |
 | [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
@@ -154,6 +162,8 @@ the current facts.
 | [`ADR-0025`](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) | Publishers that put files on their own sites are read by one program, `tn-publications-mcp`, with one adapter per publisher and six tools, four of them in the first release. |
 | [`ADR-0026`](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) | A table in a PDF report is read by the position of its numbers, checked against the totals and rates the publisher prints, and refused when a check fails or the layout is unknown. Names what is served as a table and what as text. |
 | [`ADR-0027`](../05-architecture/decisions/ADR-0027-international-sources-link-or-read.md) | An international source is linked when its publisher runs a server of its own, and read here when it does not. Names which is which. |
+| [`ADR-0028`](../05-architecture/decisions/ADR-0028-public-procurement.md) | Public tenders and results are read through the portal's own list. Companies are named; persons are not. |
+| [`ADR-0029`](../05-architecture/decisions/ADR-0029-lines-of-trade-by-exact-key.md) | Trade is answered line by line, by exact product, country and month, from the institute's file, with no total. |
 
 ## Change the code
 

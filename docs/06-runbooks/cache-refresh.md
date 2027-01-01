@@ -18,21 +18,19 @@ interior crawl index.
 
 ## The rule
 
-Every stateful cache has exactly one owner and explicit refresh rules. Two processes sharing a
-cache directory is a configuration error. A stale but complete cache may be served during
-refresh. A partial cache is never presented as complete.
+| When | What happens |
+|---|---|
+| The value is fresh | it is served |
+| It expired and is inside its grace period | the caller waits for the refresh at most 20 seconds, then gets the value labelled stale with its age. The refresh goes on and fills the cache |
+| That refresh fails inside the grace | the caller gets the stale value |
+| No usable value is held | the caller waits for the refresh. Callers for one key share it |
+| Every caller has cancelled | the refresh is stopped after 20 seconds |
+| A file read failed in a way that repeats: too large, over its parse budget, unsupported | the failure is remembered for 60 seconds and given again without a download or a parse |
+| A failure that may pass | it is not remembered |
 
-While an expired value is still inside its grace period, a caller waits for the refresh at most
-20 seconds and is then handed that value labelled stale with its age. The refresh goes on and
-fills the cache. If that refresh fails while the value is still inside its grace period, the
-caller also gets the stale value. A caller that holds no usable value waits for the refresh
-itself, and concurrent callers for one key share that refresh. A refresh that every caller has
-cancelled is stopped after 20 seconds. One upstream request is bounded at 270 seconds. Details and the reasons are in section 10 of
-[`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md).
-
-A file read that failed in a way that repeats (over the size limit, over its parse budget,
-unsupported) is remembered for 60 seconds, so the next call returns the same failure without a
-download or a parse. Transient failures are not remembered (section 11 of the same document).
+Every stateful cache has exactly one owner and explicit refresh rules. Two processes sharing a cache directory is a
+configuration error. A partial cache is never presented as complete. One upstream request is bounded at 270 seconds.
+The reasons are in sections 10 and 11 of [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md).
 
 ## What is cached, and for how long
 
@@ -62,12 +60,16 @@ stale statistics.
 
 ## Bulk refresh for the national catalog
 
-The DCAT endpoints are an alternative to `package_search` and not a single-request dump.
-`/dcat.json` is paginated at 100 records per page, and the 194 KB below is one page and not
-the catalog. The correction to an earlier claim is recorded in
-`docs/07-reference/RECON-2026-08.md`.
+The DCAT endpoints are an alternative to `package_search`, and not a dump in one request.
 
-`$BUNDLE` is the trust bundle built in
+| Address | Gives | Measured |
+|---|---|---|
+| `/dcat.json?page=1` | 100 records a page, in the DCAT standard | 194 KB |
+| `/catalog.jsonld` | the same standard as JSON-LD | 612 KB |
+| `/catalog.json` | HTTP 500: do not use it | |
+| `package_search` | CKAN's own fields, with the `spatial_*` and `temporal_*` ones this family relies on | |
+
+`$BUNDLE` is the trust bundle of
 [smoke-tests.md](smoke-tests.md#prerequisite-the-tls-bundle-for-datagovtn).
 
 ```sh
@@ -75,13 +77,8 @@ curl -sS --cacert "$BUNDLE" "https://catalog.data.gov.tn/dcat.json?page=1"  # 19
 curl -sS --cacert "$BUNDLE" "https://catalog.data.gov.tn/catalog.jsonld"    # 612 KB
 ```
 
-The choice between DCAT and `package_search` is about shape. DCAT gives standards-conformant
-metadata, and `package_search` gives CKAN's own fields, including the `spatial_*` and
-`temporal_*` extensions this family relies on. Page until a page comes back short, as with
-`package_search`, and gate the whole path on the detected `dcat_bulk` capability:
-`dcat_json_interface` is not installed on transport.
-
-`/catalog.json` returns 500. Do not use it.
+Page until a page comes back short, and use this path only where the detected `dcat_bulk` capability says so: the
+transport portal has no `dcat_json_interface` ([evidence](../07-reference/RECON-2026-08.md)).
 
 ## Refresh procedures
 
@@ -91,6 +88,8 @@ There is nothing to refresh. CKAN metadata is not cached, so every call already 
 portal.
 
 ### INS catalogue
+
+![A catalogue read in the last 24 hours is used from the cache. Otherwise the institute's portal is asked and given 20 seconds. If it answers, the new catalogue is used. If it refuses, a catalogue read less than 36 hours ago is used. With none, the recording of 2 August 2026 inside the program is used, and the answer gives its date. Figures are never recorded.](../assets/diagrams/adr-0017-recorded-catalogue.svg)
 
 The server refreshes the catalogue on its own when the 24-hour window ends. With
 `TN_INS_CACHE_DIR` set, the catalogue also survives a restart. To force a refresh, stop the

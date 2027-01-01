@@ -1,0 +1,19 @@
+// title: What ten portals turned out to be on 1 August 2026
+// alt: Ten portals were asked directly on 1 August 2026. Four worked near enough as claimed, which are the national catalogue, agriculture, statistics and the register. Three worked at another address or path, which are transport, culture and environment. The interior ministry has pages only. Two were parked, industry because it was dead and openbaladiati because it has no interface.
+digraph recon_aug_2026 {
+  // @style
+  rankdir=TB;
+  nodesep=0.22;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Ten portals</B><BR/><small>asked on 1 August 2026</small>>];
+  w [kind=ok label=<<B>4 near enough as claimed</B><BR/><small>national, agriculture,<BR/>statistics, register</small>>];
+  o [kind=step label=<<B>3 at another address</B><BR/><small>transport, culture,<BR/>environment</small>>];
+  p [kind=step label=<<B>1 with pages only</B><BR/><small>interior</small>>];
+  x [kind=stop label=<<B>2 parked</B><BR/><small>industry, openbaladiati</small>>];
+
+  a -> w;
+  a -> o;
+  a -> p;
+  a -> x [kind=no];
+}

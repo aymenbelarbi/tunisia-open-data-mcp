@@ -1,0 +1,37 @@
+// title: The kinds of tools
+// alt: A classification of the tools by what they work on. The shared pair search and fetch is on every program. Catalogue tools take the name of a portal and work on any of the open data catalogues, such as search_tunisian_open_data, get_dataset_metadata, query_tabular_dataset, read_tabular_resource and read_pdf_resource. Subject tools are bound to one source, for culture, transport, agriculture, statistics, environment, the interior, or the publishers of files.
+digraph tool_taxonomy {
+  // @style
+  rankdir=LR;
+  nodesep=0.12;
+  ranksep=0.45;
+
+  r [kind=step label=<<B>Every tool</B><BR/><small>reads only</small>>];
+  a [kind=program label=<<B>The shared pair</B><BR/><small>on every program</small>>];
+  b [kind=program label=<<B>Catalogue tools</B><BR/><small>any open data catalogue</small>>];
+  c [kind=program label=<<B>Subject tools</B><BR/><small>one source each</small>>];
+  a1 [kind=plain label=<<code>search</code>, <code>fetch</code>>];
+  b1 [kind=plain label=<Look around>];
+  b2 [kind=plain label=<Find a dataset>];
+  b3 [kind=plain label=<Read its rows>];
+  b4 [kind=plain label=<Read its files>];
+  c1 [kind=plain label=<Culture, transport>];
+  c2 [kind=plain label=<Agriculture>];
+  c3 [kind=plain label=<Statistics>];
+  c4 [kind=plain label=<Environment, interior>];
+  c5 [kind=plain label=<Publishers of files>];
+
+  r -> a [dir=both arrowtail=diamond arrowhead=none];
+  r -> b [dir=both arrowtail=diamond arrowhead=none];
+  r -> c [dir=both arrowtail=diamond arrowhead=none];
+  a -> a1 [dir=both arrowtail=diamond arrowhead=none];
+  b -> b1 [dir=both arrowtail=diamond arrowhead=none];
+  b -> b2 [dir=both arrowtail=diamond arrowhead=none];
+  b -> b3 [dir=both arrowtail=diamond arrowhead=none];
+  b -> b4 [dir=both arrowtail=diamond arrowhead=none];
+  c -> c1 [dir=both arrowtail=diamond arrowhead=none];
+  c -> c2 [dir=both arrowtail=diamond arrowhead=none];
+  c -> c3 [dir=both arrowtail=diamond arrowhead=none];
+  c -> c4 [dir=both arrowtail=diamond arrowhead=none];
+  c -> c5 [dir=both arrowtail=diamond arrowhead=none];
+}

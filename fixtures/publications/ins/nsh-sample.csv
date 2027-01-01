@@ -1,0 +1,304 @@
+﻿NSH2;Libelle_NSH2;NSH4;Libelle_NSH4;NSH6;Libelle_NSH6
+01;Animaux vivants;0101;Chevaux,anes,mulets et bardots,vivants;010121;Animaux du genre buffle reproducteur de race pure
+01;Animaux vivants;0101;Chevaux,anes,mulets et bardots,vivants;010129;Autres Chevaux, ânes, mulets et bardots, vivants
+01;Animaux vivants;0102;Animaux vivants de l'espece bovine;010221;Reproducteurs de race pure des Animaux vivants de l’espèce bovine.
+01;Animaux vivants;0102;Animaux vivants de l'espece bovine;010229;Autres animaux vivants de l'espéce bovine
+01;Animaux vivants;0104;Animaux vivants des especes ovine ou caprine;010420;"Animaux vivants des espèces ovine ou caprine de l'espèce caprine;fraîches,réfrigérés ou congelés;carcasses et demi d'agneau*"
+01;Animaux vivants;0105;Coqs, poules, canards, oies, dindons, dindes, et pintades, vivants, des especes domestiques;010511;Coqs,poules,canards,oies,dindons,dindes et pintades,vivants,des espèces domestiques:d'un poids n'excédant pas 185g:coqs et poules*
+01;Animaux vivants;0105;Coqs, poules, canards, oies, dindons, dindes, et pintades, vivants, des especes domestiques;010512;Coqs,poules,canards,oies,dindons,dindes,et pintades,vivants,des espèces domestiques dindes et dindons*
+01;Animaux vivants;0105;Coqs, poules, canards, oies, dindons, dindes, et pintades, vivants, des especes domestiques;010513;Canards d'un poids n'exédant pas 185 g
+01;Animaux vivants;0105;Coqs, poules, canards, oies, dindons, dindes, et pintades, vivants, des especes domestiques;010514;Oies domestiques, vivantes, d’un poids <= 185 g
+01;Animaux vivants;0105;Coqs, poules, canards, oies, dindons, dindes, et pintades, vivants, des especes domestiques;010594;Autres coqs et poules
+01;Animaux vivants;0105;Coqs, poules, canards, oies, dindons, dindes, et pintades, vivants, des especes domestiques;010599;"Coqs,poules,canards,oies,dindons,dindes et pintades,vivants des espèces domestiques;autres*"
+01;Animaux vivants;0106;Autres animaux vivants;010612;Autres animaux vivants mammifères baleines dauphins lamantins et dugongs*
+01;Animaux vivants;0106;Autres animaux vivants;010614;Lapins et lièvres
+01;Animaux vivants;0106;Autres animaux vivants;010619;Autres animaux vivants mammifères autres*
+01;Animaux vivants;0106;Autres animaux vivants;010632;Autres animaux vivants oiseaux psittaciformes*
+01;Animaux vivants;0106;Autres animaux vivants;010633;"Des oiseaux; vivre, autruches; émeus (Dromaius novaehollandiae)"
+01;Animaux vivants;0106;Autres animaux vivants;010639;Autres animaux vivants oiseaux autres*
+01;Animaux vivants;0106;Autres animaux vivants;010641;Abeilles
+01;Animaux vivants;0106;Autres animaux vivants;010649;Autres insectes
+01;Animaux vivants;0106;Autres animaux vivants;010690;Autres animaux vivants autres*
+02;Viandes et abats comestibles;0201;Viandes des animaux de l'espece bovine, fraiches ou refrigerees;020110;Viandes des animaux de l'espèces bovine,fraîches ou réfrigérées en carcasses ou demi carcasses*
+02;Viandes et abats comestibles;0201;Viandes des animaux de l'espece bovine, fraiches ou refrigerees;020120;Viandes des animaux de l'espèces bovine,fraîches ou réfrigérées autres morceaux non désosses*
+02;Viandes et abats comestibles;0201;Viandes des animaux de l'espece bovine, fraiches ou refrigerees;020130;Viandes des animaux de l'espèces bovine,fraîches ou réfrigérées désossées*
+02;Viandes et abats comestibles;0202;Viandes des animaux de l'espece bovine, congelees;020220;"Viandes des animaux de l'espèce bovine,congelées;autres morceaux non désosses*"
+02;Viandes et abats comestibles;0202;Viandes des animaux de l'espece bovine, congelees;020230;Viandes des animaux de l'espèce bovine,congelées désosses*
+02;Viandes et abats comestibles;0203;Viandes des animaux de l'espece porcine, fraiches, refrigerees ou congelees;020311;Viandes des animaux de l'espèces porcine,fraîches,réfrigérées en carcasses ou demi carcasses*
+02;Viandes et abats comestibles;0203;Viandes des animaux de l'espece porcine, fraiches, refrigerees ou congelees;020312;Viandes des animaux de l'espèces porcine,fraîches,réfrigérées ou congelées,jambons,épaules et leurs morceaux non désosses*
+02;Viandes et abats comestibles;0203;Viandes des animaux de l'espece porcine, fraiches, refrigerees ou congelees;020321;"Viandes des animaux de l'espèces porcine ,fraîches aumure;crustacées non décortiques cuits a l'eau ou a la vapeur,même réfrigères ,congelés sèches,sal"
+02;Viandes et abats comestibles;0203;Viandes des animaux de l'espece porcine, fraiches, refrigerees ou congelees;020329;"Viandes des animaux de l'espèce porcine,fraîches,réfrigérées ou congelées;autres"
+02;Viandes et abats comestibles;0204;Viandes des animaux des especes ovine ou caprine, fraiches, refrigerees ou congelees;020410;Viandes des animaux des espèces ovine ou caprine,fraîches,réfrigérées ou congelées en carcasses et demi carcasses d'agneau,fraîches ou réfrigérées*
+02;Viandes et abats comestibles;0204;Viandes des animaux des especes ovine ou caprine, fraiches, refrigerees ou congelees;020430;Autres viandes des animaux de l'espèces ovine,fraîches ou réfrigérées carcasses et demi carcasses d'agneau,congelées *
+02;Viandes et abats comestibles;0204;Viandes des animaux des especes ovine ou caprine, fraiches, refrigerees ou congelees;020442;Autres viandes des animaux de l'espèce ovine,congelées en autres morceaux non désosses*
+02;Viandes et abats comestibles;0204;Viandes des animaux des especes ovine ou caprine, fraiches, refrigerees ou congelees;020443;Autres viandes des animaux de l'espèces ovine,congelées désossées
+02;Viandes et abats comestibles;0206;Abats comestibles des animaux des especes bovine, porcine, ovine, caprine, chevaline, asine ou mulassiere, frais, refrigeres ou congeles;020621;"Abats comestibles des animaux des espèces bovine,congelés;langues*"
+02;Viandes et abats comestibles;0206;Abats comestibles des animaux des especes bovine, porcine, ovine, caprine, chevaline, asine ou mulassiere, frais, refrigeres ou congeles;020622;Abats comestibles des animaux des espèces bovine,congelés foies*
+02;Viandes et abats comestibles;0206;Abats comestibles des animaux des especes bovine, porcine, ovine, caprine, chevaline, asine ou mulassiere, frais, refrigeres ou congeles;020629;Autres  abats comestibles des animaux des espèces bovine congelés*
+02;Viandes et abats comestibles;0206;Abats comestibles des animaux des especes bovine, porcine, ovine, caprine, chevaline, asine ou mulassiere, frais, refrigeres ou congeles;020641;"Autres abats comestibles des animaux de l'espèces porcine,congelés;foies*"
+02;Viandes et abats comestibles;0206;Abats comestibles des animaux des especes bovine, porcine, ovine, caprine, chevaline, asine ou mulassiere, frais, refrigeres ou congeles;020649;Autres de l'espèce porcine ,congelés*
+02;Viandes et abats comestibles;0206;Abats comestibles des animaux des especes bovine, porcine, ovine, caprine, chevaline, asine ou mulassiere, frais, refrigeres ou congeles;020690;Viandes des animaux de l'espèce porcine,fraîches,réfrigérées ou autres congelés*
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020711;Viandes et abats comestibles,frais,réfrigères ou congelés,des volailles du n° 01.05,de coqs et de poules non découpés en morceaux,frais ou réfrigérés
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020712;"Viandes et abats comestibles,frais,réfrigérés ou congelés des volailles du n° :01.05;non découpés en morceaux congelés*"
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020713;Viandes et abats comestibles,morceaux frais ou réfrigérés*
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020714;"Viandes et abats comestibles,morceaux et abats congelés;de dinde et dindon*"
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020724;Viandes de dinde et dindons non découpés en morceaux ,frais ou réfrigérés*
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020725;Viandes et abats comestible,frais,réfrigères ou congelés des volailles non découpes en morceaux congelés*
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020726;Morceaux et abats ,frais ou réfrigères*
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020727;Morceaux et abats ,congelés *
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020742;"Canards non découpés en morceaux ; congelés"
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020745;Autres canards congelés
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020754;Morceaux et abats comestibles d'oies domestiques, frais ou réfrigérés (à l'excl. des foies gras)
+02;Viandes et abats comestibles;0207;Viandes et abats comestibles, frais, refrigeres ou congeles, des volailles du no 01.05;020755;Morceaux et abats comestibles d'oies domestiques, congelés
+02;Viandes et abats comestibles;0208;Autres viandes et abats comestibles, frais, refrigeres ou congeles;020890;"Autres viandes et abats comestibles,frais,réfrigères ou congelés;autres*"
+09;Café ,mate et épices;0909;Graines d'anis, de badiane, de fenouil, de coriandre, de cumin, de carvi ou de genlevre;090932;Graines de cumin  broyés ou pulvarisés
+09;Café ,mate et épices;0909;Graines d'anis, de badiane, de fenouil, de coriandre, de cumin, de carvi ou de genlevre;090961;Graines d'anis,de badiane,de carvi,de fenouil ,bais de géniévre non broyées ni pulvarisées
+09;Café ,mate et épices;0909;Graines d'anis, de badiane, de fenouil, de coriandre, de cumin, de carvi ou de genlevre;090962;Graines d'anis,de badiane,de carvi,de fenouil ,bais de géniévre  broyées ou pulvarisées
+09;Café ,mate et épices;0910;Gingembre, safran, cucuma, thym, feuilles de laurier, curry et autres epices;091011;Gingembre non broyés ni pulvarisés
+09;Café ,mate et épices;0910;Gingembre, safran, cucuma, thym, feuilles de laurier, curry et autres epices;091012;Gingembre  broyés ou pulvarisés
+09;Café ,mate et épices;0910;Gingembre, safran, cucuma, thym, feuilles de laurier, curry et autres epices;091020;Gingembre,safran,curcuma,thym,feuilles de laurier,curry et autres épices:safran*
+09;Café ,mate et épices;0910;Gingembre, safran, cucuma, thym, feuilles de laurier, curry et autres epices;091030;Gingembre,safran,curcuma,thym,feuilles de laurier,curry et autres épices:curcuma*
+09;Café ,mate et épices;0910;Gingembre, safran, cucuma, thym, feuilles de laurier, curry et autres epices;091091;Autres épices:mélange visées a la note 1 point b)du présent chapitre*
+09;Café ,mate et épices;0910;Gingembre, safran, cucuma, thym, feuilles de laurier, curry et autres epices;091099;Autres épices:autres graines de fenugrec*
+10;Céréales;1001;Froment (ble) et meteil;100111;Froment  dur de semence
+10;Céréales;1001;Froment (ble) et meteil;100119;Autres froment et méteil
+10;Céréales;1001;Froment (ble) et meteil;100191;Autres semence
+10;Céréales;1001;Froment (ble) et meteil;100199;Autres froment dur
+10;Céréales;1003;Orge;100310;Orge de semence
+10;Céréales;1003;Orge;100390;Autres orges
+10;Céréales;1004;Avoine;100410;Avoines de semence
+10;Céréales;1004;Avoine;100490;Autres Avoine
+10;Céréales;1005;Mais;100510;Forment(ble)etcetera:mais*
+10;Céréales;1005;Mais;100590;Forment(ble)et métal:autres
+10;Céréales;1006;Riz;100620;Riz décortique(riz cargo ou riz brun)
+10;Céréales;1006;Riz;100630;Riz semi blanchi ou blanchi,même poli ou glace
+10;Céréales;1007;Sorgho a grains;100710;"Des céréales; sorgho grain, semence"
+10;Céréales;1007;Sorgho a grains;100790;Autres sorgho à grains
+10;Céréales;1008;Sarrasin, millet et alpiste, autres cereales;100829;Autres Millet
+10;Céréales;1008;Sarrasin, millet et alpiste, autres cereales;100830;Sarrasin,millet et papiste,autres céréales:alpiste*
+10;Céréales;1008;Sarrasin, millet et alpiste, autres cereales;100850;"Céréales; quinoa (Chenopodium quinoa)"
+10;Céréales;1008;Sarrasin, millet et alpiste, autres cereales;100860;Triticale
+10;Céréales;1008;Sarrasin, millet et alpiste, autres cereales;100890;"Sarrasin millet et alpiste;autres céréales"
+11;Produits de la minoterie;1101;Farines de froment (ble) ou de meteil;110100;Farines de froment(ble)ou de méteil*
+11;Produits de la minoterie;1102;Farines de cereales autres que de froment (ble) ou de meteil;110220;Farines de céréales autres que de froment (ble)ou méteil:farine de seigle*
+11;Produits de la minoterie;1102;Farines de cereales autres que de froment (ble) ou de meteil;110290;Farines de céréales autres que de froment(ble)ou  méteil:autres*
+11;Produits de la minoterie;1103;Gruaux, semoules et agglomeres sous forme de pellets, de cereales;110311;Gruaux,semoules et agglomères sous forme de pellets,de céréales*
+11;Produits de la minoterie;1103;Gruaux, semoules et agglomeres sous forme de pellets, de cereales;110313;Gruaux,semoules et agglomères sous forme de pellets,de céréales :de mais*
+11;Produits de la minoterie;1103;Gruaux, semoules et agglomeres sous forme de pellets, de cereales;110319;Gruaux,semoules et agglomères sous forme de pellets de céréales:d'autres céréales*
+11;Produits de la minoterie;1103;Gruaux, semoules et agglomeres sous forme de pellets, de cereales;110320;Gruaux,semoules et agglomères sous forme de pellets de céréales:agglomérés sous forme de pellets*
+11;Produits de la minoterie;1104;Grains de cereales autrement travailles (mondes, aplatis, en flocons, perles, tranches ou concasses, par exemple), a l4exeption du riz du n° 10.06, germes de cereales, entiers, aplatis, en flocons ou moulus;110412;Grains de céréales autrement travaille(mondes,aplatis,en flocons,perles,tranches :d'orge
+11;Produits de la minoterie;1104;Grains de cereales autrement travailles (mondes, aplatis, en flocons, perles, tranches ou concasses, par exemple), a l4exeption du riz du n° 10.06, germes de cereales, entiers, aplatis, en flocons ou moulus;110419;Grains de céréales autrement travaille(mondes,aplatis,en flocons:d'autres céréales*
+11;Produits de la minoterie;1104;Grains de cereales autrement travailles (mondes, aplatis, en flocons, perles, tranches ou concasses, par exemple), a l4exeption du riz du n° 10.06, germes de cereales, entiers, aplatis, en flocons ou moulus;110422;"Autres grains travailles(mondes,perle;tranches ou concasses,par exemple);d'avoine*"
+11;Produits de la minoterie;1104;Grains de cereales autrement travailles (mondes, aplatis, en flocons, perles, tranches ou concasses, par exemple), a l4exeption du riz du n° 10.06, germes de cereales, entiers, aplatis, en flocons ou moulus;110423;"Autres grains travailles(mondes,perles;tranches ou concasses,par exemple):de mais*"
+11;Produits de la minoterie;1104;Grains de cereales autrement travailles (mondes, aplatis, en flocons, perles, tranches ou concasses, par exemple), a l4exeption du riz du n° 10.06, germes de cereales, entiers, aplatis, en flocons ou moulus;110429;"Autres grains travailles;autres céréales"
+11;Produits de la minoterie;1104;Grains de cereales autrement travailles (mondes, aplatis, en flocons, perles, tranches ou concasses, par exemple), a l4exeption du riz du n° 10.06, germes de cereales, entiers, aplatis, en flocons ou moulus;110430;Germes de céréales,entiers,aplatis,en flocons ou moulus*
+11;Produits de la minoterie;1105;Farine, semoule et flocons de pommes de terre;110510;Farine,semoule,poudre,flocons ,granules et agglomères sous forme de pellets de pommes de terre *
+11;Produits de la minoterie;1105;Farine, semoule et flocons de pommes de terre;110520;Farine,semoule,poudre,flocons,granules et agglomères sous forme de pellets ,de pommes de terre:flocons,granules,et agglomérés sous forme de pellets*
+11;Produits de la minoterie;1106;Farines et semoules des legumes a cosse secs du n° 07.13, de sagov ou des rachines ou tubercules du n° 07.14, farines, semoules et poudres des produits du chapitre 8;110610;"Farine;semoules;et poudre d e legumes a cosse secs du n° 0713 de sagou ou des racines ou tubercules du n° 0714 et des produits du chapitre 8*"
+11;Produits de la minoterie;1106;Farines et semoules des legumes a cosse secs du n° 07.13, de sagov ou des rachines ou tubercules du n° 07.14, farines, semoules et poudres des produits du chapitre 8;110620;Farines,semoules et produits de légumes a cosse secs du n° 0713 de sagou ou des racines ou tubercules du n° 0714 et des produits du chapitre 8 : de sa
+11;Produits de la minoterie;1106;Farines et semoules des legumes a cosse secs du n° 07.13, de sagov ou des rachines ou tubercules du n° 07.14, farines, semoules et poudres des produits du chapitre 8;110630;Farines,semoules et poudres de légumes a cosse secs du n° 0713,de sagou ou des racines ou tubercules du n° 0714: des produits du chapitre 8*
+11;Produits de la minoterie;1107;Malt, meme torrefie;110710;"Malt;même torréfie:non  torréfie*"
+11;Produits de la minoterie;1107;Malt, meme torrefie;110720;"Malt;même torréfie:torréfie*"
+11;Produits de la minoterie;1108;Amidons et fecules, inuline;110811;"Amidons et fécules;inuline*"
+11;Produits de la minoterie;1108;Amidons et fecules, inuline;110812;"Amidons et fécules;amidons de mais *"
+11;Produits de la minoterie;1108;Amidons et fecules, inuline;110813;"Amidons et fécules;fécules de pommes:fécules de pommes de terre*"
+11;Produits de la minoterie;1108;Amidons et fecules, inuline;110814;"Amidons et  fécules;fécules de pommes:fécules de manioc(cassave)"
+11;Produits de la minoterie;1108;Amidons et fecules, inuline;110819;"Amidons et fécules;fécules de pommes:autres amidons et fécules*"
+11;Produits de la minoterie;1108;Amidons et fecules, inuline;110820;"Amidons et fécules;fécules de pommes:inuline*"
+11;Produits de la minoterie;1109;Gluten de forement (ble), meme a l'etat sec;110900;Gluten de froment(ble)même a  l'état sec*
+12;Oléagineux graines plantes industrielles;1201;Feves de soja, meme concassees;120190;Autres féves de soja, méme concassées
+12;Oléagineux graines plantes industrielles;1202;Arachides non grillees ni autrement cuites, meme decoratiquees ou concassees;120241;Arachides non grillées ni autrement cuites,meme décortiquées ou concassées en coques
+12;Oléagineux graines plantes industrielles;1202;Arachides non grillees ni autrement cuites, meme decoratiquees ou concassees;120242;Arachides non grillées ni autrement cuites,meme décortiquées ou concassées
+12;Oléagineux graines plantes industrielles;1204;Graines de lin, meme concassees;120400;Arachides non grillées ni autrement cuite même décortiques ou concassées:graines de lin,même concassées*
+12;Oléagineux graines plantes industrielles;1205;Graines de navette ou de coiza,meme concassees;120510;Graines de navette ou de colza a faible teneur en acide érucique*
+12;Oléagineux graines plantes industrielles;1213;Pailles et balles de cereales brutes, meme hachees moulues, pressees ou agglomerees sous forme de pellets;121300;Pailles et balles de céréales brutes,même hachess moulues,pressées ou agglomérés sous forme de pellets *
+12;Oléagineux graines plantes industrielles;1214;Rutabagas, betteraves fourrageres, racines fourrageres, foin, luzerne, trefle, sainfoin, choux fourragers, lupin, vexes et produits fourragers similaires, meme agglomeres sous forme de pellets;121410;"Rutabagas,betteraves fourragères,foin;luernz,trèfle,sainfoin,choux fourragers, lupin:farine et agglomères sous forme de pellets,de luzerne*"
+12;Oléagineux graines plantes industrielles;1214;Rutabagas, betteraves fourrageres, racines fourrageres, foin, luzerne, trefle, sainfoin, choux fourragers, lupin, vexes et produits fourragers similaires, meme agglomeres sous forme de pellets;121490;Rutabagas,betteraves fourragères,racines fourragères,foin,luzerne,trèfle:autres
+13;Mat. végétale de teinture et tannage;1301;Gomme laque, gommes, resines, gommes resines et baumes, naturels;130120;Gomme arabique*
+13;Mat. végétale de teinture et tannage;1301;Gomme laque, gommes, resines, gommes resines et baumes, naturels;130190;Gomme laques,gommes,résines,gommes,résines,gommes-résines et oléorésines( baumes,par exemple):autres*
+13;Mat. végétale de teinture et tannage;1302;Sucs et extraits vegetaux, matieres pectiques, pectinates et pectates et pectates, agar-agar et autres mucilages et epaississants derives des vegetaux, meme modifies;130212;"Sucs et extraits végétaux;matières pectiques,pectinates et pectates,agar-agar:de réglisse*"
+13;Mat. végétale de teinture et tannage;1302;Sucs et extraits vegetaux, matieres pectiques, pectinates et pectates et pectates, agar-agar et autres mucilages et epaississants derives des vegetaux, meme modifies;130213;"Sucs et extraits végétaux;matières pectiques,pectinates et pectates,agar-agar:de houbmon*"
+13;Mat. végétale de teinture et tannage;1302;Sucs et extraits vegetaux, matieres pectiques, pectinates et pectates et pectates, agar-agar et autres mucilages et epaississants derives des vegetaux, meme modifies;130219;"Sucs et extraits végétaux;matières pectiques;pectinates et pectates,agar-agar:autres*"
+13;Mat. végétale de teinture et tannage;1302;Sucs et extraits vegetaux, matieres pectiques, pectinates et pectates et pectates, agar-agar et autres mucilages et epaississants derives des vegetaux, meme modifies;130220;"Sucs et extraits végétaux;matières pectiques,pectinates et pectates,agar-agar:matières pectiques,pectinates et pectates*"
+13;Mat. végétale de teinture et tannage;1302;Sucs et extraits vegetaux, matieres pectiques, pectinates et pectates et pectates, agar-agar et autres mucilages et epaississants derives des vegetaux, meme modifies;130231;"Sucs et extraits végétaux;matières pectiques,pectinates et pectates,agar-agar:mucilages et épaississant :agar-agar*"
+13;Mat. végétale de teinture et tannage;1302;Sucs et extraits vegetaux, matieres pectiques, pectinates et pectates et pectates, agar-agar et autres mucilages et epaississants derives des vegetaux, meme modifies;130232;"Sucs et extraits végétaux;matières pectiques,pectinates et pectates,,agar-agar: mucilages et apaisantes de graines de guarée ,même modifie*"
+13;Mat. végétale de teinture et tannage;1302;Sucs et extraits vegetaux, matieres pectiques, pectinates et pectates et pectates, agar-agar et autres mucilages et epaississants derives des vegetaux, meme modifies;130239;"Sucs et extraits végétaux;matières pectiques,pectinates et pectates:autres*"
+14;Alfa et produits végétaux nda;1401;Matieres vegetales des especes principalement utilisees en vanneria ou en sparterie (bambous, rotins, roseaux, joncs, osiers, raphia, pailles de cereales nettoyees, blanchies ou teintes, ecorces de tilleul, par exemple);140110;Matières végétales des espèces principalement utilisées en vannerie ou en sparterie(bamous,rotins,roseaux,:bambous *
+14;Alfa et produits végétaux nda;1401;Matieres vegetales des especes principalement utilisees en vanneria ou en sparterie (bambous, rotins, roseaux, joncs, osiers, raphia, pailles de cereales nettoyees, blanchies ou teintes, ecorces de tilleul, par exemple);140120;Matières végétales des espèces principalement utilisées en vannerie ou en sparterie( rotins)*
+14;Alfa et produits végétaux nda;1401;Matieres vegetales des especes principalement utilisees en vanneria ou en sparterie (bambous, rotins, roseaux, joncs, osiers, raphia, pailles de cereales nettoyees, blanchies ou teintes, ecorces de tilleul, par exemple);140190;Matières végétales des espèces principalement utilisées en  vannerie ou en sparterie( autres)
+14;Alfa et produits végétaux nda;1404;Produits vegetaux non denommes ni compris ailleurs;140420;Produits végétaux non dénommes ni compris ailleurs: linters de coton*
+14;Alfa et produits végétaux nda;1404;Produits vegetaux non denommes ni compris ailleurs;140490;Produits végétaux non dénommes ni compris ailleurs: autres*
+15;Graisses huiles cires etc;1501;Saindoux, autres grisses de porc et grisses de volailles, fondues, meme pressees ou extraites a l'aide de solvants;150100;Graisses de porc(y compris le saindoux)et graisses de volailles,autres que celles du n° 02009 ou n° 1503*
+15;Graisses huiles cires etc;1501;Saindoux, autres grisses de porc et grisses de volailles, fondues, meme pressees ou extraites a l'aide de solvants;150120;Autres graisses de porc
+15;Graisses huiles cires etc;1501;Saindoux, autres grisses de porc et grisses de volailles, fondues, meme pressees ou extraites a l'aide de solvants;150190;Autres graisses de porc et graisses de volailles
+15;Graisses huiles cires etc;1502;Graisses des animaux des espaces bovine, ovine ou caprine, brutes ou fondues, meme pressees ou extraites a l'aide solvants;150210;Autres graisses de porc et graisses de volailles autres que celles du stéarine solaire, huile de saindoux, oléo-stéarine, oléo-margarine et huile de suif, non émulsionnées, ni mélangées ni autrement préparées
+15;Graisses huiles cires etc;1502;Graisses des animaux des espaces bovine, ovine ou caprine, brutes ou fondues, meme pressees ou extraites a l'aide solvants;150290;Autres graisses des animaux des espéces bovine,ovine ou caprine
+15;Graisses huiles cires etc;1503;Stearine solaire, huile de saindoux, oleo-stearine, oleo - margarine et huile de suif, non emulsionnees, ni melangees ni autrement preparees;150300;Stéarine solaire,huile de saindoux,oleostearine,oleomargarine et huile de suif,non émulsionnées,ni  mélangées ni  autrement préparées
+15;Graisses huiles cires etc;1504;Graisses et huiles et leurs fractions, de poissons ou de mammifieres marins, meme raffinees, mais non chimiquement modifiees;150410;Graisses et huiles et leurs fractions,de poissons ou de mammifères marins,même raffinées,mais non chimiquement modifiées
+15;Graisses huiles cires etc;1504;Graisses et huiles et leurs fractions, de poissons ou de mammifieres marins, meme raffinees, mais non chimiquement modifiees;150420;Graisses et huiles de poissons et leurs fractions,autres que les huiles de foies*
+15;Graisses huiles cires etc;1505;Graisses de suint et substances grasses derivees, y compris la lanoline;150500;Graisse suit et substances grasses dérivées,y compris la lanoline*
+15;Graisses huiles cires etc;1506;Autres graisses et huiles animales et leurs fractions, meme raffinees, mais non chimiquement modifiees;150600;Autres graisse et huiles animales et leurs fractions,même raffinées,mais non chimiquement modifiés
+15;Graisses huiles cires etc;1507;Huile de soja et ses fractions, meme raffinees, mais non chimiquement modifiees;150710;Huile de soja et ses fractions,même raffinées ,mais non chimiquement modifiées*
+15;Graisses huiles cires etc;1507;Huile de soja et ses fractions, meme raffinees, mais non chimiquement modifiees;150790;Huile de soja et ses fractions,même raffinées,mais non chimiquement modifiées:autres*
+15;Graisses huiles cires etc;1508;Huile d4arachide et ses fractions, meme raffinees, mais non chimiquement modifiees;150810;"Huile d'arachide et ses fractions même raffinées mais non chimiquement modifiées;huile brute"
+15;Graisses huiles cires etc;1508;Huile d4arachide et ses fractions, meme raffinees, mais non chimiquement modifiees;150890;Huiles d'arachide et ses fractions,même raffinées,mais non  chimiquement modifiées:autres
+15;Graisses huiles cires etc;1509;Huile d'olive et ses fractions, meme raffinees mais non chimiquement modifiees;150910;Huile d'olive et ses fractions,même raffinées,mais non chimiquement modifiées:vierge*
+15;Graisses huiles cires etc;1509;Huile d'olive et ses fractions, meme raffinees mais non chimiquement modifiees;150920;Huile d’olive vierge extra
+15;Graisses huiles cires etc;1509;Huile d'olive et ses fractions, meme raffinees mais non chimiquement modifiees;150930;Huile d’olive vierge
+15;Graisses huiles cires etc;1509;Huile d'olive et ses fractions, meme raffinees mais non chimiquement modifiees;150940;autres huiles d’olive vierge
+15;Graisses huiles cires etc;1509;Huile d'olive et ses fractions, meme raffinees mais non chimiquement modifiees;150990;Huile d'olive et ses fractions,même raffinées,mais non chimiquement modifiées:autres
+25;Sel,soufre,chaux et ciments;2523;"Ciments hydrauliques( y compris les ciments non pulverises dits ""clinkers""), meme colores";252310;"Ciments hydrauliques(y compris les ciments non pulvérises dits""clinkends""),même colores:ciments  non pulvérises  dits""clinkers""),pulvérises colores:ciments"
+25;Sel,soufre,chaux et ciments;2523;"Ciments hydrauliques( y compris les ciments non pulverises dits ""clinkers""), meme colores";252321;Ciments portland:ciments blancs,même colores artificiellement*
+25;Sel,soufre,chaux et ciments;2523;"Ciments hydrauliques( y compris les ciments non pulverises dits ""clinkers""), meme colores";252329;Autres ciments blancs,même colores artificiellement*
+25;Sel,soufre,chaux et ciments;2523;"Ciments hydrauliques( y compris les ciments non pulverises dits ""clinkers""), meme colores";252330;Ciments alumineux*
+25;Sel,soufre,chaux et ciments;2523;"Ciments hydrauliques( y compris les ciments non pulverises dits ""clinkers""), meme colores";252390;Autres ciments hydrauliques*
+25;Sel,soufre,chaux et ciments;2524;Amiante (asbeste);252490;Amiante (asbeste)
+25;Sel,soufre,chaux et ciments;2525;"Mica, y compris le mica clive en lamelles irregulieres (""spilitting"") dechets de mica";252510;"Mica,y compris le clive en lamelles irrégulières ""(splitting"");déchets de mica:mica brut ou clive en feuilles ou lamelles irrégulières*"
+25;Sel,soufre,chaux et ciments;2525;"Mica, y compris le mica clive en lamelles irregulieres (""spilitting"") dechets de mica";252520;"Mica;y compris le mica clive en lamelles irrégulière""(splitting);déchets de mica:mica en poudre*"
+25;Sel,soufre,chaux et ciments;2525;"Mica, y compris le mica clive en lamelles irregulieres (""spilitting"") dechets de mica";252530;Déchets de mica*
+25;Sel,soufre,chaux et ciments;2526;"Steatite naturelle, meme degrossie ou simplement debitee par sciage ou autrement, en blocs ou en plaques de forme carree ou rectangulaire; talc";252610;Stéatite naturelle,même dégrossie ou simplement débitée  par sciage ou autrement, en blocs ou en plaques de forme carrée ou rectangulaire,talc:non bro
+25;Sel,soufre,chaux et ciments;2526;"Steatite naturelle, meme degrossie ou simplement debitee par sciage ou autrement, en blocs ou en plaques de forme carree ou rectangulaire; talc";252620;"Stéatite naturelle,même dégrossie ou simplement débitée par sciage autrement,en blocs ou en plaques de forme carrée ou rectangulaire; talc:broyés ou p"
+25;Sel,soufre,chaux et ciments;2528;"Borates naturels et leurs concentres (meme calcines), a l'exclusion des borates extraits des saumures naturelles; acide borique naturel titrant au maximum 85% de h3 bo3 sur produit sec";252800;"Borates naturels et leurs concentrés (même calcinés), à l'exclusion des borates extraits des saumures naturelles; acide borique naturel titrant au maximum 85 % de H3BO3 sur produit sec."
+25;Sel,soufre,chaux et ciments;2529;"Feldspath; leucite; nepheline syenite; spath fluor";252910;"Feldspath;leucite;néphéline et néphéline syénite;spath fluor:feldspath*"
+25;Sel,soufre,chaux et ciments;2529;"Feldspath; leucite; nepheline syenite; spath fluor";252921;Spath fluor:contenant en poids 97% ou moins de fluorures de calcium*
+25;Sel,soufre,chaux et ciments;2529;"Feldspath; leucite; nepheline syenite; spath fluor";252922;Spath fluor:contenant en poids plus de 97%  fluorure de calcium*
+25;Sel,soufre,chaux et ciments;2529;"Feldspath; leucite; nepheline syenite; spath fluor";252930;"Leucite;néphéline et néphéline syénite*"
+25;Sel,soufre,chaux et ciments;2530;Matieres minerales non denommees ni comprises ailleurs;253010;"Matières minérales non dénommées ni comprises ailleurs :vermiculite;perlite et chlorites;non expansées*"
+25;Sel,soufre,chaux et ciments;2530;Matieres minerales non denommees ni comprises ailleurs;253020;Matières minérales non dénommées ni compris ailleurs:kiesérite,epsomite(sulfates de magnésium naturels)*
+25;Sel,soufre,chaux et ciments;2530;Matieres minerales non denommees ni comprises ailleurs;253090;Matières minérale non dénommées ni comprises ailleurs:autres*
+26;Minerais métallurgiques déchets;2601;Minerais de fer et leurs concentres, y compris les pyrytes de fer grillees ( cendre de pyrites);260111;"Minerais de fer et leurs concentres autres que les pyrites de fer grillées(crndres de pyrites;non agglomères (ceca))*"
+26;Minerais métallurgiques déchets;2601;Minerais de fer et leurs concentres, y compris les pyrytes de fer grillees ( cendre de pyrites);260112;Minerais de fer et leurs concentres autres que les pyrites de fer grillées/agglomérées*
+26;Minerais métallurgiques déchets;2601;Minerais de fer et leurs concentres, y compris les pyrytes de fer grillees ( cendre de pyrites);260120;Pyrites de fer grillées(cendres de pyrites*
+26;Minerais métallurgiques déchets;2603;Minerais de cuivre et leurs concentres;260300;Minerais de cuivre et leurs concentres*
+26;Minerais métallurgiques déchets;2604;Minerais de nickel et leurs concentres;260400;Minerais de nickel et leurs concentres*
+26;Minerais métallurgiques déchets;2605;Minerais de cobalt et leurs concentres;260500;Minerais de cobalt et leurs concentres*
+26;Minerais métallurgiques déchets;2606;Minerais d'aluminium et leurs concentres;260600;Minerais d'aluminium et leurs concentres*
+26;Minerais métallurgiques déchets;2607;Minerais de plomb et leurs concentres;260700;Minerais de plomb et leurs concentres *
+26;Minerais métallurgiques déchets;2608;Minerais de zinc et leurs concentres;260800;Minerais de zinc et leurs concentres*
+26;Minerais métallurgiques déchets;2610;Minerais de chrome et leurs concentres;261000;Minerais de chrome et leurs concentres*
+26;Minerais métallurgiques déchets;2611;Minerais de tungstene et leurs concentres;261100;Minerais de tungstène et leurs concentres*
+26;Minerais métallurgiques déchets;2612;Minerais d'uranium ou de thorium et leurs concentres;261220;Minerais de thorium et leurs concentres*
+26;Minerais métallurgiques déchets;2613;Minerais de molybdene et leurs concentres;261390;Minerais de molybdène et leurs concentres:autres*
+26;Minerais métallurgiques déchets;2614;Minerais de titane et de leurs concentres;261400;Minerais de titane et leurs concentres*
+26;Minerais métallurgiques déchets;2615;Minerais de niobium, de tantale, de vanadium ou de zirconium et leurs concentres;261510;Minerais de niobium,de tantale,de vanadium ou de zirconium et leurs concentres:minerais de zirconium et leurs concentres*
+26;Minerais métallurgiques déchets;2615;Minerais de niobium, de tantale, de vanadium ou de zirconium et leurs concentres;261590;Minerais de niobium ,de tantale,de vanadium ou de zirconium et leurs concentres:autres*
+26;Minerais métallurgiques déchets;2617;Autres minerais et leurs concentres;261790;Autres minerais et leurs concentres:autres*
+26;Minerais métallurgiques déchets;2618;Laitier granule (sable laitier) provenant de la fabrication du fer ou de l'acier;261800;Laitier granule(sable laitier)provenant de la fabrication
+26;Minerais métallurgiques déchets;2619;Scories, laitiers (autres que le laitier granule), battitures et autres dechets de la fabrication du fer ou de l'acier;261900;Scories,laitiers(autres que le laitier granule)battitures et autres déchets de la fabrication du fer ou de l'acier*
+26;Minerais métallurgiques déchets;2620;Cendres et residus(autres que ceux de la fabrication du fer ou de l'acier) contenant du metal ou des composes metaux;262011;Cendres et résidus(autre que ceux de la fabrication du fer ou de l'acier)contenant du métal ou des composes de métaux:contenant principalement du zinc
+26;Minerais métallurgiques déchets;2620;Cendres et residus(autres que ceux de la fabrication du fer ou de l'acier) contenant du metal ou des composes metaux;262019;Cendres et résidus(autres que ceux de la fabrication du fer ou de l'acier):autres*
+26;Minerais métallurgiques déchets;2620;Cendres et residus(autres que ceux de la fabrication du fer ou de l'acier) contenant du metal ou des composes metaux;262030;Cendres et résidus(autres que ceux de la fabrication du fer ou de l'acier):contenant principalement du cuivre*
+26;Minerais métallurgiques déchets;2620;Cendres et residus(autres que ceux de la fabrication du fer ou de l'acier) contenant du metal ou des composes metaux;262040;Cendres et résidus(autres que ceux de la fabrication du fer ou de l'acier):contenant principalement d'aluminium*
+26;Minerais métallurgiques déchets;2620;Cendres et residus(autres que ceux de la fabrication du fer ou de l'acier) contenant du metal ou des composes metaux;262099;Cendres et résidus (autres que ceux de la fabrication du fer ou de l'acier):autres contenants de l'antimoine du béryllium du caduim du chrome ou leurs
+26;Minerais métallurgiques déchets;2621;Autres scories et cendres, y compris les cendres de varech;262190;Autres scories et cendres,y compris les cendres de varech. autres*
+27;Houilles pétroles et dérivés;2701;"Houilles; briquettes, boulets et combustibles solides similaires obtenus a partir de la houille";270111;Houilles,briquettes,boulets et combustibles solides similaires obtenus a partir de la houille:,même pulvérisées,mais non agglomérées:anthracites
+27;Houilles pétroles et dérivés;2701;"Houilles; briquettes, boulets et combustibles solides similaires obtenus a partir de la houille";270112;Houille bitumineuses*
+27;Houilles pétroles et dérivés;2701;"Houilles; briquettes, boulets et combustibles solides similaires obtenus a partir de la houille";270119;Autres houilles(ceca)*
+27;Houilles pétroles et dérivés;2702;Lignites, meme agglomeres, a l'exclusion du jais;270220;Lignites agglomères*
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290379;Autres  dérivés halogénés des hydracarbures acycliques contenant au moins deux halogénes différents
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290381;"Hexachlorocyclohexane(HCH ISO);y compris lindane(ISO ,DCI)"
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290382;Aldrine (ISO), chlordane (ISO) et heptachlore (ISO)
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290389;Autres dérivés halogénés des hydrocarbures cyclaniques, cycléniques ou cycloterpéniques
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290391;Dérivés halogénés des hydrocarbures aromatiques de Chlorobenzène, o-dichlorobenzène et p-dichlorobenzène
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290392;Dérivés halogénés des hydrocarbures aromatiques d'Hexachlorobenzène (ISO) et DDT (ISO) (clofénotane (DCI), 1,1,1-trichloro-2,2-bis(p-chlorophényl)éthane)
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290393;Pentachlorobenzène (ISO)
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290394;Hexabromobiphényles
+29;Produits chimiques organiques;2903;Derivee halogenes des hydrocarbures;290399;Autres dérivés halogénés des hydrocarbures aromatiques
+29;Produits chimiques organiques;2904;Derives sulfones, nitres ou nitroses des hydrocarbures, meme halogenes;290410;Derives sulfones,nitres ou nitroses des hydrocarbures,meme halogenes:derives seulement sulfones,leurs sels et leurs esters ethliques*
+29;Produits chimiques organiques;2904;Derives sulfones, nitres ou nitroses des hydrocarbures, meme halogenes;290420;Derives seulement nitres ou seulement nitroses*
+29;Produits chimiques organiques;2904;Derives sulfones, nitres ou nitroses des hydrocarbures, meme halogenes;290431;"Dérivés d hydrocarbures; acide perfluorooctane sulfonique, même halogéné"
+29;Produits chimiques organiques;2904;Derives sulfones, nitres ou nitroses des hydrocarbures, meme halogenes;290432;Sulfonate de perfluorooctane d’ammonium
+29;Produits chimiques organiques;2904;Derives sulfones, nitres ou nitroses des hydrocarbures, meme halogenes;290434;Sulfonate de perfluorooctanede potassium
+29;Produits chimiques organiques;2904;Derives sulfones, nitres ou nitroses des hydrocarbures, meme halogenes;290435;---
+29;Produits chimiques organiques;2904;Derives sulfones, nitres ou nitroses des hydrocarbures, meme halogenes;290436;Fluorure de perfluorooctane sulfonyle
+29;Produits chimiques organiques;2904;Derives sulfones, nitres ou nitroses des hydrocarbures, meme halogenes;290499;Dérivés d'hydrocarbures
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290511;Alcools acycliques et leurs derives halogenes sulfones,nitres ou nitroses:monoalcools satures*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290512;Alcools acycliques et leurs derives halogenes,sulfones,nitres ou nitroses:propanes-1ol(alcool propyliques)et propanes-2-ol(alcool isopropyliques)*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290513;Alcools acycliques et leurs derives halogenes:butane-1ol (alcool n-butylique)*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290514;Alcools acycliques et leurs derives halogenes:autres butanols*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290516;Octanol(alcool octylique)et ses isomeres*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290517;Dodecanes-1-ol(alcool laurique),hexadecane-1-ol(alcool cetylique)et octadecane-1ol(alcool stearique)*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290519;Autres alcools acycliiques et leurs derives halogenes,sulfones,nitres ou nitroses*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290522;Monoalcools non satures:alcools terpeniques acycliques*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290529;Autres monoalcools non satures*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290531;Diols:--ethylene glycol(ethanediol)*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290532;Propylene glycol(propane-1,2-diol)*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290539;Autres monoalcools non satures*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290541;Autres polyalcools*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290542;Autres polyalcools:pentaerythriol(penthaerythrite)*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290543;Autres polyalcools:mannitol*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290544;Autres polyalcools:d-glucitol*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290545;Glycerol*
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290549;"Autres acycliques et leurs derives halogenes sulfones nitres ou nitroses;autres"
+29;Produits chimiques organiques;2905;Alcools acycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290559;Autres derives halogenes,sulfones,nitres ou nitroses des alcools acycliques*
+29;Produits chimiques organiques;2906;Alcools cycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290611;Alcools cycliques et leurs derives halogenes,sulfones,nitres ou nitroses:cyclaniques,cycleniques ou cycloterpeniques:menthol*
+29;Produits chimiques organiques;2906;Alcools cycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290612;Alcools cycliques et leurs derives halogenes,sulfones,nitres ou nitroses:cyclohexanol,methylcyclohexandols et dimethlcyclohexandols*
+29;Produits chimiques organiques;2906;Alcools cycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290613;Sterols et inositols*
+29;Produits chimiques organiques;2906;Alcools cycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290619;"Autres alcools cycliques et leurs derives halogenes,sulfones;nitres ou nitroses*"
+29;Produits chimiques organiques;2906;Alcools cycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290621;Aromatiques:alcools benzyliques*
+29;Produits chimiques organiques;2906;Alcools cycliques et leurs derives halogenes, sulfones, nitres ou nitroses;290629;Autres alcools aromatiques*
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290711;"Phenols;phenols-alcools:monopheols:phenols*"
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290712;"Phenols;phenols-alcools:cresols et leurs sels*"
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290713;"Phenols;phenols-alcools:octyphenol;nonyphenol et leurs isomeres;sels de ces produits*"
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290715;Naphtols et leurs sels *
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290719;Autres monophenols*
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290721;Polyphenols:résorcinol et ses produits*
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290722;Hydroquinone et ses sels*
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290723;Isopropylidenediphenol(bisphénol a,diphenylolpropane)et ses sels*
+29;Produits chimiques organiques;2907;"Phenols; phenols-alcools";290729;"Autres phénols;phenols-alcools;autres*"
+29;Produits chimiques organiques;2908;Derives halogenes,sulfones,nitres ou nitroses des phenois ou des    phenois-alcools :;290811;Pentachlorophénol (ISO)
+29;Produits chimiques organiques;2908;Derives halogenes,sulfones,nitres ou nitroses des phenois ou des    phenois-alcools :;290819;Dérivés seulement halogénés des phénols ou des phénols-alcools et leurs sels (à l''excl. du pentachlorophénol [ISO])
+29;Produits chimiques organiques;2908;Derives halogenes,sulfones,nitres ou nitroses des phenois ou des    phenois-alcools :;290899;Dérivés halogénés, sulfonés, nitrés ou nitrosés des phénols ou des phénols-alcools (à l''excl. des dérivés seulement halogénés et leurs sels ainsi que du dinosèbe [ISO] et ses sels)
+29;Produits chimiques organiques;2909;Ethers,ethers-alcools,ethers-phenois,ethers-alcools-phenois,peroxydes d'alcools,peroxydes d'ethers,peroxydes de cetones (de constitutionchimique definie ou non),et leurs derives halogenes,sulfones,nitres ou nitroses :;290911;Ethers acycliques et leurs dérives halogènes,sulfones nitres  ou nitrosés*
+29;Produits chimiques organiques;2909;Ethers,ethers-alcools,ethers-phenois,ethers-alcools-phenois,peroxydes d'alcools,peroxydes d'ethers,peroxydes de cetones (de constitutionchimique definie ou non),et leurs derives halogenes,sulfones,nitres ou nitroses :;290919;Autres éthers acycliques et leurs dérives halogènes,sulfones,nitres ou nitrosés*
+29;Produits chimiques organiques;2920;"Esters des autres acides inorganiques(a l'exclusion des esters des  halogenures d'hydrogene)et leurs sels;leurs derives halogenes,sulfones,nitres ou nitroses :";292090;"Autres esters des autres acides inorganiques(a l'exclusion des esters des halogénures d'hydrogène)et leurs sels;leurs dérives halogènes;sulfones,nitre"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292111;"Monoamines acycliques et leurs dérives;sels de ces produits:mono-,di-ou triméthylamine et leurs sels*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292112;Diethylamine et ses sels*
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292113;Chlorhydrate de 2-chloroéthyl (N,N-diéthylamine)
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292119;"Autres monoamines acycliques et leurs  dérives ;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292121;"Polyamines acycliques et leurs dérives;sels de ces produits:ethylenediamines et ses sels*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292122;Hexamethylenediamine et ses sels*
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292129;"Autres polyamines acycliques et leurs dérives;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292130;"Monoamines et polyamines cyclaniques,cycléniques ou cycloterpeniques,et leurs dérives;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292141;"Monoamines aromatiques et leurs dérives;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292142;Dérives de l'aniline et leurs sels*
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292143;"Toluidines et leurs dérives;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292144;"Diphénylamine et ses dérives;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292145;"Naphtylamines(a-naphtylamines),2-naphtylamine(beta-naphtylamine)et leurs dérives;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292149;"Autres monoamines aromatiques et leurs dérives;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292151;"Polyamines aromatiques et leurs dérives;sels de ces produits:o-,m,p-phenylenediamine,diaminotoluenes,et leurs dérives;sels de ces produits*"
+29;Produits chimiques organiques;2921;Composes a fonction amine :;292159;"O-m-p phenylenediamine diaminotoluenes et leurs dérives sels de ces produits;autres"
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292211;"Amino-alcools,leurs éthers et leurs esters,autres que ceux a fonctions oxygénées différentes;sels de ces produits:monoethanolamine et ses sels*"
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292212;Composes amines a fonctions oxygénées:diethanolamine et ses sels*
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292215;Acides aminés, autres que ceux contenant plus d'un type de fonction oxygène
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292217;"Amino-alcools, autres que ceux contenant plus d'un type de fonction oxygène;leurs éthers et leurs esters; leurs sels, méthyldiéthanolamine et éthyldiéthanolamine"
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292218;"Amino-alcools, autres que ceux contenant plus d'un type de fonction oxygène;leurs éthers et leurs esters; leurs sels Amino-alcools, autres que ceux contenant plus d'un type de fonction oxygène; leurs éthers et leurs esters; leurs sels"
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292219;Autres composes amines a fonctions oxygénées*
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292221;"Amino-naphtols et autres amino-phenols,leurs éthers et esters,autres que ceux a fonctions oxygénées différentes;sels de ces produits :acides aminonaph"
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292229;"Autres amino-naphtols et autres amino-phenols,leurs éthers et esters,autres que ceux a fonctions oxygénées différentes;sels  de ces produits:autres*"
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292239;"Amino-aldehydes,amino-cetones et amino-quinones,autres que ceux a fonctions oxygénées différentes;sels de ces produits autres*"
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292241;"Aminoacides et leurs esters,autres que ceux a fonctions oxygénées différentes;sels de ces produits:lysine et ses esters;sels de ces produits*"
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292242;Aminoacides et leurs esters,autres que ceux a fonctions oxygénées différentes,sels de ces produits:acide glutamique et ses sels*
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292243;Aminoacides et leurs esters,autres que ceux a fonctions oxygénées différentes,sels de ces produits:acide anthranilique et ses sels*
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292244;Aminoacides et leurs esters,autres que ceux a fonctions oxygénées différentes,sels de ces produits:tilidine et ses sels*
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292249;Autres aminoacides et leurs esters,autres que ceux a fonctions oxygénées différentes*
+29;Produits chimiques organiques;2922;Composes amines a fonctions oxygenes :;292250;Amino-alcools-phenols,amino-acides-phenols et autres composes amines a fonctions oxygénées*
+29;Produits chimiques organiques;2923;"Sels et hydroxydes d'ammonium quaternaires;lecithines et autres     phosphoaminolipides :";292310;Sels et hydroxydes d'ammonium quaternaires,lécithines et autres phosphoaminolipides:choline et ses sels*
+29;Produits chimiques organiques;2923;"Sels et hydroxydes d'ammonium quaternaires;lecithines et autres     phosphoaminolipides :";292320;"Sels et hydroxydes d'ammonium quartenaires;lécithines et autres phosphoaminolipides:"
+29;Produits chimiques organiques;2923;"Sels et hydroxydes d'ammonium quaternaires;lecithines et autres     phosphoaminolipides :";292330;Sulfonate de perfluorooctane de tétraéthlammonuium
+29;Produits chimiques organiques;2923;"Sels et hydroxydes d'ammonium quaternaires;lecithines et autres     phosphoaminolipides :";292340;Sulfonate de perfluorooctane de didécyldiméthylammonium
+29;Produits chimiques organiques;2923;"Sels et hydroxydes d'ammonium quaternaires;lecithines et autres     phosphoaminolipides :";292390;Autres sels hydroxydes d'ammonium quartenaires*
+29;Produits chimiques organiques;2924;"Composes a fonction carboxyamide;composes a fonction amide de l'acide carbonique :";292411;"Composes a fonction carboxyamide:amides(y compris les carbamates)acycliques et leurs dérives;sels de ces produits. meprobalate*"
+29;Produits chimiques organiques;2924;"Composes a fonction carboxyamide;composes a fonction amide de l'acide carbonique :";292419;"Composes a fonction carboxyamide:amides(y compris les carbamates)acycliques et leurs dérives;sels de ces produits. autres que meprobalate*"
+29;Produits chimiques organiques;2924;"Composes a fonction carboxyamide;composes a fonction amide de l'acide carbonique :";292421;"Amides(y compris les carbamates)cycliques et leurs dérives;sels de ces produits:ureines et leurs dérives ;sels de ces produits"
+29;Produits chimiques organiques;2924;"Composes a fonction carboxyamide;composes a fonction amide de l'acide carbonique :";292423;Amides(y compris les carbamates)cycliques et leurs dérives:acide 2-acetamidobenzoique*
+29;Produits chimiques organiques;2924;"Composes a fonction carboxyamide;composes a fonction amide de l'acide carbonique :";292425;"Les amides cycliques (y compris les carbamates cycliques) et leurs dérivés;alachlor (ISO) et ses sels"
+29;Produits chimiques organiques;2924;"Composes a fonction carboxyamide;composes a fonction amide de l'acide carbonique :";292429;"Autres amides(y compris les carbamates)cycliques et leurs dérives;sels de ces produits*"
+29;Produits chimiques organiques;2925;Composes a fonction carboxyimide(y compris la saccharine et ses selsou a fonction imine :;292511;"Composes a fonctions carboxyimides(y compris la saccharine et ses sels)ou a fonction imine:imides et leurs dérives;sels de ces produits:saccharine et"
+29;Produits chimiques organiques;2925;Composes a fonction carboxyimide(y compris la saccharine et ses selsou a fonction imine :;292512;Glutéthimide (DCI)
+29;Produits chimiques organiques;2925;Composes a fonction carboxyimide(y compris la saccharine et ses selsou a fonction imine :;292519;Autres composes a fonction carboxyimides(y compris la saccharine et ses sels)ou a fonction imine*
+29;Produits chimiques organiques;2925;Composes a fonction carboxyimide(y compris la saccharine et ses selsou a fonction imine :;292521;Chlordiméforme [ISO]
+29;Produits chimiques organiques;2925;Composes a fonction carboxyimide(y compris la saccharine et ses selsou a fonction imine :;292529;"Imines et leurs dérivés; sels de ces produits (à l''excl. du chlordiméforme [ISO])"
+29;Produits chimiques organiques;2926;Composes a fonction nitrile :;292610;Composes a fonction nitrile:acrylonitrile*
+29;Produits chimiques organiques;2926;Composes a fonction nitrile :;292620;Cyanoguanidine(dicyandiamide)
+29;Produits chimiques organiques;2926;Composes a fonction nitrile :;292630;"Fenproporex et ses sels ; méthadone intermédiaire *"

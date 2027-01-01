@@ -1,0 +1,16 @@
+// title: Places and taxi lines
+// alt: A class diagram. Places has the portal, the collection, how many matched, the next offset, the day the map was checked and the resources that were read. It has many Place rows: name, latitude, longitude, venue, category, distance and the dataset the row came from. TaxiLines has many TaxiLine rows: the description as published, the governorate with its codes and the resource it came from.
+digraph places_and_lines {
+  // @style
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.9;
+
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Places</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>portal, collection</code><BR/><code>matched, next_offset</code><BR/><code>map_validated_at</code><BR/><code>resources_read</code></TD></TR></TABLE>>];
+  b [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Place</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>name</code><BR/><code>latitude, longitude</code><BR/><code>venue, category</code><BR/><code>distance_km</code><BR/><code>source_dataset</code></TD></TR></TABLE>>];
+  c [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TaxiLines</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>matched, next_offset</code><BR/><code>resources_read</code><BR/><code>governorates</code></TD></TR></TABLE>>];
+  d [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TaxiLine</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>description</code><BR/><code>governorate</code><BR/><code>ins_code, iso_code</code><BR/><code>source_resource</code></TD></TR></TABLE>>];
+
+  a -> b [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+  c -> d [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+}

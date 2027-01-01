@@ -7,6 +7,7 @@
       "kind": "source",
       "name": "National open data catalogue",
       "publisher": "Ministry-level publishers named per dataset (the catalogue also harvests other portals)",
+      "publisher_kind": "public_body",
       "hosts": [
         "catalog.data.gov.tn"
       ],
@@ -31,6 +32,7 @@
       "kind": "source",
       "name": "Agriculture, water and fisheries catalogue",
       "publisher": "Ministry of Agriculture, Water Resources and Fisheries and its agencies, named per dataset",
+      "publisher_kind": "public_body",
       "hosts": [
         "catalog.agridata.tn"
       ],
@@ -55,6 +57,7 @@
       "kind": "source",
       "name": "Transport catalogue",
       "publisher": "Ministère du Transport et de la logistique (organisation named on the sample record)",
+      "publisher_kind": "public_body",
       "hosts": [
         "catalogue-data.transport.tn"
       ],
@@ -79,6 +82,7 @@
       "kind": "source",
       "name": "Culture catalogue",
       "publisher": "Minstère des affaires culturelles (spelling as on the sample record)",
+      "publisher_kind": "public_body",
       "hosts": [
         "www.openculture.gov.tn",
         "openculture.gov.tn"
@@ -102,10 +106,12 @@
     {
       "id": "ins",
       "kind": "source",
-      "name": "National Institute of Statistics data portal",
+      "name": "National Institute of Statistics: data portal and website",
       "publisher": "Institut National de la Statistique",
+      "publisher_kind": "public_body",
       "hosts": [
-        "dataportal.ins.tn"
+        "dataportal.ins.tn",
+        "www.ins.tn"
       ],
       "source": null,
       "licence_id": null,
@@ -116,11 +122,11 @@
       "stated_restrictions": null,
       "observed_in": "Terms page found by external research for the 2026-12 audit (docs/05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md); its text was not read for this register.",
       "observed_on": null,
-      "notes": "Whether the institute's website terms apply to the data portal was not established. The server's own per-indicator attribution sentence is a different thing: it carries the portal's source and unit text, not terms.",
+      "notes": "Whether the institute's website terms apply to the data portal was not established. The server's own per-indicator attribution sentence is a different thing: it carries the portal's source and unit text, not terms. The website's trade, census and survey files are read by tn-publications-mcp since 2027-01-01; the terms page answered in Tunis that day, and only the first 10,000 characters of its HTML, which hold none of the terms, could be read from there.",
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18",
+      "updated_on": "2027-01-01",
       "licence_scope": "none"
     },
     {
@@ -128,6 +134,7 @@
       "kind": "source",
       "name": "Ministry of the Interior open-data site",
       "publisher": "Ministère de l'intérieur de la République Tunisienne",
+      "publisher_kind": "public_body",
       "hosts": [
         "opendata.interieur.gov.tn"
       ],
@@ -152,6 +159,7 @@
       "kind": "source",
       "name": "Ministry of the Environment open-data page",
       "publisher": "Ministère de l'Environnement",
+      "publisher_kind": "public_body",
       "hosts": [
         "www.environnement.gov.tn"
       ],
@@ -268,30 +276,6 @@
       "licence_scope": "none"
     },
     {
-      "id": "host:www.marchespublics.gov.tn",
-      "kind": "resource_host",
-      "name": "www.marchespublics.gov.tn",
-      "publisher": null,
-      "hosts": [
-        "www.marchespublics.gov.tn"
-      ],
-      "source": "data-gov-tn",
-      "licence_id": null,
-      "licence_title": null,
-      "licence_url": null,
-      "terms_page_url": null,
-      "stated_terms": "not established",
-      "stated_restrictions": null,
-      "observed_in": "crates/tn-http/src/allowlist.rs (host allowlist)",
-      "observed_on": null,
-      "notes": "Appears as a resource download target through harvesting. A tabular read from it happens under the parent dataset's licence as the catalogue states it; this host's own terms were not read. Public-procurement host.",
-      "review_status": "unreviewed",
-      "reviewer_role": null,
-      "reviewed_on": null,
-      "updated_on": "2026-12-18",
-      "licence_scope": "none"
-    },
-    {
       "id": "host:registre.data.gov.tn",
       "kind": "other_allowlisted_host",
       "name": "registre.data.gov.tn",
@@ -320,6 +304,7 @@
       "kind": "source",
       "name": "Ministry of Finance website",
       "publisher": "Ministère des Finances",
+      "publisher_kind": "public_body",
       "hosts": [
         "www.finances.gov.tn"
       ],
@@ -344,6 +329,7 @@
       "kind": "source",
       "name": "Energy ministry website",
       "publisher": "Ministère de l'Industrie, des Mines et de l'Energie",
+      "publisher_kind": "public_body",
       "hosts": [
         "www.energiemines.gov.tn"
       ],
@@ -368,6 +354,7 @@
       "kind": "source",
       "name": "National Observatory of Agriculture website",
       "publisher": "Observatoire National de l'Agriculture",
+      "publisher_kind": "public_body",
       "hosts": [
         "www.onagri.nat.tn"
       ],
@@ -385,6 +372,228 @@
       "reviewer_role": null,
       "reviewed_on": null,
       "updated_on": "2026-12-28",
+      "licence_scope": "source"
+    },
+    {
+      "id": "hdx",
+      "kind": "source",
+      "name": "Humanitarian Data Exchange, Tunisian datasets",
+      "publisher": "United Nations Office for the Coordination of Humanitarian Affairs, for contributors named per dataset",
+      "publisher_kind": "international_body",
+      "hosts": [
+        "data.humdata.org"
+      ],
+      "source": null,
+      "licence_id": "cc-by-igo",
+      "licence_title": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "licence_url": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+      "terms_page_url": "https://docs.humdata.org/about/hdx-terms-of-service",
+      "stated_terms": "Each dataset states a licence. The sampled record states licence id cc-by-igo with the title and the URL above.",
+      "stated_restrictions": null,
+      "observed_in": "fixtures/ckan/hdx/package_show_2027-01-01.json (one sample record) and docs/07-reference/RECON-2027-01-01.md section 2 (the licences of all 161)",
+      "observed_on": "2027-01-01",
+      "notes": "21 of the 161 Tunisian datasets state the licence 'Other', whose text is in the record's license_other field. Read by tn-opendata-mcp.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
+      "licence_scope": "per_record"
+    },
+    {
+      "id": "host:s3.us-east-1.amazonaws.com",
+      "kind": "resource_host",
+      "name": "the exchange's file store",
+      "publisher": null,
+      "hosts": [
+        "s3.us-east-1.amazonaws.com"
+      ],
+      "source": "hdx",
+      "licence_id": null,
+      "licence_title": null,
+      "licence_url": null,
+      "terms_page_url": null,
+      "stated_terms": "not established",
+      "stated_restrictions": null,
+      "observed_in": "crates/tn-http/src/allowlist.rs (host allowlist)",
+      "observed_on": null,
+      "notes": "Where data.humdata.org redirects a download. Open for the exchange's own bucket only. A file is read under its dataset's licence as the exchange states it.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
+      "licence_scope": "none"
+    },
+    {
+      "id": "host:firms.modaps.eosdis.nasa.gov",
+      "kind": "resource_host",
+      "name": "NASA fire maps",
+      "publisher": null,
+      "hosts": [
+        "firms.modaps.eosdis.nasa.gov"
+      ],
+      "source": "hdx",
+      "licence_id": null,
+      "licence_title": null,
+      "licence_url": null,
+      "terms_page_url": null,
+      "stated_terms": "not established",
+      "stated_restrictions": null,
+      "observed_in": "crates/tn-http/src/allowlist.rs (host allowlist)",
+      "observed_on": null,
+      "notes": "A download target of two datasets of the exchange. A file is read under its dataset's licence as the exchange states it; this host's own terms were not read.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
+      "licence_scope": "none"
+    },
+    {
+      "id": "host:hot.storage.heigit.org",
+      "kind": "resource_host",
+      "name": "Heidelberg Institute for Geoinformation Technology, file store",
+      "publisher": null,
+      "hosts": [
+        "hot.storage.heigit.org"
+      ],
+      "source": "hdx",
+      "licence_id": null,
+      "licence_title": null,
+      "licence_url": null,
+      "terms_page_url": null,
+      "stated_terms": "not established",
+      "stated_restrictions": null,
+      "observed_in": "crates/tn-http/src/allowlist.rs (host allowlist)",
+      "observed_on": null,
+      "notes": "A download target of datasets of the exchange. A file is read under its dataset's licence as the exchange states it; this host's own terms were not read.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
+      "licence_scope": "none"
+    },
+    {
+      "id": "bct",
+      "kind": "source",
+      "name": "Central Bank website",
+      "publisher": "Banque Centrale de Tunisie",
+      "publisher_kind": "public_body",
+      "hosts": [
+        "www.bct.gov.tn"
+      ],
+      "source": null,
+      "licence_id": null,
+      "licence_title": null,
+      "licence_url": null,
+      "terms_page_url": null,
+      "stated_terms": "not established",
+      "stated_restrictions": null,
+      "observed_in": "docs/07-reference/RECON-2027-01-01.md section 3 (no licence and no terms page found on the pages read)",
+      "observed_on": "2027-01-01",
+      "notes": "A public body's own site, admitted by ADR-0024. Its tables state no reuse terms. Read by tn-publications-mcp.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
+      "licence_scope": "source"
+    },
+    {
+      "id": "marchespublics",
+      "kind": "source",
+      "name": "National public procurement portal",
+      "publisher": "Haute Instance de la Commande Publique",
+      "publisher_kind": "public_body",
+      "hosts": [
+        "www.marchespublics.gov.tn"
+      ],
+      "source": null,
+      "licence_id": null,
+      "licence_title": null,
+      "licence_url": null,
+      "terms_page_url": null,
+      "stated_terms": "not established",
+      "stated_restrictions": null,
+      "observed_in": "docs/07-reference/RECON-2027-01-01.md section 4 (no licence and no terms page found on the pages read)",
+      "observed_on": "2027-01-01",
+      "notes": "A public body's own site, admitted by ADR-0024. Also the download target of records of the national catalogue, under those records' licences. Names of persons who won a contract are not returned (ADR-0028). Read by tn-publications-mcp.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
+      "licence_scope": "source"
+    },
+    {
+      "id": "eurostat",
+      "kind": "source",
+      "name": "Eurostat, international trade in goods",
+      "publisher": "Eurostat",
+      "publisher_kind": "international_body",
+      "hosts": [
+        "ec.europa.eu"
+      ],
+      "source": null,
+      "licence_id": "cc-by-4.0",
+      "licence_title": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "terms_page_url": "https://ec.europa.eu/eurostat/help/copyright-notice",
+      "stated_terms": "Reuse of statistical data, metadata, publications, and other dissemination tools published on this website for commercial or non-commercial purposes is authorised provided the source is acknowledged.",
+      "stated_restrictions": "Modifications to the data must be stated clearly to the end user.",
+      "observed_in": "https://ec.europa.eu/eurostat/help/copyright-notice, read on 2027-01-01",
+      "observed_on": "2027-01-01",
+      "notes": "Asked for trade with Tunisia only (ADR-0027). Read by tn-publications-mcp.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
+      "licence_scope": "source"
+    },
+    {
+      "id": "comtrade",
+      "kind": "source",
+      "name": "UN Comtrade",
+      "publisher": "United Nations Statistics Division",
+      "publisher_kind": "international_body",
+      "hosts": [
+        "comtradeapi.un.org"
+      ],
+      "source": null,
+      "licence_id": null,
+      "licence_title": null,
+      "licence_url": null,
+      "terms_page_url": "https://uncomtrade.org/docs/policy-on-comtrade-data-use/",
+      "stated_terms": "UN Comtrade data are provided for internal use only and may not be re-disseminated in any form without UNSD’s permission.",
+      "stated_restrictions": "Internal use only; passing the data on needs permission, with an exemption for small amounts that the policy describes. Use is subject to the licence agreement of the site.",
+      "observed_in": "https://uncomtrade.org/docs/policy-on-comtrade-data-use/, read on 2027-01-01",
+      "observed_on": "2027-01-01",
+      "notes": "Asked for trade with Tunisia only, by the program on its user's own computer and through the public interface that needs no key (ADR-0027). This repository holds none of its figures. Who serves this program to others passes the data on. Read by tn-publications-mcp.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
+      "licence_scope": "source"
+    },
+    {
+      "id": "watchwater",
+      "kind": "source",
+      "name": "Water observatory, monthly posts",
+      "publisher": "Observatoire Tunisien de l'Eau (association Nomad 08)",
+      "publisher_kind": "citizen_reports",
+      "hosts": [
+        "www.watchwater.tn"
+      ],
+      "source": null,
+      "licence_id": null,
+      "licence_title": null,
+      "licence_url": null,
+      "terms_page_url": null,
+      "stated_terms": "not established",
+      "stated_restrictions": null,
+      "observed_in": "docs/07-reference/RECON-2027-01-01.md section 7 (no licence and no terms page found on the pages read)",
+      "observed_on": "2027-01-01",
+      "notes": "An association's own site, admitted by ADR-0024 as citizens' reports. Its figures are not official. The register of single reports is not read. Read by tn-publications-mcp.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-01",
       "licence_scope": "source"
     }
   ]

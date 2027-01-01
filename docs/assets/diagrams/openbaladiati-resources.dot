@@ -1,0 +1,17 @@
+// title: Resources of the national catalogue that point at the dead hosts
+// alt: One bar for the 1,194 resources of the national catalogue that pointed at the dead municipal hosts on 17 August 2026. 900 point at openbaladiati.tn, which is now an unrelated blog. 294 point at app.openbaladiati.tn, a name that no longer exists.
+digraph openbaladiati_resources {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true; outputorder=edgesfirst;
+  b0 [kind=step shape=box fixedsize=true width=6.240 height=0.5 margin=0 pos="226.1,0!" label=<<B>900</B>>];
+  b1 [kind=step shape=box fixedsize=true width=2.010 height=0.5 margin=0 pos="526.1,0!" label=<<B>294</B>>];
+  t0 [kind=plain pos="226.1,-58!" label=<<B>openbaladiati.tn</B><BR/><small>now an unrelated blog</small>>];
+  c0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="226.1,-19!"];
+  e0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="226.1,-38!"];
+  t1 [kind=plain pos="526.1,-58!" label=<<B>app.openbaladiati.tn</B><BR/><small>the name no longer<BR/>exists</small>>];
+  c1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="526.1,-19!"];
+  e1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="526.1,-38!"];
+
+  c0 -> e0 [arrowhead=none];
+  c1 -> e1 [arrowhead=none];
+}

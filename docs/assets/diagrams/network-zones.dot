@@ -1,0 +1,36 @@
+// title: Who may reach whom, and on which port
+// alt: A network diagram with three zones. From the internet, assistants reach the proxy on port 443. In your network the proxy alone reaches the server on port 8080. The server goes out to the portals on port 443, to two portals on port 80, and in OAuth mode to the authorization server on port 443. Nothing else may reach port 8080.
+digraph network_zones {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.55;
+
+  cl [kind=actor label=<<B>Assistants</B>>];
+  no [kind=stop label=<<B>Anyone else</B><BR/><small>port 8080 is closed</small>>];
+  px [kind=step label=<<B>Reverse proxy</B><BR/><small>public certificate</small>>];
+  sv [kind=program label=<<B>The server</B><BR/><small>port 8080, private</small>>];
+  p4 [kind=portal label=<<B>Portals and publishers</B><BR/><small>fifteen over HTTPS</small>>];
+  p8 [kind=portal label=<<B>Two portals without HTTPS</B><BR/><small>INS statistics, culture</small>>];
+  is [kind=portal label=<<B>Authorization server</B><BR/><small>OAuth mode</small>>];
+  subgraph cluster_inet { kind=group label="Internet, inbound";
+    cl;
+    no;
+  }
+  subgraph cluster_priv { kind=group label="Your private network";
+    px;
+    sv;
+  }
+  subgraph cluster_out { kind=group label="Internet, outbound";
+    p4;
+    p8;
+    is;
+  }
+
+  cl -> px [label=<443>];
+  no -> sv [label=<8080> kind=no];
+  px -> sv [label=<8080>];
+  sv -> p4 [label=<443>];
+  sv -> p8 [label=<80, if allowed> kind=no];
+  sv -> is [label=<443, keys>];
+}

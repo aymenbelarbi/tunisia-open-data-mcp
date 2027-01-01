@@ -14,16 +14,16 @@ untested on purpose. Read it before adding a test, or to judge what a passing ru
 
 ## The kinds of test
 
-There are six, in this order:
-
-1. Unit tests for domain logic and parsers.
-2. Integration tests for live portal behavior.
-3. Contract tests using recorded fixtures.
-4. Conformance tests for MCP protocol shapes.
-5. Failure-path tests. Load is measured offline and is not asserted against a target (see below).
-6. Security-oriented negative tests.
-
 ![Five kinds of test run on every commit and need no network: unit tests of domain logic and parsers, contract tests on recorded fixtures, conformance tests of the MCP protocol shapes, failure-path tests and security negative tests. Integration tests read the live portals and run only when someone asks for them. Load is measured by an offline harness on recorded fixtures and is not asserted against a target.](../assets/diagrams/test-layers.svg)
+
+| Kind | What it proves | Runs |
+|---|---|---|
+| Unit tests | domain logic and parsers | on every commit |
+| Contract tests on recorded fixtures | what a client or a model reads has not moved | on every commit |
+| Conformance tests | the protocol's shapes | on every commit |
+| Failure-path tests | a dead portal, a retry, a limit | on every commit |
+| Security-oriented negative tests | what must be refused is refused | on every commit |
+| Integration tests against live portals | the tools handle what the portals publish today | by hand or on a schedule |
 
 ### Failure paths are tested, load is measured offline
 
@@ -64,108 +64,69 @@ that drives a server past what one operator would send is absent, for the reason
 
 ### What a survey is, and what it is not
 
-Several suites here are surveys: `pdf_survey`, `agridata_survey` and the portal schema dumps.
-They record what a portal contains and write a fixture. They do not exercise a tool, and
-treating them as coverage has cost this project a shipped bug: the climate survey recorded the
-station schema correctly for weeks while the tool built on it refused fifteen real
-measurements, because the defect was in the values, not the schema.
+| | Answers | Is it a test? |
+|---|---|---|
+| A survey: `pdf_survey`, `agridata_survey`, the portal schema dumps | what is out there. It writes a fixture | no: it exercises no tool |
+| A live test | does the tool handle it | yes |
 
-A survey answers "what is out there". A live test answers "does the tool handle it". Both are
-needed, and only the second is a test.
+The climate survey recorded the station schema correctly for weeks while the tool built on it refused fifteen real
+measurements: the defect was in the values, not in the schema.
 
 ## Required test categories
 
-- JSON-RPC envelope tests.
-- Schema validation tests. Every tool a server serves has a structured result checked against
-  the `outputSchema` the same connection lists (#457, #532). The tools the recorded fixtures can
-  answer are checked in `tests/conformance/tests/perf_harness/output_schema.rs`; the rest in
-  `output_schema_rest.rs` beside it, against portal answers written for the test, which are not
-  recordings. `read_tabular_resource`, `read_pdf_resource` and `fetch` of a resource download
-  only from a portal's own host, so they are checked inside the server's crate
-  (`crates/tn-ckan-server/src/server/output_schema.rs`), where a test can supply the file. All
-  use one validator, `tests/conformance/src/json_schema.rs`.
-  `every_served_tool_has_a_structured_result_checked_against_its_schema` fails when a served
-  tool has no such check.
-- Retry/backoff tests.
-- Cache refresh tests.
-- Portal-specific smoke tests.
-- Regression tests for known prefix or endpoint quirks.
-- The contract record, for all nine binaries (#201). Four directories under
-  `tests/conformance/golden/` pin what a client or a model reads:
-  - `tool-schemas/<binary>.json` holds every tool object as served (title, description, both
-    schemas, annotations);
-  - `instructions/<binary>.txt` holds the whole `instructions` string;
-  - `tool-surface.txt` and `single-portal-surface.txt` hold the names;
-  - `recorded-answers/<family>-<tool>.json` holds one complete result envelope per tool
-    family (CKAN catalogue search, CKAN dataset metadata, INS, environment ministry, interior
-    ministry) for a fixed request answered from the recorded fixture bytes.
+| Category | What it holds | Where |
+|---|---|---|
+| JSON-RPC envelope | the protocol's message shapes | `tests/conformance/tests/protocol.rs` |
+| Result schemas | every tool a server serves has a structured result checked against the `outputSchema` the same connection lists (#457, #532), with one validator, `tests/conformance/src/json_schema.rs`. `every_served_tool_has_a_structured_result_checked_against_its_schema` fails when a served tool has no such check | `tests/conformance/tests/perf_harness/output_schema.rs` for the tools the recorded fixtures can answer, `output_schema_rest.rs` beside it for the rest, against answers written for the test. `read_tabular_resource`, `read_pdf_resource` and `fetch` of a resource download only from a portal's own host, so they are checked in `crates/tn-ckan-server/src/server/output_schema.rs` |
+| Retry and backoff, cache refresh | a slow or failing portal | `tn-http`, `tn-cache` |
+| Portal smoke tests, known prefix and endpoint quirks | what a portal does | the `*_live.rs` suites and the regression tests |
+| The contract record, for all nine programs (#201) | what a client or a model reads | [below](#the-contract-record) |
+| The release comparison (#202) | a removal or a deprecation has its changelog entry. No earlier release is reported as SKIPPED, not as a pass | `tests/conformance/tests/contract_change.rs` drives `scripts/check-contract-change.sh` on a throwaway repository, as `release_tag.rs` drives the tag check. The comparison is `tests/conformance/src/contract.rs` |
+| Documentation guards | the prose agrees with the tree: counts, source paths, status blocks, the archive README, the figures that closed decisions. They normalise whitespace before matching and generate every spelling of a banned number | `documented_counts.rs`, `archive_readme.rs`, `derived_docs.rs`, `decisions_live.rs` |
+| Protocol abuse over a real socket | invalid JSON, a batch, an unknown method, a disagreeing `MCP-Protocol-Version`, an unsupported HTTP method, an oversize header and a call before `initialize` each get a 4xx or a JSON-RPC error with no path, panic text or stack, and a valid call still succeeds afterwards. **Re-run them after every rmcp upgrade**: a failure is a change in the SDK to be judged | `crates/tn-mcp-remote/tests/protocol_abuse.rs` |
+| The remote edge over a real socket | wrong, malformed, prefix and wrong-length tokens, concurrent clients, Host and Origin, rate limits, slow clients | `crates/tn-mcp-remote/tests/edge.rs`. Accepting any non-empty bearer value fails ten of them |
+| | a body that trickles; shutdown with a request in flight | `body_deadline.rs`; `drain.rs` |
+| | every class of wrong OAuth token, the metadata document, scopes, key rotation, a failed refresh | `oauth.rs`, against a stand-in authorization server on loopback |
+| Offline means offline | a unit test that names a portal host asks the policy object (the allowlist, the rate profile, the retry budget) and never opens a socket | a rule and not a guard: `live_gating.rs` cannot see a test that never claims to be live |
 
-  The tests are `the_tool_schemas_match_the_golden_record` and
-  `the_server_instructions_match_the_golden_record` in `protocol.rs`, and the
-  `the_recorded_*_answer_is_pinned` tests in `recorded_answers.rs`. All run offline.
-  **A deliberate change updates the golden in the same commit.** On a mismatch the test writes
-  what it saw under `target/` and prints the `cp` that accepts it. The reviewer reads the
-  golden diff line by line, because a golden pins the current text and not its correctness,
-  and a blind `cp` accepts a wrong wording as readily as a right one. Whether the change is
-  breaking is decided against [COMPATIBILITY.md](COMPATIBILITY.md), not by the test. A new
-  single-portal binary or a new tool family joins `common::BINARIES` or the list in
-  `recorded_answers.rs`.
-- The release comparison (#202). `tests/conformance/tests/contract_change.rs` drives
-  `scripts/check-contract-change.sh` on a throwaway git repository, as `release_tag.rs` drives
-  the tag check. A removal with a `Breaking` entry passes and without one fails. A deprecation
-  needs a `Deprecated` entry. A removal that was never deprecated fails. No earlier release is
-  reported as SKIPPED rather than as a pass. The comparison is
-  `tests/conformance/src/contract.rs` (binary `contract-diff`). The CI job `contract` runs the
-  script on every change, so the local gate does.
-- Documentation guards. `tests/conformance/tests/documented_counts.rs`, `archive_readme.rs`,
-  `derived_docs.rs` and `decisions_live.rs` hold the prose to the tree: tool and program
-  counts, cited source paths, the specs' status blocks against the ledger, the archive README
-  against the repository copy, and the figures that closed decisions against the portals. Two
-  rules shape them. Normalise whitespace before matching prose, because a line wrap hid a
-  wrong tool count from a literal match. Generate every spelling of a banned number, because a
-  Rust underscore hid a superseded figure from a ban written with a comma.
-- Protocol abuse over a real socket. `crates/tn-mcp-remote/tests/protocol_abuse.rs` sends the
-  remote edge invalid JSON, a JSON-RPC batch, an unknown method, a disagreeing
-  `MCP-Protocol-Version` header, an unsupported HTTP method, an oversize header block and a
-  call before `initialize`. It asserts that each is a 4xx or a JSON-RPC error with no source
-  path, Rust path, panic text or stack in the answer, and that a valid call still succeeds
-  afterwards. Structural validation is delegated to rmcp, so these tests are the only
-  observation of its answers. **Re-run them after every rmcp upgrade** and read a failure as a
-  change in the SDK to be judged, not as a flaky test. The file header records the answers
-  seen and the review of rmcp's request path.
-- The remote edge over a real socket. `crates/tn-mcp-remote/tests/edge.rs` covers wrong,
-  malformed, prefix and wrong-length tokens, concurrent clients, Host and Origin, rate limits
-  and slow clients. `body_deadline.rs` covers a body that trickles. `drain.rs` covers shutdown
-  with a request in flight (through `serve_until`, the seam that takes the shutdown trigger as
-  a future) and the drain timeout. Weakening the token comparison to accept any non-empty
-  bearer value fails ten of them. `oauth.rs` runs OAuth mode against a stand-in authorization
-  server on loopback, with keys made for the run: every class of wrong token, the metadata
-  document, scopes, key rotation and a failed refresh.
-- Offline means offline. A unit test that names a portal host asks the policy object (the
-  allowlist, the rate profile, the retry budget) and never opens a socket. One test called
-  `download()` to check an allowlist and fetched from three portals on every `cargo test` from
-  2026-08-17 until it was found, and it passed whether they answered or not. `live_gating.rs`
-  cannot see a test that never claims to be live, so this is a rule and not a guard.
+### The contract record
+
+![An activity diagram. A test compares what the program serves with the golden file. When they match, the test passes. When they differ, the test writes what it saw under target and prints the command that accepts it. A reviewer reads the difference line by line. If the change was meant, the golden file is updated in the same commit. If it was not, the code is corrected and the test runs again.](../assets/diagrams/golden-change.svg)
+
+| Under `tests/conformance/golden/` | Holds |
+|---|---|
+| `tool-schemas/<binary>.json` | every tool as served: title, description, both schemas, annotations |
+| `instructions/<binary>.txt` | the whole `instructions` string |
+| `tool-surface.txt`, `single-portal-surface.txt` | the names |
+| `recorded-answers/<family>-<tool>.json` | one complete result per tool family, for a fixed request answered from recorded bytes |
+
+The tests are `the_tool_schemas_match_the_golden_record` and `the_server_instructions_match_the_golden_record` in
+`protocol.rs`, and the `the_recorded_*_answer_is_pinned` tests in `recorded_answers.rs`. All run offline.
+
+**A deliberate change updates the golden in the same commit.** A golden pins the current text and not its
+correctness, so a blind `cp` accepts a wrong wording as readily as a right one. Whether a change is breaking is decided
+against [COMPATIBILITY.md](COMPATIBILITY.md), not by the test. A new single-portal program or tool family joins
+`common::BINARIES` or the list in `recorded_answers.rs`.
 
 ## What to test for each kind of server
 
-Stateless CKAN servers: use fixture tests heavily and live tests sparingly.
+| Kind of server | Tests it needs |
+|---|---|
+| Stateless, CKAN | fixture tests heavily, live tests sparingly |
+| Stateful, or a crawler | refresh, stale reads and failure recovery as well |
+| Heavy on parsers | malformed input, oversized input, poison files, and a fuzz target |
 
-Stateful or crawler servers: add refresh, stale-read, and failure-recovery tests.
+Each parser of portal files and pages has a fuzz target in `fuzz/fuzz_targets/`: XLSX, XLS, CSV, TSV, the
+delimited-text reader behind both, PDF, INS XML and the interior ministry's HTML. CKAN's JSON, read by `serde_json`,
+has none. The targets start from the recorded portal files. One crafted input was enough to abort a process: a 1.5 KB
+XLSX and a 1 MB PDF each did in the 2026-11-27 audit.
 
-Parser-heavy servers: add malformed input, oversized input, and poison-file tests.
+| A fuzz finding is | It is not |
+|---|---|
+| an abort, a timeout, memory past the limit, or a panic in this repository's own code | a panic in a dependency, which the servers contain |
 
-Those tests missed the two inputs the 2026-11-27 audit found by hand: a 1.5 KB XLSX and a 1 MB
-PDF that each aborted the process. Each took one crafted input, which is what a fuzzer
-produces. So each parser of portal files and pages has a fuzz target in `fuzz/fuzz_targets/`:
-XLSX, XLS, CSV, TSV, the delimited-text reader behind both, PDF, INS XML and the interior
-ministry's HTML. CKAN's JSON, read by `serde_json`, has none. The targets are seeded with the
-recorded portal files and the audit's reproductions.
-
-`.github/workflows/fuzz.yml` runs each target for ten minutes a week under a 512 MB memory
-limit. A finding is an abort, a timeout, memory past the limit, or a panic in this
-repository's own code. A dependency's panic is not a finding, because the servers already
-contain it. `fuzz/README.md` says how to run one locally.
+`.github/workflows/fuzz.yml` runs each target for ten minutes a week under a 512 MB memory limit. `fuzz/README.md` says
+how to run one locally.
 
 ### Publishers of files
 

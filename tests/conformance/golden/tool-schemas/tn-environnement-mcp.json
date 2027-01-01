@@ -122,6 +122,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -390,6 +396,12 @@
                 },
                 "producer": {
                   "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
                   "type": [
                     "string",
                     "null"
@@ -723,6 +735,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -933,6 +951,12 @@
                   },
                   "producer": {
                     "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "publisher_kind": {
                     "type": [
                       "string",
                       "null"

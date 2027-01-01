@@ -1,0 +1,52 @@
+// title: The hour of the re-verification
+// alt: A Gantt chart of 21 December 2026 in minutes after 16:30 UTC. The live suites ran from minute 3 to 23, the counts with curl from 23 to 26, the direct INS probes at minute 24, the second run of four suites from 24 to 34, the extra probes at minute 31, the map stamp at minute 34 and the anchor check at minute 45.
+digraph reverify_day {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  p1 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,12.0!"];
+  p2 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,-212.0!"];
+  t3 [kind=plain fixedsize=true width=0.126 height=0.19 margin=0 pos="168.0,-222.0!" label=<0>];
+  p4 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="254.0,12.0!"];
+  p5 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="254.0,-212.0!"];
+  t6 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="254.0,-222.0!" label=<10>];
+  p7 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="340.0,12.0!"];
+  p8 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="340.0,-212.0!"];
+  t9 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="340.0,-222.0!" label=<20>];
+  p10 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="426.0,12.0!"];
+  p11 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="426.0,-212.0!"];
+  t12 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="426.0,-222.0!" label=<30>];
+  p13 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="512.0,12.0!"];
+  p14 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="512.0,-212.0!"];
+  t15 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="512.0,-222.0!" label=<40>];
+  p16 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="598.0,12.0!"];
+  p17 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="598.0,-212.0!"];
+  t18 [kind=plain fixedsize=true width=0.197 height=0.19 margin=0 pos="598.0,-222.0!" label=<50>];
+  t19 [kind=plain fixedsize=true width=1.685 height=0.19 margin=0 pos="537.4,-237.0!" label=<minutes after 16:30 UTC>];
+  t20 [kind=plain fixedsize=true width=0.835 height=0.19 margin=0 pos="124.0,-4.0!" label=<Live suites>];
+  m0 [kind=actor shape=box fixedsize=true width=2.302 height=0.15 pos="279.2,-4.0!" label=""];
+  t21 [kind=plain fixedsize=true width=1.047 height=0.19 margin=0 pos="408.8,-4.0!" label=<16:33 to 16:53>];
+  t22 [kind=plain fixedsize=true width=1.189 height=0.19 margin=0 pos="111.2,-34.0!" label=<Counts with curl>];
+  m1 [kind=actor shape=box fixedsize=true width=0.466 height=0.15 pos="379.0,-34.0!" label=""];
+  t23 [kind=plain fixedsize=true width=1.047 height=0.19 margin=0 pos="442.4,-34.0!" label=<16:53 to 16:56>];
+  t24 [kind=plain fixedsize=true width=1.260 height=0.19 margin=0 pos="108.7,-64.0!" label=<Direct INS probes>];
+  m2 [kind=actor shape=box fixedsize=true width=0.083 height=0.15 pos="379.3,-64.0!" label=""];
+  t25 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="407.3,-64.0!" label=<16:54>];
+  t26 [kind=plain fixedsize=true width=1.826 height=0.19 margin=0 pos="88.2,-94.0!" label=<Second run of four suites>];
+  m3 [kind=actor shape=box fixedsize=true width=1.184 height=0.15 pos="415.9,-94.0!" label=""];
+  t27 [kind=plain fixedsize=true width=1.047 height=0.19 margin=0 pos="505.2,-94.0!" label=<16:54 to 17:04>];
+  t28 [kind=plain fixedsize=true width=0.906 height=0.19 margin=0 pos="121.4,-124.0!" label=<Extra probes>];
+  m4 [kind=actor shape=box fixedsize=true width=0.083 height=0.15 pos="439.3,-124.0!" label=""];
+  t29 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="466.7,-124.0!" label=<17:01>];
+  t30 [kind=plain fixedsize=true width=0.693 height=0.19 margin=0 pos="129.1,-154.0!" label=<Map stamp>];
+  m5 [kind=actor shape=box fixedsize=true width=0.083 height=0.15 pos="464.8,-154.0!" label=""];
+  t31 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="494.3,-154.0!" label=<17:04>];
+  t32 [kind=plain fixedsize=true width=0.906 height=0.19 margin=0 pos="121.4,-184.0!" label=<Anchor check>];
+  m6 [kind=actor shape=box fixedsize=true width=0.083 height=0.15 pos="557.8,-184.0!" label=""];
+  t33 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="587.3,-184.0!" label=<17:15>];
+  p1 -> p2 [kind=back arrowhead=none];
+  p4 -> p5 [kind=back arrowhead=none];
+  p7 -> p8 [kind=back arrowhead=none];
+  p10 -> p11 [kind=back arrowhead=none];
+  p13 -> p14 [kind=back arrowhead=none];
+  p16 -> p17 [kind=back arrowhead=none];
+}

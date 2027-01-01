@@ -91,7 +91,10 @@ pub fn read_grid(
     }
     check_input(data, format, limits)?;
     let WorkbookRead {
-        sheet, sheet_names, ..
+        sheet,
+        sheet_names,
+        hidden_sheets,
+        ..
     } = read_workbook(data, format, limits, sheet)?;
     let mut rows = sheet.rows;
     let truncated = sheet.rows_cut || sheet.dropped_columns || rows.len() > limits.max_rows;
@@ -99,6 +102,7 @@ pub fn read_grid(
     Ok(SheetGrid {
         sheet_name: sheet.name,
         sheet_names,
+        hidden_sheets,
         first_row: sheet.first_row,
         first_column: sheet.first_column,
         rows,

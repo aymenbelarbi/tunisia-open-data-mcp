@@ -1,21 +1,20 @@
 # The governorate gazetteer
 
-The gazetteer is the list that gives every governorate code in a result its meaning: which
-governorate `34` is, and how it relates to `TN-61`. It is one committed file, read at compile
-time, with its source, edition and the institute's stated terms in its header. It makes no
-legal reading of those terms.
+The gazetteer gives every governorate code in a result its meaning: which governorate `34` is, and how
+it relates to `TN-61`. It makes no legal reading of the institute's terms.
 
-- File: `crates/tn-mcp-common/data/gazetteer-governorates.tsv`
-- Loader and lookups: `crates/tn-mcp-common/src/governorates.rs` (`governorates`, `governorate`,
-  `governorate_by_ins_code`)
-- Decision: [ADR-0003](../05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md)
+![The region dimension of the statistics institute gives each of 24 governorates two codes. Sfax is 34 for the institute and TN-61 in the ISO list. They are kept in one file that is read when the program is built. An answer gives both codes, each under its own name, and never a bare code.](../assets/diagrams/gazetteer-two-codes.svg)
+
+| What | Where |
+|---|---|
+| File | `crates/tn-mcp-common/data/gazetteer-governorates.tsv` |
+| Loader and lookups | `crates/tn-mcp-common/src/governorates.rs` (`governorates`, `governorate`, `governorate_by_ins_code`) |
+| Decision | [ADR-0003](../05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md) |
 
 ## What a row holds
 
-The file has one row per governorate, 24 in all, in the institute's code order (`11` Tunis to
-`63` Kébili). The ISO codes run in a different order and end with `TN-83` Tataouine. The two
-numbering systems are two fields, `ins_code` and `iso_code`, and a result never shows a bare
-code.
+One row per governorate, 24 in all, in the institute's code order (`11` Tunis to `63` Kébili). The ISO
+codes run in another order and end with `TN-83` Tataouine.
 
 | Column | Meaning |
 |---|---|
@@ -30,22 +29,21 @@ code.
 
 ## Where the codes come from
 
-The codes come from the institute's data portal region dimension `RDS_DICT_REGIONS_NSO`,
-recorded in `fixtures/ins/dimension_regions.xml`. Its `KEY` is the `ins_code` and its `ISO`
-attribute is the `iso_code`.
+The codes come from the region dimension `RDS_DICT_REGIONS_NSO` of the institute's data portal, recorded
+in `fixtures/ins/dimension_regions.xml`. Its `KEY` is the `ins_code` and its `ISO` attribute the `iso_code`.
 
-Two checks were not done. The institute's 2012 national classification text was not read, and
-the ISO codes were not compared with the ISO maintenance agency's list, which was not
-reachable. The institute's terms of use were read on 2026-12-19 at
-<https://www.ins.tn/conditions-utilisation> and are quoted verbatim in the file's header.
+| Check | State |
+|---|---|
+| The institute's 2012 classification text | not read |
+| The ISO codes against the ISO maintenance agency's list | not compared: the list was not reachable |
+| The institute's terms of use | read on 2026-12-19 at <https://www.ins.tn/conditions-utilisation>, quoted in the file's header |
 
 ## What the gazetteer leaves out
 
-The gazetteer holds no delegations, sectors, municipalities or boundaries. The interior
-ministry publishes two delegation lists that disagree (264 and 274). `get_administrative_divisions`
-returns both and no figure is called current. No delegation code was found in a source this
-repository holds, and none is written from memory. The legally current delegation count needs
-qualified legal review.
+It holds no delegations, sectors, municipalities or boundaries. The interior ministry publishes two
+delegation lists that disagree (264 and 274): `get_administrative_divisions` returns both and calls
+neither current, because the legal count needs a qualified review. No source this repository holds gives
+a delegation code, and none is written from memory.
 
 ## Where a result carries the codes
 
@@ -61,18 +59,17 @@ code.
 
 ## How a place name is matched
 
-`tn_mcp_common::resolve_place` returns one of three results: a match (the record and its
-kind), an ambiguous result listing every candidate with its validity dates, or none. The kinds
-are `code` (`34`, `TN-61`), `name`, `alias` and `words`.
+`tn_mcp_common::resolve_place` returns a match, an ambiguous result with every candidate and its validity
+dates, or none. There is no fuzzy mode.
 
-A name that two records share is ambiguous and nothing is picked. When either side of a
-comparison is a governorate, both must be the same one. When neither is, every word of the
-needle must be a whole word of the text, which is the `words` kind.
+| Kind of match | Example |
+|---|---|
+| `code` | `34`, `TN-61` |
+| `name`, `alias` | a listed name or another listed form. A name that two records share is ambiguous |
+| `words` | every word asked for is a whole word of the text. It is used only when neither side is a governorate |
+| none | `Tunisie` is not `Tunis`, `Arous` is not `Ben Arous`, `Sfax Sud` is not `Sfax` |
 
-Containment inside a word never matches: `Tunisie` is not `Tunis`, `Arous` is not
-`Ben Arous`, and `Sfax Sud` is not `Sfax`. There is no fuzzy mode. A caller who sends a partial
-name gets no match and, from `find_taxi_lines`, a caveat that lists the governorates the
-resource titles do name.
+When a partial name finds nothing, `find_taxi_lines` lists the governorates that the titles do name.
 
 ## Updating the gazetteer
 

@@ -1,5 +1,7 @@
 # Offline fixtures served by loopback portals (#306)
 
+![The two origins of a test file. Recorded files are what a portal really sent, so they show what it does. Files built by hand follow the portal's documentation and what was recorded beside them. They keep the parser honest about shapes that no recording holds, and they do not prove that the portal sends them. A recording replaces a built one when somebody can reach the portal.](../../docs/assets/diagrams/fixture-origins.svg)
+
 These files feed the offline tests of `tn-ckan-server`
 (`crates/tn-ckan-server/src/partial_answers.rs`). None was recorded from a live portal: the
 audit environment could not reach any, and a recording run is a deliberate, opt-in act. Each

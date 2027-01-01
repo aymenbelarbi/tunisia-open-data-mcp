@@ -10,6 +10,8 @@ The other examples ship a configuration file to paste into a client. This one sh
 client's own interface: you give it a URL and a token, and everything that can go wrong is
 on the server's side.
 
+![A hosted client sends its request over HTTPS with the operator's token. A proxy ends TLS and passes the Host header on. The server checks the token and that the host is on its list, and then asks the portals. A wrong token gets 401. A host that is not on the list is refused, which is the failure to check first.](../../docs/assets/diagrams/hosted-path.svg)
+
 ## What you need
 
 - A hostname with TLS, terminated by a proxy in front of this server. The server does not
@@ -83,7 +85,7 @@ has the full table of failures. Know this one before you start:
 
 ## Which binary to run
 
-Run `tn-opendata-mcp`. It serves all four CKAN portals from one process and can often answer
+Run `tn-opendata-mcp`. It serves all five CKAN portals from one process and can often answer
 from the national catalog's copy when one portal is down. The other programs are in the
 [top-level README](../../README.md#which-program-to-install).
 

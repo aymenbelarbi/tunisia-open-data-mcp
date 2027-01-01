@@ -1,0 +1,74 @@
+{
+ "success": true,
+ "result": {
+  "count": 161,
+  "results": [],
+  "search_facets": {
+   "vocab_Topics": {
+    "title": "vocab_Topics",
+    "items": [
+     {
+      "name": "youth",
+      "display_name": "youth",
+      "count": 1
+     },
+     {
+      "name": "women",
+      "display_name": "women",
+      "count": 2
+     },
+     {
+      "name": "who is doing what and where-3w-4w-5w",
+      "display_name": "who is doing what and where-3w-4w-5w",
+      "count": 1
+     },
+     {
+      "name": "west africa",
+      "display_name": "west africa",
+      "count": 7
+     },
+     {
+      "name": "water sanitation and hygiene-wash",
+      "display_name": "water sanitation and hygiene-wash",
+      "count": 3
+     },
+     {
+      "name": "vaccination-immunization",
+      "display_name": "vaccination-immunization",
+      "count": 2
+     },
+     {
+      "name": "urban",
+      "display_name": "urban",
+      "count": 2
+     },
+     {
+      "name": "transportation",
+      "display_name": "transportation",
+      "count": 12
+     },
+     {
+      "name": "trade",
+      "display_name": "trade",
+      "count": 6
+     },
+     {
+      "name": "topography",
+      "display_name": "topography",
+      "count": 1
+     },
+     {
+      "name": "sustainable development goals-sdg",
+      "display_name": "sustainable development goals-sdg",
+      "count": 5
+     },
+     {
+      "name": "sustainable development",
+      "display_name": "sustainable development",
+      "count": 3
+     }
+    ]
+   }
+  }
+ }
+}

@@ -22,38 +22,36 @@ measured below and bounded by the in-process guards.
 
 ## How a call runs
 
-1. The server binary (the five CKAN binaries, through `tn_ckan_server::run_binary`) calls
-   `run_worker_if_requested` before anything else and `enable_worker_isolation` after it.
-2. For an XLS file or a PDF the parent starts `<its own executable> --tn-parse-worker`. It
-   writes one request to the child's standard input: a length-prefixed JSON header with the
-   format, the sheet or first page and the ingest limits, then the file's bytes. It reads one
-   JSON answer from the child's standard output: the table, the page text, or a refusal
-   already put in the words the model reads.
-3. The parent kills the child, and the call fails with `budget_exceeded`, when it runs past
-   28 seconds (two inside the 30-second parse deadline of `tn_mcp_common::off_the_workers`,
-   so the kill comes before an abandonment), when its resident memory passes 512 MiB, when it
-   writes more than twice the text budget, or when it dies without an answer (an aborted
-   allocation, a stack overflow). The slot is freed when the closure returns, so nothing is
-   left abandoned.
+![A sequence. The program starts its own executable in worker mode and sends the request and the file's bytes. The worker parses while the program looks at its memory every ten milliseconds. If it finishes, it writes one JSON answer, a table, a text or a refusal, and ends. If it passes 28 seconds, 512 MiB or the output limit, or dies, the program kills it and the call fails with budget_exceeded.](../assets/diagrams/parse-worker-sequence.svg)
 
-A refusal by the guards (a file past the text budget, a PDF with no text layer) reaches the
-caller with the same kind, message and suggestion as an in-process parse. A server that
-never calls `enable_worker_isolation` (a test, a library user) parses in-process.
+| Step | Where |
+|---|---|
+| The program calls `run_worker_if_requested` before anything else and `enable_worker_isolation` after it | the start of every program; the five CKAN ones through `tn_ckan_server::run_binary` |
+| It starts `<its own executable> --tn-parse-worker` and writes one request: a length-prefixed JSON header with the format, the sheet or first page and the limits, then the file's bytes | the child's standard input |
+| The child answers with one JSON value: the table, the page text, or a refusal in the words the model reads | its standard output |
+
+The parent kills the child, and the call fails with `budget_exceeded`, when it runs past 28 seconds, when its resident
+memory passes 512 MiB, when it writes more than twice the text budget, or when it dies without an answer. The run limit is
+two seconds inside the 30-second parse deadline of `tn_mcp_common::off_the_workers`, so the kill comes before an
+abandonment, and the slot is freed when the closure returns.
+
+A refusal by the guards (a file past the text budget, a PDF with no text layer) reaches the caller with the same kind,
+message and suggestion as an in-process parse. A server that never calls `enable_worker_isolation` (a test, a library
+user) parses in-process.
 
 ## What the worker needs and does not promise
 
-The implementation has no `unsafe` code and no new crate. The memory reader is
-`/proc/<pid>/status` on Linux (the kernel's high-water mark, so a spike between two polls is
-still seen), `ps -o rss=` on macOS and `tasklist` on Windows, polled every 10 ms. The macOS
-and Windows readers were written from the tools' documented output and are not exercised by
-the repository's checks, which run on Linux. If a platform gives no reading, the time limit
-and the output cap still apply and a warning is logged. ADR-0009's fallback (both formats
-off by default) applies only if that proves unworkable there.
+| Platform | How memory is read, every 10 ms |
+|---|---|
+| Linux | `/proc/<pid>/status`, the kernel's high-water mark, so a spike between two polls is still seen |
+| macOS | `ps -o rss=`, written from the tool's documentation and not exercised by the repository's checks |
+| Windows | `tasklist`, the same |
+| Another, with no reading | the time limit and the output cap still apply, and a warning is logged |
 
-The ceiling is polled, not enforced by the kernel, so an allocation that outruns one poll
-can overshoot before the kill; the in-process guards still bound what a file may ask for.
-Operators see a second short-lived process of the same name while a legacy XLS or a PDF is
-read.
+The ceiling is polled, not enforced by the kernel, so an allocation that outruns one poll can overshoot before the kill;
+the in-process guards still bound what a file may ask for. The implementation has no `unsafe` code and no new crate.
+ADR-0009's fallback (both formats off by default) applies only if the worker proves unworkable on a platform. Operators see
+a second short-lived process of the same name while a legacy XLS or a PDF is read.
 
 ## Measurement (#370)
 
@@ -115,6 +113,8 @@ read, each in another file, and the other pages of those files were. One call re
 
 ## The ceiling
 
+![Peak memory of the parse worker in MiB, on a scale that ends at the ceiling of 512. Files that hide huge text or fonts are refused at 10 to 12. An old workbook with 40 MB of text takes 125. A PDF page with 300,000 drawing operations takes 175. The largest old workbook that the guards let through takes 263, about half of the ceiling.](../assets/diagrams/worker-peaks.svg)
+
 The ceiling is **512 MiB** (`MEMORY_CEILING_BYTES`). That is about twice the worst
 guard-passing XLS measured here (263 MiB) and the real 22 MB specification (268 MB), so no
 file the guards accept is killed. It is also half of the parsed-bytes budget
@@ -131,9 +131,6 @@ tighter limits through `enable_worker_isolation_with`.
 ## Resources published only as XLS or PDF
 
 The national catalogue lists 492 XLS and 419 PDF resources (counted 2026-08-01)
-([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)); they are the files
-this
-worker serves. The recorded fixtures in the repository hold one PDF
-(`fixtures/pdf/rapport_minimal_2026-12-18.pdf`) and no XLS, so a list of resources that
-exist in no other format cannot be derived from them here. That needs the live catalogue, which
-this work does not contact.
+([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)); they are files
+this worker serves, beside those that `tn-publications-mcp` reads from publishers' own sites. Which of the
+catalogue's resources exist in no other format was not counted.

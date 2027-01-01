@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#554](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/554) |
 
+![A source is read when it answers without an account, payment or robot check, is about Tunisia, has a dated record of how it works, is not a register of private persons, and has a way to notice when it changes. One failed test keeps it out. Its terms of reuse are reported and do not decide. Every answer names the kind of publisher.](../../assets/diagrams/adr-0024-five-tests.svg)
+
 ## Context and problem
 
 [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) fixed the first version at seven
@@ -31,11 +33,11 @@ stated licence. This record answers them once.
 
 ## Options considered
 
-- **A: keep the seven sources.** No new upkeep. The budget, energy and prices stay out of reach.
-- **B: public bodies only.** One simple rule. Reports of water cuts and international data stay
-  out, whatever their worth.
-- **C (chosen): any public source that passes five tests, with its kind shown.** It matches the
-  owner's decision. It costs one field on every answer.
+| Option | Taken |
+|---|---|
+| A. Keep the seven sources. No new upkeep. The budget, energy and prices stay out of reach | no |
+| B. Public bodies only. One simple rule. Reports of water cuts and international data stay out, whatever their worth | no |
+| C. Any public source that passes five tests, with its kind shown. It matches the owner's decision. It costs one field on every answer | **yes** |
 
 ## Decision
 

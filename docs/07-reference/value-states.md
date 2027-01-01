@@ -1,13 +1,10 @@
 # Value states: what a source writes when there is no value
 
-This page answers what a missing, empty or unknown value looks like in each source family. A
-value that is not ordinary carries one of five states in a `value_state` field beside its raw
-text ([ADR-0002](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md)
-item 8); an ordinary value carries none. The page lists the states, says which the code emits,
-and shows for each source family which states a recorded fixture demonstrates. A state no fixture shows is
-`not observed` for that family: it is not assumed from another family or from the portal's
-documentation. How numbers, dates and units are represented is left to
-[value-conventions.md](value-conventions.md).
+What does a missing, empty or unknown value look like in each source? A value that is not ordinary carries
+one of five states in `value_state`, beside its raw text
+([ADR-0002](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md) item 8). An
+ordinary value carries none. A state no fixture shows is `not observed` for that family and is never
+assumed. Numbers, dates and units are in [value-conventions.md](value-conventions.md).
 
 | State | Meaning | Emitted by the code |
 |---|---|---|
@@ -17,10 +14,8 @@ documentation. How numbers, dates and units are represented is left to
 | `suppressed` | The source documents the marker as withheld. | never: no source documents one |
 | `unknown` | A marker the source writes and does not explain: `n/a`, `N/A`, `null`, `-`. | `get_ins_observations` points whose text is such a marker; the per-column summary |
 
-The classifier is `tn_mcp_common::value_state` (`classify_text`, `classify_json`,
-`classify_table_cell`). A marker maps to `not_applicable` or `suppressed` only when the source
-documents that meaning, and none does: a bare `n/a` is `unknown`, never `not_applicable`. The
-two states stay unproduced until a source documents a marker, and this page does not guess one.
+`tn_mcp_common::value_state` classifies (`classify_text`, `classify_json`, `classify_table_cell`). A bare
+`n/a` is `unknown`, because no source documents what it means by it.
 
 ## How a cell's text becomes a value state
 
@@ -30,24 +25,17 @@ The raw cell is never changed: the state is a count beside it, not a replacement
 
 ## The per-column summary
 
-DataStore rows (`query_tabular_dataset`), spreadsheet and CSV rows (`read_tabular_resource`) and
-climate readings (`get_climate_observations`) state, for each column of the rows a call returns,
-how many of the returned cells are in each state the classifier can tell from the cell text alone.
-An entry is present only when at least one returned cell is in such a state, so a call whose cells
-are all ordinary carries nothing extra.
+Three tools count, for each column of the rows a call returns, how many cells are in a state. An entry
+appears only when a returned cell has one.
 
-- `query_tabular_dataset` and `read_tabular_resource` put the counts in `value_states` on the
-  column entry they already return. The counts cover the returned window only, not the file.
-- `get_climate_observations` has no column list, so it returns one small `value_states` object keyed
-  by the name of the returned field. Only `unit` can have an entry today: a reading is returned only
-  when its `valeur` is a number, and a blank or marked `valeur` is counted in `unparseable_values`
-  as before.
-- A DataStore row has a JSON null where a spreadsheet or CSV has a blank cell. The first is
-  `missing` and the second `empty`, because a blank cell is there and holds nothing.
+| Tool | Where the counts are | Note |
+|---|---|---|
+| `query_tabular_dataset`, `read_tabular_resource` | `value_states` on the column | they cover the returned window, not the file |
+| `get_climate_observations` | one `value_states` object by field name | only `unit` can have an entry: a blank or marked `valeur` is counted in `unparseable_values` |
 
-A tag on every cell is refused: it would multiply the size of every row, and a model reads the
-counts to decide whether to look at the rows. The result is computed by this product from the
-returned cells (class `calculated` in the field-class declaration).
+A JSON null in a DataStore row is `missing`. A blank cell in a spreadsheet or CSV is `empty`, because it is
+there and holds nothing. A tag on every cell is refused, because it would multiply the size of every row.
+The counts are `calculated` in the field-class declaration.
 
 ## Observation by family
 
@@ -64,15 +52,9 @@ text is there. Hand-built fixtures are not used as evidence.
 | Interior ministry pages | not observed | not observed | not observed | not observed | not observed |
 | Environment ministry pages | not observed | not observed | not observed | not observed | not observed |
 
-A cell of the spreadsheet row names a recorded column: the test reads the file as the tool does and
-finds a blank cell in that column. The recorded CSV and TSV files hold no blank cell and no marker. No
-recorded response holds DataStore rows: the only DataStore rows in the repository,
-`fixtures/offline/datastore_search_agridata_sample.json`, are hand-built (its README says none was
-recorded), so they are not evidence even though that file has a JSON null and a blank text. Climate
-readings are DataStore rows of the agridata stations, and no recorded station row has a blank unit.
-The two INS points that carry a state in the tests (`""`, `n/a`) are written in the unit tests, not
-recorded, and are not counted here.
+Only recorded responses count as evidence. The DataStore rows in
+`fixtures/offline/datastore_search_agridata_sample.json` are hand-built, and the two INS points with a
+state (`""`, `n/a`) are written in unit tests. The recorded CSV and TSV files hold no blank cell and no marker.
 
-What this leaves open: whether any portal documents a suppression or not-applicable marker, and the
-states the `not observed` cells above stand for. Both need a recorded response or a published
-definition, which this repository does not hold.
+**Still open:** whether any portal documents a marker for a suppressed or not applicable value, and what the
+`not observed` cells stand for. Both need a recorded response or a published definition.
