@@ -246,7 +246,7 @@ def sources(lang):
     tree = f"""<div class="tree" role="group" aria-label="{t("tree")}"><p>{t("tree")}</p><ul>
 <li><span>{t("tn")}</span><ul><li>{chip(a)}</li><li>{chip(b)}</li></ul></li><li>{chip(c)}</li><li>{chip(d)}</li></ul></div>"""
     parts = []
-    for i, f in enumerate(C.FAMILIES, 1):
+    for f in C.FAMILIES:
         rows = []
         for p in by[f["key"]]:
             count = m(p["n"][lang], lang) + (f' <small>{m(p["d"][lang], lang)}</small>' if p["d"] else "")
@@ -254,7 +254,7 @@ def sources(lang):
             rows.append(f"""<li class="portal src" id="{p["key"]}">{logo(p, lang)}<div class="what"><h3>{m(p["name"][lang], lang)}{f' <span class="new">{t("new")}</span>' if p.get("new") else ""}</h3><a href="{p["url"]}" dir="ltr">{p["host"]}</a><p>{m(p["what"][lang], lang)}</p>
 <p class="num">{count}</p><p class="reach {p["reach"]}"><i></i><span>{m(C.REACH[p["reach"]][lang], lang)}{note}</span></p><p class="by">{t("reads")} <code dir="ltr">{p["prog"]}</code></p></div></li>""")
         parts.append(f"""<section class="split tall family" id="{f["key"]}"><div class="wrap"><div class="words"><p class="kick">{m(f["kind"][lang], lang)}</p><h2>{m(f["name"][lang], lang)}</h2><p class="body">{m(f["p"][lang], lang)}</p>
-<div class="stage" data-scene="atlas" data-focus="{i}" aria-hidden="true"></div></div><ul class="portals">{"".join(rows)}</ul></div></section>""")
+<div class="stage" data-scene="{f["scene"]}" aria-hidden="true"></div><p class="note">{m(f["see"][lang], lang)}</p></div><ul class="portals">{"".join(rows)}</ul></div></section>""")
     name = {p["key"]: p for p in C.SOURCES}
     cols = "".join(f'<th scope="col">{m(f["name"][lang], lang)}</th>' for f in C.FAMILIES)
     body = []

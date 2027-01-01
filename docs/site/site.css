@@ -200,7 +200,7 @@ h3.ask{font-size:clamp(1.65rem,6vw,2.6rem);letter-spacing:-.032em;line-height:1.
 .tree a{white-space:nowrap;display:flex;align-items:center;gap:.6rem;min-height:46px;padding-inline:1.1rem;border:1px solid var(--line);border-radius:23px;background:rgba(18,20,24,.82);text-decoration:none;font-weight:500;transition:border-color .2s}
 .tree a:hover{border-color:var(--text-2)}
 .tree b{font:600 1rem/1 var(--mono);color:var(--text)}
-.family .stage{height:13rem;min-height:0;margin-block:1rem 0}
+.family .stage{height:13rem;min-height:0;margin-block:1rem .4rem}.family .words .note{max-width:36ch;margin-block-start:0}
 .portal.src{padding-inline-start:0;scroll-margin-top:calc(var(--top) + 1rem)}
 .src h3{font-size:1.125rem;line-height:1.35;letter-spacing:-.012em}
 .src .what p{font-size:.9375rem;line-height:1.55;color:var(--text-2)}
@@ -465,7 +465,7 @@ body{font-size:1.125rem}
 .tall .words>.body{max-width:36ch}
 .tall .words{position:sticky;inset-block-start:calc(var(--top) + 2vh)}
 #portals .stage{height:min(38dvh,22rem)}
-.family .stage{height:min(44dvh,25rem)!important}
+.family .stage{height:min(36dvh,22rem)!important}
 .p-sources .hero{padding-block-start:calc(var(--top) - 1.5rem)}.p-sources .hero .wrap{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 .grid{table-layout:fixed}
 .grid thead{display:table-header-group}.grid thead th{font-weight:500;font-size:.9375rem;color:var(--text-2);text-align:start;padding-block:.6rem .8rem;padding-inline:0 .8rem;border-block-end:1px solid var(--line);vertical-align:bottom}
