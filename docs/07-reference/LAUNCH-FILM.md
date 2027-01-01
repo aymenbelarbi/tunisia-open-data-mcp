@@ -204,32 +204,22 @@ because an archive holds no picture but the diagrams, and the test
 
 Checked on 2026-12-21:
 
-- 36 stills, covering every scene and every transition, were looked at. What they showed
-  wrong was fixed before the final render.
-- The file was read with `ffprobe`, which gave the figures under [The files](#the-files).
-  Frames pulled from it at 0, 5.5, 31.5 and 39.6 seconds showed what the plan puts there.
-- Every line of text went through a copy checker and a claims scan. The one flag was fixed,
-  and the scan marked the positioning line as a claim that needs evidence
-  ([above](#the-positioning-line)).
-- Four stills were rendered from this folder and compared with the delivered frames. Two were
-  identical byte for byte, and two differed in fewer than 200 of about two million pixels.
-- The score was generated again from this folder and matched, byte for byte, the WAV that went
-  into the film. The WAV is not kept in the repository; `score.py` writes it.
-- The capture scripts were run again at 20:38 UTC. Of the 167 values they produce, 163 matched
-  the film's data. The 4 that differed were the times of the calls.
-- The address the cover links to answered with the type `video/mp4`, accepted a request for a
-  byte range, and served the committed file byte for byte.
-- A headless Chromium 158 opened that address the way a click on the cover does. Its player
-  loaded the film as 56 seconds of 1920×1080 video and played it: the position moved from
-  3.5 to 6.5 seconds in three seconds, and a screenshot showed the announcement frame.
-- The README was read back from GitHub on `main`: the title, the positioning line, the cover,
-  the quick links and the description, in that order.
+| What | How | Result |
+|---|---|---|
+| The pictures | 36 stills, every scene and every transition, looked at | what was wrong was fixed before the final render |
+| The file | `ffprobe`, and frames at 0, 5.5, 31.5 and 39.6 seconds | the figures under [The files](#the-files), and what the plan puts there |
+| The text | a copy checker and a claims scan | the one flag was fixed; the positioning line is marked as a claim that needs evidence ([above](#the-positioning-line)) |
+| The folder renders the film | four stills compared with the delivered frames | two identical, two different in fewer than 200 of about two million pixels |
+| The score | generated again with `score.py` | the same WAV, byte for byte. It is not kept in the repository |
+| The data | the capture scripts run again at 20:38 UTC | 163 of 167 values matched; the other 4 were the times of the calls |
+| The address | asked, then opened in a headless Chromium 158 | `video/mp4`, byte ranges accepted, the committed file served; it played from 3.5 to 6.5 seconds in three seconds |
+| The README | read back from GitHub on `main` | the title, the positioning line, the cover, the quick links and the description, in that order |
 
 Not checked:
 
-- Nobody listened to the score. Its loudness and its peak were measured.
-- No person watched the film play from start to end, in a browser or on a phone. It was
-  reviewed as stills, and a browser with no one watching played three seconds of it.
-- The cover was not selected on GitHub's own page, which the session that made the film
-  cannot open. The link it carries was opened directly.
-- Nobody outside the session that made it reviewed it.
+| What | What was done instead |
+|---|---|
+| Nobody listened to the score | its loudness and its peak were measured |
+| No person watched the film from start to end | it was reviewed as stills, and a browser with no one watching played three seconds of it |
+| The cover was not selected on GitHub's own page | the link it carries was opened directly |
+| Nobody outside the session that made it reviewed it | |

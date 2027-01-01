@@ -75,8 +75,12 @@ are stable within a minor series:
 In OAuth mode one more event is written when the issuer's keys cannot be fetched again:
 `oauth_keys_not_refreshed`, at `warn`, with `error` and `cause`. The last good keys stay in force.
 
-`boot` is the boot identifier: the time the process started, in seconds since the Unix epoch,
-the same on every line of one run and different after a restart.
+| Field | What it holds |
+|---|---|
+| `boot` | the time the process started, in seconds since the Unix epoch: the same on every line of one run, different after a restart |
+| `token` | the label from the token file (`token-1`, `token-2`, ... for a plain list), never the token. In [OAuth mode](DEPLOYMENT.md#oauth-mode) `oauth-` and a hash of the token's issuer, subject and client: the same for every token of one caller, and it names nobody. Absent on `auth_refused` and `origin_refused`, where nobody has been identified |
+| `peer` | the address the connection came from as the server sees it: behind a reverse proxy, the proxy's |
+| `status` | on a `request` event, whatever the answer was: `403` when the Host check refused it, `400` when it sends `Host` twice, `413` for an oversize body. A refused `Origin` is an `origin_refused` event and no `request` event |
 
 Three more lines carry the token's label and no `event`. They are about the
 [pings in a session](DEPLOYMENT.md#pings-in-a-session):
@@ -90,16 +94,7 @@ Three more lines carry the token's label and no `event`. They are about the
 At `debug`, `left out of a standalone stream what belongs to a request` counts in `dropped` the
 late answers and progress notifications kept off the stream a `GET` opened. It names no session.
 
-`token` is the label from the token file (`token-1`, `token-2`, ... for a plain list), never
-the token. In [OAuth mode](DEPLOYMENT.md#oauth-mode) it is `oauth-` and a hash of the token's
-issuer, subject and client: the same for every token of one caller, and it names nobody. It is absent on `auth_refused` and `origin_refused`, where nobody has been
-identified.
 
-`peer` is the address the connection came from as the server sees it: behind a reverse proxy,
-the proxy's. A `request` event's `status` is whatever the answer was, so a request refused by
-the Host check shows as `request` with `status=403`, a request that sends `Host` twice shows
-`status=400`, and a `413` shows an oversize body. A refused `Origin` is an `origin_refused`
-event and no `request` event.
 
 Refusals are sampled as described in [`DEPLOYMENT.md`](DEPLOYMENT.md): the counters count
 every one, and the lines are the first ten per peer and kind each minute and then one in a

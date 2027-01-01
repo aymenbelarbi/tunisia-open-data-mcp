@@ -343,36 +343,23 @@ properties of a file, which name an employee.
 
 ## 10. Tests
 
-In `crates/tn-publications/tests/energy_reports.rs`, against the page recorded on 2026-12-28:
+| | Monthly reports: list and text | Monthly reports: tables | Yearly balances |
+|---|---|---|---|
+| File | `crates/tn-publications/tests/energy_reports.rs` | `energy_tables.rs` | `energy_balances.rs` |
+| Recorded | the page of 2026-12-28, page 5 of October 2026 | October 2026, March 2024, September 2017 | 2025, 2021, 2010 |
+| Typed from the image | | every figure of October 2026, but for the trade in oil equivalent and in tonnes, where a few are | figures of all three years |
+| Second reader | the 86 months are those counted by hand | every row is a line Poppler finds (`second-reader-energy.tsv`) | the same (`second-reader-balances.tsv`), and the English page of 2025 has the same figures |
+| Refused | a page that lost its reports or its balances | eleven changes to the head, the unit or a row: another year, month or unit, a word nobody pinned, a missing row; and two exchanged years, though every sum still holds | an unknown or missing heading, another unit, another year, a missing main row |
+| Left out and named | the months 2018, January 2020 and November 2026 are said to be missing | a wrong total; the rest of the table stays | a row that does not add up across; the rest stays |
 
-- The 86 months are those counted by hand, and every report counts from January.
-- The 16 balances, the five reports on them and the review of ten years are listed.
-- A month of 2018, January 2020 and November 2026 are said to be missing.
-- One request serves both lists.
-- A page that lost its reports or its balances is refused.
-- Page 5 of the October 2026 report is recorded, and its table stands in the text.
-- Questions in French, English and Arabic find the report.
+Other rules that a test holds:
 
-In `energy_tables.rs`, on the table pages of the reports of October 2026, March 2024 and September 2017:
-
-- Every figure of October 2026 is that typed from the image of the page, in all tables but the trade in oil equivalent
-  and in tonnes, where a few are.
-- Every row of the three reports recorded is a line that Poppler finds (`second-reader-energy.tsv`).
-- Eleven changes to the head, the unit or a row are each refused: another year, month or unit, a
-  word nobody pinned, a missing row.
-- Two exchanged years are refused, though every sum still holds.
-- A wrong total is left out and named, and the rest of the table stays.
-- A total is not held against a line that the ministry left out, and may leave out what producers make for
-  their own use.
+- One request serves both lists: the 86 reports, each counting from January, and the 16 balances with the five reports on them and
+  the review of ten years.
+- A total is not held against a line that the ministry left out, and may leave out what producers make for their own use.
 - The production under the heading of the sales is read, and the answer says so.
-
-In `energy_balances.rs`, on the balances of 2025, 2021 and 2010:
-
-- Figures typed from the image of the page stand in their row and column, in all three years.
-- Every row is a line that Poppler finds (`second-reader-balances.tsv`), and the English page of 2025 has the same figures.
-- An unknown or missing heading, another unit, another year or a missing main row is refused.
-- A row that does not add up across is left out and named, and the rest of the table stays.
 - Without a year the newest balance is read, not the report on it. The whole table fits one answer.
+- Questions in French, English and Arabic find the report.
 
 ## 11. Deployment
 

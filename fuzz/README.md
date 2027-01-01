@@ -102,38 +102,20 @@ for ten minutes a target. No target crashed, timed out or passed the memory limi
 | `tabular_xls` | 113,773 | 4,429 | 293 |
 | `pdf_text` | 15,907 | 9,553 | 369 |
 
-A third run was made the same day, after the reader stopped unpacking the pictures of a report (#558),
-on `pdf_text` alone, with the same nightly, cargo-fuzz and limits. It started from the seeds, among them
-the new `pictures.pdf`, and from one rainfall and one energy report. In ten minutes it made 6,136 runs and
-reached 10,696 coverage points, with a peak of 496 MB, about half of it the inputs it had kept in
-memory. No input crashed the reader, timed out or passed the memory limit.
+Six more runs were made the same day, each after a change to what the target reads, with the same nightly and cargo-fuzz. None
+crashed, timed out or passed the memory limit.
 
-A fourth run was made the same day on `pdf_table`, the target that places the text of a page and reads its
-rows, columns and checks (#568), with the same nightly, cargo-fuzz and limits. In ten minutes it made
-8,472 runs and reached 10,531 coverage points, with a peak of 409 MB. No input crashed the reader, timed
-out or passed the memory limit.
+| Target | After | Started from | Minutes | Runs | Coverage points (`cov`) | Peak memory, MB |
+|---|---|---|---|---|---|---|
+| `pdf_text` | the reader stopped unpacking pictures (#558) | the seeds with `pictures.pdf`, one rainfall and one energy report | 10 | 6,136 | 10,696 | 496, about half of it kept inputs |
+| `pdf_table` | the target was added: it places the text of a page and reads its rows, columns and checks (#568) | not recorded | 10 | 8,472 | 10,531 | 409 |
+| `finances_bulletin` | the target was added: it changes the words of a recorded bulletin before its seven tables are read (#577) | four pages of the ministry's list, six files of random changes | 10 | 15,341 | 7,402 | 326 |
+| `pdf_text` | Arabic is put in reading order and words without letters are marked (#570) | the seeds and the three rainfall lists in `fixtures/publications/onagri` | 10 | 7,112 | 11,936 | 413 |
+| `html_table` | the target was added: it gives each cell of an HTML table its column and reads the wholesale prices (#569, #589) | not recorded | 7 | 6,376 | 5,199 | 266 |
+| `finances_bulletin` | it changes the words of a full rainfall report too (#587) | four pages of the ministry's list, twelve files of random changes | 10 | 12,050 | 15,137 | 222 |
 
-A fifth run was made the same day on `finances_bulletin`, the target that changes the words of a recorded
-bulletin before its seven tables are read (#577), with the same nightly and cargo-fuzz, `-rss_limit_mb=512`,
-`-timeout=20` and `-max_len=8192`. It started from four pages of the ministry's list and six files of
-random changes. In ten minutes it made 15,341 runs and reached 7,402 coverage points, with a peak of
-326 MB. No input crashed the reader, timed out or passed the memory limit.
-
-A sixth run was made the same day on `pdf_text`, after the reader began to put Arabic in the order it is
-read and to mark words without letters (#570), with the same nightly, cargo-fuzz and limits. It started from
-the seeds and the three rainfall lists in `fixtures/publications/onagri`. In ten minutes it made 7,112 runs
-and reached 11,936 coverage points, with a peak of 413 MB. No input crashed the reader, timed out or passed
-the memory limit.
-
-A seventh run was made the same day on `html_table`, the target that gives each cell of an HTML table its column
-and reads the wholesale prices (#569, #589), with the same nightly and cargo-fuzz, `-rss_limit_mb=512`,
-`-timeout=20` and `-max_len=131072`. In seven minutes it made 6,376 runs and reached 5,199 coverage points,
-with a peak of 266 MB. No input crashed the reader, timed out or passed the memory limit.
-
-An eighth run was made on 2026-12-28 on `finances_bulletin`, after it began to change the words of a full rainfall report too
-(#587), with the same nightly and cargo-fuzz, `-rss_limit_mb=512`, `-timeout=20` and `-max_len=8192`. It started from four pages of the
-ministry's list and twelve files of random changes. In ten minutes it made 12,050 runs and reached 15,137 coverage points, with
-a peak of 222 MB. No input crashed the reader, timed out or passed the memory limit.
+The limits were those of the second run, but for the two bulletin runs (`-rss_limit_mb=512 -timeout=20 -max_len=8192`) and
+`html_table` (`-rss_limit_mb=512 -timeout=20 -max_len=131072`).
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also

@@ -418,62 +418,31 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Ten later changes replaced counts in that file and in the debug baseline, and two added
-rows. Every time, CPU and memory figure of the rows that were there is still the 2026-12-19
-measurement.
+Later changes replaced counts in that file and in the debug baseline, or added rows. Every time, CPU and memory figure of the
+rows that were there is still the 2026-12-19 measurement.
 
-- On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
-  `tools_list_bytes`, and the `response_bytes` of the CKAN search and dataset metadata cases and
-  of the workflow built from them. The new counts are those a run on the merged tree measured.
-- On 2026-12-21, for #358 and #184: the six handshake `tools_list_bytes` rose by 720 (the
-  value-state counts on three tools), and the `response_bytes` of `get_ins_observations` rose by
-  310 and of `read_environment_inventory` by 136 (the `field_classes` declarations), in both
-  transports and in the two workflows built from them.
-- On 2026-12-21, for #477 and #478: the six handshake `tools_list_bytes` fell by 29 (the number
-  formats left the output schemas, and the descriptions of the search tools gained their first
-  sentence), and the `response_bytes` of `list_portals` rose by 84 (`checked_at_utc`), in both
-  transports.
-- On 2026-12-22, for #504: the `response_bytes` of `list_ins_cubes` rose by 9,360 and of
-  `describe_ins_cube` by 120 (`declared_period`), and of `get_ins_observations` by 54
-  (`frequencies`), in both transports and in the workflow built from them.
-- On 2026-12-22, for #516: the six handshake `tools_list_bytes` rose by 41 (a row-window cell
-  is declared as text, a number, a boolean or `null`).
-- On 2026-12-22, for #538 and #540: the six handshake `tools_list_bytes` rose by 184 (a count's
-  range is in its description, not in two keywords), and by another 332 at `2026-07-28`, where
-  every result names the server. The `response_bytes` over HTTP, which is at that revision, rose
-  by 332 on the CKAN server, 322 on INS, 317 on the environment server and 356 on the interior
-  one, and by the same for each call of a workflow. Over stdio they did not change.
-- On 2026-12-28, for #615: the six handshake `tools_list_bytes` rose by 73 (the description of
-  `read_pdf_resource` says that numbers are kept apart and no table is rebuilt).
-- On 2026-12-28, for #570: the six handshake `tools_list_bytes` rose by 212 (the caveat tag
-  `transformed_text` in each tool's output schema, and the order of Arabic in the description of
-  `read_pdf_resource`).
-- On 2026-12-28, for #571: the rows of `tn-publications-mcp` were added, measured that day on the
-  4-core Intel Xeon machine type the table below gives, with the same command. No count of another
-  program changed.
-- On 2026-12-28, for #616: the `response_bytes` of `read_publication_table` rose by 1,790 for the
-  five years it shows by default, because each value now carries its year and status. Its times are
-  those measured for #571, before the change.
-- On 2026-12-28, for #577: the rows of `list_publication_issues` and of the workflow from the list of
-  months to one table were added, and those of `list_publications` and `search` on that program
-  measured again, because their lists now hold the monthly bulletin. Reading the recorded bulletin of
-  December 2025 (11 pages, 683 KB) takes the workflow 60 ms, 54 of them for parsing. The other rows
-  and counts did not change, except 12 bytes of `read_publication_table` over HTTP.
-- On 2026-12-28, for #578: the rows of `read_publication_text` were added, and the other rows of
-  `tn-publications-mcp` measured again. The `response_bytes` of `list_publications` rose from 8,606 to
-  13,962 and those of `search` from 4,786 to 6,188, because the list has three more publications. The first
-  three pages of the recorded finance law of 2027 take 28 ms, 26 of them for parsing. No count of another
-  program changed.
-- On 2026-12-28, for #581: the `response_bytes` of `list_publications` rose from 13,962 to 18,240, because
-  the list has two more publications, and answers over HTTP by 50 bytes, because the program's description is
-  longer. The times are those measured for #578, before the change.
-- On 2026-12-28, for #582: the `response_bytes` of `list_publications` rose from 18,240 to 20,240, because it
-  names ten tables of the energy report. No other count changed.
-- On 2026-12-28, for #583: it rose to 20,490, because the list names the table of the yearly energy balance.
-- On 2026-12-28, for #589: it rose to 22,546, because the list has one publication more, the wholesale food prices.
-- On 2026-12-28, for #586: it rose to 25,692, because the list has the daily rainfall too, and answers over HTTP by 29 bytes,
-  because the program's description names it.
-- On 2026-12-28, for #587: it rose to 25,716, because the list names the two tables of the rainfall reports.
+| Date | Issue | What changed |
+|---|---|---|
+| 2026-12-20 | #257 | Script labels and a caveat add bytes: the six handshake `tools_list_bytes`, and the `response_bytes` of the CKAN search and dataset metadata cases and of the workflow built from them. The new counts are those a run on the merged tree measured. |
+| 2026-12-21 | #358 and #184 | The six handshake `tools_list_bytes` rose by 720 (the value-state counts on three tools), and the `response_bytes` of `get_ins_observations` rose by 310 and of `read_environment_inventory` by 136 (the `field_classes` declarations), in both transports and in the two workflows built from them. |
+| 2026-12-21 | #477 and #478 | The six handshake `tools_list_bytes` fell by 29 (the number formats left the output schemas, and the descriptions of the search tools gained their first sentence), and the `response_bytes` of `list_portals` rose by 84 (`checked_at_utc`), in both transports. |
+| 2026-12-22 | #504 | The `response_bytes` of `list_ins_cubes` rose by 9,360 and of `describe_ins_cube` by 120 (`declared_period`), and of `get_ins_observations` by 54 (`frequencies`), in both transports and in the workflow built from them. |
+| 2026-12-22 | #516 | The six handshake `tools_list_bytes` rose by 41 (a row-window cell is declared as text, a number, a boolean or `null`). |
+| 2026-12-22 | #538 and #540 | The six handshake `tools_list_bytes` rose by 184 (a count's range is in its description, not in two keywords), and by another 332 at `2026-07-28`, where every result names the server. The `response_bytes` over HTTP, which is at that revision, rose by 332 on the CKAN server, 322 on INS, 317 on the environment server and 356 on the interior one, and by the same for each call of a workflow. Over stdio they did not change. |
+| 2026-12-28 | #615 | The six handshake `tools_list_bytes` rose by 73 (the description of `read_pdf_resource` says that numbers are kept apart and no table is rebuilt). |
+| 2026-12-28 | #570 | The six handshake `tools_list_bytes` rose by 212 (the caveat tag `transformed_text` in each tool's output schema, and the order of Arabic in the description of `read_pdf_resource`). |
+| 2026-12-28 | #571 | The rows of `tn-publications-mcp` were added, measured that day on the 4-core Intel Xeon machine type the table below gives, with the same command. No count of another program changed. |
+| 2026-12-28 | #616 | The `response_bytes` of `read_publication_table` rose by 1,790 for the five years it shows by default, because each value now carries its year and status. Its times are those measured for #571, before the change. |
+| 2026-12-28 | #577 | The rows of `list_publication_issues` and of the workflow from the list of months to one table were added, and those of `list_publications` and `search` on that program measured again, because their lists now hold the monthly bulletin. Reading the recorded bulletin of December 2025 (11 pages, 683 KB) takes the workflow 60 ms, 54 of them for parsing. The other rows and counts did not change, except 12 bytes of `read_publication_table` over HTTP. |
+| 2026-12-28 | #578 | The rows of `read_publication_text` were added, and the other rows of `tn-publications-mcp` measured again. The `response_bytes` of `list_publications` rose from 8,606 to 13,962 and those of `search` from 4,786 to 6,188, because the list has three more publications. The first three pages of the recorded finance law of 2027 take 28 ms, 26 of them for parsing. No count of another program changed. |
+| 2026-12-28 | #581 | The `response_bytes` of `list_publications` rose from 13,962 to 18,240, because the list has two more publications, and answers over HTTP by 50 bytes, because the program's description is longer. The times are those measured for #578, before the change. |
+| 2026-12-28 | #582 | The `response_bytes` of `list_publications` rose from 18,240 to 20,240, because it names ten tables of the energy report. No other count changed. |
+| 2026-12-28 | #583 | The `response_bytes` of `list_publications` rose to 20,490, because the list names the table of the yearly energy balance. |
+| 2026-12-28 | #589 | The `response_bytes` of `list_publications` rose to 22,546, because the list has one publication more, the wholesale food prices. |
+| 2026-12-28 | #586 | The `response_bytes` of `list_publications` rose to 25,692, because the list has the daily rainfall too, and answers over HTTP by 29 bytes, because the program's description names it. |
+| 2026-12-28 | #587 | The `response_bytes` of `list_publications` rose to 25,716, because the list names the two tables of the rainfall reports. |
+
+![Bars for the median time of the first call of a tool, in milliseconds, measured against a local portal. get_administrative_divisions 60.73, read_publication_text 28.03, get_interior_dataset 25.36, get_ins_observations 16.54, search_ins_indicators 13.90, read_environment_inventory 10.91, search_interior_datasets 7.76, read_publication_table 3.01, list_publication_issues 2.80, list_ins_cubes 1.53. The other seven take under 1.3.](../assets/diagrams/perf-tools.svg)
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
