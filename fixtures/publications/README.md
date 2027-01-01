@@ -32,7 +32,7 @@ the file the publisher serves, not of the recording, because each recording was 
   title, their documents and their links.
 - **The finance law of 2027 and the brochure of December 2021** hold the pages named in the table and none
   of the file's properties.
-- **The five rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
+- **The six rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
   their properties, which name an employee. The text and the place of each word are the same.
 - **The full rainfall reports of 6 February 2018 and 11 October 2026** were written anew in the same way. That of 25 December 2026 is
   as it was served.
@@ -82,6 +82,7 @@ the file the publisher serves, not of the recording, because each recording was 
 | `onagri/pluies-24h-2026-06-25.pdf` | whole | `c72bb48bb07c7098d3696f564f35e1cb19a314c606ba790dbbf2acaa769d2772` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1782382299_ef9bf1d4a7b4718ff637.pdf) |
 | `onagri/pluies-24h-2026-10-23.pdf` | whole | `fbbc20c57db93ab2f14610017547090f04105a33eb54d126d6a79df1e8aa2ff4` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1792742769_6c158f89bdb16ce7361c.pdf) |
 | `onagri/pluies-24h-2026-11-06.pdf` | whole | `730891a7bdd73ea8568b8350673860bdae65183ae346e9accd18c2c82b364580` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1793957042_59e157a193dd461f4bbf.pdf) |
+| `onagri/pluies-24h-2026-11-27.pdf` | whole | `570b60d22c01f37a645ee3ad2f845ca380c1d0784c948f9477fd374a9ddef685` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1795772869_6b893fba61047d195fd8.pdf) |
 | `onagri/pluies-24h-2026-12-28.pdf` | whole | `ce557b20f4f99485d7a0765817a2784fa3f500dce7ef8cb1df86ca10cf2c5274` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1798446506_6af3e3468e02d182abfe.pdf) |
 | `onagri/pluies-24h-2026-12-08.pdf` | whole | `0fd3021f1a6e7dbae5c3f0371a279e56d32dd4347847a72d5ab45cc93ce53a58` | [onagri.nat.tn](https://www.onagri.nat.tn/uploads/1796803548_f4894425b5e8214a40d2.pdf) |
 | `onagri/pluie-2026-12-28-page-1.html` | its documents | `15642f82fa50439072d87be227bee2ac78f0a6625f12ec129ed61e977dcad7ad` | [onagri.nat.tn](https://www.onagri.nat.tn/Pluviometrie-journaliere/fr/181?limit=100&page=1) |

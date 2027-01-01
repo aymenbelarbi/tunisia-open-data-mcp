@@ -136,6 +136,48 @@ impl Builder {
         self.fonts.set(name, font);
     }
 
+    /// A composite font called `font`, whose map gives each of these codes its sign.
+    pub(crate) fn named_font(&mut self, name: &str, font: &str, signs: &[(u16, &str)]) {
+        let mut cmap = format!(
+            "begincmap\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n{} beginbfchar\n",
+            signs.len()
+        );
+        for (code, sign) in signs {
+            let encoded: String = sign.encode_utf16().map(|u| format!("{u:04X}")).collect();
+            cmap.push_str(&format!("<{code:04X}> <{encoded}>\n"));
+        }
+        cmap.push_str("endbfchar\nendcmap\n");
+        self.composite_with_map(name, cmap, dictionary! { "DW" => 500 });
+        let id = self
+            .fonts
+            .get(name.as_bytes())
+            .and_then(Object::as_reference)
+            .unwrap();
+        self.doc
+            .get_object_mut(id)
+            .and_then(Object::as_dict_mut)
+            .unwrap()
+            .set("BaseFont", font);
+    }
+
+    /// A copy of the font `of` that is called `font` and has the same map.
+    pub(crate) fn same_map_as(&mut self, name: &str, of: &str, font: &str) {
+        let id = self
+            .fonts
+            .get(of.as_bytes())
+            .and_then(Object::as_reference)
+            .unwrap();
+        let mut copy = self
+            .doc
+            .get_object(id)
+            .and_then(Object::as_dict)
+            .unwrap()
+            .clone();
+        copy.set("BaseFont", font);
+        let copy = self.doc.add_object(copy);
+        self.fonts.set(name, copy);
+    }
+
     /// Helvetica with a `/ToUnicode` map of exactly `cmap`, for the font-parser tests.
     pub(crate) fn font_with_to_unicode(&mut self, name: &str, cmap: Vec<u8>) {
         let to_unicode = self.doc.add_object(Stream::new(Dictionary::new(), cmap));

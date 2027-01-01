@@ -74,6 +74,7 @@ mod pdf;
 mod pdf_blocks;
 mod pdf_digits;
 mod pdf_guard;
+mod pdf_letters;
 mod pdf_placed;
 pub mod pdf_table;
 mod pdf_text;

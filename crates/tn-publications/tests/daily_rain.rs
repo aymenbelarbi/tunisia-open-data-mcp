@@ -375,29 +375,60 @@ async fn a_list_of_24_hours_is_read_as_text() {
     }
 }
 
-/// Most short lists have a font that does not say which letters it draws. An amount without its
-/// station is no answer, so nothing is given but the file's address.
+/// Most short lists of 2026 draw their stations in a font whose map names Latin signs. The names and the
+/// amounts are typed from the image of the page (#657).
+#[tokio::test]
+async fn a_list_in_the_sultan_fonts_is_read_with_its_stations() {
+    let site = site();
+    let report = read(&site.server(), Some("2026-12-28"))
+        .await
+        .expect("read")
+        .data;
+    let words: Vec<&str> = report.pages[0].text.split_whitespace().collect();
+    let page = words.join(" ");
+    for of_one_governorate in [
+        "جندوبة عين دراهم 12 بني مطير 10 سد بوهرتمة 8,2 سد بربرة 8 بلطة بوعوان 6 فرنانة 3,5 جندوبة 2,8 بوسالم 2,4 وادي مليز 1 غار الدماء 1",
+        "سليانة الكريب 4 سعدية برقو 3 سليانة الشمالية 2",
+        "نابل قليبية 3,8 منزل تميم 3 حمام الغزاز 2,5 الميدة 2 الهوارية 0,5 بني خلاد 0,5 تاكلسة 0,2 سليمان 0,1",
+        "الكاف ساقية سيدي يوسف 2,5 الكاف الشرقية 0,6 سد ملاق 0,5 ملاق K13 0,4",
+    ] {
+        assert!(
+            page.contains(of_one_governorate),
+            "{of_one_governorate}: {page}"
+        );
+    }
+}
+
+/// A list whose font names no letters and is not one we know. An amount without its station is no
+/// answer, so nothing is given but the file's address.
 #[tokio::test]
 async fn a_list_whose_stations_cannot_be_read_is_refused() {
     let site = site();
-    let server = site.server();
-    let failure = read(&server, Some("2026-12-28"))
+    let mut list = lopdf::Document::load_mem(&recorded_of("onagri", "pluies-24h-2026-12-28.pdf"))
+        .expect("a PDF");
+    let mut renamed = 0;
+    for object in list.objects.values_mut() {
+        if let Ok(font) = object.as_dict_mut()
+            && font
+                .get(b"BaseFont")
+                .and_then(lopdf::Object::as_name)
+                .is_ok_and(|name| name.ends_with(b"Sultannormal"))
+        {
+            font.set("BaseFont", "ABCDEF+Unknown");
+            renamed += 1;
+        }
+    }
+    assert!(renamed > 0);
+    let mut bytes = Vec::new();
+    list.save_to(&mut bytes).expect("saved");
+    site.put(DECEMBER_28, bytes);
+    let failure = read(&site.server(), Some("2026-12-28"))
         .await
         .expect_err("refused");
     assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource);
     let told = said(&failure);
     for says in ["2026-12-28", "stations", DECEMBER_28] {
         assert!(told.contains(says), "{says}: {told}");
-    }
-    for name in [
-        "pluies-24h-2026-06-25",
-        "pluies-24h-2026-10-23",
-        "pluies-24h-2026-11-06",
-    ] {
-        let site = self::site();
-        site.put(DECEMBER_28, recorded_of("onagri", &format!("{name}.pdf")));
-        let failure = read(&site.server(), None).await.expect_err(name);
-        assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource, "{name}");
     }
 }
 

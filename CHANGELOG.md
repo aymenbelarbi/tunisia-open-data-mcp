@@ -14,7 +14,12 @@ number each one carried before.
 
 - The wholesale prices of fruit, vegetables and fish at Bir El Kassaa, the market near Tunis, for 46 months from July 2021 to July 2026: the average price, the quantity and the days a product was seen, each beside the same month of the year before. `read_publication_table` takes `publication="onagri/wholesale-prices"` and a month such as `issue="2026-07"`. The agriculture observatory publishes them as web pages. Each printed change is checked against its two values, and a file whose layout changed is refused (#569, #589).
 - The tables of the full rainfall reports: `read_publication_table` takes `publication="onagri/daily-rainfall"` and returns the six regions and the country, or with `table="stations"` some 120 stations, with the rain of the day, the month and the season beside the usual amount and that of last season. Without `issue` it reads the newest report that has the table, because most of 2026 are short lists. Each share and difference is checked against its amounts, and each average against its stations: what the page itself contradicts is left out and named, 1.4% of the figures in 65 reports (#587).
-- The daily rainfall reports of the agriculture observatory, for most days since 2 July 2014, as text: `read_publication_text` takes `publication="onagri/daily-rainfall"` and a day such as `issue="2026-12-25"`. A full report has the rain of the day, the month and the season at some 120 stations and in six regions, beside the usual values. Most of 2026 are short lists of the last 24 hours; 94 of those 125 are refused with the file's address, because their font hides the names of the stations. A day without a report gets the nearest days that have one (#586, #588).
+- The daily rainfall reports of the agriculture observatory, for most days since 2 July 2014, as text: `read_publication_text` takes `publication="onagri/daily-rainfall"` and a day such as `issue="2026-12-25"`. A full report has the rain of the day, the month and the season at some 120 stations and in six regions, beside the usual values. Most of 2026 are short lists of the last 24 hours, with the stations where it rained. A day without a report gets the nearest days that have one (#586, #588).
+
+### Fixed
+
+- PDFs whose Arabic is drawn in a font of the family Sultan can be read. These fonts store Arabic letters under Latin signs, so `الولاية` came as `íè÷çÖ]`. Every program that reads PDFs gains from it: 94 of the 125 short rainfall lists of 2026 had no names of stations before (#657).
+- A decimal comma or point that a PDF draws after the digits around it is put where the page shows it: `7,5` came as `75,` in one rainfall list (#657).
 
 ## v1.7.0 — 2026-12-28
 

@@ -43,7 +43,9 @@ const MAX_DEPTH: usize = 8;
 pub(crate) fn name_by_code(doc: &mut Document, meter: &mut Meter) -> Result<(), Refusal> {
     let mut maps = BTreeSet::new();
     for object in doc.objects.values() {
-        look_in(object, 0, &mut maps);
+        composite_fonts(object, 0, &mut |_, map| {
+            maps.insert(map);
+        });
     }
     for id in maps {
         let Some(Object::Stream(stream)) = doc.objects.get_mut(&id) else {
@@ -73,37 +75,40 @@ pub(crate) fn name_by_code(doc: &mut Document, meter: &mut Meter) -> Result<(), 
     Ok(())
 }
 
-/// Note the maps of the composite fonts inside one object.
-fn look_in(object: &Object, depth: usize, maps: &mut BTreeSet<ObjectId>) {
+/// Find the composite fonts inside one object: each with the map from its glyph numbers to signs.
+pub(crate) fn composite_fonts(
+    object: &Object,
+    depth: usize,
+    found: &mut impl FnMut(&Dictionary, ObjectId),
+) {
     if depth > MAX_DEPTH {
         return;
     }
-    let mut look_in_entries = |entries: &Dictionary| {
-        let named = |key: &[u8], name: &[u8]| {
-            entries
-                .get(key)
-                .and_then(Object::as_name)
-                .is_ok_and(|n| n == name)
-        };
-        if named(b"Subtype", b"Type0")
-            && named(b"Encoding", b"Identity-H")
-            && let Ok(Object::Reference(id)) = entries.get(b"ToUnicode")
-        {
-            maps.insert(*id);
-        }
-        for (_, value) in entries {
-            look_in(value, depth + 1, maps);
-        }
-    };
-    match object {
-        Object::Dictionary(entries) => look_in_entries(entries),
-        Object::Stream(stream) => look_in_entries(&stream.dict),
+    let entries = match object {
+        Object::Dictionary(entries) => entries,
+        Object::Stream(stream) => &stream.dict,
         Object::Array(items) => {
             for item in items {
-                look_in(item, depth + 1, maps);
+                composite_fonts(item, depth + 1, found);
             }
+            return;
         }
-        _ => {}
+        _ => return,
+    };
+    let named = |key: &[u8], name: &[u8]| {
+        entries
+            .get(key)
+            .and_then(Object::as_name)
+            .is_ok_and(|n| n == name)
+    };
+    if named(b"Subtype", b"Type0")
+        && named(b"Encoding", b"Identity-H")
+        && let Ok(Object::Reference(map)) = entries.get(b"ToUnicode")
+    {
+        found(entries, *map);
+    }
+    for (_, value) in entries {
+        composite_fonts(value, depth + 1, found);
     }
 }
 
@@ -168,7 +173,7 @@ fn only_digits(map: &BTreeMap<u32, u32>, zero: u32) -> bool {
 }
 
 /// The entries of a map that give one sign to a code. What cannot be read is passed over.
-fn entries(map: &[u8]) -> BTreeMap<u32, u32> {
+pub(crate) fn entries(map: &[u8]) -> BTreeMap<u32, u32> {
     let mut found = BTreeMap::new();
     let mut named: usize = 0;
     let mut words = Words(map);

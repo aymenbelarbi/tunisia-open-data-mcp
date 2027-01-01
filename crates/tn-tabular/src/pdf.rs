@@ -39,7 +39,7 @@ use lopdf::Document;
 use crate::limits::IngestLimits;
 use crate::pdf_guard::{self, Meter, PagePlan, Refusal};
 use crate::pdf_text::PageText;
-use crate::{pdf_digits, pdf_widths};
+use crate::{pdf_digits, pdf_letters, pdf_widths};
 
 /// Why a PDF could not be read.
 ///
@@ -528,7 +528,7 @@ pub(crate) struct Loaded {
     pub(crate) meter: Meter,
 }
 
-/// Parse and decrypt the file, correct the widths and digits of its fonts, and measure its pages.
+/// Parse and decrypt the file, correct the widths, digits and letters of its fonts, and measure its pages.
 pub(crate) fn load(checked: Checked<'_>) -> Result<Loaded, PdfError> {
     let Checked {
         bytes,
@@ -551,6 +551,7 @@ pub(crate) fn load(checked: Checked<'_>) -> Result<Loaded, PdfError> {
     }
     pdf_widths::write_out_ranges(&mut doc, &mut meter).map_err(refused)?;
     pdf_digits::name_by_code(&mut doc, &mut meter).map_err(refused)?;
+    pdf_letters::name_letters(&mut doc, &mut meter).map_err(refused)?;
     let plan = pdf_guard::check_pages(&doc, budget).map_err(refused)?;
     Ok(Loaded { doc, plan, meter })
 }

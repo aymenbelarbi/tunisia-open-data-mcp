@@ -223,10 +223,14 @@ stations. No line is left out. `#DIV/0!`, printed 252 times where last season ha
 group whose stations had 604 mm on average has 14.5, and many have 0.0. In the seven reports of 4 October to 1 November 2026 the
 regions' figures of last season are the same, whatever the day. In the report of 19 July 2026, 37 shares of last season do not follow from the amounts beside them.
 
-**When the stations cannot be read.** In 94 of the 125 lists of 2026 the names of the stations are drawn with a font whose
-letters are stored under Latin signs: `íè÷çÖ]` for `الولاية`. The amounts can be read and the stations cannot, so nothing
-is returned but the reason and the file's address. In the 31 others the text is given. In 27 of these some words lack a letter (`�`), and the answer counts
-them.
+**How the names of the lists are read.** 94 of the 125 lists of 2026 draw the names of their stations with fonts of the family
+Sultan, whose files store Arabic letters under Latin signs: `íè÷çÖ]` for `الولاية`. A table of the letters of these fonts stands in `tn-tabular`, and all 125
+lists can be read since 2026-12-29 ([evidence](../07-reference/RECON-2026-12-27.md#the-letters-of-the-sultan-fonts-read-on-2026-12-29)). In 27 of the others some words
+lack a letter (`�`), and the answer counts them. A list with a font that names no letters and is not of this family is refused with the reason and the
+file's address, because an amount without its station is no answer.
+
+**A letter the observatory prints wrong.** In ten lists of 2026 `خ` stands for `ط` in the names of some stations: `خبربة` for `طبربة`, `مطماخة` for
+`مطماطة`. The page shows it so, and the text gives what the page shows.
 
 **What a reader gets wrong.** The rain of a day is in the report of the next morning; a governorate's name stands before its
 stations; the usual value is that of the same day of the season, not of the year. The report does not say over which years the usual value is taken.
@@ -339,7 +343,8 @@ Against files recorded on 2026-12-28:
 - A day without a report names the nearest days, in three requests at most.
 - The 151 entries of 2026 are 148 days, from the newest.
 - An empty search without its row is a page that changed.
-- The four recorded lists whose stations cannot be read are refused, and a fifth is given as text.
+- The names and amounts in the recorded lists of four days are those typed from the images of their pages. A list whose font has another name is refused.
+- `7,5` whose comma is drawn after its two digits reads `7,5` and not `75,`, in the list of 27 November 2026.
 - Every figure of the three recorded full reports, of February 2018, October 2026 and December 2026, is that of a second reader, or is
   named as left out or as an error of the file. The names the fonts of 2018 damage are given as they are spelled elsewhere.
 - Another head, another day, a tenth of the figures or of the lines in doubt: refused. One wrong share, one unknown name, one impossible average:
@@ -358,8 +363,8 @@ programs. No setting is needed.
   picks rows by their name comes next.
 - **The agriculture catalogue's own rainfall files** were to be compared with one month. Its certificate has expired, so it cannot be read
   ([#590](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/590)).
-- **The font of the 24-hour lists.** The 94 lists that cannot be read all use fonts of one family, Sultan, so one table of its
-  signs could tell the letters of all of them ([#657](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/657)).
+- **42 names of stations** in the 24-hour lists stand in no other report that was read, so nothing but the page confirms them. The evidence lists them for a
+  person who knows the stations.
 - **The PDF files of 2020 and 2021.** They were not examined.
 - **A native reader of Arabic** has not checked the names of the columns.
 - **Reuse.** The site states no terms.
