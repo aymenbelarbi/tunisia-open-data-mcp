@@ -1,5 +1,7 @@
 # INS fixtures
 
+![The two origins of a test file. Recorded files are what a portal really sent, so they show what it does. Files built by hand follow the portal's documentation and what was recorded beside them. They keep the parser honest about shapes that no recording holds, and they do not prove that the portal sends them. A recording replaces a built one when somebody can reach the portal.](../../docs/assets/diagrams/fixture-origins.svg)
+
 These files are the responses of the institute's data portal (`dataportal.ins.tn`) that the
 offline tests of `tn-ins-client` replay. `crates/tn-ins-client/tests/record_fixtures.rs` recorded
 them from the live portal, unless the file name ends `_handbuilt`. In that case the file was

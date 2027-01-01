@@ -45,29 +45,29 @@ a server that returns confidently wrong statistics is not.
 
 ## Portal drift
 
-The table in [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md#portal-drift) says which
-signals a server emits as a `drift_kind` event and which only the live suites or a tool's answer
-reveal. The characteristic signals are:
+[`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md#portal-drift) lists which signals a server emits as a `drift_kind`
+event, and which only the live suites or a tool's answer reveal.
 
-- A portal's detected CKAN capabilities changed between startups. This is a drift signal in the
-  log and in the metrics ([`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md)).
-- A mapped `resource_id` in a resource map (`crates/tn-ckan-server/resources/*.toml`) no longer
-  resolves; the `find_*` tool that uses it names the resource in its answer.
-- A resource stopped being `datastore_active`.
-- A scraper's selectors match zero elements on a page that previously had many.
-- Dataset counts moved sharply.
+| What you see | Where |
+|---|---|
+| A portal's CKAN capabilities changed between two starts | the log and the metrics |
+| A mapped `resource_id` (`crates/tn-ckan-server/resources/*.toml`) no longer resolves | the answer of the `find_*` tool that uses it |
+| A resource stopped being `datastore_active` | the log |
+| A scraper's selectors match nothing on a page that had many | the log |
+| Dataset counts moved sharply | the live suites |
 
-The response is to fail closed for the affected surface, then:
+Fail closed for the affected surface, then:
 
-1. re-run reconnaissance;
-2. update `docs/07-reference/RECON-2026-08.md` with fresh evidence;
-3. update `ENDPOINT-REFERENCE.md` and the affected per-MCP spec;
-4. update the code and add a regression test.
-
-Update the evidence document first. An endpoint claim written without a measurement attached
-is the one that goes stale.
+| Step | Do |
+|---|---|
+| 1 | Run the reconnaissance again |
+| 2 | Update the evidence, `docs/07-reference/RECON-2026-08.md`, before anything else: a claim with no measurement attached is the one that goes stale |
+| 3 | Update `ENDPOINT-REFERENCE.md` and the affected per-MCP spec |
+| 4 | Update the code, with a regression test |
 
 ## TLS pin failure
+
+![A certificate diagram. The certificate of data.gov.tn is issued by the intermediate Sectigo Public Server Authentication CA DV R36, which is signed by the public root R46. The server sends another, older intermediate instead, which did not issue it, so the chain cannot be built. The programs carry the right intermediate themselves, check it against its root and its revocation list, and the chain holds.](../assets/diagrams/certificate-chain.svg)
 
 If `*.data.gov.tn` starts failing verification, the pinned Sectigo intermediate has expired or
 the portal changed certificates.
@@ -80,32 +80,24 @@ the portal changed certificates.
 
 ## Upstream outage
 
-Return a clear source-unavailable error. Do not serve stale observation data as current: the
-INS spec says so, and serving it is the SEV1 failure mode. `tn-ins-mcp` does answer
-`list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` from the INS catalogue recorded on
-2026-08-02, dated and marked as recorded, with no observation in it
+Return a clear source-unavailable error. Never serve stale observations as current: that is the SEV1 failure. `tn-ins-mcp`
+does answer `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` from the INS catalogue recorded on 2026-08-02, dated,
+marked as recorded and with no observation in it
 ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
 
-The weekly drift run counts an outage, and it needs a runner. The open issue labelled
-`portal-unreachable` holds, for each host that did not answer, the date of its first
-failed run and the number of runs in a row it has failed. The table in its body is that state.
-`portal-drift.yml` updates it when it runs, opens one when none is open, retitles it from the
-third weekly run, and closes it when every host answers.
+**The count of an outage** lives in the open issue labelled `portal-unreachable`: for each host, the date of its first failed
+run and the number of runs in a row it has failed.
 
-In a week when GitHub starts no job, the count moves only when someone runs the live suites by
-hand ([`smoke-tests.md`](smoke-tests.md)) and edits the issue. #66 was kept that way, and was
-closed on 2026-12-20 with the transport portal at 10 failed runs in a row. The run of
-2026-12-21 found no open issue and opened #488 with each host at 1; #488 was closed the same
-day, after triage. To continue a count, reopen the issue that holds it before the next run.
-What is above the bot's section in the issue body is yours and is kept. Write the state in the
-same form:
-`<!-- drift-state:begin {"host":{"since":"YYYY-MM-DD","runs":N}} -->` and
-`<!-- drift-state:end -->`. To list the hosts a drift log shows unreachable, run
-`scripts/drift-unreachable.sh drift.log`.
+| Case | What to do |
+|---|---|
+| GitHub starts the weekly run | nothing: `portal-drift.yml` updates the issue, opens one when none is open, retitles it from the third run, and closes it when every host answers |
+| GitHub starts no job that week | run the live suites by hand ([`smoke-tests.md`](smoke-tests.md)) and edit the issue |
+| The issue was closed and the count must go on | reopen it before the next run. The transport portal stood at 10 failed runs in #66, closed on 2026-12-20; #488 restarted each host at 1 |
+| You edit the state | keep its form: `<!-- drift-state:begin {"host":{"since":"YYYY-MM-DD","runs":N}} -->` and `<!-- drift-state:end -->`. What stands above it is yours and is kept |
+| You have a drift log | `scripts/drift-unreachable.sh drift.log` lists the hosts it shows unreachable |
 
-For a dead portal, follow the MCP-08 precedent: park the server, document the failure with
-evidence, route users to the national catalog if it carries the content, and record a re-check
-trigger. Do not leave a server pointed at a host that cannot answer.
+**A dead portal** follows the MCP-08 precedent: park the server, document the failure with evidence, send users to the national
+catalog if it carries the content, and record when to check again. Do not leave a server pointed at a host that cannot answer.
 
 ## Security incidents
 
@@ -119,43 +111,26 @@ last paragraph of the next section covers it.
 
 ### Token compromise
 
-A token that leaks lets its holder spend the portals' capacity through this server. It exposes
-no private data, because the servers hold none. The cost of a leak is capacity, and the cost of
-the cure is that the holder is refused until it has a new token.
+A leaked token lets its holder spend the portals' capacity through this server. It exposes no private data, because the
+servers hold none.
 
-1. Identify the label. Every request that passed authentication is an event with
-   `event="request"` and `token=<label>` at `info`
-   ([`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md#security-events-of-the-remote-edge)),
-   where the operator kept the logs. If the leaked value is known, find its line in the token
-   file. If nothing identifies it, treat every label as suspect and rotate all.
-2. Contain by removing the line. Delete the token's line from the file named by
-   `TN_MCP_TOKEN_FILE` and save it. The server re-reads the file when its modification time or
-   size changes, checks it at most every five seconds, and refuses a removed token from the next
-   request. The bound is 30 seconds, with no restart and no connection dropped
-   ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#token-rotation-and-compromise);
-   `crates/tn-mcp-remote/tests/edge.rs::a_token_removed_from_the_file_is_refused_without_a_restart`).
-   A file that fails the checks changes nothing: the old set stays in force and one warning
-   `token file not reloaded` says why. Read the log for `token file reloaded` and the labels now
-   accepted, or send one request with the old token and expect `401`.
-3. If the tokens came from `TN_MCP_TOKEN`, a restart is the only way, because the whole set is
-   read once. Every connected client is interrupted and, with one shared token, all are locked
-   out until they hold the new one. Move the deployment to a token file at the next change.
-4. Issue the holder a new token on a new line with a new label, as in the rotation steps. Never
-   reuse the label of a removed token, so that older log lines stay attributable.
-5. Look at what the token did in the retained logs: request counts by `token`, `peer` and
-   `status`. Refusals are sampled, so the counters (`auth_failures`, `rate_limited`) are the
-   total and the lines are examples. If the logs were not kept, say so in the record.
-6. Record the label, the time of the report, of containment and of the check, and what was
-   found.
+![A sequence diagram of a leaked token. The operator finds the token's label in the log, or treats every label as suspect, and deletes its line from the token file. The server reads the file again within 30 seconds, with no restart. When someone sends the old token, the server answers 401. The operator gives the holder a new token under a new label, and the holder's requests work again. Then the operator reads what the old token did in the logs that were kept, and records it.](../assets/diagrams/token-compromise.svg)
 
-Per-label rate buckets limit what one token can spend while this goes on, and they do not stop
-it.
+| Step | How |
+|---|---|
+| 1. Find the label | every authenticated request is an event with `event="request"` and `token=<label>` at `info` ([events](../04-ops-reference/OBSERVABILITY.md#security-events-of-the-remote-edge)), where the logs were kept. If you have the leaked value, find its line in the token file. If nothing identifies it, rotate every label |
+| 2. Contain it | delete its line from the file named by `TN_MCP_TOKEN_FILE` and save. The server checks the file at most every five seconds and refuses the token within 30, with no restart and no connection dropped ([rotation](../04-ops-reference/DEPLOYMENT.md#token-rotation-and-compromise); `crates/tn-mcp-remote/tests/edge.rs::a_token_removed_from_the_file_is_refused_without_a_restart`) |
+| 3. Check it | the log says `token file reloaded` and lists the labels accepted; the old token gets `401`. `token file not reloaded` means that the file failed a check and the old set is still in force |
+| 4. Replace it | give the holder a new token on a new line with a new label. Never reuse the label of a removed token |
+| 5. Read what it did | requests by `token`, `peer` and `status`. Refusals are sampled, so the counters (`auth_failures`, `rate_limited`) are the total. If the logs were not kept, say so |
+| 6. Record it | the label, the times of the report, the containment and the check, and what was found |
 
-In OAuth mode, contain at the authorization server: withdraw the grant or disable the client, so
-that no new token is issued. The leaked token stays valid until it expires. To end it sooner,
-remove the signing key there and restart this server, which refuses every token signed with that
-key. The label in the log is a hash of the token's issuer, subject and client
-([how it is made](../04-ops-reference/DEPLOYMENT.md#callers-logs-and-limits)).
+| Another mode | What changes |
+|---|---|
+| Tokens from `TN_MCP_TOKEN` | only a restart removes one, and every client is interrupted. Move to a token file at the next change |
+| OAuth mode | contain at the authorization server: withdraw the grant or disable the client. The leaked token stays valid until it expires; to end it sooner, remove the signing key there and restart this server. The label in the log is a hash ([how it is made](../04-ops-reference/DEPLOYMENT.md#callers-logs-and-limits)) |
+
+Per-label rate buckets limit what one token can spend meanwhile. They do not stop it.
 
 ### Abuse of capacity without a leak
 
@@ -171,20 +146,13 @@ is refused.
 
 ### A vulnerable dependency or release
 
-1. Assess exposure. Ask what the advisory reaches in this tree. Read the lockfile and the
-   advisory floors (`tests/conformance/tests/security_floors.rs`), run `cargo audit` and
-   `cargo deny` as the gate does ([`local-gate.md`](local-gate.md)), and decide which servers and
-   modes are affected. Nothing local runs on a timer, so advisories published after a merge
-   appear only when someone runs the scan.
-2. Fix on a branch, privately if the report came privately. Raise the dependency floor and its
-   entry in `security_floors.rs`, or patch the code, with a regression test.
-3. Release the fix through the local route ([`release-local.md`](release-local.md)). Only the
-   latest release receives fixes ([`SECURITY.md`](../../SECURITY.md)).
-4. Withdraw an affected release when it is dangerous to keep available: mark it a pre-release or
-   delete the GitHub release and its assets; the tag stays
-   ([`release-local.md`](release-local.md#withdrawing-a-release)). Say why in the advisory.
-5. Tell operators what to do: upgrade to the named version, and rotate tokens if the flaw could
-   have exposed them.
+| Step | Do |
+|---|---|
+| 1. Assess | what does the advisory reach in this tree? Read the lockfile and the floors (`tests/conformance/tests/security_floors.rs`), run `cargo audit` and `cargo deny` as the gate does ([`local-gate.md`](local-gate.md)). Nothing local runs on a timer |
+| 2. Fix | on a branch, privately if the report came privately: raise the floor and its entry in `security_floors.rs`, or patch the code, with a regression test |
+| 3. Release | through the local route ([`release-local.md`](release-local.md)). Only the latest release receives fixes ([`SECURITY.md`](../../SECURITY.md)) |
+| 4. Withdraw | an affected release that is dangerous to keep: mark it a pre-release, or delete the GitHub release and its assets. The tag stays ([how](release-local.md#withdrawing-a-release)). Say why in the advisory |
+| 5. Tell operators | the version to upgrade to, and to rotate tokens if the flaw could have exposed them |
 
 ### Advisory publication
 

@@ -1,0 +1,24 @@
+// title: What was changed in a recorded file
+// alt: What happens to a publisher's file before it is kept. Its SHA-256 is taken as the publisher serves it. Names of employees in its hidden properties are overwritten. Pages the tests do not read are left blank or cut, and fonts and pictures are dropped from cut reports. Error messages and addresses inside the publisher's network are taken out of its pages. Every cell, word and position the tests read is the same.
+digraph recorded_files {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  a [kind=doc label=<<B>The publisher's file</B><BR/><small>SHA-256 taken here</small>>];
+  b [kind=step label=<<B>Names of employees</B><BR/><small>overwritten</small>>];
+  c [kind=step label=<<B>Pages not read</B><BR/><small>blank or cut</small>>];
+  d [kind=step label=<<B>Fonts and pictures</B><BR/><small>dropped from cut reports</small>>];
+  e [kind=step label=<<B>Error messages, inner</B><BR/><B>addresses</B><BR/><small>taken out of pages</small>>];
+  f [kind=ok label=<<B>The recording</B><BR/><small>same cells, words, places</small>>];
+
+  a -> b;
+  a -> c;
+  a -> d;
+  a -> e;
+  b -> f;
+  c -> f;
+  d -> f;
+  e -> f;
+}
