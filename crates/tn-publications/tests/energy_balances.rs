@@ -433,6 +433,7 @@ fn asked(issue: Option<&str>) -> Parameters<ReadTableArgs> {
         issue: issue.map(str::to_owned),
         table: None,
         first_year: None,
+        find: None,
         limit: None,
         offset: None,
     })
@@ -545,4 +546,37 @@ async fn a_question_about_use_by_sector_finds_the_balance() {
         caveats.iter().any(|said| said.contains("survey of 1997")),
         "{caveats:?}"
     );
+}
+
+/// A row that is a part of another comes with it, or its name says too little.
+#[tokio::test]
+async fn a_row_is_picked_with_what_it_belongs_to() {
+    let site = Site::start();
+    let Parameters(args) = asked(Some("2025"));
+    let args = ReadTableArgs {
+        find: Some("road".to_owned()),
+        ..args
+    };
+    let Json(answer) = site
+        .server()
+        .read_publication_table(Parameters(args))
+        .await
+        .expect("a row");
+    let rows = &answer.data.rows;
+    let road = rows
+        .iter()
+        .find(|row| row.label.contains("Road"))
+        .expect("the row");
+    let whole = rows
+        .iter()
+        .find(|row| Some(row.at) == road.of)
+        .expect("what it is a part of");
+    assert!(whole.label.contains("Transport"), "{whole:?}");
+    // Transport is itself a part of the final use of energy.
+    assert!(
+        whole
+            .of
+            .is_some_and(|at| rows.iter().any(|row| row.at == at))
+    );
+    assert_eq!((answer.data.total_rows, rows.len()), (3, 3), "{rows:?}");
 }

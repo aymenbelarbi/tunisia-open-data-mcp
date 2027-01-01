@@ -38,6 +38,7 @@ fn args(publication: &str, first_year: Option<u16>) -> Parameters<ReadTableArgs>
         issue: None,
         table: None,
         first_year,
+        find: None,
         limit: None,
         offset: None,
     })
@@ -208,6 +209,7 @@ async fn rows_are_paged() {
             issue: None,
             table: None,
             first_year: Some(2026),
+            find: None,
             limit: Some(3),
             offset: Some(2),
         }))
@@ -776,4 +778,23 @@ async fn the_assistants_questions_expect_the_files_figures() {
         }
     }
     assert_eq!(checked, 24);
+}
+
+/// The labels of the yearly series are in French.
+#[tokio::test]
+async fn a_row_of_a_yearly_series_is_picked_by_its_name() {
+    let site = Site::start();
+    let Parameters(args) = args("finances/tax-revenue", None);
+    let args = ReadTableArgs {
+        find: Some("TVA".to_owned()),
+        ..args
+    };
+    let Json(answer) = site
+        .server()
+        .read_publication_table(Parameters(args))
+        .await
+        .expect("a row");
+    let rows = &answer.data.rows;
+    assert!(!rows.is_empty() && rows.len() < 6, "{rows:?}");
+    assert!(rows.iter().any(|row| row.label.contains("TVA")), "{rows:?}");
 }

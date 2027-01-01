@@ -32,6 +32,7 @@ fn asking(issue: Option<&str>, table: Option<&str>) -> ReadTableArgs {
         issue: issue.map(str::to_owned),
         table: table.map(str::to_owned),
         first_year: None,
+        find: None,
         limit: None,
         offset: None,
     }
@@ -242,6 +243,7 @@ async fn arguments_of_the_other_kind_are_refused() {
         (
             ReadTableArgs {
                 first_year: Some(2024),
+                find: None,
                 ..asking(None, None)
             },
             "issue",

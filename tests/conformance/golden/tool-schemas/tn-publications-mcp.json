@@ -884,6 +884,14 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "find": {
+          "description": "Only the rows with these words in their name, as the table writes it: `جندوبة`, `TVA`. Omitted, all.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "first_year": {
           "description": "The first year to show of a yearly series. Omitted, the five latest years are shown.",
           "maximum": 2100,

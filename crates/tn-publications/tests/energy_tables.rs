@@ -1152,6 +1152,7 @@ fn asked(table: Option<&str>, issue: Option<&str>) -> ReadTableArgs {
         issue: issue.map(str::to_owned),
         table: table.map(str::to_owned),
         first_year: None,
+        find: None,
         limit: None,
         offset: None,
     }

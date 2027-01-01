@@ -484,6 +484,7 @@ async fn each_tool_sends_to_the_one_that_reads_the_publication() {
             issue: None,
             table: None,
             first_year: None,
+            find: None,
             limit: None,
             offset: None,
         }))
