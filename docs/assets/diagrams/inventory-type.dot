@@ -1,0 +1,15 @@
+// title: The inventories of the environment ministry
+// alt: A class diagram. The open-data page links seven workbooks. A WorkbookSummary has the agency, the file name, the address and the label. Reading one gives an InventoryTable: the agency, the sheet that was read and the other sheets, the columns with their types, the rows, how many came back, how many there are, and the next offset.
+digraph inventory_type {
+  // @style
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.7;
+
+  p [kind=doc label=<<B>Open-data page</B><BR/><small>of the ministry</small>>];
+  w [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>WorkbookSummary</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>agency</code><BR/><code>file_name</code><BR/><code>url, label</code></TD></TR></TABLE>>];
+  t [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>InventoryTable</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>agency</code><BR/><code>sheet, sheets</code><BR/><code>columns, column_types</code><BR/><code>rows</code><BR/><code>returned, total_rows</code><BR/><code>next_offset</code></TD></TR></TABLE>>];
+
+  p -> w [label=<7> dir=both arrowtail=tee arrowhead=crow];
+  w -> t [label=<read> kind=no arrowhead=vee];
+}

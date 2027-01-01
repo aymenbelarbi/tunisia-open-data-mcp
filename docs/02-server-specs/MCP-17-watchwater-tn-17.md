@@ -64,6 +64,8 @@ Not read: `/fr/mapalert/`, the register of the reports themselves, and `/fr/mapa
 
 ## 4. Data model
 
+![A class diagram. A PublicationText has the publication, the issue, the pages where the words were found, how many pages the file has and the next page to ask for. It has one or more PageText: the number of the page in the file, and its text.](../assets/diagrams/publication-text-type.svg)
+
 A post is an `Issue` of a month, `2026-11`, or of a year, `2025`, and its text is the same `PdfText` as that of a PDF.
 
 ## 5. Query patterns

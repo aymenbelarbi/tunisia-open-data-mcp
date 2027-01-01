@@ -141,14 +141,13 @@ change printed in the 46 files followed from its two values, and a second reader
 
 **What a reader gets wrong.** The answer says each of these:
 
-- **These are wholesale prices of one market,** Bir El Kassaa near Tunis, "of national interest" in its own words. A shop asks more.
-- **The newest month is not this month.** On 2026-12-28 the newest file is that of July 2026.
-- **The year before is not the figure of the year before's file.** Where both exist, 1,520 of 1,639 figures differ,
-  and the median difference is 4%. Peaches of July 2025 are 3,024 millimes in the file of July 2025 and 2,967 in that of
-  July 2026. The observatory does not say why. A change is right within one file. Two files must not be mixed.
-- **An average.** The file does not say how the days are weighed. `days` tells on how many the product was
-  seen: a product seen on one day has the price of that day.
-- **A name can stand twice** in a month: dry onions in October 2021, once for 22 days and once for one. Both rows are given.
+| | |
+|---|---|
+| These are wholesale prices of one market | Bir El Kassaa near Tunis, "of national interest" in its own words. A shop asks more. |
+| The newest month is not this month | On 2026-12-28 the newest file is that of July 2026. |
+| The year before is not the figure of the year before's file | Where both exist, 1,520 of 1,639 figures differ, and the median difference is 4%. Peaches of July 2025 are 3,024 millimes in the file of July 2025 and 2,967 in that of July 2026. The observatory does not say why. A change is right within one file. Two files must not be mixed. |
+| An average | The file does not say how the days are weighed. `days` tells on how many the product was seen: a product seen on one day has the price of that day. |
+| A name can stand twice | In a month: dry onions in October 2021, once for 22 days and once for one. Both rows are given. |
 
 ## 3 a. What a rainfall report holds
 
@@ -251,6 +250,8 @@ family is refused with the reason and the file's address, because an amount with
 
 ## 4. Data model
 
+![A class diagram. A PublicationTable belongs to a publication and an issue, and has a unit, a note, known faults and what was left out. It has columns, each with a label, a year, the months it covers, a status and its place in the file. It has rows, each with a label, a unit, the row it is a share of, its place, and values that stand under the label of their column.](../assets/diagrams/publication-table-type.svg)
+
 A month is an issue of the publication, `2026-07`, with one table, `prices`. It has the fields of every table of this
 program ([MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model)):
 
@@ -312,11 +313,13 @@ adding, averaging or converting prices; a price for a shop; giving a figure of t
 
 ## 7. Access, pace and security
 
-- HTTPS only, through the ordinary certificate store. The certificate is due for renewal on 2027-02-28.
-- No account and no key. One request a second.
-- The files are 88 to 184 kB of HTML and are untrusted input. Only their text is read: no script, no style and no address
-  in them. The size of a table is limited.
-- Only `www.onagri.nat.tn` may be reached.
+| Subject | Rule |
+|---|---|
+| Transport | HTTPS only, through the ordinary certificate store. The certificate is due for renewal on 2027-02-28 |
+| Access | no account, no key |
+| Pace | one request a second |
+| Files | 88 to 184 kB of HTML, not trusted: only their text is read, no script, no style and no address in them. The size of a table is limited |
+| Hosts | `www.onagri.nat.tn` only |
 
 ## 8. Errors
 
@@ -379,11 +382,10 @@ programs. No setting is needed.
 
 ## 12. What is still open
 
-- **The agriculture catalogue's copy.** The catalogue `catalog.agridata.tn` has a daily rainfall file too, last changed on 2026-01-28. It was to be
-  compared with one month of these reports. Its certificate expired on 2026-12-26, so it cannot be read
-  ([#590](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/590)). For any day after January 2026 the reports are the only source.
-- **42 names of stations** in the 24-hour lists stand in no other report that was read, so nothing but the page confirms them. The evidence lists them for a
-  person who knows the stations.
-- **The PDF files of 2020 and 2021.** They were not examined.
-- **A native reader of Arabic** has not checked the names of the columns.
-- **Reuse.** The site states no terms.
+| | |
+|---|---|
+| The agriculture catalogue's copy | The catalogue `catalog.agridata.tn` has a daily rainfall file too, last changed on 2026-01-28. It was to be compared with one month of these reports. Its certificate expired on 2026-12-26, so it cannot be read ([#590](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/590)). For any day after January 2026 the reports are the only source. |
+| 42 names of stations | In the 24-hour lists stand in no other report that was read, so nothing but the page confirms them. The evidence lists them for a person who knows the stations. |
+| The PDF files of 2020 and 2021 | They were not examined. |
+| A native reader of Arabic | Has not checked the names of the columns. |
+| Reuse | The site states no terms. |

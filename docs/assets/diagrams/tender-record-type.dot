@@ -1,0 +1,17 @@
+// title: A tender and its result
+// alt: A class diagram. Notices has how many came back and how many match. It has any number of Notice lines: number, subject, buyer, closing date and outcome. When one result is asked for it has one Award, with the amount before and with tax, and the Award has any number of Winner: company, register number, whether it is a small firm, nationality and region.
+digraph tender_record_type {
+  // @style
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.6;
+
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Notices</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>returned</code><BR/><code>total</code></TD></TR></TABLE>>];
+  b [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Notice</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>id, subject</code><BR/><code>buyer</code><BR/><code>closes, outcome</code></TD></TR></TABLE>>];
+  c [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Award</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>before_tax</code><BR/><code>with_tax</code></TD></TR></TABLE>>];
+  d [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Winner</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>company</code><BR/><code>registry_number</code><BR/><code>small_firm</code><BR/><code>nationality, region</code></TD></TR></TABLE>>];
+
+  a -> b [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+  a -> c [label=<0..1> dir=both arrowtail=diamond arrowhead=none];
+  c -> d [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+}

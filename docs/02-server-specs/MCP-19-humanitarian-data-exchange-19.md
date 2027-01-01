@@ -79,6 +79,8 @@ the rows of Tunisia must be taken before a figure is quoted as Tunisian.
 
 ## 4. Data model
 
+![An entity-relationship diagram. An Organization publishes many Packages, which are the datasets. A Package has many Resources, and any number of Groups and Tags. A Resource may have one DataStore table, which has many fields and rows.](../assets/diagrams/ckan-records.svg)
+
 No type of its own. `PortalProfile` of `PortalId::Hdx` sets two values of `CkanClientConfig`:
 
 | Field | Value | Effect |

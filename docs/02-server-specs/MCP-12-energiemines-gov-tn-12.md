@@ -195,19 +195,14 @@ unit of the balance, is read.
 
 **What a reader gets wrong.** The answer's note, or this page, says each of these:
 
-- **A month is a running total.** The figure under October 2026 is January to October. The report does not
-  print October alone.
-- **The deficit is printed twice.** The gas that Algeria leaves as a royalty for its pipeline counts as a
-  national resource in one line and not in the other: −5,923 and −6,474 ktep at the end of October 2026.
-- **The balance is not the whole of energy.** Its notes say that it leaves out biomass, the fields' own use and
-  the compression stations of the pipeline. Demand for petroleum products leaves out lubricants, bitumen and
-  white spirit.
-- **Electricity for the producers' own use** counts in the national production from January 2024 on. The totals of
-  2022 and 2023 leave it out, though the line is there. A note in the answer says so.
-- **The last month is provisional.** The report marks figures with `(*)`, and calls the last month's demand for
-  products and half of the sales at low voltage an estimate. The column of this year has the status `provisional` when a note under the table says
-  so, and `result` otherwise, as in 2017.
-- **Trade is not the customs' trade.** It is built from what the companies declare, as its note (1) says.
+| | |
+|---|---|
+| A month is a running total | The figure under October 2026 is January to October. The report does not print October alone. |
+| The deficit is printed twice | The gas that Algeria leaves as a royalty for its pipeline counts as a national resource in one line and not in the other: −5,923 and −6,474 ktep at the end of October 2026. |
+| The balance is not the whole of energy | Its notes say that it leaves out biomass, the fields' own use and the compression stations of the pipeline. Demand for petroleum products leaves out lubricants, bitumen and white spirit. |
+| Electricity for the producers' own use | Counts in the national production from January 2024 on. The totals of 2022 and 2023 leave it out, though the line is there. A note in the answer says so. |
+| The last month is provisional | The report marks figures with `(*)`, and calls the last month's demand for products and half of the sales at low voltage an estimate. The column of this year has the status `provisional` when a note under the table says so, and `result` otherwise, as in 2017. |
+| Trade is not the customs' trade | It is built from what the companies declare, as its note (1) says. |
 
 ### The yearly balance
 
@@ -238,22 +233,22 @@ On 2026-12-28 every one of these sums held in all 16 years, and Poppler found al
 
 **What a reader gets wrong.** The answer says the first three:
 
-- **Some of it is an estimate.** By the ministry's note on method, biomass is a projection from a survey of 1997.
-  Diesel, LPG, kerosene and fuel oil are shared among the sectors by keys drawn from the sales. Gas and electricity by
-  sector come from the national company.
-- **The royalty in gas is an import here,** and a national resource in the first deficit of the monthly report. The
-  balance also has biomass and the fields' own use, which the monthly report leaves out. The two do not compare.
-- **A balance is corrected for years.** Page 1 names the edition since 2015, and `notes` repeats it: that of 2025 is
-  `Version 2 : Novembre 2026`. All years from 2010 to 2022 were changed in 2023, when solar power was estimated anew.
-- **The copies in the national catalogue are older.** Of the 314 figures of 2015, 275 are the same there and 39 differ, by
-  8 ktep at most.
-- **An empty cell is not listed.** The page leaves it empty, and does not say whether it means nothing or not known.
+| | |
+|---|---|
+| Some of it is an estimate | By the ministry's note on method, biomass is a projection from a survey of 1997. Diesel, LPG, kerosene and fuel oil are shared among the sectors by keys drawn from the sales. Gas and electricity by sector come from the national company. |
+| The royalty in gas is an import here | In the first deficit of the monthly report it is a national resource. The balance also has biomass and the fields' own use, which the monthly report leaves out. The two do not compare. |
+| A balance is corrected for years | Page 1 names the edition since 2015, and `notes` repeats it: that of 2025 is `Version 2 : Novembre 2026`. All years from 2010 to 2022 were changed in 2023, when solar power was estimated anew. |
+| The copies in the national catalogue are older | Of the 314 figures of 2015, 275 are the same there and 39 differ, by 8 ktep at most. |
+| An empty cell is not listed | The page leaves it empty, and does not say whether it means nothing or not known. |
 
 ## 4. Data model
 
-The one of [MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model): an issue has `issue`, `title`,
-`period_start`, `period_end` and `file`. A text has `pages`, each with its number in the file and its
-`text`. Nothing is added to the ministry's words, and no figure is taken out of them.
+![A class diagram. A PublicationTable belongs to a publication and an issue, and has a unit, a note, known faults and what was left out. It has columns, each with a label, a year, the months it covers, a status and its place in the file. It has rows, each with a label, a unit, the row it is a share of, its place, and values that stand under the label of their column.](../assets/diagrams/publication-table-type.svg)
+
+![A class diagram. A PublicationText has the publication, the issue, the pages where the words were found, how many pages the file has and the next page to ask for. It has one or more PageText: the number of the page in the file, and its text.](../assets/diagrams/publication-text-type.svg)
+
+The same as in [MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model). An issue has `issue`, `title`, `period_start`,
+`period_end` and `file`. In a text nothing is added to the ministry's words, and no figure is taken out.
 
 A yearly balance has columns with a `name`, such as `natural gas`, and each value stands under it. Its `note` says
 what is not measured.
@@ -273,10 +268,10 @@ The text of a page is the text of the PDF, line by line. A row of a table is one
 in the order of the columns. Two things are lost, so a figure must be checked on the page the source address
 opens, and the note of each publication says so:
 
-- **An empty cell leaves no trace.** In the trade table the total of the imports in tonnes is not printed, and
-  the row starts with the next unit. In the text of a yearly balance nothing tells which form of energy a number
-  belongs to: read its table.
-- **The heading can come after the table**, as on page 17.
+| | |
+|---|---|
+| An empty cell leaves no trace | In the trade table the total of the imports in tonnes is not printed, and the row starts with the next unit. In the text of a yearly balance nothing tells which form of energy a number belongs to: read its table. |
+| The heading can come after the table | As on page 17. |
 
 ## 5. Query patterns
 
@@ -312,13 +307,14 @@ properties of a file, which name an employee.
 
 ## 7. Access, pace and security
 
-- HTTPS only, through the ordinary certificate store. The certificate is due for renewal on 2027-06-23.
-- No account and no key. One request a second.
-- A report is up to 5 MB. In good moments it came in two to three seconds. On 2026-12-28 some downloads were
-  not complete after 120 seconds, which is the longest the program waits.
-- The files are untrusted input. A PDF is parsed in the worker process with its time and memory limits
-  ([`parser-worker.md`](../05-architecture/parser-worker.md)).
-- Only `www.energiemines.gov.tn` may be reached. A link to another host is not followed.
+| Subject | Rule |
+|---|---|
+| Transport | HTTPS only, through the ordinary certificate store. The certificate is due for renewal on 2027-06-23 |
+| Access | no account, no key |
+| Pace | one request a second |
+| Time | a report is up to 5 MB and came in two to three seconds at best. On 2026-12-28 some were not complete after 120 seconds, the longest the program waits |
+| Files | not trusted: a PDF is read in the worker process, with limits of time and memory ([`parser-worker.md`](../05-architecture/parser-worker.md)) |
+| Hosts | `www.energiemines.gov.tn` only. A link to another host is not followed |
 
 ## 8. Errors
 

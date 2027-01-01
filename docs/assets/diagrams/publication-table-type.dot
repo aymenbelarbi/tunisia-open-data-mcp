@@ -1,0 +1,16 @@
+// title: A table of a publication
+// alt: A class diagram. A PublicationTable belongs to a publication and an issue, and has a unit, a note, known faults and what was left out. It has columns, each with a label, a year, the months it covers, a status and its place in the file. It has rows, each with a label, a unit, the row it is a share of, its place, and values that stand under the label of their column.
+digraph publication_table_type {
+  // @style
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.9;
+
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>PublicationTable</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>publication, title</code><BR/><code>issue, table, page</code><BR/><code>file_name, sheet</code><BR/><code>unit, note</code></TD></TR></TABLE>>];
+  b [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>SeriesColumn</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>label, name</code><BR/><code>year, months</code><BR/><code>status, at</code></TD></TR></TABLE>>];
+  c [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TableRow</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>number, label</code><BR/><code>unit, of, at</code><BR/><code>values by column</code><BR/><code>printed</code></TD></TR></TABLE>>];
+
+  a -> b [label=<1..*> dir=both arrowtail=diamond arrowhead=none];
+  a -> c [label=<1..*> dir=both arrowtail=diamond arrowhead=none];
+  c -> b [label=<by label> kind=no arrowhead=vee];
+}

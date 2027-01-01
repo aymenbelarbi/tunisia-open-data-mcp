@@ -232,10 +232,10 @@ token or the client (#368):
 
 `tests/conformance/tests/cache_keys.rs` holds the rule:
 
-| It fails when | |
-|---|---|
-| a key in the code has no row in its list, or in this table | |
-| a key is built from a field named for a token, a session, a user or a client address | |
+It fails when:
+
+- a key in the code has no row in its list, or in this table
+- a key is built from a field named for a token, a session, a user or a client address
 
 A value that depends on the caller needs its own decision, and a test with two callers, before it is cached.
 

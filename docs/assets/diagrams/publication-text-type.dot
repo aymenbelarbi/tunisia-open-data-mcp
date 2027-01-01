@@ -1,0 +1,13 @@
+// title: The text of a publication
+// alt: A class diagram. A PublicationText has the publication, the issue, the pages where the words were found, how many pages the file has and the next page to ask for. It has one or more PageText: the number of the page in the file, and its text.
+digraph publication_text_type {
+  // @style
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.9;
+
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>PublicationText</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>publication, title</code><BR/><code>issue, page, note</code><BR/><code>found_on</code><BR/><code>total_pages, next_page</code></TD></TR></TABLE>>];
+  b [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>PageText</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>number</code><BR/><code>text</code></TD></TR></TABLE>>];
+
+  a -> b [label=<1..*> dir=both arrowtail=diamond arrowhead=none];
+}

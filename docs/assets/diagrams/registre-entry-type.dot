@@ -1,0 +1,13 @@
+// title: What the register's pages hold
+// alt: A class diagram. The list page holds Entry cards with a title, a date, and an address made of a number and a slug. Each entry has one detail page: producer, description, keywords, opening status, the count of requests to open it, how often it is updated, first and last year, themes and area covered.
+digraph registre_entry_type {
+  // @style
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.9;
+
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Entry</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>id, slug</code><BR/><code>title</code><BR/><code>date</code></TD></TR></TABLE>>];
+  b [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Detail page</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>Producteur</code><BR/><code>Description, Mots clés</code><BR/><code>Statut d'ouverture</code><BR/><code>requests to open</code><BR/><code>Périodicité</code><BR/><code>first and last year</code><BR/><code>themes, area</code></TD></TR></TABLE>>];
+
+  a -> b [label=<1> dir=both arrowtail=diamond arrowhead=none];
+}

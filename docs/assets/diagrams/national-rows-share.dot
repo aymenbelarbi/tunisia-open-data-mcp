@@ -1,0 +1,17 @@
+// title: Resources of the national catalogue
+// alt: One bar for the 5,241 resources of the national catalogue on 21 December 2026. 215 of them, 4.1 percent, can be queried as rows. The other 5,026 are files that have to be downloaded and read.
+digraph national_rows_share {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true; outputorder=edgesfirst;
+  b0 [kind=step shape=box fixedsize=true width=0.300 height=0.5 margin=0 pos="12.3,0!" label=""];
+  b1 [kind=step shape=box fixedsize=true width=7.950 height=0.5 margin=0 pos="312.3,0!" label=<<B>5,026</B>>];
+  t0 [kind=plain pos="12.3,-58!" label=<<B>215 as rows</B><BR/><small>query_tabular_dataset</small>>];
+  c0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="12.3,-19!"];
+  e0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="12.3,-38!"];
+  t1 [kind=plain pos="312.3,-58!" label=<<B>Files to download</B><BR/><small>read_tabular_resource,<BR/>read_pdf_resource</small>>];
+  c1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="312.3,-19!"];
+  e1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="312.3,-38!"];
+
+  c0 -> e0 [arrowhead=none];
+  c1 -> e1 [arrowhead=none];
+}
