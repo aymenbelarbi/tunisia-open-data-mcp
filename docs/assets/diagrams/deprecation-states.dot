@@ -1,0 +1,20 @@
+// title: The life of a tool that is replaced
+// alt: A state machine of a tool that is replaced. It is served. When its replacement lands beside it, a minor release marks it deprecated, and the changelog has a Deprecated entry. Both are served for at least one minor release. Then a major release removes it, with a Breaking entry that maps the old name and arguments to the new ones. Removing a tool that was never marked is refused by the check.
+digraph deprecation_states {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.5;
+
+  i [class="k-plain" shape=none fixedsize=true width=0.17 height=0.17 margin=0 label=<<FONT POINT-SIZE="34"><B>•</B></FONT>>];
+  a [kind=step label=<<B>Served</B>>];
+  b [kind=step label=<<B>Deprecated</B><BR/><small>served beside its replacement</small>>];
+  c [kind=step label=<<B>Removed</B>>];
+  f [class="k-plain" shape=circle fixedsize=true width=0.24 height=0.24 margin=0 label=<<FONT POINT-SIZE="25"><B>•</B></FONT>>];
+
+  i -> a;
+  a -> b [label=<minor release, with<BR/>a <code>Deprecated</code> entry>];
+  b -> b [label=<one minor release or<BR/>more>];
+  b -> c [label=<major release, with<BR/>a <code>Breaking</code> entry>];
+  c -> f;
+}

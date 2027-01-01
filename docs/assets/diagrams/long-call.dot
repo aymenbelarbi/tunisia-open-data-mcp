@@ -1,0 +1,74 @@
+// title: A call that takes minutes
+// alt: A sequence diagram of a long call. The client sends the call with a progress token. The program downloads the file from the portal and parses it. Every five seconds it sends a progress notification. If the client cancels, the call stops and no answer is sent. If ten minutes pass, the call is answered as unavailable. Otherwise the answer arrives.
+digraph long_call {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  f5 [kind=stop shape=box fixedsize=true width=5.094 height=2.467 pos="145.4,-279.8!" label=""];
+  c [kind=person pos="0.0,0!" label=<<B>Client</B>>];
+  s [kind=program pos="144.8,0!" label=<<B>Program</B>>];
+  p [kind=portal pos="283.8,0!" label=<<B>Portal</B>>];
+  b0 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=4.086 pos="0.0,-211.5!" label=""];
+  b1 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=4.086 pos="144.8,-211.5!" label=""];
+  b2 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=0.839 pos="283.8,-120.8!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="-38.0,-267.2!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="328.8,-267.2!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="-38.0,-317.4!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="328.8,-317.4!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-386.6!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.8,-386.6!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="283.8,-386.6!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="4.0,-68.4!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="140.8,-68.4!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="148.8,-94.6!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="279.8,-94.6!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="140.8,-120.8!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="4.0,-120.8!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="279.8,-147.0!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="148.8,-147.0!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="148.8,-160.0!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="163.8,-160.0!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="163.8,-174.0!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="148.8,-174.0!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="4.0,-228.2!"];
+  p21 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="140.8,-228.2!"];
+  p22 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="148.8,-241.2!"];
+  p23 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="163.8,-241.2!"];
+  p24 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="163.8,-255.2!"];
+  p25 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="148.8,-255.2!"];
+  p26 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="140.8,-304.4!"];
+  p27 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="4.0,-304.4!"];
+  p28 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="140.8,-354.6!"];
+  p29 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="4.0,-354.6!"];
+  t0 [kind=plain fixedsize=true width=1.497 height=0.339 margin=0 fontsize=9 pos="72.4,-53.7!" label=<call, with a progress<BR/>token>];
+  t1 [kind=plain fixedsize=true width=1.233 height=0.169 margin=0 fontsize=9 pos="214.2,-86.0!" label=<download the file>];
+  t2 [kind=plain fixedsize=true width=1.760 height=0.169 margin=0 fontsize=9 pos="72.4,-112.2!" label=<progress, every 5 seconds>];
+  t3 [kind=plain fixedsize=true width=0.639 height=0.169 margin=0 fontsize=9 pos="214.2,-138.4!" label=<the file>];
+  t4 [kind=plain fixedsize=true width=0.441 height=0.169 margin=0 fontsize=9 pos="183.6,-167.0!" label=<parse>];
+  t5 [kind=plain fixedsize=true width=0.705 height=0.169 margin=0 fontsize=9 pos="72.4,-219.6!" label=<cancelled>];
+  t6 [kind=plain fixedsize=true width=1.431 height=0.169 margin=0 fontsize=9 pos="219.2,-248.2!" label=<stop, send no answer>];
+  t7 [kind=plain fixedsize=true width=0.837 height=0.169 margin=0 fontsize=9 pos="72.4,-295.8!" label=<unavailable>];
+  t8 [kind=plain fixedsize=true width=0.771 height=0.169 margin=0 fontsize=9 pos="72.4,-346.0!" label=<the answer>];
+  g5 [kind=plain fixedsize=true width=0.292 height=0.17 margin=0 fontsize=9 pos="-21.5,-201.0!" label=<<B>alt</B>>];
+  g5g [kind=plain fixedsize=true width=1.472 height=0.17 margin=0 fontsize=9 pos="59.0,-201.0!" label=<[the client cancels]>];
+  h5_0 [kind=plain fixedsize=true width=1.819 height=0.17 margin=0 fontsize=9 pos="71.5,-276.2!" label=<[ten minutes have passed]>];
+  h5_1 [kind=plain fixedsize=true width=0.778 height=0.17 margin=0 fontsize=9 pos="34.0,-326.4!" label=<[finished]>];
+
+  c -> p5 [kind=no arrowhead=none];
+  s -> p6 [kind=no arrowhead=none];
+  p -> p7 [kind=no arrowhead=none];
+  p8 -> p9;
+  p10 -> p11;
+  p12 -> p13 [kind=back arrowhead=vee];
+  p14 -> p15 [kind=back arrowhead=vee];
+  p16 -> p17 [arrowhead=none];
+  p17 -> p18 [arrowhead=none];
+  p18 -> p19;
+  p20 -> p21;
+  p22 -> p23 [arrowhead=none];
+  p23 -> p24 [arrowhead=none];
+  p24 -> p25;
+  p26 -> p27 [kind=back arrowhead=vee];
+  p28 -> p29 [kind=back arrowhead=vee];
+  p1 -> p2 [kind=no arrowhead=none];
+  p3 -> p4 [kind=no arrowhead=none];
+}

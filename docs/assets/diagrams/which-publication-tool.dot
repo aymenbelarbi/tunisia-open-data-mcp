@@ -1,0 +1,23 @@
+// title: Which tool reads which figure
+// alt: A choice of tool for the publishers of files. To see what can be read, list_publications. To see which months, years or days exist, list_publication_issues. For a figure in a table, read_publication_table. For the words of a law or a report, read_publication_text. For the trade of one product with a country, get_foreign_trade. For a public tender or who won it, search_public_procurement.
+digraph which_publication_tool {
+  // @style
+  rankdir=LR;
+  nodesep=0.14;
+  ranksep=1.9;
+
+  q [kind=step label=<<B>What do you want to know?</B>>];
+  a [kind=program label=<<code>list_publications</code><BR/><small>31 publications, 8 publishers</small>>];
+  b [kind=program label=<<code>list_publication_issues</code>>];
+  c [kind=program label=<<code>read_publication_table</code>>];
+  d [kind=program label=<<code>read_publication_text</code>>];
+  e [kind=program label=<<code>get_foreign_trade</code>>];
+  f [kind=program label=<<code>search_public_procurement</code>>];
+
+  q -> a [label=<what can be read>];
+  q -> b [label=<which months, years<BR/>or days exist>];
+  q -> c [label=<a figure in a table>];
+  q -> d [label=<the words of a law<BR/>or a report>];
+  q -> e [label=<trade in one product>];
+  q -> f [label=<a tender, or who won<BR/>it>];
+}

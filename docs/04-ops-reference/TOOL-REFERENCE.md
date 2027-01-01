@@ -99,15 +99,16 @@ and every `query` argument tell the assistant to translate an English query firs
 
 ### Platform tools and domain tools
 
-Each tool has a class, recorded in
-`tests/conformance/golden/tool-classes.txt`. A platform tool takes a `portal` argument and
-works on any CKAN portal the program serves: `search_tunisian_open_data`,
-`get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`,
-`read_tabular_resource`, `read_pdf_resource`, `list_organizations` and `list_themes`. The
-shared pair `search` and `fetch`, and `list_portals`, which lists the values of that
-argument, are platform tools too. Every other tool is a domain tool: it is bound to one
-source, such as the INS statistics, the climate stations or the finance ministry's files.
-A test fails when a tool has no class or a class that its arguments contradict.
+![A classification of the tools by what they work on. The shared pair search and fetch is on every program. Catalogue tools take the name of a portal and work on any of the open data catalogues, such as search_tunisian_open_data, get_dataset_metadata, query_tabular_dataset, read_tabular_resource and read_pdf_resource. Subject tools are bound to one source, for culture, transport, agriculture, statistics, environment, the interior, or the publishers of files.](../assets/diagrams/tool-taxonomy.svg)
+
+Each tool has a class, recorded in `tests/conformance/golden/tool-classes.txt`. A test fails when a tool has no class, or a
+class that its arguments contradict.
+
+| Class | What it is | Tools |
+|---|---|---|
+| Platform | works on any catalogue the program serves, named in `portal` | `search_tunisian_open_data`, `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource`, `list_organizations`, `list_themes` |
+| Platform, shared | on every program, or lists the values of `portal` | `search`, `fetch`, `list_portals` |
+| Domain | bound to one source: the INS statistics, the climate stations, the finance ministry's files… | every other tool |
 
 ## What no tool does
 
@@ -123,6 +124,8 @@ The full list of limits, with the measurement behind each, is
 [`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md).
 
 ## What every result carries
+
+![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address and the time the data was retrieved, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](../assets/diagrams/result-envelope.svg)
 
 Every tool except `search` and `fetch` returns the same envelope.
 
@@ -154,15 +157,14 @@ which publishes no page per cube.
 
 ### How old `retrieved_at` can be
 
-`source.retrieved_at` is the time the cached value was fetched, not the time of the call, when
-the answer was read from a cache inside its freshness window, after a failed refresh, or after
-a refresh that was still running at 20 seconds.
+`source.retrieved_at` is the time the value was fetched from the source.
 
-The INS observation tools fetch their series on every call, so only a stale catalogue or
-dimension read moves their time back. An INS answer built on the
-[recorded catalogue](#when-ins-refuses-or-does-not-answer) is dated 2026-08-02T12:50:11Z,
-except an observation answer, which keeps the time its values were read. The `find_*` listings are held for five minutes and
-carry the time that read was made.
+| Answer | Its time |
+|---|---|
+| Read from a cache: inside its freshness window, after a failed refresh, or while a refresh is still running at 20 seconds | when the cached value was fetched |
+| INS observations | the call: the series are fetched every time. Only a stale catalogue or dimension moves it back |
+| INS, built on the [recorded catalogue](#when-ins-refuses-or-does-not-answer) | 2026-08-02T12:50:11Z |
+| The `find_*` listings | up to five minutes before the call |
 
 ### What `field_classes` lists
 
@@ -215,15 +217,17 @@ On `search` each hit carries the same block as `terms`; `fetch` carries it in
 
 ### What is removed from portal text
 
-Everything a portal wrote (titles, descriptions, rows, column names, identifiers, links, the
-reason a portal is down, error messages) loses its control characters and the invisible
-formatting characters Unicode calls default-ignorable: bidi overrides, tag characters,
-zero-width spaces, variation selectors. Five are kept because Arabic text and emoji need
-them: the joiner and non-joiner, the two direction marks and the Arabic letter mark.
-Identifiers lose only those characters and are never cut short, so a real one still works
-when passed back. Links are re-serialised, which percent-encodes anything hidden in them.
-Free text is capped in length. When anything was removed, a `partial_coverage` caveat says
-so. The controls and the tests behind them are in
+![A sequence. The portal's text reaches a tool. The tool passes every string through the Sanitiser, which cuts it, removes hidden characters and labels it as the portal's words. Dispatch scrubs the whole result again, whichever tool built it. The model receives data, a source and caveats in an envelope.](../assets/diagrams/text-scrub.svg)
+
+| Text | What happens to it |
+|---|---|
+| Everything a portal wrote: titles, rows, column names, identifiers, links, error messages | control characters go, and so do the invisible formatting characters Unicode calls default-ignorable: bidi overrides, tag characters, zero-width spaces, variation selectors |
+| Five characters Arabic and emoji need | stay: the joiner and non-joiner, the two direction marks and the Arabic letter mark |
+| Identifiers | lose only those characters and are never cut, so a real one still works when passed back |
+| Links | are written again, which percent-encodes anything hidden in them |
+| Free text | is capped in length |
+
+When anything was removed, a `partial_coverage` caveat says so. The controls and their tests are in
 [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md).
 
 ## Paging
@@ -244,13 +248,15 @@ The contract is in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#paging).
 
 ## Argument size limits
 
-Every text argument takes at most 256 characters (counted as characters, so Arabic is not
-penalised). A list takes at most 16 entries, except `tags` (10) and `indicators` (20), and each
-entry at most 256 characters. `filters` takes at most 16 columns, each column name and value at
-most 256 characters. The limits are in each tool's input schema as `maxLength`, `maxItems` and
-`maxProperties`. A call over one is refused before anything is run, as `invalid_arguments`
-naming the argument and the limit; shorten it and call again. The reasons and the full table
-are in the [security model](../01-program/SECURITY-MODEL.md#argument-size-limits-213).
+| Argument | At most |
+|---|---|
+| Any text | 256 characters, counted as characters, so Arabic is not penalised |
+| A list | 16 entries; `tags` 10, `indicators` 20. Each entry 256 characters |
+| `filters` | 16 columns; each name and value 256 characters |
+
+The limits are in each tool's schema as `maxLength`, `maxItems` and `maxProperties`. A call over one is refused before
+anything is run, as `invalid_arguments` naming the argument and the limit. The reasons are in the
+[security model](../01-program/SECURITY-MODEL.md#argument-size-limits-213).
 
 ## Requests per call
 
@@ -350,24 +356,27 @@ added, removed or changed without this page.
 
 ### What `limit` counts
 
-It is not the same everywhere:
-
-- rows on the DataStore and spreadsheet readers;
-- readings on `get_climate_observations`;
-- values summed across series on `get_ins_observations`;
-- datasets on both dataset searches;
-- places and lines on the finders;
-- tables on the three `find_*_data` tools, where `offset` counts the candidate resources
-  inspected and so advances by more than `returned`.
+| Tools | `limit` counts |
+|---|---|
+| The DataStore and spreadsheet readers | rows |
+| `get_climate_observations` | readings |
+| `get_ins_observations` | values, summed across series |
+| Both dataset searches | datasets |
+| The finders | places and lines |
+| The three `find_*_data` tools | tables. `offset` counts the candidates inspected, so it advances by more than `returned` |
 
 The first table below says which for each tool.
 
 ### How date ranges are named
 
-Climate readings take `from` and `to`, each `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or
-`YYYY-MM-DD HH:MM:SS`. INS takes `from_year` and `to_year`, each four digits. The PDF reader
-takes `from_page` and `pages`. No other tool has a range. A rename is a contract change under
-the [versioning rules](../01-program/COMPATIBILITY.md#semantic-versioning-with-tools-as-api).
+| Reader | Arguments | Form |
+|---|---|---|
+| Climate readings | `from`, `to` | `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS` |
+| INS | `from_year`, `to_year` | four digits |
+| PDF | `from_page`, `pages` | numbers |
+
+No other tool has a range. A rename is a contract change under the
+[versioning rules](../01-program/COMPATIBILITY.md#semantic-versioning-with-tools-as-api).
 
 ### Units and formats
 
@@ -744,6 +753,8 @@ is named in `field_classes`; the decision and its reasons are in
 
 ### `get_administrative_divisions`: the join
 
+![A data-flow diagram. Four datasets of the interior ministry are joined by governorate: the delegations by name, 264 in all; the number of delegations, 274 in all; the number of sectors, 2,084; and the 24 capitals with their coordinates. The answer has 24 governorates and both delegation counts, each with the dataset that states it. A dataset that does not answer is named and its totals are left out.](../assets/diagrams/governorates-join.svg)
+
 The tool joins four ministry datasets by governorate name, with the names folded to a key.
 
 1. It counts delegations two ways: from the dataset that lists them and from the one that
@@ -766,6 +777,8 @@ totals line, is read as a changed page shape. The tool names the dataset and the
 sets the dataset aside as above.
 
 ### `get_climate_observations`: windowing and parsing
+
+![An activity diagram. The tool reads the newest 2,000 rows of the station. Without a start date it answers from them. With one it reads older pages, until it meets a row older than the start, the station has no more rows, or five pages are read. After five pages it says that the window was not reached.](../assets/diagrams/climate-pages.svg)
 
 The tool reads the station's DataStore rows, newest page first or back from `from`, at most
 five pages. The arguments behave as follows.
@@ -794,6 +807,8 @@ Rows are handled as follows.
 - The order is oldest first.
 
 ### `get_ins_observations`: building the series
+
+![You list the cubes with list_ins_cubes, then describe one with describe_ins_cube and find its indicators with search_ins_indicators. get_ins_observations first checks every dimension id against the cube's declared dimensions; an id the cube does not have is refused locally and nothing is sent. Otherwise it calls GetData. A result with values is returned with its attribution. An empty result triggers GetDataBorders, which tells a selection with no data at any period from a window that was wrong.](../assets/diagrams/ins-observation-path.svg)
 
 The tool takes these steps, in this order.
 
@@ -840,6 +855,8 @@ page cap, is a `partial_coverage` caveat naming both figures.
 
 ### The place finders: what each step does
 
+![One bar for the 1,452 rows of the nine pinned culture resources, counted on 3 August 2026. About 1,210 can be put on a map. About 242 have no usable name or coordinates: they are left out and counted in a caveat.](../assets/diagrams/culture-rows-placed.svg)
+
 `find_cultural_sites`, `find_cultural_events` and `find_transport_stops` run the same steps
 over different pinned resources.
 
@@ -856,6 +873,8 @@ over different pinned resources.
 of invisible characters. `source_dataset` names the resource.
 
 ## When a call fails
+
+![A tree of the nine error kinds. Two are protocol errors: unknown tool and internal. Seven are tool errors that a model can read and act on: invalid arguments, portal unavailable, not found, unsupported resource, host not allowed, budget exceeded and upstream rejected.](../assets/diagrams/tool-error-kinds.svg)
 
 A failure the model can act on comes back as a tool result marked as an error, which every
 client shows the model. Its text is one JSON object. This one is the server's answer to an
@@ -951,7 +970,7 @@ copied from a sector portal says so in `metadata.caveats`.
 ### Ids are opaque
 
 Copy them, never build them. They look like `agridata:dataset:ab1ba486-…` or
-`environnement:sheet:ANGED`. The portal is inside the id because `tn-opendata-mcp` fronts four
+`environnement:sheet:ANGED`. The portal is inside the id because `tn-opendata-mcp` fronts five
 portals and one slug can exist on two of them with different contents. A guessed id is
 refused. CKAN ids are UUIDs, never slugs, for the same reason.
 
@@ -986,7 +1005,7 @@ with how to cite it.
 ## `tn-opendata-mcp` — open data catalogs (20 tools)
 
 The tools that list `portal` take it as an optional argument: `data-gov-tn`, `agridata`,
-`transport` or `openculture`. Left out, it means the national catalog, `data-gov-tn`. The
+`transport`, `openculture` or `hdx`. Left out, it means the national catalog, `data-gov-tn`. The
 subject shortcuts read the portal their subject lives on and take no `portal`; one sent to
 them is refused, like any argument a tool does not declare.
 
@@ -1015,70 +1034,50 @@ Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
 ### How `read_tabular_resource` reads a file
 
-An assistant that supports MCP Apps also shows the rows as a table the person can sort; the
-result itself is the same either way. See [`TABLE-PREVIEW.md`](TABLE-PREVIEW.md).
+![The steps of reading a file. Download it and detect its format. Decode the text and find the separator. Pick the header row, and say how sure that is. Give each column a type from its data. Cut cells and rows at the limits. Return the window asked for, with a count of the cells left as text.](../assets/diagrams/spreadsheet-steps.svg)
 
-The tool takes these steps.
+Numbers are read by one grammar, and an ambiguous `1,234` stays text. Workbook dates are written as ISO 8601. Cells the
+grammar does not take come back unchanged, and a count says how many were left as text. An assistant that supports MCP Apps
+also shows the rows as a table that can be sorted ([`TABLE-PREVIEW.md`](TABLE-PREVIEW.md)).
 
-1. It downloads the file and detects the format.
-2. It decodes the text and guesses a CSV separator and character set.
-3. It picks the header row and reports `header_confidence`.
-4. It infers a type per column from the data and writes workbook dates as ISO 8601.
-5. It reads numbers by one grammar. An ambiguous `1,234` stays text and is counted.
-6. It cuts cells and rows at the limits and returns the window asked for.
+| Case | What happens |
+|---|---|
+| Several sheets | `sheets` lists them all. The first visible sheet with rows is read, and the result says so. A hidden sheet is read when named, or when it holds the only data |
+| A sheet that cannot be opened | a `partial_coverage` caveat names it; an error when `sheet` names it |
+| Merged cells | are flagged, not filled in, and lower the header confidence |
+| A label, then years (`Gouvernorat,2019,2020`) | is read as a header |
+| A CSV its commas do not split evenly | is read with the semicolon, tab or pipe that does, and says so. `12,5` stays `12,5` |
+| A file that is not UTF-8 | is decoded as Windows-1256, IBM850 or Windows-1252; the caveat names the guess |
+| A cell over 32 KiB | is cut, and a `partial_coverage` caveat says so. That includes the rows an unbalanced quote swallows |
+| An XLS whose cells would copy more than 256 MiB of text | is refused as `budget_exceeded` before it is opened |
 
-Text cells and every cell the grammar does not take as a number or date come back unchanged,
-and a count says how many were left as text. Four cases need more than a step.
-
-- A workbook's result lists every sheet in `sheets`, and says so when it read only the first
-  visible sheet with rows. A hidden sheet is never chosen over a visible one; it is read
-  when named, or when it holds the only data, and the result says it is hidden.
-- A sheet that cannot be opened is named in a `partial_coverage` caveat, or is an error when
-  `sheet` names it.
-- Merged cells are flagged, not filled in, and lower the header confidence. A header row of a
-  label then year columns (`Gouvernorat,2019,2020`) is read as a header.
-- A CSV whose commas do not split it evenly is read with the semicolon, tab or pipe that
-  does, and says so. Cells keep their text, so `12,5` stays `12,5`.
-
-Three limits apply to the content.
-
-- A file that is not UTF-8 is decoded as Windows-1256, IBM850 or Windows-1252, and the caveat
-  names the guess.
-- A cell cut at the 32 KiB limit, including the rows an unbalanced quote swallows, is
-  reported in a `partial_coverage` caveat.
-- An XLS whose cells would copy more than 256 MiB of text between them is refused as
-  `budget_exceeded` before it is opened.
-
-How numbers, dates and units are read is in
-[`value-conventions.md`](../07-reference/value-conventions.md); the size caps are in
-[`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md#xls-xlsx-and-csv-apply-the-same-column-row-and-cell-caps).
+How numbers, dates and units are read is in [`value-conventions.md`](../07-reference/value-conventions.md); the size caps
+are in [`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md#xls-xlsx-and-csv-apply-the-same-column-row-and-cell-caps).
 
 ### How `read_pdf_resource` limits what it extracts
 
-Only the pages asked for are extracted, plus the first eight, which the tool reads to tell a
-scan from text. A page's text stops at 32 KiB and is marked `[… page truncated]`. A page that
-costs too much to read, or on which the parser fails, comes back empty and a caveat names it.
+![A decision tree. Before reading, a PDF is measured. One that would expand too far, nests without a bottom or hides its size is refused with budget_exceeded. Then the first eight pages and the pages asked for are read. If all of them are pictures, the file is refused as a scan, with its page count. If a page costs too much or fails, it comes back empty and named, and the others are read. Otherwise the text is given page by page, with a caveat when Arabic was put in reading order.](../assets/diagrams/pdf-outcomes.svg)
 
-Arabic is given in the order it is read. A PDF often holds an Arabic line as it is drawn, from
-the left, so that its text begins with the last letter. The tool turns such lines, by the Unicode
-rules for text in both directions, and a `transformed_text` caveat names the pages. The letters'
-drawn shapes become plain letters, so a word can be searched for. A page that already holds its
-Arabic in reading order is left alone.
+Only the pages asked for are extracted, plus the first eight, which tell a scan from text. A page's text stops at 32 KiB and
+is marked `[… page truncated]`. Arabic takes one more step:
 
-A word whose font does not say which letters it draws stands as `[unreadable]`, and a
-`partial_coverage` caveat counts these words. A document with no other text is refused. Where a font
-names most of its letters and not all, `�` stands in the word for each one that is missing, and
-another `partial_coverage` caveat counts those words. A document is refused when most of its words
-lack letters, or when its fonts name other letters than they draw: its figures could be wrong too.
-Digits that a font names wrongly are corrected from their codes, and a number drawn in pieces is put
-together from its left.
+![A decision tree for an Arabic word in a PDF. If its font names none of its letters, the word stands as unreadable and is counted. If some letters are missing, each is replaced by a sign and the word is counted. If the line is held as it is drawn, from the left, it is turned into reading order, and a transformed_text caveat names the page. Otherwise it is given as it stands.](../assets/diagrams/pdf-letters.svg)
 
-The pieces of a page come in the order the file draws them, which is not always the order they are
-read in: a producer may write the columns of a table from right to left. Read a table's figures beside its
-headings in the file itself before relying on them
+| What you see | What it means |
+|---|---|
+| `transformed_text` | the pages it names were held as they are drawn, from the left. They are now in the order they are read, with plain letters, so a word can be searched for |
+| `[unreadable]` | the font does not say which letters it draws. A `partial_coverage` caveat counts these words |
+| `�` in a word | the font does not name that letter. Another caveat counts these words |
+| A refusal | no word can be read, most words lack letters, or the fonts name other letters than they draw: the figures could be wrong too |
+
+Digits that a font names wrongly are corrected from their codes, and a number drawn in pieces is put together from its left.
+The pieces of a page come in the order the file draws them, which can put the columns of a table from right to left. Check a
+table's figures against the file
 ([what is known](KNOWN-LIMITATIONS.md#the-text-of-a-pdf-table-keeps-its-numbers-apart-and-not-its-columns)).
 
 ### The two climate tools
+
+![A class diagram. Observations holds the station, the count that matched, the next offset, the measurements of the station, and how many values and dates could not be read, with the oldest observation that was read. It has many Observation rows: when it was observed, what was measured, the unit and the value as a number.](../assets/diagrams/climate-answer.svg)
 
 They always read agridata; `portal` does not apply. A survey of 183 queryable resources found
 151 distinct schemas, but the `station-climatique-*` datasets all share one
@@ -1133,6 +1132,8 @@ tools name no governorate in their results, so they carry none.
 
 ### The `find_*_data` tools
 
+![Two paths. A climate question goes to get_climate_observations, which searches the datasets named station-climatique, reads the rows of one station with datastore_search and returns observations with caveats. A crop or water question goes to a finder tool, which searches the portal for datasets on the subject, reads the schema of each DataStore resource through a shared cache, keeps the tables that have a period and an area column and returns their names, columns and row counts. query_tabular_dataset then reads the table you pick.](../assets/diagrams/agridata-reads.svg)
+
 They return where the data is, not what it says. A survey of every DataStore resource on
 agridata matching crop or water subjects found 309 distinct schemas across 360 resources.
 Nine in ten share a schema with nothing else, the crop and the unit are written into column
@@ -1177,6 +1178,8 @@ DataStore status, or downloads that no longer answer.
 
 ## `tn-ins-mcp` — national statistics (6 tools)
 
+![A sequence between the assistant, tn-ins-mcp and the portal of the statistics institute. The assistant lists the cubes, and the program asks GetStructure once a day. It searches an indicator, and the program asks GetDimensionElements. It asks for observations, and the program sends GetData. If no value comes back the program asks GetDataBorders: years 0 to 0 mean that there is no data at any period, other years mean that the window was wrong. The answer carries the source of the indicator.](../assets/diagrams/ins-question-sequence.svg)
+
 | Tool | What it does | Arguments |
 |---|---|---|
 | `list_ins_cubes` | The statistical cubes (78 when counted on 2026-08-01), what each covers and the years it declares (the cube's claim). Start here. | none |
@@ -1187,6 +1190,8 @@ DataStore status, or downloads that no longer answer.
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
 ### When INS refuses or does not answer
+
+![A catalogue read in the last 24 hours is used from the cache. Otherwise the institute's portal is asked and given 20 seconds. If it answers, the new catalogue is used. If it refuses, a catalogue read less than 36 hours ago is used. With none, the recording of 2 August 2026 inside the program is used, and the answer gives its date. Figures are never recorded.](../assets/diagrams/adr-0017-recorded-catalogue.svg)
 
 With no catalogue in its cache, the server asks the portal for one and waits up to 20
 seconds. When that request ends as `upstream_rejected` or `portal_unavailable`, it uses the
@@ -1323,6 +1328,8 @@ is shown as the text `<br>`, exactly as published, and is not turned into a newl
 
 ## `tn-environnement-mcp` — environment ministry (4 tools)
 
+![The assistant first calls list_environment_inventories, which reads the open-data page of the Ministry of Environment and lists the agencies' workbooks. It then calls read_environment_inventory for one agency. If the parsed workbook is in the cache the rows come from there. Otherwise the server downloads the workbook once, tn-tabular parses it within its size limits, and the parsed workbook is cached in memory so that paging does not download it again. A page with no workbook links is an error, not an empty list.](../assets/diagrams/environnement-read-path.svg)
+
 | Tool | What it does | Arguments |
 |---|---|---|
 | `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Lists only workbook links a download can reach, with any query string removed; a caveat counts the links left out because they point to another host. | none |
@@ -1334,6 +1341,8 @@ than an empty list: no workbook means the HTML changed, not that the agencies wi
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
 ## `tn-interieur-mcp` — interior ministry (5 tools)
+
+![The assistant calls a tool of tn-interieur-mcp. The tool reads the crawled index or a dataset page from the cache. When the cache has nothing fresh, the crawler fetches the page from opendata.interieur.gov.tn with a GET request through the HTTP client, which checks the allowlist, limits the rate and retries with backoff. The crawler parses the HTML and refuses a page that is the home page instead of the dataset.](../assets/diagrams/interieur-read-path.svg)
 
 | Tool | What it does | Arguments |
 |---|---|---|
@@ -1359,9 +1368,11 @@ Four facts about the portal shape these tools.
 
 ## `tn-publications-mcp` — public figures from publishers' own sites (8 tools)
 
+![A choice of tool for the publishers of files. To see what can be read, list_publications. To see which months, years or days exist, list_publication_issues. For a figure in a table, read_publication_table. For the words of a law or a report, read_publication_text. For the trade of one product with a country, get_foreign_trade. For a public tender or who won it, search_public_procurement.](../assets/diagrams/which-publication-tool.svg)
+
 | Tool | What it does | Arguments |
 |---|---|---|
-| `get_foreign_trade` | The lines of Tunisia's foreign trade for one product, by country and month: quantity and value. `ins/trade` is what Tunisia recorded, from 2020, in kilograms and dinars. `eurostat/trade` is what a country of the European Union recorded, and `comtrade/trade` what any other did. | **`publication`**, **`product`** (`150920`, or for `ins/trade` a French word), **`flow`** (`export` or `import`, always Tunisia's), **`year`**, `partner` (`Espagne`, `Spain`, `إسبانيا`, `ES` or `724`), `month`, `limit` (1–200, default 24), `offset` |
+| `get_foreign_trade` | The lines of Tunisia's foreign trade for one product, by country and month: quantity and value. `ins/trade` is what Tunisia recorded, from 2020, in kilograms and dinars. `eurostat/trade` is what a country of the European Union recorded, and `comtrade/trade` what any other did. | **`publication`**, **`product`** (`150920`, or for `ins/trade` a French word), **`flow`** (`from_tunisia` or `to_tunisia`, where the goods went), **`year`**, `partner` (`Espagne`, `Spain`, `إسبانيا`, `ES` or `724`), `month`, `limit` (1–200, default 24), `offset` |
 | `list_publications` | What this server reads. From the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service), the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. From the energy ministry: the monthly energy report, ten tables of it and all of it as text, and the yearly energy balances. From the agriculture observatory: the wholesale prices of fruit, vegetables and fish, month by month, and the daily rainfall reports, two tables of the full ones and all of them as text. From the Central Bank: exchange rates by day, month and year, three interest rates, monetary operations, external payments and external debt. From the statistics institute: foreign trade, and the files of the census of 2024 and the household survey of 2021. What Eurostat and UN Comtrade recorded of the same trade. Public tenders and their results. The water cuts that citizens reported to an association, by month. Each with what it holds, the tool that reads it, its first year and the publisher's page. | none |
 | `list_publication_issues` | The bulletins, laws, reports, balances, brochures, months of food prices or days of rainfall, latest first: the period each covers, its title, its file and whether its tables are read. For the census and the survey, every file by its name. With `year`, those of one year. Rainfall is always listed one year at a time, the newest without `year`. | **`publication`**, `year`, `limit` (1–200, default 12), `offset` |
 | `read_publication_table` | Reads one table. A yearly series has for each year the budget as voted, the amended budget where there is one, and the result, with the unit and the cell of every value; the five latest years unless `first_year` asks for more, from 1986. A bulletin has the figures from January to the end of a month beside the same months of the year before, the budget law and earlier results. The energy report has its energy balance, trade, crude oil, gas, petroleum products and electricity in the same way. The yearly energy balance has a row for each use and a column for each form of energy. A month of food prices has a row for each product, with its price and quantity in that month and a year before. A full rainfall report has a row for each region, or for each station, with the rain of the day, the month and the season beside the usual. Each value stands under its year and status, such as `2025 result` or `January-November 2025 provisional`, in a yearly energy balance under its form of energy, in a month of food prices under a name such as `price 2026`, and in a rainfall report under one such as `season % of usual`. | **`publication`** (for example `finances/tax-revenue`), `issue` (a month such as `2025-11`, the year of an energy balance, or a day such as `2026-12-25`), `table`, `first_year`, `find` (a row's name: `TVA`, `جندوبة`), `limit` (1–500, default 50), `offset` |
@@ -1372,30 +1383,23 @@ Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
 How to read an answer:
 
-- **Status.** `budget_law` is the budget as voted, `amended_budget_law` the budget as changed
-  during the year, and `result` what was collected or spent. `not_stated` is one column of 2012
-  that the ministry heads `Act` without saying what it means. The ministry does not say whether
-  the accounts behind a result are closed, so a recent one can still change.
-- **Units.** `million TND`, `fraction of GDP` (`0.055` is 5.5%), or `fraction` for a share of the
-  row that `of` names.
-- **Cells.** A column's `at` and a row's `at` make the cell in the workbook: `BL` and 8 is BL8.
-- **`find`** returns only the rows with these words in their name, and the rows they are a part of: `road` brings `Transport` too. Write the name in the
-  language of the file; accents, vowel signs and the forms of alef do not count. Whole words come first: `سد` finds the dams and not
-  `السدرية`. `total_rows` then counts the rows found. No row gives `not_found` with the names there are.
-- **`left_out`.** Numbers the sheet does not label are not served, and their places are listed.
-  Most are rates of change that compare with different things from one column to the next.
-- **`known_faults`.** Where the ministry's own figures contradict each other in the years shown,
-  the answer says so.
+| | |
+|---|---|
+| Status | `budget_law` is the budget as voted, `amended_budget_law` the budget as changed during the year, and `result` what was collected or spent. `not_stated` is one column of 2012 that the ministry heads `Act` without saying what it means. The ministry does not say whether the accounts behind a result are closed, so a recent one can still change. |
+| Units | `million TND`, `fraction of GDP` (`0.055` is 5.5%), or `fraction` for a share of the row that `of` names. |
+| Cells | A column's `at` and a row's `at` make the cell in the workbook: `BL` and 8 is BL8. |
+| `find` | Returns only the rows with these words in their name, and the rows they are a part of: `road` brings `Transport` too. Write the name in the language of the file; accents, vowel signs and the forms of alef do not count. Whole words come first: `سد` finds the dams and not `السدرية`. `total_rows` then counts the rows found. No row gives `not_found` with the names there are. |
+| `left_out` | Numbers the sheet does not label are not served, and their places are listed. Most are rates of change that compare with different things from one column to the next. |
+| `known_faults` | Where the ministry's own figures contradict each other in the years shown, the answer says so. |
 
 In a bulletin (`finances/monthly-budget`):
 
-- **`table`** is one of `balance` (the default), `tax-revenue`, `non-tax-revenue`, `expenditure`,
-  `treasury-operations`, `borrowing` and `public-debt`.
-- **Months.** `January-November 2025 provisional` is the total since January, not the month alone.
-  The ministry prints no other, and corrects it in later bulletins.
-- **Place.** `sheet` is the page, `at` the row and the column on it, `printed` the row as it stands
-  there, and the source address opens the PDF on that page.
-- **`left_out`** names each figure that does not agree with the totals printed around it, and why.
+| | |
+|---|---|
+| `table` | One of `balance` (the default), `tax-revenue`, `non-tax-revenue`, `expenditure`, `treasury-operations`, `borrowing` and `public-debt`. |
+| Months | `January-November 2025 provisional` is the total since January, not the month alone. The ministry prints no other, and corrects it in later bulletins. |
+| Place | `sheet` is the page, `at` the row and the column on it, `printed` the row as it stands there, and the source address opens the PDF on that page. |
+| `left_out` | Names each figure that does not agree with the totals printed around it, and why. |
 
 In an energy report (`energiemines/monthly-report`) all of that holds, with these differences:
 
@@ -1413,102 +1417,85 @@ In an energy report (`energiemines/monthly-report`) all of that holds, with thes
   | `electricity` | what each producer made and from which source, and the trade with Algeria and Libya |
   | `electricity-sales` | what was sold, by voltage |
 
-- **Units.** `ktep-pci` is a thousand tonnes of oil equivalent, with natural gas counted by its lower heating
-  value. The page gives the two tables of gas a second time by the higher value, `ktep-pcs`; the text has it.
-  Petroleum products are in `ktep`, a thousand tonnes of oil equivalent, and electricity in `GWh`. Crude oil is in
-  `kt`, a thousand tonnes, and each of its totals comes again in `ktep`: the row says so.
-- **Columns.** The year before as a whole, then January to the month for a year long ago (2015, and 2010 in
-  the reports before 2025), for last year and for this one. Crude oil has no year long ago, and trade has only last year and this one.
-- **The deficit is printed twice**, with and without the royalty in gas for the Algerian pipeline counted as a
-  national resource. Say which one you quote.
-- **The production of electricity** counts what producers make for their own use from January 2024 on. The
-  totals of earlier years leave it out, and a note in the answer says so.
-- **Growth rates** belong to no year, so they stand only in `printed`, after the figures: this year against
-  last, then the yearly rate since the first of the three years.
+| | |
+|---|---|
+| Units | `ktep-pci` is a thousand tonnes of oil equivalent, with natural gas counted by its lower heating value. The page gives the two tables of gas a second time by the higher value, `ktep-pcs`; the text has it. Petroleum products are in `ktep`, a thousand tonnes of oil equivalent, and electricity in `GWh`. Crude oil is in `kt`, a thousand tonnes, and each of its totals comes again in `ktep`: the row says so. |
+| Columns | The year before as a whole, then January to the month for a year long ago (2015, and 2010 in the reports before 2025), for last year and for this one. Crude oil has no year long ago, and trade has only last year and this one. |
+| The deficit is printed twice | With and without the royalty in gas for the Algerian pipeline counted as a national resource. Say which one you quote. |
+| The production of electricity | Counts what producers make for their own use from January 2024 on. The totals of earlier years leave it out, and a note in the answer says so. |
+| Growth rates | Belong to no year, so they stand only in `printed`, after the figures: this year against last, then the yearly rate since the first of the three years. |
 
 In a yearly energy balance (`energiemines/annual-balance`):
 
-- **A column is a form of energy**, such as `natural gas` or `diesel`, and a value stands under that name. `label` gives
-  the heading in French. A row is a use, in French and English, and `of` names the row it is part of.
-- **An empty cell is not listed.** The page leaves it empty. A figure that failed a check is `null` and named in `left_out`.
-- **`note`** says what the ministry estimates: biomass, and how petroleum products are shared among the sectors.
-- **`notes`** gives the edition, since the ministry corrects a balance for years.
-- **It does not compare with the monthly report**, which counts the royalty in gas as a national resource and leaves out
-  biomass.
+| | |
+|---|---|
+| A column is a form of energy | For example `natural gas` or `diesel`, and a value stands under that name. `label` gives the heading in French. A row is a use, in French and English, and `of` names the row it is part of. |
+| An empty cell is not listed | The page leaves it empty. A figure that failed a check is `null` and named in `left_out`. |
+| `note` | Says what the ministry estimates: biomass, and how petroleum products are shared among the sectors. |
+| `notes` | Gives the edition, since the ministry corrects a balance for years. |
+| It does not compare with the monthly report | That one counts the royalty in gas as a national resource and leaves out biomass. |
 
 In a month of food prices (`onagri/wholesale-prices`):
 
-- **A value stands under a name:** `days`, `price 2025`, `price 2026`, `price change`, `quantity 2025`, `quantity 2026` and
-  `quantity change`, for the file of a month of 2026. `label` gives the heading in Arabic.
-- **Units.** Prices are in millimes per kilogram, and 1,000 millimes are a dinar. Quantities are in tonnes in the month,
-  changes in percent. `days` is on how many days the product was seen.
-- **A row is a product,** named in Arabic as the file spells it. A row without values is a heading: `الغلال / Fruit`,
-  `الخضر / Vegetables` or `الأسماك / Fish`. A name can stand twice in a month, with other figures.
-- **An empty cell is not listed.** Lines for all other products, such as `غلال أخرى`, have no price, and a product that
-  was not sold in one of the two years has none for it.
-- **`note`** says that the prices are wholesale and of one market, and that only the two years of one file can be compared.
+| | |
+|---|---|
+| A value stands under a name | `days`, `price 2025`, `price 2026`, `price change`, `quantity 2025`, `quantity 2026` and `quantity change`, for the file of a month of 2026. `label` gives the heading in Arabic. |
+| Units | Prices are in millimes per kilogram, and 1,000 millimes are a dinar. Quantities are in tonnes in the month, changes in percent. `days` is on how many days the product was seen. |
+| A row is a product | Named in Arabic as the file spells it. A row without values is a heading: `الغلال / Fruit`, `الخضر / Vegetables` or `الأسماك / Fish`. A name can stand twice in a month, with other figures. |
+| An empty cell is not listed | Lines for all other products, such as `غلال أخرى`, have no price, and a product that was not sold in one of the two years has none for it. |
+| `note` | Says that the prices are wholesale and of one market, and that only the two years of one file can be compared. |
 
 In a daily rainfall report (`onagri/daily-rainfall`):
 
-- **The day.** `issue` is the day in the report's title. The report counts the rain to 7 in the morning of its own day,
-  so the rain of 24 December 2026 is in that of the 25th. It prints the last day it covers (`الى غاية`) and its own
-  (`نشرية يوم`). The titles of some reports of 2026 have the first and not the second. In a table, `months` of each column says the
-  days it counts.
-- **`table`** is `regions` (the default), six regions and the whole country, or `stations`, 144 rows on 25 December 2026: pass `find` for one place, or `limit` 200 for
-  all of them at once.
-- **Columns.** `day`, `month`, `month usual`, `month % of usual`, `season`, `season usual`, `season % of usual`, `month last season`,
-  `season last season`, `month less last season`, `season % of last season`, `year usual` and `season % of year`. `at` is the number
-  the report prints over the column. The season starts on 1 September. Amounts are in millimetres.
-- **Rows.** A station is named in Arabic, with ` *` when it belongs to the national weather institute. After each group stands its average, `المعدل: ` and
-  the stations it is of.
-- **Without `issue`** the newest report that has the table is read, among the six newest. The lists it passed over are named in a caveat.
-- **`left_out`** has figures the page itself contradicts, those of the rows shown. When the averages of last season were not brought up to
-  date, `notes` says which columns are left out. `gaps` has the cells with `#DIV/0!`, by column and row: `11:35`.
-- **A list of the last 24 hours** has only the stations where it rained, each with its amount after it, under the
-  name of their governorate. It is read with `read_publication_text`.
-- **A day that has only a list** gives `unsupported_resource` when a table is asked for: read it with `read_publication_text`.
-- **A day without a report** gives `not_found` with the nearest days that have one. A list whose stations cannot be read
-  gives `unsupported_resource` with the file's address.
+| | |
+|---|---|
+| The day | `issue` is the day in the report's title. The report counts the rain to 7 in the morning of its own day, so the rain of 24 December 2026 is in that of the 25th. It prints the last day it covers (`الى غاية`) and its own (`نشرية يوم`). The titles of some reports of 2026 have the first and not the second. In a table, `months` of each column says the days it counts. |
+| `table` | `regions` (the default), six regions and the whole country, or `stations`, 144 rows on 25 December 2026: pass `find` for one place, or `limit` 200 for all of them at once. |
+| Columns | `day`, `month`, `month usual`, `month % of usual`, `season`, `season usual`, `season % of usual`, `month last season`, `season last season`, `month less last season`, `season % of last season`, `year usual` and `season % of year`. `at` is the number the report prints over the column. The season starts on 1 September. Amounts are in millimetres. |
+| Rows | A station is named in Arabic, with ` *` when it belongs to the national weather institute. After each group stands its average, `المعدل: ` and the stations it is of. |
+| Without `issue` | The newest report that has the table is read, among the six newest. The lists it passed over are named in a caveat. |
+| `left_out` | Has figures the page itself contradicts, those of the rows shown. When the averages of last season were not brought up to date, `notes` says which columns are left out. `gaps` has the cells with `#DIV/0!`, by column and row: `11:35`. |
+| A list of the last 24 hours | Has only the stations where it rained, each with its amount after it, under the name of their governorate. It is read with `read_publication_text`. |
+| A day that has only a list | Gives `unsupported_resource` when a table is asked for: read it with `read_publication_text`. |
+| A day without a report | Gives `not_found` with the nearest days that have one. A list whose stations cannot be read gives `unsupported_resource` with the file's address. |
 
 In a table of the Central Bank (`bct/…`):
 
-- **`issue`** is a day, a month or a year, and `first_year` asks for more years. Without either, the newest lines.
-- **A row is an indicator**, such as `Euro` for one euro or `Yen (1000)` for a thousand yen. `find` picks one.
-- **A day without a rate**, such as a Sunday, gives the last day before it that has one, and a caveat names both.
-- **External payments count from January**, and the reserves are those at the end of the month.
-- **External debt** is that of the whole country, companies included. The State's own is in `finances/debt-service`
-  and the debt brochures.
+| | |
+|---|---|
+| `issue` | A day, a month or a year, and `first_year` asks for more years. Without either, the newest lines. |
+| A row is an indicator | For example `Euro` for one euro or `Yen (1000)` for a thousand yen. `find` picks one. |
+| A day without a rate, such as a Sunday | It gives the last day before it that has one, and a caveat names both. |
+| External payments count from January | The reserves are those at the end of the month. |
+| External debt | That of the whole country, companies included. The State's own is in `finances/debt-service` and the debt brochures. |
 
 In a line of trade (`get_foreign_trade`):
 
-- **Nothing is added up.** Two lines can have the same product, country and month. No line is not a zero.
-- **Whose record it is** stands in `publication`. The two sides of one sale differ, because of freight, of the time
-  a ship takes and of goods sold on through a third country, and the program does not say which is right.
-- **Units** are `quantity_unit` and `value_unit`. They differ between the three records.
-- **`quantity_estimated`** is UN Comtrade's own mark for a weight it worked out.
+| | |
+|---|---|
+| Nothing is added up | Two lines can have the same product, country and month. No line is not a zero. |
+| Whose record it is | Stands in `publication`. The two sides of one sale differ, because of freight, of the time a ship takes and of goods sold on through a third country, and the program does not say which is right. |
+| Units | `quantity_unit` and `value_unit`. They differ between the three records. |
+| `quantity_estimated` | UN Comtrade's own mark for a weight it worked out. |
 
 In a notice (`search_public_procurement`):
 
-- **The list has no amounts.** Ask for one result with `award`.
-- **A person who won is not named**, and `award.withheld` says so.
+| | |
+|---|---|
+| The list has no amounts | Ask for one result with `award`. |
+| A person who won is not named | `award.withheld` says so. |
 
 In a text (`read_publication_text`):
 
-- **The year of a law** is the year it sets the budget for. The finance law of 2027 was voted in
-  December 2026, and `issue` is `2027`.
-- **`find`** takes words in the language of the document, and most laws are in Arabic. `الفصل 18` finds
-  article 18. The answer has the pages with the words side by side or, when there is none, those with each
-  word somewhere, and `found_on` lists them all. Accents, vowel signs and the forms of alef do not count,
-  and a number is found whole.
-- **A workbook** is cut in pages of 50 rows or 6,000 letters. Each line starts with the number of its row, and the rows
-  above the first figure stand on every page.
-- **The page** is the page of the file, not the number printed on it. The source address opens the
-  PDF there.
-- **Quote the page itself** when the exact words of a law matter. The text can lack a vowel sign or
-  a space, and the ministry's file is what counts.
-- **`note`** says which documents of the publication cannot be read here, and how its figures are to be read.
-- **An energy report** (`energiemines/monthly-report`) counts from January to its month, so `issue` set to
-  `2026-10` gives ten months. It prints the deficit twice, with and without the royalty in gas.
+| | |
+|---|---|
+| The year of a law | The year it sets the budget for. The finance law of 2027 was voted in December 2026, and `issue` is `2027`. |
+| `find` | Takes words in the language of the document, and most laws are in Arabic. `الفصل 18` finds article 18. The answer has the pages with the words side by side or, when there is none, those with each word somewhere, and `found_on` lists them all. Accents, vowel signs and the forms of alef do not count, and a number is found whole. |
+| A workbook | It is cut in pages of 50 rows or 6,000 letters. Each line starts with the number of its row, and the rows above the first figure stand on every page. |
+| The page | The page of the file, not the number printed on it. The source address opens the PDF there. |
+| Quote the page itself | When the exact words of a law matter. The text can lack a vowel sign or a space, and the ministry's file is what counts. |
+| `note` | Says which documents of the publication cannot be read here, and how its figures are to be read. |
+| An energy report | (`energiemines/monthly-report`) counts from January to its month, so `issue` set to `2026-10` gives ten months. It prints the deficit twice, with and without the royalty in gas. |
 
 A workbook or a page that does not fit the rules is refused with its address. The rules are in
 [MCP-11](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read) for the finance ministry,
@@ -1520,6 +1507,8 @@ A workbook or a page that does not fit the rules is refused with its address. Th
 [MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md#3-how-a-record-is-given) for the partners' records.
 
 ## The single-portal programs
+
+![Five server programs cover the seven portals and the own sites of nine publishers. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 Four more programs each serve one CKAN portal. They are for debugging one portal. Each
 lists only the tools its portal can serve, with the same definitions as in
