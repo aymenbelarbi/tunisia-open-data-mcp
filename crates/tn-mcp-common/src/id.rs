@@ -22,7 +22,7 @@
 //!
 //! ```text
 //! id     = portal ":" kind ":" key
-//! portal = "data-gov-tn" / "agridata" / "transport" / "openculture"
+//! portal = "data-gov-tn" / "agridata" / "transport" / "openculture" / "hdx"
 //!        / "environnement" / "interieur" / "ins" / "finances"
 //!        / "energiemines" / "onagri"
 //! kind   = "dataset" / "resource" / "sheet" / "cube"

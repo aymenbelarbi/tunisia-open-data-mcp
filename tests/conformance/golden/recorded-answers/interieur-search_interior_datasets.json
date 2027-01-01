@@ -134,6 +134,7 @@
         "period_end": null,
         "period_start": null,
         "producer": "Ministère de l'intérieur de la République Tunisienne",
+        "publisher_kind": "public_body",
         "source_updated_at": null,
         "terms_ref": "interieur",
         "terms_refs": [

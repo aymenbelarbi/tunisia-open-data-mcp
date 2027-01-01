@@ -1,7 +1,7 @@
 //! The CKAN Action API client.
 
 use serde::de::DeserializeOwned;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant};
@@ -30,7 +30,51 @@ pub struct CkanClientConfig {
     pub http: PortalClientConfig,
     /// Hosts this client may contact.
     pub allowlist: HostAllowlist,
+    /// The one group of the catalogue this client reads, or `None` for all of it.
+    pub scope: Option<CatalogueScope>,
+    /// The portal answers row queries to account holders only, so this client offers none.
+    ///
+    /// Such a portal still lists the DataStore among its extensions and still marks files as
+    /// loaded into it. Both are taken back here, so no answer sends a caller to a query that
+    /// would be refused.
+    pub rows_need_account: bool,
 }
+
+/// The one CKAN group a client reads on a portal that holds more than it may show.
+///
+/// The limit is in the client and not in a tool: every search carries the group, and a
+/// dataset or a file outside it is refused, whatever the caller asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogueScope {
+    group: String,
+}
+
+impl CatalogueScope {
+    /// Limit a client to the datasets of one group.
+    ///
+    /// # Errors
+    ///
+    /// [`CkanError::InvalidArgument`] when `slug` is not a CKAN name.
+    pub fn group(slug: &str) -> Result<Self, CkanError> {
+        checked_id(tn_mcp_security::validate::ckan_name(slug))?;
+        Ok(Self {
+            group: slug.to_owned(),
+        })
+    }
+
+    /// The group's slug.
+    #[must_use]
+    pub fn slug(&self) -> &str {
+        &self.group
+    }
+
+    fn holds(&self, package: &Package) -> bool {
+        package.groups.iter().any(|g| g.name == self.group)
+    }
+}
+
+/// How many datasets a client limited to a group remembers as checked.
+const CHECKED_DATASETS: usize = 1_000;
 
 /// The capability named when `distinct` is asked over a column whose name holds a comma.
 /// One line: it once carried a run of about thirty literal spaces (#255).
@@ -52,6 +96,8 @@ impl CkanClientConfig {
             action_path_prefix: "/api/3/action/".to_owned(),
             http: PortalClientConfig::default(),
             allowlist: HostAllowlist::portal_family(),
+            scope: None,
+            rows_need_account: false,
         })
     }
 
@@ -197,6 +243,8 @@ pub struct CkanClient {
     config: CkanClientConfig,
     capabilities: Arc<CapabilityCell>,
     portal: String,
+    /// Datasets already seen inside the scope, so a file's dataset is asked once.
+    checked: Arc<Mutex<BTreeSet<String>>>,
 }
 
 impl CkanClient {
@@ -215,7 +263,7 @@ impl CkanClient {
         let mut client = Self::with_known_capabilities(config, Capabilities::default())?;
         let status = client.status_show().await?;
         client.capabilities = CapabilityCell::new(
-            Capabilities::from_status(&status),
+            offered(&client.config, Capabilities::from_status(&status)),
             CapabilityRefresh::default(),
             None,
         );
@@ -245,12 +293,7 @@ impl CkanClient {
 
         let http = PortalClient::for_host(&portal, config.allowlist.clone(), config.http.clone())?;
 
-        Ok(Self {
-            http,
-            config,
-            capabilities: CapabilityCell::new(capabilities, CapabilityRefresh::default(), None),
-            portal,
-        })
+        Ok(Self::over(http, config, capabilities))
     }
 
     /// Build a client over an HTTP client the caller configured itself.
@@ -266,11 +309,13 @@ impl CkanClient {
             .host_str()
             .unwrap_or("<unknown host>")
             .to_owned();
+        let capabilities = offered(&config, capabilities);
         Self {
             http,
             config,
             capabilities: CapabilityCell::new(capabilities, CapabilityRefresh::default(), None),
             portal,
+            checked: Arc::default(),
         }
     }
 
@@ -346,7 +391,7 @@ impl CkanClient {
             .last_failure
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = None;
-        let fresh = Capabilities::from_status(&status);
+        let fresh = offered(&self.config, Capabilities::from_status(&status));
         let previous = cell.get();
         if *previous == fresh {
             return Ok(false);
@@ -489,9 +534,53 @@ impl CkanClient {
         query: &SearchQuery,
     ) -> Result<PackageSearchResult, CkanError> {
         query.check()?;
-        let owned = query.params();
+        let owned = match &self.config.scope {
+            // First, so that it stands whatever the caller's own clauses say: clauses are
+            // joined with AND, each in its own parentheses.
+            Some(scope) => {
+                let mut limited = query.clone();
+                let clause = FilterClause::new(format!("groups:\"{}\"", scope.group))?;
+                limited.filters.insert(0, clause);
+                limited.params()
+            }
+            None => query.params(),
+        };
         let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        self.call("package_search", &params).await
+        let mut page: PackageSearchResult = self.call("package_search", &params).await?;
+        for package in &mut page.results {
+            self.close_rows(&mut package.resources);
+        }
+        Ok(page)
+    }
+
+    /// The distinct values of an indexed `field` among the datasets this client reads, sorted.
+    ///
+    /// # Errors
+    /// See [`CkanError`].
+    pub async fn distinct_values(&self, field: &str) -> Result<Vec<String>, CkanError> {
+        let query = SearchQuery::default().rows(0).faceting(field, 1_000);
+        let mut values = self.package_search(&query).await?.facet_values(field);
+        values.sort_unstable();
+        Ok(values)
+    }
+
+    /// Take back the mark that a file can be queried, on a portal that answers such queries
+    /// to account holders only.
+    fn close_rows(&self, resources: &mut [crate::models::Resource]) {
+        if self.config.rows_need_account {
+            for resource in resources {
+                resource.datastore_active = false;
+            }
+        }
+    }
+
+    /// The refusal for something the portal holds outside the group this client reads.
+    fn out_of_scope(&self, what: &str, scope: &CatalogueScope) -> CkanError {
+        CkanError::OutOfScope {
+            portal: self.portal.clone(),
+            what: what.to_owned(),
+            group: scope.group.clone(),
+        }
     }
 
     /// `package_show` — full metadata for one dataset, by name or UUID.
@@ -499,11 +588,24 @@ impl CkanClient {
     /// The id is checked before any request, so it cannot reshape the path or the query.
     ///
     /// # Errors
-    /// [`CkanError::InvalidArgument`] for an id that is neither a CKAN name nor a UUID;
+    /// [`CkanError::InvalidArgument`] for an id that is neither a CKAN name nor a UUID,
+    /// [`CkanError::OutOfScope`] for a dataset outside the group this client is limited to;
     /// otherwise see [`CkanError`].
     pub async fn package_show(&self, id: &str) -> Result<Package, CkanError> {
         checked_id(tn_mcp_security::validate::ckan_name_or_uuid(id))?;
-        self.call("package_show", &[("id", id)]).await
+        let mut package: Package = self.call("package_show", &[("id", id)]).await?;
+        if let Some(scope) = &self.config.scope {
+            if !scope.holds(&package) {
+                return Err(self.out_of_scope(id, scope));
+            }
+            let mut checked = self.checked.lock().unwrap_or_else(PoisonError::into_inner);
+            if checked.len() >= CHECKED_DATASETS {
+                checked.clear();
+            }
+            checked.insert(package.id.clone());
+        }
+        self.close_rows(&mut package.resources);
+        Ok(package)
     }
 
     /// `resource_show` — metadata for one resource, including `datastore_active`.
@@ -511,11 +613,29 @@ impl CkanClient {
     /// The id must be a resource UUID and is checked before any request.
     ///
     /// # Errors
-    /// [`CkanError::InvalidArgument`] for an id that is not a UUID; otherwise see
-    /// [`CkanError`].
+    /// [`CkanError::InvalidArgument`] for an id that is not a UUID,
+    /// [`CkanError::OutOfScope`] for a file of a dataset outside the group this client is
+    /// limited to; otherwise see [`CkanError`].
     pub async fn resource_show(&self, id: &str) -> Result<crate::models::Resource, CkanError> {
         checked_id(tn_mcp_security::validate::ckan_uuid(id))?;
-        self.call("resource_show", &[("id", id)]).await
+        let mut resource: crate::models::Resource =
+            self.call("resource_show", &[("id", id)]).await?;
+        if let Some(scope) = &self.config.scope {
+            // A file's record names its dataset and not its groups.
+            let Some(dataset) = resource.package_id.as_deref() else {
+                return Err(self.out_of_scope(id, scope));
+            };
+            let known = self
+                .checked
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .contains(dataset);
+            if !known {
+                self.package_show(dataset).await?;
+            }
+        }
+        self.close_rows(std::slice::from_mut(&mut resource));
+        Ok(resource)
     }
 
     /// `group_list` — theme slugs.
@@ -526,6 +646,9 @@ impl CkanClient {
     /// # Errors
     /// See [`CkanError`].
     pub async fn group_list(&self) -> Result<Vec<String>, CkanError> {
+        if let Some(scope) = &self.config.scope {
+            return Ok(vec![scope.group.clone()]);
+        }
         self.call("group_list", &[]).await
     }
 
@@ -537,11 +660,15 @@ impl CkanClient {
         self.call("group_show", &[("id", id)]).await
     }
 
-    /// `organization_list` — publishing body slugs.
+    /// `organization_list` — publishing body slugs; on a client limited to a group, those
+    /// with a dataset in it.
     ///
     /// # Errors
     /// See [`CkanError`].
     pub async fn organization_list(&self) -> Result<Vec<String>, CkanError> {
+        if self.config.scope.is_some() {
+            return self.distinct_values("organization").await;
+        }
         self.call("organization_list", &[]).await
     }
 
@@ -902,6 +1029,15 @@ impl DatastoreQuery {
         }
         params
     }
+}
+
+/// The capabilities a client with this configuration offers, from those the portal has.
+///
+/// An export is of the whole catalogue, so a client limited to a group has none.
+fn offered(config: &CkanClientConfig, mut capabilities: Capabilities) -> Capabilities {
+    capabilities.datastore &= !config.rows_need_account;
+    capabilities.dcat_bulk &= config.scope.is_none();
+    capabilities
 }
 
 /// Turn a validator's refusal into the client's own error.

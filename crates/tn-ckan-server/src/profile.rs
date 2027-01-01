@@ -1,7 +1,7 @@
 //! Which portals exist, and what is peculiar about each.
 //!
-//! Four CKAN servers running the same code with different configuration. Making
-//! that a value rather than four copied crates is the whole point: a fix to
+//! Five CKAN servers running the same code with different configuration. Making
+//! that a value rather than five copied crates is the whole point: a fix to
 //! search behaviour lands once.
 
 use std::fmt;
@@ -9,7 +9,7 @@ use std::fmt;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
-use tn_ckan_client::CkanClientConfig;
+use tn_ckan_client::{CatalogueScope, CkanClientConfig};
 use tn_http::TlsProfile;
 use tn_mcp_common::{ResultEnvelope, ToolErrorKind, ToolFailure};
 
@@ -27,6 +27,8 @@ pub enum PortalId {
     Transport,
     /// Culture. **Plaintext HTTP only** — it serves no HTTPS at all.
     Openculture,
+    /// The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.
+    Hdx,
 }
 
 impl PortalId {
@@ -35,11 +37,12 @@ impl PortalId {
     /// Fixed rather than incidental: this order reaches the model through
     /// `list_portals`, and a listing that reshuffles between calls invalidates
     /// client and prompt caches for no reason.
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::DataGovTn,
         Self::Agridata,
         Self::Transport,
         Self::Openculture,
+        Self::Hdx,
     ];
 
     /// The stable identifier used in tool arguments.
@@ -50,6 +53,7 @@ impl PortalId {
             Self::Agridata => "agridata",
             Self::Transport => "transport",
             Self::Openculture => "openculture",
+            Self::Hdx => "hdx",
         }
     }
 
@@ -137,6 +141,8 @@ pub enum DatastoreCoverage {
     },
     /// Never sampled. Say so rather than guessing.
     Unsampled,
+    /// The portal answers row queries to account holders only, so none is made.
+    AccountNeeded,
 }
 
 impl DatastoreCoverage {
@@ -172,7 +178,7 @@ impl DatastoreCoverage {
                 grouped_thousands(active),
                 grouped_thousands(sampled)
             )),
-            Self::Unsampled => None,
+            Self::Unsampled | Self::AccountNeeded => None,
         }
     }
 
@@ -192,6 +198,9 @@ impl DatastoreCoverage {
             ),
             Self::Unsampled => "DataStore coverage has not been measured for this portal. \
                  Check `datastore_active` per resource."
+                .to_owned(),
+            Self::AccountNeeded => "This portal answers row queries to account holders only, and \
+                 this server has no account. Read its files instead."
                 .to_owned(),
         }
     }
@@ -346,6 +355,18 @@ impl PortalProfile {
                         response crosses the network unauthenticated. Results carry a \
                         plaintext-transport caveat.",
             },
+            PortalId::Hdx => Self {
+                id,
+                title: "Humanitarian Data Exchange (United Nations): datasets on Tunisia",
+                base_url: "https://data.humdata.org",
+                dataset_count: 161,
+                dataset_count_measured: "2027-01-01",
+                datastore_coverage: DatastoreCoverage::AccountNeeded,
+                notes: "International contributors, not the Tunisian state: health, population, \
+                        rainfall by area, ports, roads, boundaries. Texts are in English, so \
+                        search in English. Only its datasets tagged Tunisia are read; some also \
+                        cover other countries.",
+            },
         }
     }
 
@@ -360,7 +381,14 @@ impl PortalProfile {
             PortalId::Agridata => "catalog.agridata.tn",
             PortalId::Transport => "catalogue-data.transport.tn",
             PortalId::Openculture => "www.openculture.gov.tn",
+            PortalId::Hdx => "data.humdata.org",
         }
+    }
+
+    /// Whether the portal's texts are English, where the others' are French and Arabic.
+    #[must_use]
+    pub fn is_in_english(&self) -> bool {
+        matches!(self.id, PortalId::Hdx)
     }
 
     /// The transport security profile this portal requires.
@@ -390,12 +418,19 @@ impl PortalProfile {
     /// [`ToolFailure`] with [`ToolErrorKind::Internal`] if the base URL in this
     /// file does not parse — a bug here, not a condition.
     pub fn client_config(&self) -> Result<CkanClientConfig, ToolFailure> {
-        CkanClientConfig::new(self.base_url).map_err(|e| {
+        let unusable = |e| {
             ToolFailure::new(
                 ToolErrorKind::Internal,
-                format!("portal {} has an unusable base URL: {e}", self.id),
+                format!("portal {} has an unusable configuration: {e}", self.id),
             )
-        })
+        };
+        let mut config = CkanClientConfig::new(self.base_url).map_err(unusable)?;
+        if self.id == PortalId::Hdx {
+            // Its groups are countries, and it holds every country's data.
+            config.scope = Some(CatalogueScope::group("tun").map_err(unusable)?);
+            config.rows_need_account = true;
+        }
+        Ok(config)
     }
 }
 
@@ -488,7 +523,7 @@ mod tests {
         // `list_portals` output ordering is a client-cache contract.
         assert_eq!(
             PortalId::ALL.map(PortalId::as_str),
-            ["data-gov-tn", "agridata", "transport", "openculture"]
+            ["data-gov-tn", "agridata", "transport", "openculture", "hdx"]
         );
     }
 

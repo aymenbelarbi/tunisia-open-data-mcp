@@ -196,7 +196,7 @@ fn first_response_does_not_wait_for_the_portal_probe() {
         .iter()
         .map(|portal| portal["reachability"].as_str().unwrap_or("absent"))
         .collect();
-    assert_eq!(reachability.len(), 4, "{portals}");
+    assert_eq!(reachability.len(), 5, "{portals}");
     // The test proves nothing unless the portals were really behind the
     // blackhole: asked directly, healthy ones answer in under two seconds, and
     // the first answer would arrive in time even with the old wait restored. It
@@ -209,7 +209,7 @@ fn first_response_does_not_wait_for_the_portal_probe() {
          this test proved nothing"
     );
     assert_eq!(
-        reachability, ["connecting"; 4],
+        reachability, ["connecting"; 5],
         "every portal is behind the blackhole: {portals}"
     );
 
@@ -251,7 +251,7 @@ fn a_piped_check_that_closes_stdin_still_gets_its_answer() {
     let reports = portals["result"]["structuredContent"]["data"]
         .as_array()
         .map_or(0, Vec::len);
-    assert_eq!(reports, 4, "{portals}");
+    assert_eq!(reports, 5, "{portals}");
     assert!(
         swallowed.load(Ordering::SeqCst) > 0,
         "the blackhole proxy was never used, so this test proved nothing"

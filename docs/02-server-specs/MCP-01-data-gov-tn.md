@@ -10,7 +10,7 @@ original spec asked for, and the dated measurements behind each design choice.
 |---|---|
 | Portal | https://catalog.data.gov.tn |
 | Platform | CKAN 2.9.7 with the DataStore extension, verified with `status_show`. The `3` in `/api/3/` is the API version, not the software version |
-| Program | `tn-datagovtn-mcp`, tier 1, written in Rust; also one of the four portals of the bundled `tn-opendata-mcp` |
+| Program | `tn-datagovtn-mcp`, tier 1, written in Rust; also one of the five portals of the bundled `tn-opendata-mcp` |
 | Status | Built. `tn-datagovtn-mcp` ships since v0.7.0; § 0.1 names the tools it serves |
 | Server code | `tn-ckan-server` for the tools and `tn-ckan-client` for the API. These are the base CKAN crates that the other CKAN-backed programs reuse |
 | Tools | Eleven, named in § 0.1 ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
@@ -37,7 +37,7 @@ original spec asked for, and the dated measurements behind each design choice.
 ## 0.1 Tools: what the spec asked for and what ships
 
 Status of 2026-08-03, corrected through 2026-12-18. The program is built and merged, as
-`tn-datagovtn-mcp` and as one of the four portals in the bundled `tn-opendata-mcp`. The first
+`tn-datagovtn-mcp` and as one of the five portals in the bundled `tn-opendata-mcp`. The first
 column holds the names § 5 asked for, which are the design intent. The second column holds
 what `tools/list` returns. `tn-datagovtn-mcp` serves eleven tools: the rows of the first
 table that are built, and those in the second table. The golden list is

@@ -17,7 +17,7 @@ data sat in a spreadsheet on the same portal.
 > What Tunisian open-data portals can you reach, and which ones actually let you
 > query data rather than just download files?
 
-The assistant calls `list_portals`. You get four portals with live availability, detected
+The assistant calls `list_portals`. You get five portals with live availability, detected
 CKAN extensions and measured DataStore coverage: agridata around 62% (2026-08), the national
 catalog 4.1% (2026-12-21).
 

@@ -81,7 +81,7 @@ Send one `tools/list` and one trivial tool call. The commands are in
 ## How a server treats a portal that is down
 
 A CKAN portal whose check fails is marked unavailable with a reason, which `list_portals`
-reports, and the server serves anyway. Failing the whole process because one of the four CKAN
+reports, and the server serves anyway. Failing the whole process because one of the five CKAN
 portals is down would make the common case (openculture 503s, transport timeouts) look like a
 total outage. The conformance suite builds the bundled server with
 `PortalRegistry::connect(&[])`, which has no portal at all, and expects a full tool surface.

@@ -362,6 +362,17 @@ impl RateProfile {
                 evidence: RateEvidence::Unmeasured,
             },
 
+            // The Humanitarian Data Exchange answers HTTP 429 to more than 60 calls a minute
+            // without an account, as its documentation says (RECON-2027-01-01.md § 2). One
+            // request a second stays at that; the burst lets one question, two to four
+            // requests, go without waiting.
+            "data.humdata.org" => Self {
+                requests_per_second: 1,
+                burst: 4,
+                request_timeout: Duration::from_secs(60),
+                evidence: RateEvidence::Unmeasured,
+            },
+
             // Everything else. The national catalog harvests the sector
             // portals, so a resource URL can name a host no profile knows —
             // and the unknown host must not get the fast path.
@@ -439,6 +450,11 @@ impl RateProfile {
 /// carrying no reason, so "why is this host on the conservative default?" had no
 /// answer an operator could reach.
 const UNMEASURED_ON_PURPOSE: &[(&str, &str)] = &[
+    (
+        "data.humdata.org",
+        "its documentation states the limit, 60 calls a minute without an account, so a ladder \
+         would only break a rule that is already known. The rate is set from that statement.",
+    ),
     // The endpoint that makes this more than a politeness argument is named in
     // exactly one place — the FORBIDDEN list in
     // `tests/conformance/tests/read_only.rs` — and this reason points there

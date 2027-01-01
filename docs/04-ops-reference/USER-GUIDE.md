@@ -15,6 +15,7 @@ and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
 - [Food prices at the wholesale market](#food-prices-at-the-wholesale-market)
 - [Rain, day by day](#rain-day-by-day)
 - [Budget figures](#budget-figures)
+- [What international organisations publish about Tunisia](#what-international-organisations-publish-about-tunisia)
 - [Comparing Tunisia with other countries](#comparing-tunisia-with-other-countries)
 - [Citing what you found](#citing-what-you-found)
 
@@ -419,6 +420,22 @@ year it sets the budget for, although it is voted in the December before. The la
 assistant translates what it quotes. 15 of the 32 laws, most of them before 2018, cannot be read, and the
 answer then gives the address of the file
 ([which ones](KNOWN-LIMITATIONS.md#finance-laws-half-yearly-reports-and-debt-brochures-text-only)).
+
+## What international organisations publish about Tunisia
+
+The Humanitarian Data Exchange holds 161 datasets on Tunisia (counted on 2027-01-01), from UN agencies, the
+World Bank, mapping groups and others. Ask for it by name:
+
+> Search the Humanitarian Data Exchange for refugees in Tunisia, and give me the number for each year
+> since 2015.
+
+The assistant searches with `portal: "hdx"`, in English, because its texts are in English. It then reads the
+dataset's file. Three things to know:
+
+- **It is not the Tunisian state.** Each dataset names who published it, and the answer says
+  `international_body`. Where a ministry publishes the same subject, ask for both and compare them yourself.
+- **63 of the 161 datasets cover other countries too.** The answer says so. Ask for the rows of Tunisia.
+- **Maps are not read.** You get the address of the file.
 
 ## Comparing Tunisia with other countries
 

@@ -1,0 +1,181 @@
+{
+ "success": true,
+ "result": {
+  "count": 7,
+  "results": [
+   {
+    "id": "13ca023e-eb08-48e8-bc3b-ce5844230f57",
+    "name": "tun-rainfall-subnational",
+    "title": "Tunisia: Rainfall Indicators at Subnational Level",
+    "notes": "This dataset contains dekadal rainfall indicators, computed from Climate Hazards Group InfraRed Precipitation satellite imagery with insitu Station data (CHIRPS) version 2 and the CHIRPS-GEFS short term rainfall forecasts, aggregated by subnational administrative units. \r\n\r\nIncluded indicators are (for each dekad):\r\n\r\n- 10 day rainfall [mm] (`rfh`)  \r\n- rainfall 1-month rolling aggregation [mm] (`r1h`)\r\n- rainfall 3-month rolling aggregation [mm] (`r3h`)\r\n- rainfall long term average [mm] (`rfh_avg`)\r\n- rainfall 1-month rolling aggregation long term average [mm] (`r1h_avg`)\r\n- rainfall 3-month rolling aggregation long term average [mm] (`r3h_avg`)\r\n- rainfall anomaly [%] (`rfq`)\r\n- rainfall 1-month anomaly [%] (`r1q`)\r\n- rainfall 3-month anomaly [%] (`r3q`)\r\n\r\nThe administrative units used for aggregation are based on WFP data and contain a Pcode reference attributed to each unit. The number of input pixels used to create the aggregates, is provided in the `n_pixels` column. Finally, the `type` column indicates if the value is based on a forecast, a preliminary or a final product.\n\n Forecasts are issued on the 6th, 16th, and 26th of each month for the upcoming 10-day period (dekad), then updated with improved versions on the 1st, 11th, and 21st. \nPreliminary observations replace the previous dekad’s forecast on the 3rd, 13th, and 23rd, and are later replaced by final observations—published mid-month (13th or 23rd)—covering all three dekads of the prior month. Please find a summary below:\r\n\r\nPublication Day: Forecast type, Covers (Dekad) \r\n\n\r- 1st: Updated forecast, 1–10 of the same month  \r\n- 6th: Initial forecast, 11–20 of the same month  \r\n- 11th: Updated forecast, 1–10 of the same month  \r\n- 16th: Initial forecast, 21–end of the same month  \r\n- 21st: Updated forecast, 11–20 of the same month  \r\n- 26th: Initial forecast, 1–10 of the following month\n\nFor more on CHIRPS-GEFS forecasts, see: https://www.chc.ucsb.edu/data/chirps-gefs\n\n For further details, please see the methodology section.",
+    "metadata_created": "2023-07-13T11:03:45.498630",
+    "metadata_modified": "2026-12-30T20:35:08.284743",
+    "last_modified": "2026-12-30T18:43:51.525862",
+    "license_id": "cc-by",
+    "license_title": "Creative Commons Attribution International (CC BY)",
+    "license_url": "http://www.opendefinition.org/licenses/cc-by",
+    "num_resources": 2,
+    "organization": {
+     "id": "3ecac442-7fed-448d-8f78-b385ef6f84e7",
+     "name": "wfp",
+     "title": "WFP - World Food Programme"
+    },
+    "groups": [
+     {
+      "id": "tun",
+      "name": "tun",
+      "title": "Tunisia"
+     }
+    ],
+    "tags": [
+     {
+      "name": "climate-weather"
+     },
+     {
+      "name": "environment"
+     }
+    ],
+    "dataset_source": "Climate Hazards Center UC Santa Barbara & WFP",
+    "dataset_date": "[1981-01-01T00:00:00 TO 2026-12-10T23:59:59]",
+    "data_update_frequency": "14",
+    "caveats": "To provide real-time data, the prelim version is used which then gets replaced successively by final data as it becomes available. For more information about differences between prelim and final see [CHIRPS Reality Checks](https://wiki.chc.ucsb.edu/CHIRPS_Reality_Checks). Forecast data is successively replaced by preliminary and final data.",
+    "methodology": "Other",
+    "state": "active",
+    "private": false,
+    "resources": [
+     {
+      "id": "04f221ff-e326-4b2a-83d3-6280bdf37c9c",
+      "package_id": "13ca023e-eb08-48e8-bc3b-ce5844230f57",
+      "name": "tun-rainfall-subnat-full.csv",
+      "description": "This resource contains the full timeseries to date.\n\nFile id: 20261230T183317945709_47fad298",
+      "format": "CSV",
+      "url": "https://data.humdata.org/dataset/13ca023e-eb08-48e8-bc3b-ce5844230f57/resource/04f221ff-e326-4b2a-83d3-6280bdf37c9c/download/tun-rainfall-subnat-full.csv",
+      "download_url": "https://data.humdata.org/dataset/13ca023e-eb08-48e8-bc3b-ce5844230f57/resource/04f221ff-e326-4b2a-83d3-6280bdf37c9c/download/tun-rainfall-subnat-full.csv",
+      "datastore_active": true,
+      "size": 48884979,
+      "mimetype": null,
+      "last_modified": "2026-12-30T18:43:51.525623",
+      "created": "2025-07-14T21:14:53.920016",
+      "microdata": false,
+      "resource_type": "file.upload",
+      "url_type": "upload"
+     },
+     {
+      "id": "a82e0728-d067-43b5-b51e-4842d44bef05",
+      "package_id": "13ca023e-eb08-48e8-bc3b-ce5844230f57",
+      "name": "tun-rainfall-subnat-5ytd.csv",
+      "description": "This resource contains a subset of the full timeseries covering the past five years to date.\n\nFile id: 20261230T183317945709_47fad298",
+      "format": "CSV",
+      "url": "https://data.humdata.org/dataset/13ca023e-eb08-48e8-bc3b-ce5844230f57/resource/a82e0728-d067-43b5-b51e-4842d44bef05/download/tun-rainfall-subnat-5ytd.csv",
+      "download_url": "https://data.humdata.org/dataset/13ca023e-eb08-48e8-bc3b-ce5844230f57/resource/a82e0728-d067-43b5-b51e-4842d44bef05/download/tun-rainfall-subnat-5ytd.csv",
+      "datastore_active": true,
+      "size": 5259624,
+      "mimetype": null,
+      "last_modified": "2026-12-30T18:43:51.525862",
+      "created": "2025-07-14T21:14:53.920022",
+      "microdata": false,
+      "resource_type": "file.upload",
+      "url_type": "upload"
+     }
+    ]
+   },
+   {
+    "id": "d72ba777-b0a1-4f9b-8f66-59b8c6dafdd2",
+    "name": "acmad-combined-drought-indicator",
+    "title": "Africa - Monthly and dekadal combined drought indicator (CDI)",
+    "notes": "The Combined Drought Indicator (CDI) dataset developed at ACMAD is designed as an\noperational drought-monitoring product that synthesizes multiple biophysical signals\ninto a single, coherent assessment of drought conditions across Africa. Rather than\nrelying on a single indicator, the ACMAD CDI combines information from rainfall-based\ndrought indices and satellite-derived vegetation condition metrics, applying\nrule-based logic to identify areas where these independent indicators consistently\npoint to drought stress. This convergence approach reduces the risk of false alarms\nthat can arise from short-term rainfall variability or vegetation anomalies unrelated\nto drought. The data exist in two forms one based on GPCC while another based on Era5\nprecipitation.\n\n\nThe dataset is particularly useful in the African context, where ground observations\nare sparse and climatic gradients are strong across regions. By using harmonized,\ngridded datasets, the CDI provides a comparable drought signal across national\nboundaries, supporting regional coordination and continental-scale analysis. Its\ncategorical outputs are intentionally simple and policy-ready, making them suitable\nfor drought bulletins, early-warning communications, and high-level decision support.\n\n\nImportantly, the CDI is not intended to replace detailed drought diagnostics or impact\nassessments. Instead, it serves as a convergence and confirmation tool that highlights\nareas requiring closer analysis and expert interpretation. In this role, the CDI acts\nas a bridge between complex climate data and practical drought-risk management,\nenabling timely, consistent, and defensible drought monitoring at regional and\ncontinental scales.",
+    "metadata_created": "2026-03-05T20:08:24.248568",
+    "metadata_modified": "2026-12-30T12:41:50.048750",
+    "last_modified": "2026-12-29T08:55:17.828031",
+    "license_id": "cc-by",
+    "license_title": "Creative Commons Attribution International (CC BY)",
+    "license_url": "http://www.opendefinition.org/licenses/cc-by",
+    "num_resources": 12,
+    "organization": {
+     "id": "2dbc5dcc-1507-470b-a414-0687e0980ecb",
+     "name": "acmad",
+     "title": "African Center of Meteorological Applications for Development"
+    },
+    "groups": [
+     {
+      "id": "tun",
+      "name": "tun",
+      "title": "Tunisia"
+     },
+     {
+      "id": "dza",
+      "name": "dza",
+      "title": "Algeria"
+     },
+     {
+      "id": "ago",
+      "name": "ago",
+      "title": "Angola"
+     },
+     {
+      "id": "ben",
+      "name": "ben",
+      "title": "Benin"
+     }
+    ],
+    "tags": [
+     {
+      "name": "climate hazards"
+     },
+     {
+      "name": "climate-weather"
+     },
+     {
+      "name": "drought"
+     },
+     {
+      "name": "hazards and risk"
+     }
+    ],
+    "dataset_source": "African Center of Meteorological Applications for Development (ACMAD)",
+    "dataset_date": "[2015-01-01T00:00:00 TO 2026-12-31T23:59:59]",
+    "data_update_frequency": "14",
+    "caveats": "Each ZIP download contains the original scanned TIFF files for a single calendar\nyear, including monthly and dekadal scans. The files are provided in a ZIP archive\nto preserve the original sources and may be extracted and converted as needed.\n\n\nThe data may require interpretation with its building blocks such as the vegetation,\nsoil moisture or rainfall to fully place the cause of the drought, highly dependent\non the data source, in this case SPI, soil moisture anomaly and vegetation anomaly\nwhich may vary depending with number of weather stations sharing data on a geographic location.",
+    "methodology": "Other",
+    "state": "active",
+    "private": false,
+    "resources": [
+     {
+      "id": "28c34d27-0040-42b3-82c6-29bcf2ec64b7",
+      "package_id": "d72ba777-b0a1-4f9b-8f66-59b8c6dafdd2",
+      "name": "cdi_geotiffs_2026",
+      "description": "CDI geotiffs by month and dekad for 2026",
+      "format": "GeoTIFF",
+      "url": "https://data.humdata.org/dataset/d72ba777-b0a1-4f9b-8f66-59b8c6dafdd2/resource/28c34d27-0040-42b3-82c6-29bcf2ec64b7/download/4da22bba-bb39-4aed-aff3-fd1ff107f60c",
+      "download_url": "https://data.humdata.org/dataset/d72ba777-b0a1-4f9b-8f66-59b8c6dafdd2/resource/28c34d27-0040-42b3-82c6-29bcf2ec64b7/download/4da22bba-bb39-4aed-aff3-fd1ff107f60c",
+      "datastore_active": false,
+      "size": 7273856,
+      "mimetype": null,
+      "last_modified": "2026-12-29T08:55:17.828031",
+      "created": "2026-03-05T20:08:24.253627",
+      "microdata": false,
+      "resource_type": "file.upload",
+      "url_type": "upload"
+     },
+     {
+      "id": "5f7d984b-adeb-4289-9d3f-745b701128f0",
+      "package_id": "d72ba777-b0a1-4f9b-8f66-59b8c6dafdd2",
+      "name": "cdi_geotiffs_2025",
+      "description": "CDI geotiffs by month and dekad for 2025",
+      "format": "GeoTIFF",
+      "url": "https://data.humdata.org/dataset/d72ba777-b0a1-4f9b-8f66-59b8c6dafdd2/resource/5f7d984b-adeb-4289-9d3f-745b701128f0/download/e01e55c2-73c7-4bb8-8041-a962af64116c",
+      "download_url": "https://data.humdata.org/dataset/d72ba777-b0a1-4f9b-8f66-59b8c6dafdd2/resource/5f7d984b-adeb-4289-9d3f-745b701128f0/download/e01e55c2-73c7-4bb8-8041-a962af64116c",
+      "datastore_active": false,
+      "size": 8154357,
+      "mimetype": null,
+      "last_modified": "2026-12-06T20:17:22.978150",
+      "created": "2026-03-05T20:08:24.253630",
+      "microdata": false,
+      "resource_type": "file.upload",
+      "url_type": "upload"
+     }
+    ]
+   }
+  ]
+ }
+}

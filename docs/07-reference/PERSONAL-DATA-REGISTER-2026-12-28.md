@@ -28,6 +28,14 @@ those passages.
 | Hidden property "author" of the energy report and of the rainfall report | possible natural person | the same |
 | Page 2 of the budget bulletin, "contact" | possible natural person | the person users may write to, with the office's fax number |
 
+## Addition of 2027-01-01: the Humanitarian Data Exchange
+
+The records of all 161 Tunisian datasets were read, not the files. No record carries a maintainer's or an
+author's e-mail address (*no personal data* for those fields). Records carry identifiers of user accounts:
+*possible natural person*, and the servers do not return them. One description carries an organisation's
+address: *organisational contact*. The exchange marks files of records of persons `microdata`. None of the
+1,082 is marked, and the servers refuse to open one that is. The content of the files: *unknown*.
+
 ## What follows for the design
 
 These are engineering choices, not legal ones.

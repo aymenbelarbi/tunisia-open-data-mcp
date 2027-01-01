@@ -95,7 +95,7 @@ and the crate is a core dependency rather than a Tier-3 concern.
 and the deliberate plaintext-HTTP exception for the two portals that serve no TLS. Spread
 across portal clients, those decisions would drift.
 
-`tn-ckan-server` serves four portals that differ only by base URL, capability set and notes,
+`tn-ckan-server` serves five portals that differ only by base URL, capability set and notes,
 so the tool surface is written once and parameterised by a profile. It lives in `crates/`
 rather than `servers/` so the binaries can depend on it.
 

@@ -1,0 +1,20 @@
+{
+ "success": true,
+ "result": {
+  "id": "82736db7-f59d-4b93-b1c3-22991f3109a0",
+  "package_id": "22fa4ead-3d49-44db-84de-b109ac517aa0",
+  "name": "End-year stock population figures for forcibly displaced and stateless persons residing in Tunisia",
+  "description": "Data collated by UNHCR, containing end-year stock population figures for forcibly displaced and stateless persons residing in Tunisia.\nData is available since 1951.\n",
+  "format": "CSV",
+  "url": "https://data.humdata.org/dataset/22fa4ead-3d49-44db-84de-b109ac517aa0/resource/82736db7-f59d-4b93-b1c3-22991f3109a0/download/end_year_population_totals_residing_tun.csv",
+  "download_url": "https://data.humdata.org/dataset/22fa4ead-3d49-44db-84de-b109ac517aa0/resource/82736db7-f59d-4b93-b1c3-22991f3109a0/download/end_year_population_totals_residing_tun.csv",
+  "datastore_active": false,
+  "size": 28934,
+  "mimetype": "",
+  "last_modified": "2026-11-24T16:24:52.852368",
+  "created": "2020-07-30T14:26:04.405720",
+  "microdata": false,
+  "resource_type": "file.upload",
+  "url_type": "upload"
+ }
+}

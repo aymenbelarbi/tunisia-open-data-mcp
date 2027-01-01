@@ -122,6 +122,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -474,6 +480,12 @@
                 },
                 "producer": {
                   "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
                   "type": [
                     "string",
                     "null"
@@ -832,6 +844,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -1180,6 +1198,12 @@
                 },
                 "producer": {
                   "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
                   "type": [
                     "string",
                     "null"
@@ -1579,6 +1603,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -1671,12 +1701,13 @@
           "type": "string"
         },
         "portal": {
-          "description": "Portal holding the dataset. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the dataset. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all; `hdx` — The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.",
           "enum": [
             "data-gov-tn",
             "agridata",
             "transport",
             "openculture",
+            "hdx",
             null
           ],
           "type": [
@@ -1775,7 +1806,8 @@
                 "data-gov-tn",
                 "agridata",
                 "transport",
-                "openculture"
+                "openculture",
+                "hdx"
               ],
               "type": "string"
             },
@@ -1818,7 +1850,8 @@
                       "data-gov-tn",
                       "agridata",
                       "transport",
-                      "openculture"
+                      "openculture",
+                      "hdx"
                     ],
                     "type": "string"
                   },
@@ -1851,6 +1884,18 @@
               ]
             },
             "spatial_geo_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "stated_caveats": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "stated_source": {
               "type": [
                 "string",
                 "null"
@@ -2025,6 +2070,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -2112,12 +2163,13 @@
       "additionalProperties": false,
       "properties": {
         "portal": {
-          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all; `hdx` — The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.",
           "enum": [
             "data-gov-tn",
             "agridata",
             "transport",
             "openculture",
+            "hdx",
             null
           ],
           "type": [
@@ -2203,7 +2255,8 @@
                 "data-gov-tn",
                 "agridata",
                 "transport",
-                "openculture"
+                "openculture",
+                "hdx"
               ],
               "type": "string"
             },
@@ -2241,7 +2294,8 @@
                     "data-gov-tn",
                     "agridata",
                     "transport",
-                    "openculture"
+                    "openculture",
+                    "hdx"
                   ],
                   "type": "string"
                 },
@@ -2379,6 +2433,12 @@
                 },
                 "producer": {
                   "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
                   "type": [
                     "string",
                     "null"
@@ -2687,6 +2747,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -2774,12 +2840,13 @@
       "additionalProperties": false,
       "properties": {
         "portal": {
-          "description": "Portal to query. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal to query. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all; `hdx` — The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.",
           "enum": [
             "data-gov-tn",
             "agridata",
             "transport",
             "openculture",
+            "hdx",
             null
           ],
           "type": [
@@ -2834,7 +2901,8 @@
                 "data-gov-tn",
                 "agridata",
                 "transport",
-                "openculture"
+                "openculture",
+                "hdx"
               ],
               "type": "string"
             }
@@ -2951,6 +3019,12 @@
                 },
                 "producer": {
                   "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
                   "type": [
                     "string",
                     "null"
@@ -3147,6 +3221,18 @@
                       "kind"
                     ],
                     "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "account_needed",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
                   }
                 ]
               },
@@ -3161,7 +3247,8 @@
                   "data-gov-tn",
                   "agridata",
                   "transport",
-                  "openculture"
+                  "openculture",
+                  "hdx"
                 ],
                 "type": "string"
               },
@@ -3319,6 +3406,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -3406,12 +3499,13 @@
       "additionalProperties": false,
       "properties": {
         "portal": {
-          "description": "Portal to query. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal to query. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all; `hdx` — The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.",
           "enum": [
             "data-gov-tn",
             "agridata",
             "transport",
             "openculture",
+            "hdx",
             null
           ],
           "type": [
@@ -3460,7 +3554,8 @@
                 "data-gov-tn",
                 "agridata",
                 "transport",
-                "openculture"
+                "openculture",
+                "hdx"
               ],
               "type": "string"
             },
@@ -3583,6 +3678,12 @@
                 },
                 "producer": {
                   "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
                   "type": [
                     "string",
                     "null"
@@ -3720,12 +3821,13 @@
           ]
         },
         "portal": {
-          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all; `hdx` — The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.",
           "enum": [
             "data-gov-tn",
             "agridata",
             "transport",
             "openculture",
+            "hdx",
             null
           ],
           "type": [
@@ -3912,7 +4014,8 @@
                 "data-gov-tn",
                 "agridata",
                 "transport",
-                "openculture"
+                "openculture",
+                "hdx"
               ],
               "type": "string"
             },
@@ -4036,6 +4139,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -4140,12 +4249,13 @@
           ]
         },
         "portal": {
-          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all; `hdx` — The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.",
           "enum": [
             "data-gov-tn",
             "agridata",
             "transport",
             "openculture",
+            "hdx",
             null
           ],
           "type": [
@@ -4215,7 +4325,8 @@
                 "data-gov-tn",
                 "agridata",
                 "transport",
-                "openculture"
+                "openculture",
+                "hdx"
               ],
               "type": "string"
             },
@@ -4355,6 +4466,12 @@
                     "null"
                   ]
                 },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_updated_at": {
                   "default": null,
                   "type": [
@@ -4465,12 +4582,13 @@
           ]
         },
         "portal": {
-          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all; `hdx` — The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.",
           "enum": [
             "data-gov-tn",
             "agridata",
             "transport",
             "openculture",
+            "hdx",
             null
           ],
           "type": [
@@ -4590,7 +4708,8 @@
                 "data-gov-tn",
                 "agridata",
                 "transport",
-                "openculture"
+                "openculture",
+                "hdx"
               ],
               "type": "string"
             },
@@ -4753,6 +4872,12 @@
                 },
                 "producer": {
                   "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
                   "type": [
                     "string",
                     "null"
@@ -4973,6 +5098,12 @@
                       "null"
                     ]
                   },
+                  "publisher_kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "source_updated_at": {
                     "default": null,
                     "type": [
@@ -5089,7 +5220,7 @@
       "readOnlyHint": true,
       "title": "Search Tunisian open data"
     },
-    "description": "Use this search whenever you can choose a portal, filter or page; `search` takes one query and is for clients that can only call `search` and `fetch`. Searches Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the other three; any result using one carries a caveat saying which of those it is. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this search whenever you can choose a portal, filter or page; `search` takes one query and is for clients that can only call `search` and `fetch`. Searches Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the others; any result using one carries a caveat saying which of those it is. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -5135,12 +5266,13 @@
           ]
         },
         "portal": {
-          "description": "Portal to search. Omit for this server's default portal (the national\ncatalog, which harvests the sector portals, where the server has it).\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal to search. Omit for this server's default portal (the national\ncatalog, which harvests the sector portals, where the server has it).\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all; `hdx` — The Humanitarian Data Exchange: international contributors' datasets on Tunisia, in English.",
           "enum": [
             "data-gov-tn",
             "agridata",
             "transport",
             "openculture",
+            "hdx",
             null
           ],
           "type": [
@@ -5149,7 +5281,7 @@
           ]
         },
         "query": {
-          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them. Write it in\nFrench or Arabic, translating English first: `eau` or `مياه`, not `water`.",
+          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them. Write it in\nFrench or Arabic, translating English first: `eau` or `مياه`, not `water`. On `hdx`\nwrite English.",
           "maxLength": 256,
           "type": [
             "string",
@@ -5165,7 +5297,7 @@
           ]
         },
         "spatial_name": {
-          "description": "Geographic name, matched exactly as the publisher wrote it: mostly French in the\npublisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for\nnationwide scope. A governorate is matched under its French and Arabic names and the\nspellings the catalogue used on 2026-12-11; a dataset filed under any other spelling\nis not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
+          "description": "Geographic name, matched exactly as the publisher wrote it: mostly French in the\npublisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for\nnationwide scope. A governorate is matched under its French and Arabic names and the\nspellings the catalogue used on 2026-12-11; a dataset filed under any other spelling\nis not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage elsewhere is\nunmeasured — see the caveat any filtered result carries. Not on `hdx`.",
           "maxLength": 256,
           "type": [
             "string",
@@ -5193,7 +5325,7 @@
           ]
         },
         "theme": {
-          "description": "Theme slug from `list_themes`, for example\n`agriculture-ressources-hydrauliques-et-peche-maritime`.",
+          "description": "Theme slug from `list_themes`, for example\n`agriculture-ressources-hydrauliques-et-peche-maritime`; on `hdx`, a topic such as `health`.",
           "maxLength": 256,
           "type": [
             "string",
@@ -5277,7 +5409,8 @@
                       "data-gov-tn",
                       "agridata",
                       "transport",
-                      "openculture"
+                      "openculture",
+                      "hdx"
                     ],
                     "type": "string"
                   },
@@ -5361,6 +5494,12 @@
                       },
                       "producer": {
                         "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "publisher_kind": {
                         "type": [
                           "string",
                           "null"
@@ -5460,7 +5599,8 @@
                 "data-gov-tn",
                 "agridata",
                 "transport",
-                "openculture"
+                "openculture",
+                "hdx"
               ],
               "type": "string"
             },
@@ -5592,6 +5732,12 @@
                 },
                 "producer": {
                   "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
                   "type": [
                     "string",
                     "null"

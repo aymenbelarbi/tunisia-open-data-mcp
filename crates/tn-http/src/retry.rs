@@ -176,6 +176,11 @@ impl RetryPolicy {
 /// does not fit. That is a weaker claim than a measurement and it is the true one.
 const DEFAULT_BUDGET_CONSIDERED: &[(&str, &str)] = &[
     (
+        "data.humdata.org",
+        "nothing has been observed failing. Its one documented refusal is HTTP 429, which the \
+         default already waits out.",
+    ),
+    (
         "catalog.data.gov.tn",
         "the national catalog, and the only host with a pinned TLS intermediate. Reachable \
          throughout; its recorded failures are certificate-chain problems, which no number \

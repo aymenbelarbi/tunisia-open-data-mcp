@@ -75,6 +75,7 @@ impl From<CkanError> for ToolFailure {
             CkanError::MissingResult { .. } => ToolErrorKind::UpstreamRejected,
             CkanError::Unsupported { .. } => ToolErrorKind::UnsupportedResource,
             CkanError::InvalidArgument { .. } => ToolErrorKind::InvalidArguments,
+            CkanError::OutOfScope { .. } => ToolErrorKind::NotFound,
             CkanError::UrlBuild { .. } => ToolErrorKind::Internal,
             // Handled above; the compiler cannot see that.
             CkanError::Http(_) => ToolErrorKind::PortalUnavailable,

@@ -26,7 +26,7 @@ use crate::rows;
 /// `NATIONAL_DATASTORE_COVERAGE` by [`instructions`], so the sentence cannot say something
 /// the profile does not.
 const INSTRUCTIONS: &str = "\
-Read-only access to Tunisian government open data across four CKAN portals.
+Read-only access to open data on Tunisia across five CKAN portals: four of the government, and `hdx`, where international organisations publish.
 
 Three things worth knowing before you start:
 
@@ -38,8 +38,8 @@ sentence naming the tool that reads it: `query_tabular_dataset` for DataStore ro
 `read_tabular_resource` for CSV, TSV, XLSX and XLS files, `read_pdf_resource` for a PDF's text.
 2. The national catalog (`data-gov-tn`) harvests the sector portals, so when a sector \
 portal is unreachable it usually holds a copy.
-3. Content is French and Arabic, and search matches words, not meanings: translate an \
-English query before searching. On 2026-12-11 `water` found no dataset on the national \
+3. Content is French and Arabic (English on `hdx`), and search matches words, not meanings: translate the \
+query before searching. On 2026-12-11 `water` found no dataset on the national \
 catalog where `eau` found 128 and `مياه` 43, and `rainfall` none on agridata where \
 `pluviométrie` found 92. A dataset carries `title` and the portal's `title_ar` field, but \
 some portals fill `title_ar` with French: its `title_ar_script` says which script the text is in.
@@ -310,7 +310,7 @@ fn instructions(portals: &[PortalId]) -> String {
     }
     let named: Vec<String> = portals.iter().map(|p| format!("`{p}`")).collect();
     let mut text = template.replacen(
-        "across four CKAN portals.",
+        "across five CKAN portals: four of the government, and `hdx`, where international organisations publish.",
         &format!(
             "on the {} CKAN portal{}. The family's other portals are served by \
              `tn-opendata-mcp`.",
@@ -843,12 +843,16 @@ impl CkanMcpServer {
         // — which is not the same as guaranteed, and the guarantee is what a
         // caller is entitled to.
         let mut clean = Sanitiser::new(Budget::default());
-        let themes: Vec<String> = client
-            .group_list()
-            .await?
-            .iter()
-            .map(|t| clean.text(t))
-            .collect();
+        // The exchange's groups are countries; its subjects are topics (#611).
+        let (action, listed) = if id == PortalId::Hdx {
+            (
+                "package_search",
+                client.distinct_values(catalog::TOPICS).await?,
+            )
+        } else {
+            ("group_list", client.group_list().await?)
+        };
+        let themes: Vec<String> = listed.iter().map(|t| clean.text(t)).collect();
         let envelope = note_portal_text(
             ResultEnvelope::for_portal(
                 ThemeList {
@@ -857,7 +861,7 @@ impl CkanMcpServer {
                     themes,
                 },
                 id.as_str(),
-                catalog::action_url(profile, "group_list"),
+                catalog::action_url(profile, action),
                 SystemClock.now_unix(),
             ),
             &clean,
@@ -931,7 +935,7 @@ impl CkanMcpServer {
             format, geographic scope and update frequency. Results say how many resources of each \
             dataset are DataStore-queryable, which decides how to read them next. Spatial and \
             temporal filters are sparsely populated on the national catalog and unmeasured on the \
-            other three; any result using one carries a caveat saying which of those it is."
+            others; any result using one carries a caveat saying which of those it is."
     )]
     pub async fn search_tunisian_open_data(
         &self,
@@ -1005,6 +1009,7 @@ impl CkanMcpServer {
         .map(|(field, _)| field)
         .collect();
 
+        let stated = catalog::stated_period(&package);
         let detail = DatasetDetail {
             portal: id,
             page_url: catalog::dataset_page(profile, &name),
@@ -1017,7 +1022,7 @@ impl CkanMcpServer {
             notes_ar,
             notes_ar_script,
             organization: clean.optional(package.organization.as_ref().map(|o| o.name.as_str())),
-            themes: package.groups.iter().map(|g| clean.text(&g.name)).collect(),
+            themes: catalog::themes(&package, profile, &mut clean),
             tags: package.tags.iter().map(|t| clean.text(&t.name)).collect(),
             license: clean.optional(
                 package
@@ -1029,9 +1034,11 @@ impl CkanMcpServer {
             last_modified: clean.optional(package.metadata_modified.as_deref()),
             spatial_geo_level: clean.optional(package.spatial_geo_level.as_deref()),
             spatial_geo_name: clean.optional(package.spatial_geo_name.as_deref()),
-            temporal_start_date: clean.optional(package.temporal_start_date.as_deref()),
-            temporal_end_date: clean.optional(package.temporal_end_date.as_deref()),
-            temporal_frequency: clean.optional(package.temporal_frequency.as_deref()),
+            temporal_start_date: clean.optional(stated.start.as_deref()),
+            temporal_end_date: clean.optional(stated.end.as_deref()),
+            temporal_frequency: clean.optional(stated.frequency.as_deref()),
+            stated_source: clean.optional(catalog::own_text(&package, "dataset_source")),
+            stated_caveats: clean.optional(catalog::own_text(&package, "caveats")),
             queryable_resource_count: queryable,
             resources,
         };
@@ -1048,6 +1055,9 @@ impl CkanMcpServer {
             &clean,
         );
         if let Some(caveat) = tn_mcp_common::no_arabic_letters_caveat(&missing) {
+            envelope = envelope.with_caveat(caveat);
+        }
+        if let Some(caveat) = catalog::other_countries_caveat(&package, profile) {
             envelope = envelope.with_caveat(caveat);
         }
         // A copy is presented as the dataset asked about unless it says it is one, and the
@@ -2115,6 +2125,12 @@ pub struct DatasetDetail {
     /// Update frequency.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub temporal_frequency: Option<String>,
+    /// Who collected the data, when the record names them apart from the publisher.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stated_source: Option<String>,
+    /// What the publisher says limits the data, when the record has such a note.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stated_caveats: Option<String>,
     /// How many resources have queryable rows.
     pub queryable_resource_count: usize,
     /// Every resource, with an `access` sentence naming the next tool.
@@ -2313,6 +2329,8 @@ impl CkanMcpServer {
 #[cfg(test)]
 mod output_schema;
 
+#[cfg(test)]
+mod exchange;
 #[cfg(test)]
 mod request_ceilings;
 
@@ -2665,7 +2683,7 @@ pub(crate) mod tests {
         let Json(envelope) = server.list_portals().await.expect("answers");
         assert_eq!(asked.elapsed(), FIRST_CHECKS_WAIT);
 
-        assert_eq!(envelope.data.len(), 4);
+        assert_eq!(envelope.data.len(), PortalId::ALL.len());
         for report in &envelope.data {
             assert_eq!(report.reachability, Reachability::Connecting);
             assert!(!report.available);

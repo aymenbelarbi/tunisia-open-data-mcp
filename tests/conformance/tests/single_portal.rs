@@ -90,8 +90,8 @@ async fn a_single_portal_binary_describes_only_its_portal() {
             .instructions
             .expect("instructions");
         assert!(
-            !instructions.contains("across four CKAN portals"),
-            "{name} claims four portals"
+            !instructions.contains("across five CKAN portals"),
+            "{name} claims every portal"
         );
         assert!(
             instructions.contains(&format!("`{portal}`")),

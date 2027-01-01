@@ -247,6 +247,14 @@ that withdraws a dataset leaves no copy here. If you need to reproduce a result,
 answer envelope, which carries the source and the retrieval time. Each server's instructions
 state this as "Current view only" (#373).
 
+### The Humanitarian Data Exchange is read for Tunisia, without its maps
+
+Of its 1,082 files on Tunisia (2027-01-01), the 417 GeoTIFF images and the other map formats are not read,
+and neither are files on hosts outside the list in
+[MCP-19](../02-server-specs/MCP-19-humanitarian-data-exchange-19.md#12-what-is-not-read). Its table queries
+need an account, so its files are downloaded whole. 63 of its 161 datasets cover other countries too: the
+answer says so, and the rows of Tunisia have to be taken out.
+
 ### Scanned PDFs cannot be read, and a third of a recent sample were scans
 
 `read_pdf_resource` extracts text from PDFs that have a text layer. Two samples of the
@@ -443,7 +451,7 @@ to list its resources, then `read_tabular_resource` on the resource (decision 10
 ### A single-portal binary still lists every portal in the `portal` argument
 
 `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` serve one
-portal each, but the `portal` argument of their tools still names all four. The argument's
+portal each, but the `portal` argument of their tools still names all five. The argument's
 text tells the model to omit it for the server's default, and a portal the binary does not
 serve is refused with "portal `x` is not served here: this server fronts `y`". The enum is
 not restricted per binary, on purpose: the argument types are shared with the bundle, the

@@ -1,6 +1,6 @@
 //! Bundled MCP server for the Tunisian government open-data portals.
 //!
-//! This is the default artifact, serving all four CKAN portals from one
+//! This is the default artifact, serving all five CKAN portals from one
 //! process. That matters beyond convenience: because the national catalog
 //! harvests the sector portals, when one portal is down the error can name the
 //! national catalog as a place to try, which a single-portal binary cannot. The

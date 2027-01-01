@@ -772,7 +772,27 @@ mod tests {
             TlsProfile::Standard,
             "ordinary chain; characterised 2026-08-06 over HTTPS without incident",
         ),
+        (
+            "data.humdata.org",
+            TlsProfile::Standard,
+            "ordinary chain; read by the live suite of tn-ckan-server, 2027-01-01",
+        ),
         // --- Resource-download hosts ---------------------------------------
+        (
+            "s3.us-east-1.amazonaws.com",
+            TlsProfile::Standard,
+            "ordinary chain; read by the live suite of tn-ckan-server, 2027-01-01",
+        ),
+        (
+            "firms.modaps.eosdis.nasa.gov",
+            TlsProfile::Standard,
+            "ordinary chain; read by the live suite of tn-ckan-server, 2027-01-01",
+        ),
+        (
+            "hot.storage.heigit.org",
+            TlsProfile::Standard,
+            "ordinary chain; read by the live suite of tn-ckan-server, 2027-01-01",
+        ),
         (
             "data.transport.tn",
             TlsProfile::TunTrust,

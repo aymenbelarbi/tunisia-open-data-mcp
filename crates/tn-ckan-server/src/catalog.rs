@@ -105,13 +105,14 @@ pub struct SearchArgs {
     /// `pêche` and `peche` find different datasets — so a common catalogue word
     /// is searched under every spelling the catalogues use, listed in the
     /// result's `spellings_searched`; write accents where you know them. Write it in
-    /// French or Arabic, translating English first: `eau` or `مياه`, not `water`.
+    /// French or Arabic, translating English first: `eau` or `مياه`, not `water`. On `hdx`
+    /// write English.
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
 
     /// Theme slug from `list_themes`, for example
-    /// `agriculture-ressources-hydrauliques-et-peche-maritime`.
+    /// `agriculture-ressources-hydrauliques-et-peche-maritime`; on `hdx`, a topic such as `health`.
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub theme: Option<String>,
@@ -137,8 +138,8 @@ pub struct SearchArgs {
     /// publisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for
     /// nationwide scope. A governorate is matched under its French and Arabic names and the
     /// spellings the catalogue used on 2026-12-11; a dataset filed under any other spelling
-    /// is not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is
-    /// unmeasured — see the caveat any filtered result carries.
+    /// is not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage elsewhere is
+    /// unmeasured — see the caveat any filtered result carries. Not on `hdx`.
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub spatial_name: Option<String>,
@@ -292,10 +293,29 @@ fn build_filters_for(
 ) -> Result<(Vec<String>, Vec<Caveat>), ToolFailure> {
     let mut filters = Vec::new();
     let mut caveats = Vec::new();
+    let exchange = profile.id == PortalId::Hdx;
+
+    if exchange {
+        for (name, given) in [
+            ("spatial_name", &args.spatial_name),
+            ("spatial_level", &args.spatial_level),
+            ("temporal_frequency", &args.temporal_frequency),
+        ] {
+            if given.is_some() {
+                return Err(ToolFailure::invalid_arguments(format!(
+                    "`{name}` is a field of the government catalogues; the records of `hdx` do \
+                     not have it. Put the place in `query`, or narrow with `theme`."
+                )));
+            }
+        }
+    }
 
     // A theme is a CKAN group slug, so it validates like any other name — and
-    // it is interpolated into a query string, so it must.
-    if let Some(theme) = &args.theme {
+    // it is interpolated into a query string, so it must. The exchange's groups are
+    // countries; its subjects are topics, which are free text and go the way of tags.
+    if let Some(theme) = args.theme.as_ref().filter(|_| exchange) {
+        filters.push(topic(theme)?);
+    } else if let Some(theme) = &args.theme {
         validate::ckan_name(theme).map_err(|e| {
             ToolFailure::new(
                 ToolErrorKind::InvalidArguments,
@@ -329,13 +349,11 @@ fn build_filters_for(
             )));
         }
         for tag in tags {
-            let cleaned = tag.trim().replace(['"', '\\'], "");
-            if cleaned.is_empty() {
-                return Err(ToolFailure::invalid_arguments(
-                    "an empty tag matches nothing; leave it out",
-                ));
-            }
-            filters.push(format!("tags:\"{cleaned}\""));
+            filters.push(if exchange {
+                topic(tag)?
+            } else {
+                format!("tags:\"{}\"", quotable(tag)?)
+            });
         }
     }
 
@@ -387,6 +405,26 @@ fn build_filters_for(
     sparse("temporal_frequency", &args.temporal_frequency, &mut filters);
 
     Ok((filters, caveats))
+}
+
+/// A tag or a topic without the two characters that could end its quotation marks.
+fn quotable(text: &str) -> Result<String, ToolFailure> {
+    let cleaned = text.trim().replace(['"', '\\'], "");
+    if cleaned.is_empty() {
+        return Err(ToolFailure::invalid_arguments(
+            "an empty tag matches nothing; leave it out",
+        ));
+    }
+    Ok(cleaned)
+}
+
+/// The field the Humanitarian Data Exchange indexes its topics under. Its `tags` field is
+/// empty: on 2027-01-01 `tags:"health"` found none of its Tunisian datasets and this field 30.
+pub(crate) const TOPICS: &str = "vocab_Topics";
+
+/// The filter for one topic of the Humanitarian Data Exchange.
+fn topic(text: &str) -> Result<String, ToolFailure> {
+    Ok(format!("{TOPICS}:\"{}\"", quotable(text)?))
 }
 
 /// The names a governorate is filed under, quoted, when `field` is the place name and
@@ -565,7 +603,7 @@ fn summarise(package: &Package, profile: &PortalProfile, clean: &mut Sanitiser) 
         title_ar_script,
         notes: clean.optional(package.notes.as_deref()),
         organization: clean.optional(package.organization.as_ref().map(|o| o.name.as_str())),
-        themes: package.groups.iter().map(|g| clean.text(&g.name)).collect(),
+        themes: themes(package, profile, clean),
         formats,
         resource_count: package.resources.len(),
         datastore_resource_count: package
@@ -574,7 +612,7 @@ fn summarise(package: &Package, profile: &PortalProfile, clean: &mut Sanitiser) 
             .filter(|r| r.datastore_active)
             .count(),
         spatial_name: clean.optional(package.spatial_geo_name.as_deref()),
-        temporal_frequency: clean.optional(package.temporal_frequency.as_deref()),
+        temporal_frequency: clean.optional(stated_period(package).frequency.as_deref()),
         last_modified: clean.optional(package.metadata_modified.as_deref()),
         terms: record_terms(profile.id.as_str(), package, clean),
     }
@@ -628,10 +666,118 @@ pub(crate) fn with_package_period(
     package: &Package,
     clean: &mut Sanitiser,
 ) -> tn_mcp_common::terms::SourceTerms {
-    let start = clean.optional(package.temporal_start_date.as_deref());
-    let end = clean.optional(package.temporal_end_date.as_deref());
-    let frequency = clean.optional(package.temporal_frequency.as_deref());
+    let stated = stated_period(package);
+    let start = clean.optional(stated.start.as_deref());
+    let end = clean.optional(stated.end.as_deref());
+    let frequency = clean.optional(stated.frequency.as_deref());
     terms.with_period(start.as_deref(), end.as_deref(), frequency.as_deref())
+}
+
+/// A period and an update frequency as a record states them.
+#[derive(Debug, Default)]
+pub(crate) struct StatedPeriod {
+    pub start: Option<String>,
+    pub end: Option<String>,
+    pub frequency: Option<String>,
+}
+
+/// What a record states of its period, in either of the two forms the portals use: the
+/// government catalogues' three fields, or the Humanitarian Data Exchange's
+/// `dataset_date: "[start TO end]"` and `data_update_frequency`, a number of days.
+///
+/// The two dates are its own text. An end of `*` is an open one, so there is none to give. The
+/// exchange's documentation gives `0` as live, `-1` as never and `-2` as needed.
+pub(crate) fn stated_period(package: &Package) -> StatedPeriod {
+    let mut stated = StatedPeriod {
+        start: package.temporal_start_date.clone(),
+        end: package.temporal_end_date.clone(),
+        frequency: package.temporal_frequency.clone(),
+    };
+    if let Some((start, end)) = own_text(package, "dataset_date")
+        .and_then(|d| d.strip_prefix('[')?.strip_suffix(']')?.split_once(" TO "))
+    {
+        let date = |d: &str| (d != "*").then(|| d.to_owned());
+        stated.start = stated.start.or_else(|| date(start));
+        stated.end = stated.end.or_else(|| date(end));
+    }
+    if stated.frequency.is_none() {
+        stated.frequency = own_text(package, "data_update_frequency")
+            .and_then(|days| days.parse::<i32>().ok())
+            .and_then(|days| match days {
+                -2 => Some("as needed".to_owned()),
+                -1 => Some("never".to_owned()),
+                0 => Some("live".to_owned()),
+                1 => Some("every day".to_owned()),
+                2.. => Some(format!("every {days} days")),
+                _ => None,
+            });
+    }
+    stated
+}
+
+/// A text field that only some portals' records have, when it says something.
+pub(crate) fn own_text<'a>(package: &'a Package, field: &str) -> Option<&'a str> {
+    package
+        .extra
+        .get(field)?
+        .as_str()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+}
+
+/// What `theme` filters on at this portal: its groups, or the exchange's topics, whose groups
+/// are the countries a dataset covers.
+pub(crate) fn themes(
+    package: &Package,
+    profile: &PortalProfile,
+    clean: &mut Sanitiser,
+) -> Vec<String> {
+    if profile.id == PortalId::Hdx {
+        package.tags.iter().map(|t| clean.text(&t.name)).collect()
+    } else {
+        package.groups.iter().map(|g| clean.text(&g.name)).collect()
+    }
+}
+
+/// For a dataset of the exchange that covers other countries too: how many, so that its rows
+/// are not taken for Tunisia's.
+pub(crate) fn other_countries_caveat(package: &Package, profile: &PortalProfile) -> Option<Caveat> {
+    let covered = package.groups.len();
+    (profile.id == PortalId::Hdx && covered > 1).then(|| Caveat::PartialCoverage {
+        detail: format!(
+            "this dataset covers {covered} countries or areas, Tunisia among them. Take the \
+             rows of Tunisia (often coded TUN) before quoting a figure as Tunisian."
+        ),
+    })
+}
+
+/// Why the portal itself keeps a file from being read, when its record says so.
+pub(crate) fn withheld_by_portal(resource: &Resource) -> Option<&'static str> {
+    let marked = |field: &str| {
+        resource
+            .extra
+            .get(field)
+            .and_then(serde_json::Value::as_bool)
+            == Some(true)
+    };
+    if marked("microdata") {
+        Some(
+            "The portal marks this file as microdata, records of persons. This server does not \
+             open such a file.",
+        )
+    } else if marked("in_quarantine") {
+        Some("The portal holds this file back for review, so it cannot be downloaded now.")
+    } else {
+        None
+    }
+}
+
+/// Refuse a file its portal keeps back, before anything is fetched.
+pub(crate) fn check_not_withheld(resource: &Resource) -> Result<(), ToolFailure> {
+    withheld_by_portal(resource).map_or(Ok(()), |why| {
+        Err(ToolFailure::new(ToolErrorKind::UnsupportedResource, why)
+            .suggesting("Look for another file of the same dataset with `get_dataset_metadata`."))
+    })
 }
 
 /// [`record_terms`] from the pieces, so a tool that holds a resource and its parent can
@@ -767,12 +913,17 @@ pub async fn search(
     if returned == 0
         && offset == 0
         && result.results.is_empty()
-        && let Some(hint) = args
-            .query
-            .as_deref()
-            .and_then(tn_mcp_common::no_match_caveat)
+        && let Some(text) = args.query.as_deref()
     {
-        caveats.push(hint);
+        if profile.is_in_english() {
+            caveats.push(Caveat::PartialCoverage {
+                detail: "No dataset matched the text. This catalogue is written in English and a \
+                         query matches words, not meanings: search in English, with fewer words."
+                    .to_owned(),
+            });
+        } else {
+            caveats.extend(tn_mcp_common::no_match_caveat(text));
+        }
     }
     if clean.changed() {
         caveats.push(Caveat::PartialCoverage {
@@ -1006,6 +1157,9 @@ pub(crate) fn not_retrievable_hint(host: &str, why: &str) -> String {
 /// This is the sentence that decides the model's next call, so it names a tool
 /// rather than describing a situation.
 pub(crate) fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String {
+    if let Some(why) = withheld_by_portal(resource) {
+        return why.to_owned();
+    }
     if resource.datastore_active {
         return "Rows are queryable directly: use `query_tabular_dataset` with this \
                 resource_id."

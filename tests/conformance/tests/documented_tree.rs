@@ -419,9 +419,9 @@ fn the_crate_layers_picture_draws_the_declared_graph() {
 /// The README's portal sizes and their dates (the table under `## The portals`) are the ones
 /// `PortalProfile` holds.
 ///
-/// # Scope: four of the seven rows, and saying so is half the guard
+/// # Scope: the rows of the CKAN portals, and saying so is half the guard
 ///
-/// Only the four CKAN portals have a `PortalId`, so only those four have a typed source to
+/// Only the CKAN portals have a `PortalId`, so only those have a typed source to
 /// be checked against. The INS, environment and interior rows are measured facts with no
 /// profile behind them — nothing here can check them, and a guard whose scope is unstated is
 /// a guard a reader over-trusts. That failure has already been found twice in this
@@ -480,9 +480,10 @@ fn the_portal_sizes_and_their_dates_match_the_profile() {
     }
 
     assert_eq!(
-        checked, 4,
-        "expected to check the four portals that have a PortalId; the other three rows in \
-         § 8 have no typed source and are out of scope by construction"
+        checked,
+        PortalId::ALL.len(),
+        "expected to check every portal that has a PortalId; the other rows have no typed \
+         source and are out of scope by construction"
     );
 }
 

@@ -83,7 +83,7 @@ has the full table of failures. Know this one before you start:
 
 ## Which binary to run
 
-Run `tn-opendata-mcp`. It serves all four CKAN portals from one process and can often answer
+Run `tn-opendata-mcp`. It serves all five CKAN portals from one process and can often answer
 from the national catalog's copy when one portal is down. The other programs are in the
 [top-level README](../../README.md#which-program-to-install).
 

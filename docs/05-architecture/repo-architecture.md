@@ -60,8 +60,8 @@ There is no `output/` directory. Release artifacts are produced into `dist/` by
 | D. Binaries | Process entry points; portal selection only | `servers/*` |
 | E. Tests, docs, release | Conformance, fixtures, specs, packaging | `tests/`, `docs/`, `scripts/`, `.github/` |
 
-Layer C is not uniform, and that is deliberate. The four CKAN portals differ only by
-profile, so one server crate serves all four. INS and the environment ministry each have
+Layer C is not uniform, and that is deliberate. The five CKAN portals differ only by
+profile, so one server crate serves all of them. INS and the environment ministry each have
 a single consumer, so their tools live in their own client crate rather than in a
 one-portal server crate that would exist only for symmetry.
 
@@ -82,7 +82,7 @@ one-portal server crate that would exist only for symmetry.
 | `tn-html-crawl` | HTML discovery and crawling for the Tunisian portals that expose no API (CakePHP, Django, TYPO3), and the environment and interior MCP servers built on them. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-ins-client` | Plain-XML-over-HTTP client for the INS Prognoz statistics portal, XXE-safe by construction, and the MCP server built on it. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
 | `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-http`, `tn-observability` |
-| `tn-ckan-server` | The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Four portals share one implementation. | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
+| `tn-ckan-server` | The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Five portals share one implementation. | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-publications` | Tunisian public bodies that publish files on their own sites: which publications there are, how their tables and texts are read, and the MCP server that answers from them. | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 <!-- derived-crates:end -->
 
@@ -134,7 +134,7 @@ MCP-06 (interior) is built: `tn-interieur-mcp` landed in M5. No binary exists fo
 
 ## 5. Binary strategy
 
-Both shapes ship, from one workspace. `tn-opendata-mcp` bundles the four CKAN portals and
+Both shapes ship, from one workspace. `tn-opendata-mcp` bundles the five CKAN portals and
 is the default artifact. `tn-datagovtn-mcp` (`catalog.data.gov.tn`), `tn-agridata-mcp`
 (`catalog.agridata.tn`), `tn-transport-mcp` (`catalogue-data.transport.tn`) and
 `tn-openculture-mcp` (`www.openculture.gov.tn`) are the same implementation pinned to one
@@ -319,7 +319,7 @@ in required CI: several portals are measurably flaky and would produce false fai
 <!-- derived-fixtures:start -->
 ```text
 fixtures/
-├── ckan/     18 files
+├── ckan/     24 files
 ├── csv/      2 files
 ├── html/     2 files
 ├── http/     1 file
