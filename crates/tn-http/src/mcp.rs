@@ -174,7 +174,7 @@ impl From<&HttpError> for ToolFailure {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used)]
+    #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
     use super::*;
 
@@ -228,6 +228,42 @@ mod tests {
         );
         assert!(!message.contains("secret-looking-query"), "{message}");
         assert!(!message.contains("http://"), "{message}");
+    }
+
+    /// On 2027-01-01 five sites answered in Tunis and nowhere abroad, where that looks like an
+    /// outage. Only a Tunisian site can be closed that way.
+    #[tokio::test]
+    async fn no_answer_from_a_tunisian_site_says_that_it_may_answer_in_tunisia_only() {
+        for (host, says_so) in [
+            ("www.finances.gov.tn", true),
+            ("data.humdata.org", false),
+            ("example.tn.org", false),
+        ] {
+            let HttpError::Transport {
+                attempts, source, ..
+            } = a_timed_out_request().await
+            else {
+                panic!("the listener never answers");
+            };
+            let failure = ToolFailure::from(HttpError::Transport {
+                host: host.to_owned(),
+                attempts,
+                source,
+            });
+            let message = failure.message();
+            assert_eq!(
+                message.contains("answer only inside Tunisia"),
+                says_so,
+                "{message}"
+            );
+            // The drift report and CONTRIBUTING read these words.
+            assert!(
+                message.starts_with(&format!(
+                    "transport failure contacting {host} after 1 attempt(s)"
+                )),
+                "{message}"
+            );
+        }
     }
 
     /// A redirect refused by the allowlist is our decision, and must read as one.

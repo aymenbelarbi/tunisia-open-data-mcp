@@ -18,7 +18,7 @@ The rule: no spec may state a base URL that is not listed as verified here.
 - [Transport security per host](#transport-security-per-host)
 - [Maintainer note](#maintainer-note)
 
-![Five server programs cover the seven portals and one ministry's site. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of two ministries and an observatory. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, and the wholesale food prices and daily rainfall on the agriculture observatory's. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Verified CKAN bases
 
@@ -26,7 +26,7 @@ The rule: no spec may state a base URL that is not listed as verified here.
 |---|---|---|---|
 | data.gov.tn | `https://catalog.data.gov.tn/api/3/action/` | 2.9.7 | 2,953 (2026-12-21) |
 | agridata | `https://catalog.agridata.tn/api/3/action/` | 2.10.4 | 1,167 (2026-12-21) |
-| transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 (2026-08-01; not answering since 2026-10-12) |
+| transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 (2026-08-01; not answering since 2026-10-12, in Tunis either on 2027-01-01) |
 | openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 (2026-12-21) |
 | hdx | `https://data.humdata.org/api/3/action/`, always with `groups:"tun"` | 2.11.7 | 161 on Tunisia (2027-01-01) |
 
@@ -224,9 +224,10 @@ State on 2026-12-21, from 23:06 to 23:15 UTC: every POST to `/WebApi/`, on all f
 answered `IncorrectRequest`, including a body that is not XML and an empty body. The web pages
 `/`, `/en`, `/fr`, `/en/Api` and `/fr/DataAnalysis` answered 403 or 404.
 `GET /WebApi/GetStructure` still answered `Method not allowed`, so the `GET` check above passes
-while no data can be read. The cause is at the portal and not in the request. No network in
-Tunisia was tried
+while no data can be read. The cause is not in the request
 ([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
+On 2027-01-01 `/`, `/en/Api` and `/fr/DataAnalysis` answered 200 in Tunis and nothing abroad; no POST was
+tried in Tunisia ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 4).
 
 While the portal refuses and no cached catalogue is left, `tn-ins-mcp` answers the cube listing
 and description from the catalogue it recorded on 2026-08-02

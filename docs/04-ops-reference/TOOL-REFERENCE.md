@@ -1177,8 +1177,10 @@ catalogue it recorded from the portal on 2026-08-02: 78 cubes with their dimensi
 declared periods, and no observation
 ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). It remembers
 the failure for 60 seconds and answers from the recording at once in that time. On 2026-12-21
-the portal refused every request
+the portal refused every request from abroad
 ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
+Whether it serves its data inside Tunisia has not been tried
+([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md)).
 
 | Tool | What it does then |
 |---|---|
@@ -1251,7 +1253,7 @@ total.
 
 ### Worked examples for the new arguments
 
-The portal refused every request on 2026-12-21, so these calls were not run against it. The
+The portal refused every request from abroad on 2026-12-21, so these calls were not run against it. The
 figures quoted are from the portal answers recorded in
 [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 5.
 

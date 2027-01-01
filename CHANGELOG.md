@@ -12,6 +12,7 @@ number each one carried before.
 
 ### Added
 
+- `scripts/probe-from-tunisia.py` asks each source from a network in Tunisia and from France, and prints which answered (#553).
 - The Humanitarian Data Exchange: 161 datasets on Tunisia from the United Nations, the World Bank and others, such as refugees since 1951, rainfall by area and daily port traffic. `tn-opendata-mcp` reads it as `portal="hdx"`, and `search` covers it. Its texts are English, so search in English (#611).
 - Every result says what kind of publisher it comes from, in `source.terms.publisher_kind` (#611).
 - The wholesale prices of fruit, vegetables and fish at Bir El Kassaa, the market near Tunis, for 46 months from July 2021 to July 2026: the average price, the quantity and the days a product was seen, each beside the same month of the year before. `read_publication_table` takes `publication="onagri/wholesale-prices"` and a month such as `issue="2026-07"`. The agriculture observatory publishes them as web pages. Each printed change is checked against its two values, and a file whose layout changed is refused (#569, #589).
@@ -22,6 +23,8 @@ number each one carried before.
 
 ### Fixed
 
+- A Tunisian site that gives no answer is no longer reported as if it were down. The error says that some sites answer only inside Tunisia: on 2027-01-01 the national catalogue, the statistics, environment and energy sites and the finance ministry's answered a probe in Tunis and none abroad ([measured](docs/07-reference/REVERIFY-2027-01-01.md)) (#553).
+- README, known limitations, portal matrix, specifications, runbooks and website said of such sites that they refuse or do not answer. They now say from where. The transport portal does not answer in Tunis either (OA-22) (#553).
 - PDFs whose Arabic is drawn in a font of the family Sultan can be read. These fonts store Arabic letters under Latin signs, so `الولاية` came as `íè÷çÖ]`. Every program that reads PDFs gains from it: 94 of the 125 short rainfall lists of 2026 had no names of stations before (#657).
 - A decimal comma or point that a PDF draws after the digits around it is put where the page shows it: `7,5` came as `75,` in one rainfall list (#657).
 

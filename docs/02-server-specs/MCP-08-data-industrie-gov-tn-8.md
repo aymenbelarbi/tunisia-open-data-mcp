@@ -15,7 +15,7 @@ dated evidence behind that decision, and the condition that reopens it.
 | Platform | Not CKAN, and not reachable. Recorded 2026-08-01 as Drupal 7 with a dead database; on 2026-08-17 the cause is no longer observable: every path returns a generic 503 maintenance page with no Drupal fingerprint (see § 2) |
 | Program | None. The name `tn-industrie-mcp` was planned; no such crate exists and `servers/` holds no such binary |
 | Dependency model | None: nothing is built against this portal |
-| Status | Parked. Verified unusable 2026-08-01; still HTTP 503 on the weekly check of 2026-12-11 (`industrie_still_answers_only_503`, [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 1), and a direct request on 2026-12-21 answered 503 with the maintenance page ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 3) |
+| Status | Parked. In Tunis it answered 503 too, on 2027-01-01 ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 3). Verified unusable 2026-08-01; still HTTP 503 on the weekly check of 2026-12-11 (`industrie_still_answers_only_503`, [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 1), and a direct request on 2026-12-21 answered 503 with the maintenance page ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 3) |
 | Supported access path | The industrie datasets harvested into `catalog.data.gov.tn` (280 on a full-text count of `text:industrie`, 221 under the organisation `ministere-industrie`, measured 2026-08-17; see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md), the MCP-08 entry), served by MCP-01 |
 
 ## Contents
