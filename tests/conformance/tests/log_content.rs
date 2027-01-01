@@ -311,6 +311,24 @@ fn every_field_of_the_edge_events_is_named_on_the_page() {
         .nth(1)
         .expect("fields section");
     let mut seen = 0;
+    // The section has two tables. The first has a row per event and lists the fields in its last
+    // cell; the one under `| Field |` explains the fields and names one in each first cell.
+    let (events, explained) = events
+        .split_once("\n| Field | What it holds |\n")
+        .expect("the table that explains the fields");
+    for name in explained
+        .lines()
+        .skip_while(|l| l.starts_with("|---"))
+        .take_while(|l| l.starts_with("| `"))
+        .filter_map(|l| l.split('`').nth(1))
+    {
+        seen += 1;
+        assert!(
+            table.contains(&format!("`{name}`")),
+            "the explained edge field `{name}` is not on {PAGE}"
+        );
+    }
+    assert!(seen >= 4, "too few explained fields were read ({seen})");
     for row in events.lines().filter(|l| l.starts_with("| `")) {
         // The last cell lists the fields; every backticked word in it is a field name.
         let cell = row.trim_end_matches('|').rsplit('|').next().unwrap_or("");
@@ -333,5 +351,5 @@ fn every_field_of_the_edge_events_is_named_on_the_page() {
             );
         }
     }
-    assert!(seen >= 8, "too few edge fields were read ({seen})");
+    assert!(seen >= 12, "too few edge fields were read ({seen})");
 }

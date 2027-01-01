@@ -74,10 +74,10 @@ times, and waits up to 20 seconds between tries.
 
 Six records do not need a program ([`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) § MCP-09).
 
-| Look again when | How it is watched |
+| Revisit | How it is watched, each week |
 |---|---|
-| `?status=open` returns an entry | `registre_still_lists_nothing_open_and_almost_nothing_at_all` in `parked_live.rs`, each week |
-| it passes about fifty entries that are not tests | the same check |
+| when `?status=open` returns an entry | `registre_still_lists_nothing_open_and_almost_nothing_at_all` in `parked_live.rs` |
+| when it passes about fifty entries that are not tests | `registre_still_lists_nothing_open_and_almost_nothing_at_all` |
 
 A week without an answer proves nothing and is skipped. An answer the check cannot read is a failure.
 

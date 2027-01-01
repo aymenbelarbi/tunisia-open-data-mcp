@@ -183,7 +183,7 @@ stable.
 
 ![One bar for the 5,241 resources of the national catalogue on 21 December 2026. 215 of them, 4.1 percent, can be queried as rows. The other 5,026 are files that have to be downloaded and read.](../assets/diagrams/national-rows-share.svg)
 
-215 of 5,241 resources (4.1%) are `datastore_active`, counted over every resource on 2026-12-21. So a tool
+215 of 5,241 resources (4.1%) are `datastore_active`. That counts every resource on 2026-12-21. So a tool
 checks each resource, and a file is the usual case, not the exception.
 
 ### Files dominate the catalogue
