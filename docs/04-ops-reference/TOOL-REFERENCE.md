@@ -83,6 +83,10 @@ tool list for five minutes.
 | "How much tax did the state collect from January to November 2025?" | `read_publication_table` with `issue` | Finance ministry |
 | "For which months is there a budget bulletin?" | `list_publication_issues` | Finance ministry |
 | "What does article 18 of the finance law of 2027 say?" | `read_publication_text` with `issue` and `find` | Finance ministry |
+| "How large was the energy deficit at the end of October 2026?" | `read_publication_table` with `energiemines/monthly-report` | Energy ministry |
+| "What did tomatoes cost at the wholesale market in July 2026?" | `read_publication_table` with `onagri/wholesale-prices` and `find` | Agriculture observatory |
+| "How much rain has the country had since September, against the usual?" | `read_publication_table` with `onagri/daily-rainfall` | Agriculture observatory |
+| "How many water cuts did people report in November 2026?" | `read_publication_text` with `watchwater/monthly-alerts` and `issue` | Water observatory, not official |
 | "How much olive oil did Tunisia export to Spain in January 2026?" | `get_foreign_trade` | Statistics institute; `eurostat/trade` has what Spain recorded |
 | "What was the euro worth on 23 December 2026?" | `read_publication_table` with `bct/daily-rates` and `issue` | Central Bank |
 | "Which public tenders for insurance are open?" | `search_public_procurement` | Procurement portal |

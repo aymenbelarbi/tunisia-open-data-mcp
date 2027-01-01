@@ -20,7 +20,7 @@ Ask an AI assistant about Tunisian government open data, and get answers that na
 
 | | |
 |---|---|
-| **What it is** | Nine small programs called MCP servers. The Model Context Protocol (MCP) is an open standard for giving an assistant tools, and the assistant can be Claude Desktop, Claude Code, Cursor or any other program that speaks it. The assistant starts a server on your computer and calls its tools to read seven public portals, the sites of the finance and energy ministries and of the agriculture observatory, and what international organisations publish about Tunisia. |
+| **What it is** | Nine small programs called MCP servers. The Model Context Protocol (MCP) is an open standard for giving an assistant tools, and the assistant can be Claude Desktop, Claude Code, Cursor or any other program that speaks it. The assistant starts a server on your computer and calls its tools to read seven public portals, the files that the finance and energy ministries, the Central Bank, the procurement authority, the statistics institute and the agriculture observatory put on their own sites, and what international organisations, partner countries and one citizens' water observatory publish about Tunisia. |
 | **What you get** | Answers that name their source. Every result carries the data, the portal and the exact call it came from, when it was fetched, the terms the source states and any caveats. |
 | **How much data** | When [counted in 2026](#the-portals) the portals held roughly **5,000 datasets** and **78 statistical cubes** (tables of official statistics). |
 | **What it needs** | One program and one entry in the assistant's configuration. No account, no key and no port. |
@@ -33,7 +33,7 @@ Questions you can ask:
 - "Find datasets about water resources, and show me the rows of one."
 - "What was Tunisia's population each year from 2000 to 2014?"
 - "How large was the state budget deficit in 2025, and what does the 2026 budget plan?"
-- "How many delegations does each governorate have?"
+- "How much extra virgin olive oil did Spain record from Tunisia in each month of 2024?"
 - "How much customs duty had come in by the end of December 2025, and how much a year before?"
 
 <!-- release-status:start -->
@@ -59,7 +59,7 @@ Its release page may not be published yet: publishing the page is a step the rep
 ## Start in four steps
 
 Install `tn-opendata-mcp`, add one entry to your assistant's configuration, check that the assistant lists the tools, and ask *"Which Tunisian open-data portals can you reach?"*
-`tn-opendata-mcp` reads four of the portals and is the server most people want; the others
+`tn-opendata-mcp` reads four of the portals and the Humanitarian Data Exchange, and is the server most people want; the others
 are under [Which program to install](#which-program-to-install). New to MCP? [What MCP is](docs/04-ops-reference/USER-GUIDE.md#what-mcp-is) explains it in one page.
 
 ![Three ways to install, then the same steps: open a bundle if your assistant installs MCP bundles; otherwise download the archive if the release page lists one for your machine; otherwise build from source. Then add one entry to the assistant's configuration, restart the assistant, check that it lists the tools and ask a first question.](docs/assets/diagrams/install-paths.svg)
@@ -186,11 +186,11 @@ More requests to send by hand: [`examples/cli/`](examples/cli/). Nothing listed?
 
 > Which Tunisian open-data portals can you reach?
 
-The assistant calls `list_portals` and gets the national, agriculture, transport and
-culture portals, each with whether it answered its last check, its dataset count and the
-date of that count. A portal whose check failed is listed as unavailable, with the error of
-that check as the reason. On 2026-12-18 that was the transport portal, last answered on
-2026-10-05 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
+The assistant calls `list_portals` and gets the national, agriculture, transport and culture
+portals and the Humanitarian Data Exchange, each with whether it answered its last check, its dataset
+count and the date of that count. A portal whose check failed is listed as unavailable, with the error of
+that check as the reason. On 2027-01-01, asked from abroad, those were the national, agriculture and
+transport portals ([transport](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
 In the first minute after a start, a failing portal can still show as connecting.
 
 Then ask for data:
@@ -255,7 +255,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 - The dataset counts add up to about 5,000, and some datasets are counted twice: the national catalog also carries what the sector portals publish. A keyword count in 2026-08 found 232 culture, 148 transport and 43 agriculture datasets there, which is an upper bound ([`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md)).
 - The servers read what a portal publishes now. They keep no history: no earlier versions and no as-known-at queries ([why](docs/04-ops-reference/KNOWN-LIMITATIONS.md#the-servers-show-the-current-view-only)).
 - Most resources are files, not queryable tables: 215 of the national catalog's 5,241 resources (4.1%) were queryable on 2026-12-21. The servers download and read the files.
-- Not covered: the business register and the industry portal, which publish almost nothing or do not work, in Tunisia or abroad ([why](docs/04-ops-reference/KNOWN-LIMITATIONS.md#portals-that-are-unavailable)).
+- Not covered: the business register and the industry portal, which publish almost nothing or do not work, in Tunisia or abroad ([why](docs/04-ops-reference/KNOWN-LIMITATIONS.md#portals-that-are-unavailable)); and election results, because the authority's site asks programs to leave its files alone ([list of its reports](docs/02-server-specs/MCP-18-isie-tn-18.md)).
 
 ## The tools you will use most
 

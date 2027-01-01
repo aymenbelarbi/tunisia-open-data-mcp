@@ -119,6 +119,39 @@ fn no_manifest_asks_for_a_setting_or_passes_an_environment() {
     }
 }
 
+/// A bundle says that it contacts only the sites it reads, so it names each of them.
+#[test]
+fn a_bundle_names_every_site_its_program_reads() {
+    let portals: Vec<&str> = tn_ckan_server::PortalId::ALL
+        .into_iter()
+        .map(|id| tn_ckan_server::PortalProfile::of(id).host())
+        .collect();
+    let publishers: Vec<&str> = tn_publications::Publisher::ALL
+        .into_iter()
+        .map(tn_publications::Publisher::host)
+        .collect();
+    let bundles = manifests();
+    for (program, hosts) in [
+        ("tn-opendata-mcp", portals),
+        ("tn-publications-mcp", publishers),
+    ] {
+        let (_, manifest) = bundles
+            .iter()
+            .find(|(name, _)| name == program)
+            .expect("a bundle for each of the two programs");
+        let long = text(manifest, "/long_description");
+        let missing: Vec<&str> = hosts
+            .into_iter()
+            .map(|h| h.strip_prefix("www.").unwrap_or(h))
+            .filter(|h| !long.contains(h))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "{program}: the long description does not name {missing:?}"
+        );
+    }
+}
+
 /// What the bundle tells a user about the project must stay said.
 #[test]
 fn each_manifest_states_the_licence_and_that_the_project_is_independent() {

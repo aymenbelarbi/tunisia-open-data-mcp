@@ -4015,8 +4015,8 @@ impl ServerHandler for PublicationsMcpServer {
 
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(SERVER, env!("CARGO_PKG_VERSION"))
-            .with_title("Tunisia budget, debt, energy, food price and rainfall publications")
-            .with_description("Read-only access to the budget and public debt tables and finance laws of the Tunisian Ministry of Finance, to the energy reports and balances of the ministry of energy, and to the wholesale food prices and daily rainfall of the agriculture observatory.")
+            .with_title("Tunisia budget, Central Bank, trade, procurement, energy, food prices and rain")
+            .with_description("Read-only access to files that Tunisian public bodies put on their own sites: budget, debt and finance laws, Central Bank rates, public tenders, foreign trade, census, energy, food prices and rain; and to partner countries' trade records and the water cuts that citizens reported.")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }

@@ -155,6 +155,15 @@ and its cell in the ministry's workbook.
 
 A plan and a result are different figures. If the assistant gives one number, ask which it is.
 
+### Foreign trade (`tn-publications-mcp`)
+
+> How much extra virgin olive oil did Spain record from Tunisia in each month of 2024?
+
+The assistant calls `get_foreign_trade` once, with `eurostat/trade`, the product code `150920` and the
+direction `from_tunisia`. The answer gives twelve lines, each with a quantity in units of 100 kg and a value
+in euros, and says that this is Spain's record and not Tunisia's. It works from any country. The
+statistics institute's own record, `ins/trade`, answers only inside Tunisia.
+
 ## What every answer carries
 
 Every result is wrapped in the same envelope: the data, where it came from, when it was

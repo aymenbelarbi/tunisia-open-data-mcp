@@ -284,7 +284,7 @@ Read from the October 2026 report and the balance of 2025 on 2026-12-28.
 
 `list_publications`, `list_publication_issues`, `read_publication_table`, `read_publication_text`, `search` and
 `fetch`, all read-only, described in the
-[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools).
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-publications-mcp--public-figures-from-publishers-own-sites-8-tools).
 There is no tool for this ministry alone. `read_publication_table` reads the tables of § 3. For a
 report on a balance it names `read_publication_text`.
 
