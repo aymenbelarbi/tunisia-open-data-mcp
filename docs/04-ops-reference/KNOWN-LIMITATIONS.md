@@ -718,6 +718,28 @@ not been re-measured ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-1
 
 ## Portals that are unavailable
 
+### Five sites answer only inside Tunisia, on some days
+
+On **2027-01-01** these sites answered a probe in Tunis and no probe abroad
+([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md)):
+
+| Site | Servers that need it |
+|---|---|
+| `catalog.data.gov.tn` | `tn-opendata-mcp`, `tn-datagovtn-mcp` |
+| `dataportal.ins.tn` | `tn-ins-mcp` |
+| `www.environnement.gov.tn` | `tn-environnement-mcp` |
+| `www.finances.gov.tn`, `www.energiemines.gov.tn` | `tn-publications-mcp` |
+
+**What you see.** In Tunisia, nothing. Abroad, a call to one of them ends as `portal_unavailable` on
+such a day, or is answered from a cached copy marked `stale`. The message reads like an outage,
+because from abroad the two look the same. An assistant that runs the servers in a foreign data centre
+is abroad, wherever its user is.
+
+**What to do.** Run the server on a computer in Tunisia, or send its requests through a proxy you
+operate there (`HTTPS_PROXY`, [`DEPLOYMENT.md`](DEPLOYMENT.md#environment)). Otherwise try another day:
+the finance and energy ministries answered from abroad on 2026-12-28. Nobody has measured how often the
+sites are closed to foreign networks, and the reason is not known.
+
 ### Certificates of the publishers of files, and when they expire
 
 Read on 2026-12-28. No program accepts an expired certificate, so from its date a site that was not
@@ -732,7 +754,7 @@ renewed answers `portal_unavailable` with that reason.
 ### MCP-02 agridata — expired certificate since 2026-12-26
 
 The certificate of `catalog.agridata.tn` was valid until 2026-12-26 at 07:18 UTC and had not been
-renewed on 2026-12-28. No server of this family accepts an expired certificate, so every
+renewed on 2027-01-01. No server of this family accepts an expired certificate, so every
 agriculture and climate tool answers `portal_unavailable` and says why: *presented a certificate
 this client will not accept: invalid peer certificate: certificate expired*. The portal is asked
 again every five minutes, and the tools work again as soon as its operator installs a new
@@ -763,10 +785,11 @@ seconds, the programs' own requests timed out connecting after five attempts, `h
 503, its connection attempt having timed out), and `https://www.transport.tn/` answered 200
 ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2).
 
-From outside Tunisia, a dead TLS service and a filter on foreign addresses look the same.
-Telling them apart needs a probe from a Tunisian network or a word with the portal's
-contact (`opendata-to@transport.tn`). That step waits on the repository owner: item OA-22 of
-[`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact).
+On **2027-01-01** it gave no answer to a probe in Tunis either, in four rounds, while
+`https://www.transport.tn/` answered 200 there ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 1). So
+this is an outage, as far as one network in Tunisia can tell, and not a filter on foreign addresses. The
+portal's contact is `opendata-to@transport.tn`; writing to it is item OA-22 of
+[`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-22-ask-the-transport-portals-contact-about-the-outage).
 
 **What you see.** `find_transport_stops` and `find_taxi_lines` fail with
 `portal_unavailable`. They say there is no other portal to try, because their resources are
@@ -811,11 +834,16 @@ Later that day, from 23:06 to 23:15 UTC, every POST the development network sent
 `IncorrectRequest`: all four operations, this project's request shapes, variations of
 them, a body that is not XML and an empty body. The web pages answered 403 or 404 where
 they answered 200 in August. `GET /WebApi/GetStructure` still answered "Method not allowed".
-So the cause is at the portal and not in the request
+So the cause is not in the request
 ([§ 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)
 of the same record). The portal has refused since some day between 2026-12-07 and
-2026-12-11. No network in Tunisia was tried. Testing from one, or telling INS, is item
-OA-45 of the [owner page](../01-program/OWNER-ACTIONS.md).
+2026-12-11.
+
+On **2027-01-01** the home page, `/en/Api` and `/fr/DataAnalysis` answered 200 to a probe in Tunis, and
+nothing answered a probe abroad ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 1). That fits a portal that
+treats foreign networks differently. The data requests are POST requests, which the probe cannot send,
+so nobody has seen them answered or refused in Tunisia. One command settles it: item OA-45 of the
+[owner page](../01-program/OWNER-ACTIONS.md#oa-45-run-one-request-to-the-statistics-portal-from-tunisia).
 
 **What you see.** With no catalogue in its cache, `tn-ins-mcp` asks the portal for one and
 waits up to 20 seconds. When that request ends as `upstream_rejected` or

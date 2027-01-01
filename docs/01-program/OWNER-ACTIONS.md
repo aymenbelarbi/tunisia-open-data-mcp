@@ -48,7 +48,7 @@ come back. A finished item is removed; the last section says how.
 | OA-18 | Decide agridata coverage for four subjects | decision | #92 | New search terms or tool descriptions for rain, irrigation, GDA and hill lakes |
 | OA-19 | Choose the guides' languages and appoint an Arabic reviewer | decision | #191, #68 | French and Arabic guides, a three-language glossary, a recorded gallery |
 | OA-21 | Steps for the workflows on GitHub Actions | decision | #55, #68 | The workflow route: attestations, a container image, scheduled runs |
-| OA-22 | Probe the transport portal from Tunisia, or ask its contact | live portal access | #66, #68 | The transport tools and their unverified figures |
+| OA-22 | Ask the transport portal's contact about the outage | live portal access | #66, #68 | The transport tools and their unverified figures |
 | OA-23 | Renew two recorded portal fixtures and set what may run on a schedule | live portal access | #277 | The certificate-chain test fixture, which expires 2026-12-26 |
 | OA-24 | Survey validators, ranges and update cadence per source | live portal access | #200 | The retrieval mode and refresh window of each source |
 | OA-25 | Inventory the Tunisian reference registries | live portal access | #223 | Any registry beyond the 24 governorates |
@@ -69,7 +69,7 @@ come back. A finished item is removed; the last section says how.
 | OA-40 | List the servers in the MCP Registry | publish | #189 | Clients that find servers through the registry |
 | OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
-| OA-45 | Ask INS about its portal, or test it from a network in Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
+| OA-45 | Run one request to the statistics portal from Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
 | OA-47 | Report the glyph-width defect to the authors of `pdf-extract` | report to a library | #615 | Removing `crates/tn-tabular/src/pdf_widths.rs` |
 
 ## Publish the release
@@ -634,7 +634,7 @@ steps wait on you:
    found none open and opened #488 with each host at 1; #488 was closed the same day, after
    triage. Reopen #66 before a Monday run to continue from 10. With no issue open, the next
    run starts again at 1
-   ([OA-22](#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact)).
+   ([OA-22](#oa-22-ask-the-transport-portals-contact-about-the-outage)).
 
 The publish and image jobs of `.github/workflows/release.yml` have never run, so their first
 run is also their first test. A dry run with `publish` left off exercises the build without
@@ -652,29 +652,17 @@ you, or a person you choose, on a network that reaches the portals, or your perm
 the agent to make the requests. Every request is read-only and keeps certificate
 verification on.
 
-### OA-22 Probe the transport portal from Tunisia, or ask its contact
+### OA-22 Ask the transport portal's contact about the outage
 
-Find out whether `catalogue-data.transport.tn` is down or refuses foreign addresses. It last
-answered on 2026-10-05. On 2026-12-11 port 443 reset every TLS handshake whatever server
-name was sent, and port 80 did not connect; on 2026-12-18 and on 2026-12-21 it still did not answer. From
-outside Tunisia the two causes look the same
-([KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
+`catalogue-data.transport.tn` last answered on 2026-10-05. On 2027-01-01 it gave no answer to a probe
+in Tunis either, so it is down and does not only refuse foreign addresses
+([REVERIFY-2027-01-01](../07-reference/REVERIFY-2027-01-01.md) § 4). Write to the contact whose address
+[KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)
+gives, and record the date and the answer.
 
-Two ways to tell them apart:
-
-1. From a Tunisian network, run `curl -v https://catalogue-data.transport.tn/` and keep the
-   output, or run `list_portals` and note what it reports for transport.
-2. Write to the portal's contact, whose address
-   [KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md) gives, and record the date
-   and the answer.
-
-Until then, `find_transport_stops` and `find_taxi_lines` fail with `portal_unavailable`, and
-the pinned transport resources and figures stay unverified since 2026-10-05. The drift
-count kept in #66, seeded by hand on 2026-12-11, stood at 10 failed runs in a row.
-
-Once you have an answer, the agent records it in the dated evidence
-([REVERIFY-2026-12-21.md](../07-reference/REVERIFY-2026-12-21.md) or a successor) and either
-re-verifies the transport tools or documents the portal as unreachable from abroad.
+Until the portal answers, `find_transport_stops` and `find_taxi_lines` fail with `portal_unavailable`,
+and the pinned transport resources and figures stay unverified since 2026-10-05. Once it does, the agent
+re-verifies the transport tools. `python3 scripts/probe-from-tunisia.py` asks it from Tunis again.
 
 From #66, and item 24 of #68.
 
@@ -808,19 +796,15 @@ resources (counted 2026-08-01); the recorded fixtures cannot say which have no o
 
 From #68 (comment of 2026-12-19, from #370).
 
-### OA-45 Ask INS about its portal, or test it from a network in Tunisia
+### OA-45 Run one request to the statistics portal from Tunisia
 
-On 2026-12-21 `dataportal.ins.tn` refused its catalogue request from two networks outside
-Tunisia: the development network, and GitHub's runners, which had read INS data on
-2026-12-07. From the development network it answered `IncorrectRequest` to everything else
-tried as well, well-formed or not, and its web pages answered 403 or 404. The
-evidence is in
-[`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests).
+Abroad, `dataportal.ins.tn` has refused or ignored every request since 2026-12-11. On 2027-01-01 its web
+pages answered 200 to a probe in Tunis
+([REVERIFY-2027-01-01](../07-reference/REVERIFY-2027-01-01.md) § 1). Its data come by POST, which that probe cannot send, so
+whether `tn-ins-mcp` works in Tunisia is not known.
 
-Two things need a person:
-
-1. Run this from a network in Tunisia. It prints `Status="Success"` if the portal answers
-   there, and `Status="IncorrectRequest"` if it does not:
+1. Run this on a computer in Tunisia. It prints `Status="Success"` if the portal serves its data there,
+   and `Status="IncorrectRequest"` if it does not:
 
    ```sh
    curl -s -X POST -H 'Content-Type: text/xml; charset=UTF-8' \
@@ -828,8 +812,8 @@ Two things need a person:
      http://dataportal.ins.tn/WebApi/GetStructure | head -c 200
    ```
 
-2. If it refuses there too, tell INS. The institute's own site still links to the portal and
-   to six of its pages.
+2. If it refuses there too, tell INS. The institute's own site linked to the portal and
+   to six of its pages on 2026-12-21.
 
 Until the portal answers, `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` answer
 from the catalogue recorded on 2026-08-02 and say so

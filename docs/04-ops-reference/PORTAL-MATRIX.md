@@ -9,23 +9,25 @@ every portal on 2026-12-21, and the dataset counts of data.gov.tn, agridata and
 openculture were re-measured, as were the 210 interior pages and the 7 environment files
 ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md)). Every other figure
 carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re-measured and why.
+On 2027-01-01 every source was asked from Tunis and from abroad at the same time
+([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md)), and the column "Reachable" says what differed.
 
-![Five server programs cover the seven portals and one ministry's site. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of two ministries and an observatory. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, and the wholesale food prices and daily rainfall on the agriculture observatory's. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Portal by portal
 
 | MCP | Source type | Reachable | Datasets | DataStore | Stateful cache | Main risk | Default stance |
 |---|---|---|---|---|---|---|---|
-| MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,953 (2026-12-21) | 4.1% (2026-12-21) | Low | broken cert chain; file-heavy catalog | **Core server** |
-| MCP-02 agridata | CKAN 2.10.4 | **No, its certificate expired on 2026-12-26** (last asked 2026-12-28); answered on 2026-12-21 | 1,167 (2026-12-21) | 62% (2026-08) | Medium | resource-map drift | Reuse CKAN core |
-| MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only**, from GitHub's runners through 2026-12-07. **On 2026-12-11 and again on 2026-12-21 every request made answered `IncorrectRequest` and the home page 403** from the development network; `/en/Api` answered 404 on 2026-12-21, and a run on GitHub's runners that evening got the same refusal; requests of any shape are refused, so the cause is at the portal and not in the request, and no network in Tunisia was tried (REVERIFY-2026-12-21 § 2, § 10 and § 11). `tn-ins-mcp` still lists and describes the cubes, from the catalogue recorded on 2026-08-02 | 78 cubes (2026-08-01) | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
-| MCP-04 transport | CKAN (host corrected) | **No, TLS reset after ClientHello since 2026-10-12; last answered 2026-10-05** (#66, re-probed 2026-12-21) | 136 (2026-08-01) | partial | Medium | unreachable; malformed upstream tables | CKAN + local index; tools say there is no fallback |
+| MCP-01 data.gov.tn | CKAN 2.9.7 | In Tunisia yes, TLS pin needed; **abroad no** on 2027-01-01, yes on 2026-12-21 | 2,953 (2026-12-21) | 4.1% (2026-12-21) | Low | broken cert chain; file-heavy catalog | **Core server** |
+| MCP-02 agridata | CKAN 2.10.4 | **No, its certificate expired on 2026-12-26** (last asked 2027-01-01); answered on 2026-12-21 | 1,167 (2026-12-21) | 62% (2026-08) | Medium | resource-map drift | Reuse CKAN core |
+| MCP-03 INS | Prognoz POX/XML | **In Tunisia its pages answer, over HTTP only; whether its data requests do was not tried** (2027-01-01). **Abroad, no**: every request was refused from 2026-12-11 on, and none was answered on 2027-01-01 (REVERIFY-2026-12-21 § 2, § 10, § 11; REVERIFY-2027-01-01 § 1). `tn-ins-mcp` then lists and describes the cubes, from the catalogue recorded on 2026-08-02 | 78 cubes (2026-08-01) | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
+| MCP-04 transport | CKAN (host corrected) | **No, TLS reset after ClientHello since 2026-10-12; last answered 2026-10-05** (#66); no answer in Tunis either on 2027-01-01 | 136 (2026-08-01) | partial | Medium | unreachable; malformed upstream tables | CKAN + local index; tools say there is no fallback |
 | MCP-05 openculture | CKAN 2.11.7 (2.5.3 until 2026) | Yes, **HTTP only** | 328 | partial | Medium | 2016-era API surface; no TLS | CKAN core + capability gates |
 | MCP-19 hdx | CKAN 2.11.7 | Yes | 161 on Tunisia (2027-01-01) | none: row queries need an account | Low | files of 63 datasets cover other countries too | Reuse CKAN core, in `tn-opendata-mcp` only |
 | MCP-06 interieur | Custom CakePHP | **Yes**; the 2026-08-15 failure came from this project's own TLS profile | 210 (2026-08-17, and again 2026-12-21) | none | Medium | TCP resets; HTML drift; a GET path records state | **`tn-interieur-mcp`** (#33) |
-| MCP-07 environnement | TYPO3 static files | Yes | 7 files (2026-12-21) | n/a | Low | parser/file safety | Shared `tabular` crate |
-| MCP-08 industrie | down; cause not observable | **No, HTTP 503** on every path since 2026-08-17 | 0 | n/a | n/a | portal offline | **Parked** |
-| MCP-09 registre | Django | **Intermittently**: 502 about four times in five; 502 on 2026-12-11 and again on 2026-12-21. Was transport failure after 5 attempts on 2026-08-03 (RECON § 6.2) | **6 (3 test, 0 open)** (2026-08-17) | none | Low | 502s; near-zero content | **No server built**, issue #34 |
+| MCP-07 environnement | TYPO3 static files | In Tunisia yes; **abroad no** on 2027-01-01, yes on 2026-12-21 | 7 files (2026-12-21) | n/a | Low | parser/file safety | Shared `tabular` crate |
+| MCP-08 industrie | down; cause not observable | **No, HTTP 503** on every path since 2026-08-17, in Tunis too on 2027-01-01 | 0 | n/a | n/a | portal offline | **Parked** |
+| MCP-09 registre | Django | **Intermittently**: 502 about four times in five; 502 on 2026-12-11 and again on 2026-12-21, and in Tunis on 2027-01-01. Was transport failure after 5 attempts on 2026-08-03 (RECON § 6.2) | **6 (3 test, 0 open)** (2026-08-17) | none | Low | 502s; near-zero content | **No server built**, issue #34 |
 | MCP-10 openbaladiati | WordPress, now a sixteen-post affiliate blog | Yes, no dataset API (137 REST routes, none for datasets, 2026-12-11 and 2026-12-21); `data.openbaladiati.tn` and `catalog.openbaladiati.tn` do not resolve (2026-12-21), and `app.openbaladiati.tn` serves none of the 294 resources the national catalogue lists on it | 1,194 harvested resources on the national catalogue, all dead (12 of 12 sampled answered 404, 2026-08-17) | n/a | n/a | no machine interface, no municipal content | **Parked**: no server; both hosts are off the allowlist (#209) |
 
 ## Three publishers of files
@@ -36,8 +38,8 @@ wholesale prices as tables and the daily rainfall reports as tables and text. Th
 
 | Site | Source type | Reachable | Files | Newest | Main risk |
 |---|---|---|---|---|---|
-| `www.finances.gov.tn` | Drupal, files on pages | Yes, with the TunTrust anchor | 6 XLS (read), 186 PDF: 143 monthly bulletins (seven tables read, from 2018 on), 20 half-yearly reports (text) and 23 others (not read); on two more lists 32 finance laws and 82 debt brochures (text) | budget law of 2026; bulletin of December 2025 | no 2026 bulletin; a year written in several ways |
-| `www.energiemines.gov.tn` | TYPO3, files on one page | Yes | 86 monthly PDF and 22 on yearly balances | October 2026; balance of 2025 | tables inside PDF; slow on some days |
+| `www.finances.gov.tn` | Drupal, files on pages | In Tunisia yes, with the TunTrust anchor; **abroad no** on 2027-01-01, yes on 2026-12-28 | 6 XLS (read), 186 PDF: 143 monthly bulletins (seven tables read, from 2018 on), 20 half-yearly reports (text) and 23 others (not read); on two more lists 32 finance laws and 82 debt brochures (text) | budget law of 2026; bulletin of December 2025 | no 2026 bulletin; a year written in several ways |
+| `www.energiemines.gov.tn` | TYPO3, files on one page | In Tunisia yes; **abroad no** on 2027-01-01, yes on 2026-12-28 | 86 monthly PDF and 22 on yearly balances | October 2026; balance of 2025 | tables inside PDF; slow on some days |
 | `www.onagri.nat.tn` | own PHP, lists and a search | Yes | 4,051 rainfall reports, all but two PDF (two tables of a full report, and text); 46 months of wholesale prices in HTML since July 2021 (read) | 28 December 2026; July 2026 | missing days; prices stop in July 2026 |
 
 ## How current the reachability column is
@@ -47,8 +49,8 @@ MCP-09 answered during the first reconnaissance pass on 2026-08-01 and stopped a
 from the development network by 2026-08-03; `RECON-2026-08.md` § 6.2 records transport
 failure after five attempts for both. MCP-06's failure came from this client's TLS profile,
 and MCP-09 is a portal that answers 502 most of the time. Transport has not answered at
-all since 2026-10-12. The column says what the last probe said, so a portal that nothing
-could reach is never marked "Live".
+all since 2026-10-12. The column says what the last probe said, and from where, because five sites answered only
+inside Tunisia on 2027-01-01. A portal that nothing could reach is never marked "Live".
 
 ## What the matrix shows
 

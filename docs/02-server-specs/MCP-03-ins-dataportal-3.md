@@ -6,14 +6,15 @@ on a proprietary Prognoz BI platform, and `tn-ins-mcp` reads it through its WebA
 tells a reviewer or contributor what the portal serves, what each tool does with it, and which
 claims of the original spec the live portal contradicted.
 
-The portal has refused since some day between 2026-12-07 and 2026-12-11. On 2026-12-21, from
+Abroad, the portal has refused since some day between 2026-12-07 and 2026-12-11. On 2026-12-21, from
 23:06 to 23:15 UTC, every POST to `/WebApi/` answered `IncorrectRequest`: all four operations,
 this project's request shapes, variations of them, a body that is not XML
 and an empty body. The web pages `/`, `/en`, `/fr`, `/en/Api` and `/fr/DataAnalysis` answered
 403 or 404 where they had answered 200 in August. `GET /WebApi/GetStructure` still answered
-"Method not allowed". So the cause is at the portal and not in the request. No network in
-Tunisia was tried
+"Method not allowed". So the cause is not in the request
 ([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
+On 2027-01-01 the web pages answered 200 in Tunis and nothing abroad; the four operations take a POST,
+which was not tried there ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 1 and § 4).
 While the portal refuses, the server lists and describes the cubes from a
 [recorded catalogue](#the-recorded-catalogue).
 
