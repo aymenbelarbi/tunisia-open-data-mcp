@@ -157,7 +157,49 @@ async fn observe(
 ) -> (Value, Value) {
     let tools = serde_json::to_value(list.await).expect("serialises");
     let result = call.await.expect("the call is answered");
-    (tools, serde_json::to_value(&result).expect("serialises"))
+    (tools, comparable(&result))
+}
+
+/// What stands in for the moment an answer was made.
+const THE_MOMENT: &str = "THE-MOMENT";
+
+/// A result as it is compared between two clients: whole, except for the moment it was made.
+///
+/// `source.retrieved_at` is the server's clock to the second. Two calls made one after the
+/// other can fall either side of a tick, and then they differ there and nowhere else, which
+/// says nothing about the client: on 2027-01-01 that failed this file on a hosted runner,
+/// `15:57:41Z` against `15:57:42Z`. The value is replaced, not removed, so a result that
+/// carries the field still differs from one that does not.
+fn comparable(result: &rmcp::model::CallToolResult) -> Value {
+    let mut value = serde_json::to_value(result).expect("serialises");
+    fix_the_moment(&mut value);
+    value
+}
+
+/// Replace every `retrieved_at` string, in the structured result and in the text block that
+/// repeats it as JSON.
+fn fix_the_moment(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            for (key, inner) in map.iter_mut() {
+                if key == "retrieved_at" && inner.is_string() {
+                    *inner = json!(THE_MOMENT);
+                } else {
+                    fix_the_moment(inner);
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(fix_the_moment),
+        Value::String(text) => {
+            if let Ok(mut repeated) = serde_json::from_str::<Value>(text)
+                && (repeated.is_object() || repeated.is_array())
+            {
+                fix_the_moment(&mut repeated);
+                *text = repeated.to_string();
+            }
+        }
+        _ => {}
+    }
 }
 
 fn fetch_with_a_bad_id() -> rmcp::model::CallToolRequestParams {
@@ -200,8 +242,8 @@ where
         let plain_ok = plain.call_tool(call()).await.expect("answered");
         let capable_ok = capable.call_tool(call()).await.expect("answered");
         assert_eq!(
-            serde_json::to_value(&plain_ok).expect("serialises"),
-            serde_json::to_value(&capable_ok).expect("serialises"),
+            comparable(&plain_ok),
+            comparable(&capable_ok),
             "{name} at {version}: a successful result depends on the client's capabilities"
         );
     }
@@ -252,6 +294,48 @@ async fn a_client_declaring_every_capability_gets_the_same_results_and_no_reques
         )
         .await;
     }
+}
+
+/// The comparison above forgives a tick of the clock between two calls and nothing else.
+#[test]
+fn two_results_a_second_apart_compare_equal_and_any_other_difference_does_not() {
+    let answered = |moment: &str, licence: Value| {
+        let structured = json!({
+            "data": [],
+            "source": {"portal": "p", "retrieved_at": moment, "terms": {"licence": licence}},
+        });
+        let mut value = json!({
+            "content": [{"type": "text", "text": structured.to_string()}],
+            "isError": false,
+            "structuredContent": structured,
+        });
+        fix_the_moment(&mut value);
+        value
+    };
+    let first = answered("2027-01-01T15:57:41Z", Value::Null);
+    assert_eq!(
+        first,
+        answered("2027-01-01T15:57:42Z", Value::Null),
+        "two answers a second apart are the same answer"
+    );
+    assert!(
+        !first.to_string().contains("15:57:41"),
+        "the text block still carries the moment: {first}"
+    );
+    assert_ne!(
+        first,
+        answered("2027-01-01T15:57:41Z", json!("CC-BY-4.0")),
+        "a difference elsewhere is still a difference"
+    );
+
+    let mut with = json!({"source": {"portal": "p", "retrieved_at": "2027-01-01T15:57:41Z"}});
+    let mut without = json!({"source": {"portal": "p"}});
+    fix_the_moment(&mut with);
+    fix_the_moment(&mut without);
+    assert_ne!(
+        with, without,
+        "a result that carries the moment differs from one that does not"
+    );
 }
 
 /// The methods of features the servers do not offer, as the table says: each is
