@@ -344,7 +344,7 @@ passes `publication="energiemines/annual-balance"` and the year as `issue`.
 
 `tn-publications-mcp` reads what the agriculture observatory publishes each month about the market of Bir El Kassaa, near
 Tunis: the average price and the quantity of fruit, vegetables and fish. It is in every release from
-version 1.8.0. Ask in any language:
+version 1.9.0. Ask in any language:
 
 > What did peaches cost at the wholesale market last summer, compared with the year before?
 
@@ -365,7 +365,7 @@ The same answer has every product of the month. Tomatoes (`طماطم`) went fro
 ## Rain, day by day
 
 `tn-publications-mcp` reads the rainfall reports of the agriculture observatory, one for most days since July 2014. It is in
-every release from version 1.8.0. Ask for a day:
+every release from version 1.9.0. Ask for a day:
 
 > How much rain had fallen in Jendouba this season by 24 December 2026, compared with the usual amount?
 
@@ -388,6 +388,11 @@ September, 63% of the usual amount.
 - **A short list may be refused,** when its font hides the names of the stations. None of 2026 is. The assistant then gets the
   file's address. Ask it to try the days around that one.
 - **Some days have no report.** The answer names the nearest days that have one.
+
+**Dam levels are not in this program.** The agriculture catalogue has them as `Situation journalière des barrages`, last
+changed on 13 October 2025, and `tn-opendata-mcp` reads that catalogue. Its certificate expired on 26 December 2026, so the
+program refuses it until it is renewed. The observatory's own list of dam reports stops at 10 October 2025, and why both stop
+there is not known.
 
 ## Budget figures
 

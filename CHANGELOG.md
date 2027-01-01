@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.9.0 — 2027-01-01
+
+Version 1.9.0 brings eight more sources. `tn-publications-mcp` reads wholesale food prices, daily rain, the Central Bank's rates, reserves and external debt, public tenders and who won them, Tunisia's foreign trade by product and country, what partner countries recorded of the same trade, the files of the census of 2024, and the water cuts that citizens reported. `tn-opendata-mcp` reads the Humanitarian Data Exchange. Eight of the Tunisian sites answered only inside Tunisia on the day of this version, the Central Bank, public procurement and the statistics institute among them: use the programs from there. No workbook of the census has been opened by this project. Election results are not read, because the elections authority asks programs to leave its files alone. No tool of an earlier version changed its name. Version 1.8.0 was not made.
+
 ### Added
 
 - The Central Bank's tables: exchange rates by day, month and year, the policy, money market and savings rates, monetary operations, external payments and the external debt by sector and term. `read_publication_table` takes `publication="bct/daily-rates"` and eight others, with a day, a month or a year as `issue`. The site answers only inside Tunisia (#600).
@@ -979,6 +983,7 @@ Until 2026-12-21 the numbers 1.6.0 and 1.7.0 named the versions now numbered 0.1
 |---|---|---|
 | 1.6.0 | (new) | 2026-12-28 |
 | 1.7.0 | (new) | 2026-12-28 |
+| 1.9.0 | (new) | 2027-01-01 |
 | 1.5.0 | (new) | 2026-12-28 |
 | 1.4.0 | (new) | 2026-12-23 |
 | 1.3.0 | (new) | 2026-12-22 |

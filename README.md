@@ -37,7 +37,7 @@ Questions you can ask:
 - "How much customs duty had come in by the end of December 2025, and how much a year before?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.7.0, dated 2026-12-28, is the latest release; 1.0.0, dated
+**Release status.** Version 1.9.0, dated 2027-01-01, is the latest release; 1.0.0, dated
 2026-12-21, was the first made for the public, and 0.1.0 to 0.17.0 were never published.
 Its release page may not be published yet: publishing the page is a step the repository owner performs. [Install](#1-install) says what to do in both cases.
 <!-- release-status:end -->
@@ -69,7 +69,7 @@ are under [Which program to install](#which-program-to-install). New to MCP? [Wh
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.7.0, download the archive for your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not been published yet: use [Option B](#option-b--build-from-source).
+Look at the [Releases page](../../releases). If it lists v1.9.0, download the archive for your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
 
 | Your computer | Archive |
@@ -82,7 +82,7 @@ An archive holds every program, statically linked, so it runs on any Linux distr
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tunisia-open-data-mcp-1.7.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
+A=tunisia-open-data-mcp-1.9.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
