@@ -13,9 +13,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use tn_conformance::{bash, reader_documents, relative, root};
+use tn_conformance::{bash, markdown_sources, reader_documents, relative, root};
 
 const DIR: &str = "docs/assets/diagrams";
 
@@ -83,6 +83,15 @@ const CARRY_A_DIAGRAM: &[&str] = &[
     "examples/prompts/flagship-path.md",
     "fuzz/README.md",
 ];
+
+/// Every document that may embed a picture: the reader documents, and the pages that say where
+/// the test files come from, which sit beside those files under `fixtures/`.
+fn illustrated_documents() -> Vec<PathBuf> {
+    let mut out = reader_documents();
+    markdown_sources(&root().join("fixtures"), &mut out);
+    out.sort();
+    out
+}
 
 fn names_with(extension: &str) -> BTreeSet<String> {
     fs::read_dir(root().join(DIR))
@@ -167,7 +176,7 @@ fn resolved(document: &Path, target: &str) -> String {
 /// Which documents embed which diagram.
 fn embeddings() -> BTreeMap<String, Vec<String>> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for document in reader_documents() {
+    for document in illustrated_documents() {
         let text = fs::read_to_string(&document).expect("a listed document is readable");
         for (_, target) in embedded_images(&text) {
             let path = resolved(&document, &target);
@@ -269,7 +278,7 @@ fn every_image_is_self_contained_and_described() {
 fn every_embedded_image_exists_and_says_what_it_shows() {
     let mut problems = Vec::new();
     let mut seen = 0;
-    for document in reader_documents() {
+    for document in illustrated_documents() {
         let text = fs::read_to_string(&document).expect("a listed document is readable");
         let shown = relative(&document, &root());
         for (alt, target) in embedded_images(&text) {
@@ -339,7 +348,7 @@ fn the_documents_that_explain_a_flow_carry_a_diagram() {
 
 #[test]
 fn no_document_draws_with_mermaid() {
-    let offenders: Vec<String> = reader_documents()
+    let offenders: Vec<String> = illustrated_documents()
         .into_iter()
         .filter(|document| {
             fs::read_to_string(document)
@@ -359,7 +368,7 @@ fn no_document_draws_with_mermaid() {
 /// An `<img>` tag is an image the scan above does not read, so no document uses one.
 #[test]
 fn every_image_is_embedded_with_markdown_syntax() {
-    let offenders: Vec<String> = reader_documents()
+    let offenders: Vec<String> = illustrated_documents()
         .into_iter()
         .filter(|document| {
             without_code(&fs::read_to_string(document).expect("a listed document is readable"))

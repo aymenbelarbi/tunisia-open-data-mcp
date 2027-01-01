@@ -51,7 +51,7 @@ Measured on `catalog.data.gov.tn` on 2026-08-17, with the whole query in each ro
 
 | Row | Guarded |
 |---|---|
-| contracts: 12 datasets, 0 active | yes, both. The zero reopens the decision when it moves (`petroleum_contracts_still_have_no_queryable_resource`, weekly) |
+| contracts: 12 datasets, 0 active | yes, both. Revisit when the zero moves (`petroleum_contracts_still_have_no_queryable_resource`, weekly) |
 | the wider subject: 32 datasets, 2 active | yes, both figures |
 | `getusefuladdresses`: 49 datasets | yes; the 26 active is printed but asserted only as `> 0` |
 | `text:energie` / `text:mine`: 275 / 274 | that the two stay close, because they measure one group |
@@ -62,7 +62,7 @@ hold text: 28 of 29 sampled on 2026-08-03, 23 of 35 on 2026-12-07.
 
 **How to query.** Only terms with `text:` add up. Without it CKAN searches one narrow field and wants most of the
 words, so `A OR B` finds less than `A`: on agridata `production OR peche` matched 50 and `production` 387. A figure
-is evidence only with its whole query (#62), so each one is a `const` in `decisions_live.rs`.
+is evidence only with its whole query (#62), so `decisions_live.rs` holds each query as a constant.
 
 ## 1. Who would ask what
 

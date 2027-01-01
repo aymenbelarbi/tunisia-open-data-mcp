@@ -324,14 +324,14 @@ portals correct a file.
 
 ## 12. Single-flight: one refresh per key
 
-At most one refresh runs for a key. Callers that arrive meanwhile wait for it and share what it brings, a
-failure included:
+Rule: at most one refresh runs for a key. Callers that arrive meanwhile wait for it and share what it
+brings, a failure included:
 
 ![A sequence. Two callers ask for the same value, which is not in the cache. The first starts the read and the second waits for it. The portal is asked once. The value is stored when it is complete, and both callers get it. A failure is shared the same way.](../assets/diagrams/single-flight.svg)
 
 | Who | Rule |
 |---|---|
-| A new cache, and every tool that reads one item per station, table or line | goes through `Cache::get_or_refresh` or `get_or_refresh_remembering`, one read per item |
+| A new cache, and every fan-out tool (one that reads one item per station, table or line) | goes through `Cache::get_or_refresh` or `get_or_refresh_remembering`, one read per item |
 | A read that goes round the cache | is allowed only where section 8 says the data is not cached |
 | A tool that uses the lower-level call | fails `tests/conformance/tests/one_implementation.rs` |
 

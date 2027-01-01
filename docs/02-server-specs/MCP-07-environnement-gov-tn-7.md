@@ -38,7 +38,7 @@ asked for:
 |---|---|---|
 | `listenvironmentfiles` | `list_environment_inventories` | Seven agencies: ANGED, ANPE, APAL, BNG, CITET, ME, ONAS |
 | `queryenvironmentrecords` | `read_environment_inventory` | One agency's workbook as typed rows (`.xlsx` or `.xls`, #294): 50 unasked, 500 at most, `sheet` to choose one. An `offset` past the end is refused (#154). A hidden sheet is never the default. Merged cells, sheets that cannot be read, cut cells and doubtful numbers or dates are named in caveats (#194, #382, #196) |
-| `getfilemetadata` | *not built* | On 2026-08-17 all seven files gave the same `Last-Modified`, to the second: the day the site was put online, which a reader would take for the age of the data. `the_ministry_publishes_no_per_file_revision_date` in `crates/tn-html-crawl/tests/environnement_live.rs` fails when that changes |
+| `getfilemetadata` | *not built* | On 2026-08-17 all seven files gave the same `Last-Modified`, to the second: the day the site was put online, which a reader would take for the age of the data. Revisit when the seven values differ: `the_ministry_publishes_no_per_file_revision_date` in `crates/tn-html-crawl/tests/environnement_live.rs` fails on exactly that |
 | `refreshenvironmentcatalogue` | *not a tool* | The cache refreshes itself, and a model should not operate the server |
 
 | Tool | To know |

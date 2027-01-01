@@ -420,7 +420,7 @@ fn the_living_documents_quote_the_datastore_share_the_constant_holds() {
         ),
         (
             "docs/04-ops-reference/DATA-MODEL-REFERENCE.md",
-            format!("Only {share} of national-catalog resources"),
+            format!("Only {share} of the national catalogue's resources could be queried"),
         ),
         (
             "docs/05-architecture/crate-boundaries.md",
