@@ -1,22 +1,23 @@
-// title: The life of a session of an earlier protocol revision
-// alt: An initialize request opens a session when fewer than 256 are open, and is refused with 503 otherwise. Each later request names the session. An unknown, ended or foreign session gets 404. A session ends when the client deletes it, after 300 seconds in which it served nothing, after three unanswered pings, or when the server stops. Revision 2026-07-28 never has a session.
+// title: The states of a session
+// alt: A state machine. An initialize request opens a session when fewer than 256 are open, and is refused with 503 otherwise. An open session is idle or serving a call. It ends when the client deletes it, after 300 seconds without use, after three unanswered pings, or when the server stops. A request that names an ended session gets 404.
 digraph adr_0022_session_life {
   // @style
   rankdir=TB;
-  nodesep=0.35;
-  ranksep=0.4;
+  nodesep=0.9;
+  ranksep=0.6;
 
-  i [kind=actor label=<<code>initialize</code>>];
-  d [kind=decision label=<Fewer than 256<BR/>open?>];
-  b [kind=stop label=<<B>Refused</B><BR/><small>503, try again later</small>>];
-  o [kind=step label=<<B>Session open</B><BR/><small>belongs to the credential<BR/>that opened it</small>>];
-  r [kind=ok label=<<B>Requests served</B><BR/><small>each names the session</small>>];
-  e [kind=stop label=<<B>Ended</B><BR/><small>later requests get 404</small>>];
+  i [class="k-plain" shape=none fixedsize=true width=0.17 height=0.17 margin=0 label=<<FONT POINT-SIZE="34"><B>•</B></FONT>>];
+  r [kind=stop label=<<B>Refused</B><BR/><small><code>503</code>, try again later</small>>];
+  id [kind=step label=<<B>Idle</B><BR/><small>the clock of 300 s runs</small>>];
+  se [kind=step label=<<B>Serving</B><BR/><small>a call runs, or the stream is<BR/>open</small>>];
+  en [kind=step label=<<B>Ended</B><BR/><small>later requests get <code>404</code></small>>];
+  f [class="k-plain" shape=circle fixedsize=true width=0.24 height=0.24 margin=0 label=<<FONT POINT-SIZE="25"><B>•</B></FONT>>];
 
-  i -> d;
-  d -> b [label="no" kind=no];
-  d -> o [label="yes"];
-  o -> r;
-  r -> o [label="stays open" kind=back];
-  o -> e [label="deleted, 300 seconds\nidle, or 3 missed\npings" kind=no];
+  i -> id [label=<initialize, fewer<BR/>than 256 open>];
+  i -> r [label=<256 open> kind=no];
+  id -> se [label=<request>];
+  se -> id [label=<answered>];
+  id -> en [label=<300 s unused, or<BR/><code>DELETE</code>>];
+  se -> en [label=<3 pings missed, or<BR/><code>DELETE</code>>];
+  en -> f;
 }

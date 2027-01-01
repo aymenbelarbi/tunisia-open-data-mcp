@@ -15,6 +15,8 @@ ministries' files, for the right year or month, with their source. No answer too
 January for one month. They were not asked again for 1.9.0, because those ministries' sites did not answer this network
 on 2027-01-01.
 
+![An assistant gets a question in plain words and picks a tool. A script compares every figure in its answer with what the tools returned, and a person reads the answers it marks. A wrong choice or figure changes the tool's name, description or the shape of its answer, and the questions are asked again.](../assets/diagrams/assistant-questions-loop.svg)
+
 ## The questions and the rules
 
 | Questions | Number |

@@ -1,0 +1,19 @@
+// title: What the bytes of an answer are made of
+// alt: An answer has a structured part and a text copy of it. The structured part holds the data, which grows with the rows asked for, and three parts that cost about the same on every call, which are the source, the caveats and the warnings.
+digraph parts_of_an_answer {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  r [kind=program label=<<B>An answer</B>>];
+  s [kind=step label=<<B>Structured part</B>>];
+  t [kind=step label=<<B>Text copy of it</B><BR/><small>the same content again</small>>];
+  d [kind=ok label=<<B>Data</B><BR/><small>grows with the rows asked for</small>>];
+  f [kind=step label=<<B>Source, caveats, warnings</B><BR/><small>a fixed cost for each call</small>>];
+
+  r -> s;
+  r -> t;
+  s -> d;
+  s -> f;
+}

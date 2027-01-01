@@ -223,7 +223,7 @@ times at the peak, and 41,344 kB is over the 40,960 kB budget that
 
 The programs keep musl's allocator for three reasons. The timed rows are calls that reach no
 portal; a tool call spends its time waiting for a portal, which no allocator shortens. Memory
-is held for as long as a program runs, and an assistant can run several of the eight at once.
+is held for as long as a program runs, and an assistant can run several programs at once.
 The measurement is one run of one program, made on the day of the release.
 
 Reconsider if a hosted deployment serves many clients at once and its rate of calls is

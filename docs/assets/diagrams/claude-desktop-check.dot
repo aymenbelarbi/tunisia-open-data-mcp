@@ -1,0 +1,21 @@
+// title: What to check when the tools do not appear
+// alt: First restart Claude Desktop, because it reads its file once at start. If the tools are still missing, run the program in a terminal. If it prints a startup line and waits, the program works, and the path or the JSON of the configuration file is wrong. If it does not start, the file is not executable or macOS has quarantined it.
+digraph claude_desktop_check {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  a [kind=actor label=<<B>The tools do not appear</B>>];
+  r [kind=step label=<<B>Restart Claude Desktop</B><BR/><small>the file is read once, at<BR/>start</small>>];
+  t [kind=decision label=<Does the program<BR/>start in a<BR/>terminal?>];
+  c [kind=step label=<<B>Check the configuration</B><BR/><small>absolute path, valid JSON</small>>];
+  x [kind=step label=<<B>Check the file</B><BR/><small>executable, not quarantined<BR/>by macOS</small>>];
+  l [kind=doc label=<<B>Claude Desktop's MCP log</B><BR/><small>holds what the server printed</small>>];
+
+  a -> r;
+  r -> t [label="still missing"];
+  t -> c [label="it waits for input"];
+  t -> x [label="no"];
+  c -> l [label="still missing"];
+}

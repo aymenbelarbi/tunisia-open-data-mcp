@@ -1,24 +1,77 @@
-// title: What is checked on a token in OAuth mode
-// alt: The operator turns the mode on and names an authorization server. The client gets a token there. On every request this server checks the signature with that server's public keys, then the issuer, the audience, the times and the scopes. A valid caller is known by a hash in the rate limit and the logs. This server issues no token and calls no one about it.
+// title: How an access token gets a client in
+// alt: A sequence. The server fetches the issuer's public keys at start. A client calls without a token and gets 401 with the address of the metadata. It reads which issuer to use, gets a token there, and calls again. The server checks the signature, the issuer, the audience, the times and the scopes, and runs the tool.
 digraph adr_0021_oauth_token {
   // @style
-  rankdir=TB;
-  nodesep=0.35;
-  ranksep=0.35;
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  f5 [kind=stop shape=box fixedsize=true width=5.809 height=1.578 pos="171.1,-401.4!" label=""];
+  cl [kind=actor pos="0.0,0!" label=<<B>Client</B>>];
+  sv [kind=program pos="140.0,0!" label=<<B>This server</B>>];
+  is [kind=portal pos="293.2,0!" label=<<B>Authorization server</B><BR/><small>named by the operator</small>>];
+  b1 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=5.500 pos="140.0,-250.2!" label=""];
+  b2 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=2.997 pos="293.2,-160.1!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="-38.0,-394.8!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="380.2,-394.8!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-476.2!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="140.0,-476.2!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="293.2,-476.2!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-56.2!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="289.2,-56.2!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="289.2,-82.4!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-82.4!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-108.6!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-108.6!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-147.0!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-147.0!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-173.2!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-173.2!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-199.4!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-199.4!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-237.8!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="289.2,-237.8!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="289.2,-264.0!"];
+  p21 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-264.0!"];
+  p22 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-290.2!"];
+  p23 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-290.2!"];
+  p24 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-303.2!"];
+  p25 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="159.0,-303.2!"];
+  p26 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="159.0,-327.6!"];
+  p27 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="144.0,-327.6!"];
+  p28 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-381.8!"];
+  p29 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-381.8!"];
+  p30 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="136.0,-444.2!"];
+  p31 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-444.2!"];
+  t0 [kind=plain fixedsize=true width=1.628 height=0.169 margin=0 fontsize=9 pos="216.6,-47.6!" label=<fetches the public keys>];
+  t1 [kind=plain fixedsize=true width=1.562 height=0.169 margin=0 fontsize=9 pos="216.6,-73.8!" label=<keys, kept and renewed>];
+  t2 [kind=plain fixedsize=true width=1.562 height=0.169 margin=0 fontsize=9 pos="70.0,-100.0!" label=<a call without a token>];
+  t3 [kind=plain fixedsize=true width=1.617 height=0.339 margin=0 fontsize=9 pos="70.0,-132.3!" label=<<code>401</code>, with the metadata<BR/>address>];
+  t4 [kind=plain fixedsize=true width=0.969 height=0.169 margin=0 fontsize=9 pos="70.0,-164.6!" label=<which issuer?>];
+  t5 [kind=plain fixedsize=true width=1.562 height=0.169 margin=0 fontsize=9 pos="70.0,-190.8!" label=<its address and scopes>];
+  t6 [kind=plain fixedsize=true width=1.628 height=0.339 margin=0 fontsize=9 pos="216.6,-223.1!" label=<signs in, asks for this<BR/>server>];
+  t7 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="216.6,-255.4!" label=<a signed access token>];
+  t8 [kind=plain fixedsize=true width=1.694 height=0.169 margin=0 fontsize=9 pos="70.0,-281.6!" label=<the call, with the token>];
+  t9 [kind=plain fixedsize=true width=1.628 height=0.339 margin=0 fontsize=9 pos="221.6,-315.4!" label=<signature, issuer,<BR/>audience, times, scopes>];
+  t10 [kind=plain fixedsize=true width=0.771 height=0.169 margin=0 fontsize=9 pos="70.0,-373.2!" label=<the answer>];
+  t11 [kind=plain fixedsize=true width=1.539 height=0.339 margin=0 fontsize=9 pos="70.0,-429.5!" label=<<code>401</code> or <code>403</code>, with the<BR/>reason>];
+  g5 [kind=plain fixedsize=true width=0.292 height=0.17 margin=0 fontsize=9 pos="-21.5,-354.6!" label=<<B>alt</B>>];
+  g5g [kind=plain fixedsize=true width=0.778 height=0.17 margin=0 fontsize=9 pos="34.0,-354.6!" label=<[all hold]>];
+  h5_0 [kind=plain fixedsize=true width=0.847 height=0.17 margin=0 fontsize=9 pos="36.5,-403.8!" label=<[one fails]>];
 
-  c [kind=actor label=<<B>Client</B>>];
-  as [kind=portal label=<<B>Authorization server</B><BR/><small>named by the operator</small>>];
-  s [kind=program label=<<B>This server</B><BR/><small>checks each request</small>>];
-  k [kind=store label=<<B>Public keys</B><BR/><small>fetched every ten minutes</small>>];
-  q [kind=decision label=<Signature, issuer,<BR/>audience, times,<BR/>scopes?>];
-  ok [kind=ok label=<<B>The tool runs</B><BR/><small>the caller is a hash</small>>];
-  no [kind=stop label=<<B>Refused</B><BR/><small>with the reason in the<BR/>challenge</small>>];
-
-  as -> c [label="a signed token"];
-  c -> s [label="token"];
-  as -> k;
-  k -> q;
-  s -> q;
-  q -> ok [label="all hold"];
-  q -> no [label="one fails" kind=no];
+  cl -> p3 [kind=no arrowhead=none];
+  sv -> p4 [kind=no arrowhead=none];
+  is -> p5 [kind=no arrowhead=none];
+  p6 -> p7;
+  p8 -> p9 [kind=back arrowhead=vee];
+  p10 -> p11;
+  p12 -> p13 [kind=no];
+  p14 -> p15;
+  p16 -> p17 [kind=back arrowhead=vee];
+  p18 -> p19;
+  p20 -> p21 [kind=back arrowhead=vee];
+  p22 -> p23;
+  p24 -> p25 [arrowhead=none];
+  p25 -> p26 [arrowhead=none];
+  p26 -> p27;
+  p28 -> p29 [kind=back arrowhead=vee];
+  p30 -> p31 [kind=no];
+  p1 -> p2 [kind=no arrowhead=none];
 }

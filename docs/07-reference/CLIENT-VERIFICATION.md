@@ -1,27 +1,20 @@
 # Client verification log
 
-This log answers which MCP client products were run against these servers, on which day, and
-what was seen. It is the evidence behind the "Tested." label in the client table of
-[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients). The label is allowed only
-where a dated row below backs it; every other claim reads "Expected to work" or "Not
-verified" ([`CONTRIBUTING.md`](../../CONTRIBUTING.md) requires it).
+Which MCP clients were run against these servers, when, and what was seen? This log is the evidence behind
+the word "Tested." in the [client table](../01-program/COMPATIBILITY.md#clients).
 
-**State on 2026-12-21: one client product has been run against these servers. The agent that
-maintains this repository ran Claude Code on the machine that keeps it. No other product has
-been run by anyone.** Every other client below is therefore not verified. The conformance
-suites check what a client is sent (`client_portability.rs`, `client_simulation.rs`) and run
-no product. Menu paths and the `claude mcp add` flags in the examples were written from the
-vendors' documentation and were not run: the recorded run starts the client with a
-configuration file.
+![Someone runs the client product against a server. If a dated row with its transcript is written in this log and the row is from the release being shipped, the client table says Tested. Otherwise it says Expected to work or Not verified. A row is never written from a vendor's documentation or from memory.](../assets/diagrams/tested-label.svg)
+
+**State on 2026-12-21: one client product has been run, Claude Code, by the agent that maintains this
+repository. Every other client below is not verified.** The conformance suites check what a client is sent
+(`client_portability.rs`, `client_simulation.rs`) and run no product. Menu paths and the
+`claude mcp add` flags in the examples come from the vendors' documentation and were not run.
 
 ## Who records a run
 
 The owner, or any contributor who runs the product
-([ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md),
-decision 8). The agent that maintains this repository counts when it runs a product itself:
-its row names the script that made the run, so anyone can repeat it. Add a row only for a
-run that happened, signed by whoever ran it. A row is never written from documentation, from
-a vendor's claim or from memory.
+([ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md), decision 8),
+signs the row. The maintaining agent's row names the script that made the run, so that anyone can repeat it.
 
 ## What a row holds
 
@@ -40,13 +33,9 @@ A transcript never contains a token, a header value or a private path.
 
 ## How old a row may be
 
-A row backs "Tested." only while it is no older than the interval below, and a release that
-changes the tool surface or the transport code needs a new row before the label stays.
-
-**The owner has not set the interval.** Until the owner does, a "Tested." label is
-justified only by a row from the release being shipped: a run of its archive, or of the
-commit the version was cut from, which holds the same code under the previous version
-number. Reconsider this paragraph when the owner names a number of days.
+A release that changes the tool surface or the transport code needs a new row. **The owner has not set how
+many days a row stays valid.** Until then, "Tested." needs a row from the release being shipped: a run of
+its archive, or of the commit it was cut from.
 
 ## Clients
 
@@ -105,27 +94,13 @@ Deployment: [`examples/hosted/`](../../examples/hosted/). A row names the actual
 | Date | Client and version | Operating system | Transport | Server commit | Separate `search` and `fetch` | Transcript | Run by |
 |---|---|---|---|---|---|---|---|
 
-## Installing from a bundle
+## What no run covers yet
 
-No run has installed a server from an MCP Bundle (`.mcpb`, see
-[`BUNDLES.md`](../04-ops-reference/BUNDLES.md)). As of 2026-12-19 a bundle is checked by the
-official packaging tool and by starting the program from the unpacked file, not in a client.
-A run that installs from a bundle goes in the client's table like any other, with the
-bundle's file name in the "Server commit" column.
-
-## The table preview
-
-No run has shown the [table preview](../04-ops-reference/TABLE-PREVIEW.md) of
-`read_tabular_resource` in a client. As of 2026-12-19 the page is checked in a headless
-browser against the MCP Apps SDK's own host code, not in an assistant. A run that shows it
-goes in the client's table like any other, with what the client drew in the notes.
-
-## Not targeted
-
-Clients that need OAuth 2.1, clients that speak only HTTP+SSE and a hosted connector with no
-credential are not v1 targets (ADR-0001, decision 8). They have no section and no row. A server in
-[OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) serves the first kind; no such client
-has been run against one.
+| Case | State |
+|---|---|
+| Installing from an MCP Bundle ([`BUNDLES.md`](../04-ops-reference/BUNDLES.md)) | No run. A bundle is checked by the official packaging tool and by starting the unpacked program. A run goes in the client's table with the bundle's file name as "Server commit" |
+| The [table preview](../04-ops-reference/TABLE-PREVIEW.md) of `read_tabular_resource` | No run in a client. The page is checked in a headless browser against the MCP Apps SDK's own host code |
+| Clients that need OAuth 2.1, that speak only HTTP+SSE, or that send no credential | Not v1 targets ([ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md), decision 8): no section, no row. A server in [OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) serves the first kind; none has been run against one |
 
 ## Transcript of the Claude Code run, 2026-12-21
 

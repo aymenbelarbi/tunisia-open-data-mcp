@@ -1,0 +1,21 @@
+// title: A cube of the statistics institute
+// alt: A star schema. In the middle stands an observation: a period, a unit and a value as text. Around it stand its dimensions: the indicator, which carries the attribution, the region, the scale and any dimension of the cube's own. The cube declares its dimensions and the years it covers.
+digraph ins_cube_star {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.8;
+
+  cu [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«cube»</small><BR/><B>Source</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>Id: C_NSO or OBJ…</code><BR/><code>Key, Name</code><BR/><code>StartYear, FinishYear</code></TD></TR></TABLE>>];
+  ob [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«fact»</small><BR/><B>Set</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>Period: YEARS:2000</code><BR/><code>one key per dimension</code><BR/><code>value, as text</code></TD></TR></TABLE>>];
+  d1 [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«dimension»</small><BR/><B>Indicator</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>RDS_DICT_INDICATORS_NSO</code><BR/><code>name, unit</code><BR/><code>sources, methodology</code></TD></TR></TABLE>>];
+  d2 [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«dimension»</small><BR/><B>Region</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>RDS_DICT_REGIONS_NSO</code><BR/><code>key, name</code></TD></TR></TABLE>>];
+  d3 [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«dimension»</small><BR/><B>Scale</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>UNITS</code><BR/><code>unit, thousand</code><BR/><code>million, billion</code></TD></TR></TABLE>>];
+  d4 [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«dimension»</small><BR/><B>Others</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>OBJ… of this cube</code><BR/><code>key, name</code></TD></TR></TABLE>>];
+
+  cu -> ob [dir=both arrowtail=tee arrowhead=crow];
+  ob -> d1 [label=<what> arrowhead=none];
+  ob -> d2 [label=<where> arrowhead=none];
+  ob -> d3 [label=<times> arrowhead=none];
+  ob -> d4 [label=<which kind> arrowhead=none];
+}

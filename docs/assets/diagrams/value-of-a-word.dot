@@ -1,0 +1,21 @@
+// title: Where the meaning of a word in an answer is found
+// alt: A word that the interface defines, such as stale or answered, has its meaning in the first table of the glossary. A word that comes from a source is passed on as written and listed as source only. When two source words may name the same thing, the crosswalk says how they relate. A test fails when an interface word has no entry.
+digraph value_of_a_word {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  w [kind=actor label=<<B>A word in an answer</B>>];
+  q [kind=decision label=<Who wrote it?>];
+  i [kind=ok label=<<B>Interface terms</B><BR/><small><code>stale</code>, <code>answered</code>,<BR/><code>outside_range</code></small>>];
+  s [kind=ok label=<<B>Source-only terms</B><BR/><small>passed on as written</small>>];
+  c [kind=doc label=<<B>Crosswalk</B><BR/><small>how two source words relate</small>>];
+  t [kind=step label=<<B>A test</B><BR/><small>fails when a word has no<BR/>entry</small>>];
+
+  w -> q;
+  q -> i [label="this project"];
+  q -> s [label="the source"];
+  s -> c [label="two may be the same"];
+  t -> i [kind=back];
+}

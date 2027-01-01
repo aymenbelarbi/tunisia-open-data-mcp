@@ -1,0 +1,19 @@
+// title: What happens to a name found in a file
+// alt: A published file can hold a name in its hidden properties or in a contact block on a page. A program never returns hidden properties. A recording kept for tests has the name overwritten, and a test fails if it is not. A contact block on a page is part of the published text and is returned only when that page is asked for.
+digraph hidden_author {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  f [kind=portal label=<<B>A published file</B>>];
+  h [kind=decision label=<Where is the name?>];
+  p [kind=stop label=<<B>Never returned</B><BR/><small>no use for it</small>>];
+  t [kind=step label=<<B>Recording for tests</B><BR/><small>the name is overwritten, and<BR/>a test checks it</small>>];
+  c [kind=ok label=<<B>Returned with the page's</B><BR/><B>text</B><BR/><small>as the publisher printed it</small>>];
+
+  f -> h;
+  h -> p [label="hidden properties" kind=no];
+  h -> c [label="contact block on a\npage"];
+  p -> t;
+}

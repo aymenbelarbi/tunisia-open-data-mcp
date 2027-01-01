@@ -27,6 +27,8 @@ The program is in every release from version 1.5.0.
 
 ## Choose a scope
 
+![If the server is for every project of yours, add it with scope user. If it is for one project and for you alone, use scope local. If everyone who uses the repository should have it, use scope project, which writes the file .mcp.json to commit.](../../docs/assets/diagrams/claude-code-scope.svg)
+
 | Scope | Flag | Where Claude Code keeps the entry | Who sees it |
 |---|---|---|---|
 | Every project of yours | `--scope user` | your user configuration | you |

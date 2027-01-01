@@ -2,6 +2,8 @@
 
 ## Reporting a vulnerability
 
+![A weakness in the portals themselves goes to the operator of the portal. One of the five accepted positions, restated, is not a vulnerability. Anything else in these servers goes to a private security advisory on GitHub and never to a public issue.](docs/assets/diagrams/report-a-weakness.svg)
+
 Report a vulnerability privately through
 [GitHub Security Advisories](../../security/advisories/new). Do not open a public issue for it.
 

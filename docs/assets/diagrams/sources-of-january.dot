@@ -1,0 +1,23 @@
+// title: How the sources of January 2027 were reached
+// alt: A source that answers from abroad was asked from this project's network. A site that answers only in Tunisia was asked through one public probe in Tunis, which returns at most the first 10,000 characters as text. Through it pages and tables were seen whole, long files in parts, and workbooks not at all.
+digraph sources_of_january {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  s [kind=portal label=<<B>A source</B>>];
+  q [kind=decision label=<Does it answer<BR/>abroad?>];
+  d [kind=ok label=<<B>Asked directly</B><BR/><small>the whole answer</small>>];
+  p [kind=step label=<<B>Asked from Tunis</B><BR/><small>a public probe, 10,000<BR/>characters at most</small>>];
+  w [kind=ok label=<<B>Pages and tables</B><BR/><small>seen whole</small>>];
+  l [kind=step label=<<B>Long files</B><BR/><small>seen in parts</small>>];
+  x [kind=stop label=<<B>Workbooks</B><BR/><small>not seen</small>>];
+
+  s -> q;
+  q -> d [label="yes"];
+  q -> p [label="no"];
+  p -> w;
+  p -> l;
+  p -> x [kind=no];
+}

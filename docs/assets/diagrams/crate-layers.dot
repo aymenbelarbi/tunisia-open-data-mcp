@@ -4,22 +4,23 @@ digraph crate_layers {
   // @style
   rankdir=TB;
   nodesep="0.3";
-  ranksep="0.5";
+  ranksep="0.45";
+  edge [kind=no arrowhead=vee];
 
   servers [kind=program label=<<B>servers/tn-*-mcp</B><BR/><small>the binaries</small>>];
 
-  "tn-ckan-server"   [kind=step label=<<code>tn-ckan-server</code>>];
-  "tn-ins-client"    [kind=step label=<<code>tn-ins-client</code>>];
-  "tn-publications"  [kind=step label=<<code>tn-publications</code>>];
-  "tn-html-crawl"    [kind=step label=<<code>tn-html-crawl</code>>];
-  "tn-mcp-remote"    [kind=step label=<<code>tn-mcp-remote</code>>];
-  "tn-ckan-client"   [kind=step label=<<code>tn-ckan-client</code>>];
-  "tn-tabular"       [kind=step label=<<code>tn-tabular</code>>];
-  "tn-http"          [kind=step label=<<code>tn-http</code>>];
-  "tn-cache"         [kind=step label=<<code>tn-cache</code>>];
-  "tn-mcp-common"    [kind=step label=<<code>tn-mcp-common</code><BR/><small>owns and re-exports rmcp</small>>];
-  "tn-observability" [kind=step label=<<code>tn-observability</code>>];
-  "tn-mcp-security"  [kind=step label=<<code>tn-mcp-security</code>>];
+  "tn-ckan-server"   [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-ckan-server</code>>];
+  "tn-ins-client"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-ins-client</code>>];
+  "tn-publications"  [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-publications</code>>];
+  "tn-html-crawl"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-html-crawl</code>>];
+  "tn-mcp-remote"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-mcp-remote</code>>];
+  "tn-ckan-client"   [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-ckan-client</code>>];
+  "tn-tabular"       [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-tabular</code>>];
+  "tn-http"          [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-http</code>>];
+  "tn-cache"         [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-cache</code>>];
+  "tn-mcp-common"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-mcp-common</code><BR/><small>owns and re-exports rmcp</small>>];
+  "tn-observability" [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-observability</code>>];
+  "tn-mcp-security"  [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-mcp-security</code>>];
 
   servers -> "tn-ckan-server"; servers -> "tn-ins-client"; servers -> "tn-publications"; servers -> "tn-html-crawl"; servers -> "tn-mcp-remote";
 

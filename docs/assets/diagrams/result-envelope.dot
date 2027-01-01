@@ -1,23 +1,17 @@
-// title: The parts of a result envelope
-// alt: A result envelope holds four parts: data, source, caveats and warnings. The source holds the portal, the URL, the time the data was retrieved and the terms. The terms hold the producer, the licence as published, the source's update date, the register ids and whether this product derived the result. The warnings repeat the caveats as sentences.
+// title: The parts of every answer
+// alt: A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address and the time the data was retrieved, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.
 digraph result_envelope {
   // @style
-  rankdir=TB;
-  nodesep="0.2";
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.55;
 
-  env      [kind=doc label=<<B>ResultEnvelope</B><BR/><small>what every result is wrapped in</small>>];
-  data     [kind=step label=<<code>data</code><BR/><small>the answer</small>>];
-  source   [kind=step label=<<code>source</code><BR/><small>Provenance</small>>];
-  caveats  [kind=step label=<<code>caveats</code><BR/><small>structured, for code</small>>];
-  warnings [kind=step label=<<code>warnings</code><BR/><small>the same as sentences,<BR/>for a model</small>>];
-  portal   [kind=plain label=<<code>portal</code>>];
-  url      [kind=plain label=<<code>url</code>>];
-  at       [kind=plain label=<retrieval time>];
-  terms    [kind=doc label=<<code>terms</code><BR/><small>producer, licence, update date,<BR/>register ids, derived or not</small>>];
+  en [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>ResultEnvelope&lt;T&gt;</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>data: T</code><BR/><code>source: Provenance</code><BR/><code>caveats: Caveat[*]</code><BR/><code>warnings: String[*]</code><BR/><code>field_classes: Entry[*]</code></TD></TR></TABLE>>];
+  pr [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Provenance</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>portal: String</code><BR/><code>url: String [0..1]</code><BR/><code>retrieved_at: String</code><BR/><code>terms: SourceTerms</code></TD></TR></TABLE>>];
+  te [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>SourceTerms</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>producer, publisher_kind</code><BR/><code>licence, terms_ref</code><BR/><code>source_updated_at</code><BR/><code>period_start, period_end</code><BR/><code>update_frequency</code><BR/><code>derived: bool</code></TD></TR></TABLE>>];
+  ca [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«enumeration»</small><BR/><B>Caveat</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>Stale (age_seconds)</code><BR/><code>Truncated (returned, limit)</code><BR/><code>UncertainHeader (detail)</code><BR/><code>PartialCoverage (detail)</code><BR/><code>PlaintextTransport (host)</code><BR/><code>TransformedText (detail)</code><BR/><code>PortalSourcedText</code></TD></TR></TABLE>>];
 
-  env -> data; env -> source; env -> caveats; env -> warnings;
-  caveats -> warnings [label="repeated"];
-  source -> portal; source -> url; source -> at; source -> terms;
-  { rank=same; data; source; caveats; warnings; }
-  { rank=same; portal; url; at; terms; }
+  en -> pr [label=<1> dir=both arrowtail=diamond arrowhead=none];
+  pr -> te [label=<1> dir=both arrowtail=diamond arrowhead=none];
+  en -> ca [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
 }

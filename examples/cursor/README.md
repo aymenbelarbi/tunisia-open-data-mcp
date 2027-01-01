@@ -4,6 +4,8 @@ To connect Cursor, copy [`mcp.json`](mcp.json) into one project or into your hom
 then reload Cursor. This page says where the file goes, how to check that Cursor sees the
 server, and how to set a variable.
 
+![If only one project needs the server, put mcp.json in the folder .cursor of that project and commit it, so that everyone on the repository has the same tools. If every project needs it, put the file in the folder .cursor of your home. Then reload Cursor, which should list tn-opendata with twenty tools.](../../docs/assets/diagrams/cursor-place.svg)
+
 ## Where the file goes
 
 | Scope | Path |

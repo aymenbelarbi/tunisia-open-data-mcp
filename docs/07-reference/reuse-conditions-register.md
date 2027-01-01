@@ -1,18 +1,19 @@
 # Reuse-conditions register
 
-The register records what each publisher states about reuse of its data, for a reviewer who
-checks a statement against where it was read. It does not say what is permitted. No legal
-conclusion is drawn here or anywhere in the code. Every entry is `unreviewed`, and anything that
-depends on reading a licence, a copyright notice or a placeholder licence value needs a
-qualified legal reviewer (ADR-0004; the review is item OA-07 of
-[`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-07-qualified-review-of-each-sources-reuse-terms-then-the-instruments-table)).
+What does each publisher state about reuse of its data, and where was that read? The register answers
+this for a reviewer. It does not say what is permitted, and no legal conclusion is drawn here or in the
+code. Every entry is `unreviewed`; the review is item OA-07 of
+[`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-07-qualified-review-of-each-sources-reuse-terms-then-the-instruments-table).
+
+![The register holds what each publisher states about reuse, and no entry has had a legal review. For the interior and environment ministries, whose terms hold for the whole site, the answer takes producer and licence from the register. For a catalogue it takes them from the record. For the statistics institute it gives the producer and a null licence, because its terms page was not read.](../assets/diagrams/terms-in-an-answer.svg)
 
 ## Where the register lives
 
-- File: [`crates/tn-mcp-common/data/reuse-conditions.json`](../../crates/tn-mcp-common/data/reuse-conditions.json),
-  compiled into `tn-mcp-common` and read through `tn_mcp_common::terms::register()`.
-- Owner: the Product Owner (ADR-0004). Reviewer-owned fields stay free text.
-- Test: `tests/conformance/tests/terms_register.rs`.
+| What | Where |
+|---|---|
+| File | [`crates/tn-mcp-common/data/reuse-conditions.json`](../../crates/tn-mcp-common/data/reuse-conditions.json), compiled in and read through `tn_mcp_common::terms::register()` |
+| Owner | the Product Owner ([ADR-0004](../05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md)). Reviewer-owned fields stay free text |
+| Test | `tests/conformance/tests/terms_register.rs` |
 
 ## What an entry holds
 
@@ -51,39 +52,32 @@ purpose.
 
 ## Keeping the register current
 
-Portals change their terms without notice. When a portal's terms page or a record's licence
-changes, edit the entry, set `updated_on`, and say in `observed_in` where it was read.
-
-When a host is added to an allowlist, add its entry in the same change. The test fails
-otherwise. When a legal review concludes, record the status, role and date in the entry and the
-conclusion in the legal decision record, not in code comments.
+| When | Do |
+|---|---|
+| A terms page or a record's licence changes | edit the entry, set `updated_on`, say in `observed_in` where it was read |
+| A host joins an allowlist | add its entry in the same change, or the test fails |
+| A legal review concludes | record status, role and date in the entry, and the conclusion in the legal decision record |
 
 ## What the register does not establish
 
-The register is built from one sample record per portal and from page footers recorded in
-fixtures, so the spread of licences across datasets is not established. The INS terms page was
-not read. `tn-ins-mcp` ships the INS catalogue recorded on 2026-08-02 (cubes, dimensions and
-declared periods, no observation) inside the program
-([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)), and the
-register does not establish what INS states about redistributing it. Transport has been unreachable since 2026-10-12, so its entry rests on a recorded
-sample. No allowlisted host entry has terms read: the transport download hosts, the municipal
-and procurement hosts and `registre.data.gov.tn` all lack them.
+- **The spread of licences across datasets.** It is built from one sample record per portal and from page footers.
+- **What INS states about redistributing its catalogue.** The terms page was not read, and `tn-ins-mcp` ships the
+  catalogue recorded on 2026-08-02: cubes, dimensions and declared periods, no observation
+  ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
+- **Transport today.** The portal has been unreachable since 2026-10-12, so the entry rests on a recorded sample.
+- **The download hosts.** None has its terms read: transport, the municipal and procurement hosts, `registre.data.gov.tn`.
 
 ## How results use the register
 
-`tn_mcp_common::terms::SourceTerms::for_portal` reads the entry whose id is the portal id. It
-puts the entry's id and review status into `source.terms` of every result, and into the `terms`
-of each `search` hit and of `fetch` metadata.
+`tn_mcp_common::terms::SourceTerms::for_portal` reads the entry whose id is the portal id and puts its id
+and review status into `source.terms` of every result, every `search` hit and the metadata of `fetch`. A
+result that merges sources lists every entry in `terms_refs` and sets `derived` when this product joined,
+reshaped or calculated it.
 
-A result that merges sources lists every contributing entry in `terms_refs`
-(`with_contributing`) and sets `derived` when this product joined, reshaped or calculated it.
-
-What else the result carries depends on the entry's `licence_scope`:
-
-- For a `source`-scope entry (Interior, Environment), the result also carries the producer and
-  the licence as the register holds them.
-- For INS, whose terms page was not read (`none` scope), the result carries the producer and a
-  `null` licence, because "no licence stated" would claim something nobody established.
-- For a `per_record` portal, the tools read producer, licence and update date from the record.
+| `licence_scope` of the entry | The result also carries |
+|---|---|
+| `source` (Interior, Environment) | producer and licence as the register holds them |
+| `none` (INS) | the producer and a `null` licence: "no licence stated" would claim something nobody established |
+| `per_record` (catalogues) | producer, licence and update date read from the record |
 
 See [COMPATIBILITY.md](../01-program/COMPATIBILITY.md).

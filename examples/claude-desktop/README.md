@@ -65,6 +65,8 @@ version 1.5.0:
 
 ## What to check when the tools do not appear
 
+![First restart Claude Desktop, because it reads its file once at start. If the tools are still missing, run the program in a terminal. If it prints a startup line and waits, the program works, and the path or the JSON of the configuration file is wrong. If it does not start, the file is not executable or macOS has quarantined it.](../../docs/assets/diagrams/claude-desktop-check.svg)
+
 1. Run the program in a terminal. It prints a startup line to stderr and then waits for
    JSON-RPC on stdin. That is correct.
 2. Check that the path in the configuration is absolute and that the file is executable.

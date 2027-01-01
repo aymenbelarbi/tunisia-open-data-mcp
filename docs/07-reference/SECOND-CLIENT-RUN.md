@@ -12,6 +12,8 @@ This is evidence about SDKs, not about client products. It does not back the "Te
 in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients), which needs a row in the
 [client verification log](CLIENT-VERIFICATION.md).
 
+![The official Python client and the official TypeScript client each connect to eight programs, over stdio and over HTTP, with the newest revision and with the one before. That makes 64 sessions and 1,368 checks on 21 December 2026, with no failure and no network. It is evidence about the client libraries and not about client products.](../assets/diagrams/two-sdk-clients.svg)
+
 ## Contents
 
 - [The two official SDK clients, every program](#the-two-official-sdk-clients-every-program)

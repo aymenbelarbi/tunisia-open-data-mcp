@@ -1,0 +1,24 @@
+// title: What happens when the server is told to stop
+// alt: At SIGTERM or SIGINT the server stops accepting connections and closes the sessions' own event streams. Calls that are running get the drain time to finish and are answered. What still runs when the time is up is cut off. The metrics are written to the log and the process ends.
+digraph shutdown_drain {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  a0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0,0!"];
+  a1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="540,0!"];
+  a0 -> a1;
+  d1 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="10.8,0!"];
+  c1 [kind=program pos="10.8,46!" label=<<code>SIGTERM</code><B> or</B><BR/><code>SIGINT</code>>];
+  d1 -> c1 [arrowhead=none];
+  d2 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="108.0,0!"];
+  c2 [kind=stop pos="108.0,-46!" label=<<B>No new</B><BR/><B>connection</B><BR/><small>session streams<BR/>close</small>>];
+  d2 -> c2 [arrowhead=none];
+  d3 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="280.8,0!"];
+  c3 [kind=step pos="280.8,46!" label=<<B>Running calls</B><BR/><B>finish</B><BR/><small>within<BR/><code>TN_MCP_DRAIN_SECONDS</code></small>>];
+  d3 -> c3 [arrowhead=none];
+  d4 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="432.0,0!"];
+  c4 [kind=stop pos="432.0,-46!" label=<<B>Time is up</B><BR/><small>the rest is cut off</small>>];
+  d4 -> c4 [arrowhead=none];
+  d5 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="529.2,0!"];
+  c5 [kind=ok pos="529.2,46!" label=<<B>Metrics logged</B><BR/><small>the process ends</small>>];
+  d5 -> c5 [arrowhead=none];
+}

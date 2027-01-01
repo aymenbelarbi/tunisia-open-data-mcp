@@ -1,0 +1,24 @@
+// title: Versions since the first public one
+// alt: A timeline from 21 December 2026 to 1 January 2027. 21 December: version 1.0.0, the first for the public. 22 December: versions 1.1.0 to 1.3.0, closer to the protocol's text. 23 December: version 1.4.0, sessions and OAuth. 28 December: versions 1.5.0 to 1.7.0, the budget, finance laws and energy. 1 January: version 1.9.0, rain, food prices, the Central Bank, tenders, trade, the census, water cuts and humanitarian data.
+digraph versions_since_first {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  a0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0,0!"];
+  a1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="540,0!"];
+  a0 -> a1;
+  d1 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="0.0,0!"];
+  c1 [kind=program pos="0.0,46!" label=<<B>1.0.0</B><BR/><small>21 December 2026,<BR/>first for the<BR/>public</small>>];
+  d1 -> c1 [arrowhead=none];
+  d2 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="75.6,0!"];
+  c2 [kind=step pos="75.6,-46!" label=<<B>1.1.0 to 1.3.0</B><BR/><small>22 December, closer<BR/>to the protocol</small>>];
+  d2 -> c2 [arrowhead=none];
+  d3 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="151.2,0!"];
+  c3 [kind=step pos="151.2,46!" label=<<B>1.4.0</B><BR/><small>23 December,<BR/>sessions and OAuth</small>>];
+  d3 -> c3 [arrowhead=none];
+  d4 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="345.6,0!"];
+  c4 [kind=step pos="345.6,-46!" label=<<B>1.5.0 to 1.7.0</B><BR/><small>28 December,<BR/>budget, laws,<BR/>energy</small>>];
+  d4 -> c4 [arrowhead=none];
+  d5 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="540.0,0!"];
+  c5 [kind=ok pos="540.0,46!" label=<<B>1.9.0</B><BR/><small>1 January 2027,<BR/>rain, prices,<BR/>trade, census</small>>];
+  d5 -> c5 [arrowhead=none];
+}

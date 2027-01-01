@@ -1,0 +1,20 @@
+// title: How a claim about a standard is backed
+// alt: A claim is listed as proven only when a named test fails if the programs stop meeting it, or when a dated run with outside tools is recorded. Otherwise it goes into the list of what is not proven or not done, with what would prove it.
+digraph claim_to_proof {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  c [kind=actor label=<<B>A claim about a standard</B>>];
+  t [kind=decision label=<Is there a test<BR/>that fails without<BR/>it?>];
+  r [kind=decision label=<Is there a dated<BR/>run with outside<BR/>tools?>];
+  ok [kind=ok label=<<B>Proven</B><BR/><small>with the name of the test or<BR/>the run</small>>];
+  no [kind=stop label=<<B>Not proven or not done</B><BR/><small>with what would prove it</small>>];
+
+  c -> t;
+  t -> ok [label="yes"];
+  t -> r [label="no"];
+  r -> ok [label="yes"];
+  r -> no [label="no" kind=no];
+}

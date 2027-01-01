@@ -147,6 +147,9 @@ When adding or revising a spec:
 6. Put generated assets elsewhere, never inside the spec directory.
 
 ## Precedence when documents disagree
+
+![What exists and what the code does wins over everything. Then comes the latest dated measurement of a portal, then an accepted decision record, then the policies of the programme, then the specification of one portal, and last the rules on where documents go. The losing document is corrected in the same change.](docs/assets/diagrams/which-document-wins.svg)
+
 This is the one precedence rule of the repository; other documents link here rather than
 state their own. When two sources disagree, the first that applies below wins, and the other
 document is corrected in the same change:

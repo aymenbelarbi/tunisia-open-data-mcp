@@ -7,6 +7,8 @@ here is a legal or statistical conclusion. The page leaves the states a missing 
 [value-states.md](value-states.md), and each tool's arguments and result fields to
 [the tool reference](../04-ops-reference/TOOL-REFERENCE.md).
 
+![One module reads all numbers. Arabic-Indic digits are read as the digits they stand for. Text that can be read in one way only becomes a number and its text stays beside it. Text that is empty, ambiguous such as 1,234, a percentage, a code such as 007, or not a number gets no number and keeps its text with the reason.](../assets/diagrams/text-to-number.svg)
+
 ## Contents
 
 - [One grammar for numbers and dates](#one-grammar-for-numbers-and-dates-tn_mcp_commonnumber-tn_mcp_commondate)

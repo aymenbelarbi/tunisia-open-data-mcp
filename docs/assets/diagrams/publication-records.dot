@@ -1,0 +1,28 @@
+// title: What the program for publishers gives back
+// alt: A class diagram. Read as a table, a publication gives columns, one for each year, month or day, and rows whose values are keyed by the column. Read as text it gives pages. Foreign trade gives lines with a partner, a period, a quantity and a value. Public procurement gives notices, and one result with its winners.
+digraph publication_records {
+  // @style
+  rankdir=LR;
+  nodesep=0.22;
+  ranksep=0.55;
+
+  ta [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>PublicationTable</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>issue, page, file_name</code><BR/><code>sheet, unit, note</code></TD></TR></TABLE>>];
+  co [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>SeriesColumn</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>label, year, months</code><BR/><code>status, at</code></TD></TR></TABLE>>];
+  ro [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TableRow</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>label, unit, at</code><BR/><code>values by column</code><BR/><code>printed</code></TD></TR></TABLE>>];
+  tx [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>PublicationText</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>issue, page, found_on</code><BR/><code>total_pages, next_page</code></TD></TR></TABLE>>];
+  pg [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>PageText</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>number, text</code></TD></TR></TABLE>>];
+  tr [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TradeLines</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>product, flow</code><BR/><code>quantity_unit, value_unit</code></TD></TR></TABLE>>];
+  tl [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TradeLine</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>partner, period</code><BR/><code>quantity, value</code></TD></TR></TABLE>>];
+  no [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Notices</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>returned, total</code></TD></TR></TABLE>>];
+  nt [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Notice</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>id, subject, buyer</code><BR/><code>closes, outcome</code></TD></TR></TABLE>>];
+  aw [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Award</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>before_tax, with_tax</code></TD></TR></TABLE>>];
+  wi [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Winner</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>company, region</code></TD></TR></TABLE>>];
+
+  ta -> co [label=<1..*> dir=both arrowtail=diamond arrowhead=none];
+  ta -> ro [label=<1..*> dir=both arrowtail=diamond arrowhead=none];
+  tx -> pg [label=<1..*> dir=both arrowtail=diamond arrowhead=none];
+  tr -> tl [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+  no -> nt [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+  no -> aw [label=<0..1> dir=both arrowtail=diamond arrowhead=none];
+  aw -> wi [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+}

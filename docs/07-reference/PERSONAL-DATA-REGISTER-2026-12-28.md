@@ -1,11 +1,13 @@
 # Register of personal data in three publishers' files — 2026-12-28
 
-This adds three sites to the [register of 2026-12-18](PERSONAL-DATA-REGISTER-2026-12-18.md), with
-the same four classes: the finance ministry, the energy ministry and the agriculture observatory
-(ONAGRI). It was made before any program read them. Since then `tn-publications-mcp` reads the six
-workbooks and pages 5 to 12 of the monthly bulletins, and returns none of their hidden properties. The
-contact on page 2 of a bulletin is not among those pages. Like the first
-register, it names places in files and never a person, and it draws no legal conclusion.
+This adds the finance ministry, the energy ministry and the agriculture observatory (ONAGRI) to the
+[register of 2026-12-18](PERSONAL-DATA-REGISTER-2026-12-18.md), with the same four classes. It names
+places in files and never a person, and draws no legal conclusion.
+
+![A published file can hold a name in its hidden properties or in a contact block on a page. A program never returns hidden properties. A recording kept for tests has the name overwritten, and a test fails if it is not. A contact block on a page is part of the published text and is returned only when that page is asked for.](../assets/diagrams/hidden-author.svg)
+
+It was made before any program read these sites. Since then `tn-publications-mcp` reads the six workbooks
+and pages 5 to 12 of the monthly bulletins. The contact block of a bulletin is on page 2.
 
 ## What was examined
 
@@ -30,11 +32,15 @@ those passages.
 
 ## Addition of 2027-01-01: the Humanitarian Data Exchange
 
-The records of all 161 Tunisian datasets were read, not the files. No record carries a maintainer's or an
-author's e-mail address (*no personal data* for those fields). Records carry identifiers of user accounts:
-*possible natural person*, and the servers do not return them. One description carries an organisation's
-address: *organisational contact*. The exchange marks files of records of persons `microdata`. None of the
-1,082 is marked, and the servers refuse to open one that is. The content of the files: *unknown*.
+The records of all 161 Tunisian datasets were read, not the files.
+
+| Where | Class | What it is |
+|---|---|---|
+| E-mail fields of maintainer and author | no personal data | no record fills them |
+| Identifiers of user accounts | possible natural person | the servers do not return them |
+| One description | organisational contact | an organisation's address |
+| Files of records of persons (`microdata`) | none of the 1,082 files is marked so | the servers refuse to open one that is |
+| The content of the files | *unknown* | not read |
 
 ## Addition of 2027-01-01: Central Bank, procurement, statistics institute, Eurostat, UN Comtrade, water observatory
 
@@ -53,9 +59,8 @@ address: *organisational contact*. The exchange marks files of records of person
 
 These are engineering choices, not legal ones.
 
-- A program never returns the hidden properties of a file. It has no use for them.
-- The recordings in [`fixtures/publications/`](../../fixtures/publications/README.md) have the names
-  overwritten. A test fails when a recording still carries an author.
-- A tool that returns the text of a page would return the contact block of the bulletin as it is
-  published, as `read_pdf_resource` does for a catalogue file. The posture for that is the one of
-  [ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md).
+| Rule | How it is kept |
+|---|---|
+| A program never returns the hidden properties of a file | it has no use for them |
+| The recordings in [`fixtures/publications/`](../../fixtures/publications/README.md) have the names overwritten | a test fails when one still carries an author |
+| The text of a page is returned as published, its contact block included | as `read_pdf_resource` does for a catalogue file ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)) |

@@ -9,7 +9,7 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#544](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/544); scope hierarchies, the canonical form of the resource, `offline_access`, headers of another scheme and who provides TLS: [#547](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/547) |
 
-![The operator turns the mode on and names an authorization server. The client gets a token there. On every request this server checks the signature with that server's public keys, then the issuer, the audience, the times and the scopes. A valid caller is known by a hash in the rate limit and the logs. This server issues no token and calls no one about it.](../../assets/diagrams/adr-0021-oauth-token.svg)
+![A sequence. The server fetches the issuer's public keys at start. A client calls without a token and gets 401 with the address of the metadata. It reads which issuer to use, gets a token there, and calls again. The server checks the signature, the issuer, the audience, the times and the scopes, and runs the tool.](../../assets/diagrams/adr-0021-oauth-token.svg)
 
 ## Context and problem
 

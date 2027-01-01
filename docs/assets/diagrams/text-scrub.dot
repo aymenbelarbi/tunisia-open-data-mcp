@@ -1,0 +1,62 @@
+// title: How a portal's words reach a model
+// alt: A sequence. The portal's text reaches a tool. The tool passes every string through the Sanitiser, which cuts it, removes hidden characters and labels it as the portal's words. Dispatch scrubs the whole result again, whichever tool built it. The model receives data, a source and caveats in an envelope.
+digraph text_scrub {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  po [kind=portal pos="0.0,0!" label=<<B>Portal</B>>];
+  to [kind=step pos="121.0,0!" label=<<B>Tool</B>>];
+  sa [kind=step pos="265.8,0!" label=<<B>Sanitiser</B>>];
+  di [kind=step pos="404.8,0!" label=<<B>Dispatch</B>>];
+  mo [kind=actor pos="539.0,0!" label=<<B>Model</B>>];
+  b0 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=0.111 pos="0.0,-56.2!" label=""];
+  b1 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=1.878 pos="121.0,-119.8!" label=""];
+  b2 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=1.150 pos="265.8,-119.8!" label=""];
+  b3 [class="k-bar" shape=box style=solid fixedsize=true width=0.111 height=0.836 pos="404.8,-209.5!" label=""];
+  p1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0.0,-253.6!"];
+  p2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="121.0,-253.6!"];
+  p3 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="265.8,-253.6!"];
+  p4 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="404.8,-253.6!"];
+  p5 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="539.0,-253.6!"];
+  p6 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="4.0,-56.2!"];
+  p7 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="117.0,-56.2!"];
+  p8 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="125.0,-82.4!"];
+  p9 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="261.8,-82.4!"];
+  p10 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="269.8,-95.4!"];
+  p11 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="284.8,-95.4!"];
+  p12 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="284.8,-119.8!"];
+  p13 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="269.8,-119.8!"];
+  p14 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="261.8,-157.2!"];
+  p15 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="125.0,-157.2!"];
+  p16 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="125.0,-183.4!"];
+  p17 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="400.8,-183.4!"];
+  p18 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="408.8,-196.4!"];
+  p19 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="423.8,-196.4!"];
+  p20 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="423.8,-210.4!"];
+  p21 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="408.8,-210.4!"];
+  p22 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="408.8,-235.6!"];
+  p23 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="539.0,-235.6!"];
+  t0 [kind=plain fixedsize=true width=1.431 height=0.169 margin=0 fontsize=9 pos="60.5,-47.6!" label=<titles, notes, cells>];
+  t1 [kind=plain fixedsize=true width=0.903 height=0.169 margin=0 fontsize=9 pos="193.4,-73.8!" label=<every string>];
+  t2 [kind=plain fixedsize=true width=1.431 height=0.339 margin=0 fontsize=9 pos="340.2,-107.6!" label=<cuts, removes hidden<BR/>characters>];
+  t3 [kind=plain fixedsize=true width=1.760 height=0.339 margin=0 fontsize=9 pos="193.4,-142.5!" label=<clean text, and the label<BR/><code>portal_sourced_text</code>>];
+  t4 [kind=plain fixedsize=true width=0.771 height=0.169 margin=0 fontsize=9 pos="193.4,-174.8!" label=<the result>];
+  t5 [kind=plain fixedsize=true width=1.365 height=0.169 margin=0 fontsize=9 pos="476.9,-203.4!" label=<scrubs it all again>];
+  t6 [kind=plain fixedsize=true width=1.497 height=0.169 margin=0 fontsize=9 pos="471.9,-227.0!" label=<data, source, caveats>];
+
+  po -> p1 [kind=no arrowhead=none];
+  to -> p2 [kind=no arrowhead=none];
+  sa -> p3 [kind=no arrowhead=none];
+  di -> p4 [kind=no arrowhead=none];
+  mo -> p5 [kind=no arrowhead=none];
+  p6 -> p7;
+  p8 -> p9;
+  p10 -> p11 [arrowhead=none];
+  p11 -> p12 [arrowhead=none];
+  p12 -> p13;
+  p14 -> p15 [kind=back arrowhead=vee];
+  p16 -> p17;
+  p18 -> p19 [arrowhead=none];
+  p19 -> p20 [arrowhead=none];
+  p20 -> p21;
+  p22 -> p23;
+}

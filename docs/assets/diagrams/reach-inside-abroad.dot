@@ -1,0 +1,21 @@
+// title: Which sites answered in Tunis and abroad on 1 January 2027
+// alt: Ten Tunisian sites that the programs read were asked. Four answered in Tunis and abroad. Five answered in Tunis and gave no answer to any place abroad that asked, among them the national catalogue and the statistics portal. One, the transport catalogue, answered nowhere.
+digraph reach_inside_abroad {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Ten Tunisian sites</B><BR/><small>asked on 1 January 2027</small>>];
+  t [kind=decision label=<Did it answer in<BR/>Tunis?>];
+  w [kind=decision label=<Did it answer<BR/>abroad?>];
+  n [kind=stop label=<<B>Nowhere</B><BR/><small>1: the transport catalogue</small>>];
+  b [kind=ok label=<<B>In both</B><BR/><small>4 sites</small>>];
+  o [kind=step label=<<B>In Tunis only</B><BR/><small>5 sites</small>>];
+
+  a -> t;
+  t -> w [label="9"];
+  t -> n [label="1" kind=no];
+  w -> b [label="yes"];
+  w -> o [label="no"];
+}

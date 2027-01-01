@@ -1,0 +1,17 @@
+// title: How a client on your computer uses the server
+// alt: The client reads one entry that holds the path of the program. It starts the program itself and talks to it over standard input and output. The program asks the portals when a question needs it. No port, credential or variable is needed.
+digraph stdio_entry {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.45;
+
+  e [kind=doc label=<<B>One entry</B><BR/><small>the program's path</small>>];
+  c [kind=actor label=<<B>The client</B><BR/><small>starts the program</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B>>];
+  p [kind=portal label=<<B>Public portals</B>>];
+
+  e -> c;
+  c -> s [label="stdin, stdout"];
+  s -> p [label="when asked"];
+}

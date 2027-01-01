@@ -17,6 +17,8 @@ server, connect it and check that it works is in the
 
 ## Connect a server in three steps
 
+![Get the program, put its path into the client's configuration, restart the client, and ask a question. The client starts the program itself. No key, account, port or variable is needed.](../docs/assets/diagrams/connect-three-steps.svg)
+
 1. Get the program. From a clone of the repository:
 
    ```sh
