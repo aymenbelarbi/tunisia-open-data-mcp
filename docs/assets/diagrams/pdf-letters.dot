@@ -1,0 +1,23 @@
+// title: What happens to an Arabic word in a PDF
+// alt: A decision tree for an Arabic word in a PDF. If its font names none of its letters, the word stands as unreadable and is counted. If some letters are missing, each is replaced by a sign and the word is counted. If the line is held as it is drawn, from the left, it is turned into reading order, and a transformed_text caveat names the page. Otherwise it is given as it stands.
+digraph pdf_letters {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  q [kind=doc label=<<B>A word</B>>];
+  d1 [kind=decision label=<Does its font name<BR/>its letters?>];
+  a [kind=stop label=<<code>[unreadable]</code><BR/><small>counted</small>>];
+  b [kind=stop label=<<B>A sign for each missing</B><BR/><B>letter</B><BR/><small>counted</small>>];
+  d2 [kind=decision label=<Held as drawn, from<BR/>the left?>];
+  c [kind=ok label=<<B>Turned into reading order</B><BR/><small><code>transformed_text</code></small>>];
+  d [kind=ok label=<<B>Given as it stands</B>>];
+
+  q -> d1;
+  d1 -> a [label=<none> kind=no];
+  d1 -> b [label=<some>];
+  d1 -> d2 [label=<all>];
+  d2 -> c [label=<yes>];
+  d2 -> d [label=<no> kind=no];
+}

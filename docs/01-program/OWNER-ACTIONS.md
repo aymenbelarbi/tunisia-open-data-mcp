@@ -25,6 +25,8 @@ Each item came from a GitHub issue that was closed when the item moved here, mos
 
 ## All items at a glance
 
+![A dependency diagram of the owner actions that wait for one another. Publishing the release pages, OA-01, comes before listing the servers in the MCP Registry, OA-40. The publishers' answers, OA-05, feed the legal review of reuse terms, OA-07, which the same lawyer can join with OA-09. Deciding on Windows, OA-15, decides whether the worker tests, OA-36, are required. Accepting the residual risks, OA-13, comes before the sign-off of the threat model, OA-32. Choosing models and a budget, OA-39, comes before the recorded gallery of OA-19. All other items can start today.](../assets/diagrams/owner-dependencies.svg)
+
 The groups below are in the order that unblocks the most: publishing first, then the
 settings, then the letters and the legal review, because their answers take the longest to
 come back. A finished item is removed; the last section says how.
@@ -49,7 +51,7 @@ come back. A finished item is removed; the last section says how.
 | OA-19 | Choose the guides' languages and appoint an Arabic reviewer | decision | #191, #68 | French and Arabic guides, a three-language glossary, a recorded gallery |
 | OA-21 | Steps for the workflows on GitHub Actions | decision | #55, #68 | The workflow route: attestations, a container image, scheduled runs |
 | OA-22 | Ask the transport portal's contact about the outage | live portal access | #66, #68 | The transport tools and their unverified figures |
-| OA-23 | Renew two recorded portal fixtures and set what may run on a schedule | live portal access | #277 | The certificate-chain test fixture, which expires 2026-12-26 |
+| OA-23 | Renew two recorded portal fixtures and set what may run on a schedule | live portal access | #277 | The certificate-chain test fixture, which expired on 2026-12-26 |
 | OA-24 | Survey validators, ranges and update cadence per source | live portal access | #200 | The retrieval mode and refresh window of each source |
 | OA-25 | Inventory the Tunisian reference registries | live portal access | #223 | Any registry beyond the 24 governorates |
 | OA-26 | Record real portal files in Arabic encodings and local workbook layouts | live portal access | #269 | Tests on real files, beside the synthetic ones |
@@ -88,22 +90,21 @@ HTTP 403, and so were the tag and the release page of 1.9.0 on 2027-01-01.
 opens the release page, with the GitHub CLI signed in to your account. The earlier versions can follow or stay
 without a page.
 
-Version 1.0.0 (2026-12-21) is the first release made for the public. Version 1.1.0
-(2026-12-22) adds a statistics server that answers from a recorded catalogue while INS refuses
-requests. Version 1.2.0 (2026-12-22) passes the two checks of the protocol's official
-conformance suite that 1.1.0 failed, and on Linux it reads its standard streams faster.
-Version 1.2.1 (2026-12-22) makes a program answer what it was asked after its input ends,
-and refuse a call with no network in three seconds, not ten. Version 1.3.0 (2026-12-22)
-closes what the comparison with the specification's text left open on the servers' side.
-Version 1.4.0 (2026-12-23) adds an OAuth 2.1 mode and HTTP sessions for clients
-of earlier revisions, and it meets the statements of that comparison that 1.3.0 left open.
-Version 1.5.0 (2026-12-28) adds the state budget and the public debt. Version 1.6.0
-(2026-12-28) adds the monthly bulletins and the text of the finance laws. Version 1.7.0
-(2026-12-28) adds the energy ministry's monthly report and yearly balances. Version 1.9.0
-(2027-01-01) is the latest: it adds food prices, rain, the Central Bank, public tenders, foreign
-trade, the census files, the Humanitarian Data Exchange and reported water cuts. There is no 1.8.0.
-If you publish all ten, go from the oldest to the newest, so that 1.9.0 is the one GitHub shows as
-latest. After 1.9.0, an older version needs `--latest=false`.
+| Version | Date | What it brings |
+|---|---|---|
+| 1.0.0 | 2026-12-21 | the first release made for the public |
+| 1.1.0 | 2026-12-22 | a statistics server that answers from a recorded catalogue while INS refuses requests |
+| 1.2.0 | 2026-12-22 | two more checks of the protocol's official conformance suite passed; faster standard streams on Linux |
+| 1.2.1 | 2026-12-22 | answers after the input ends; a call with no network refused in three seconds |
+| 1.3.0 | 2026-12-22 | what the comparison with the specification's text left open on the servers' side |
+| 1.4.0 | 2026-12-23 | an OAuth 2.1 mode, and HTTP sessions for clients of earlier revisions |
+| 1.5.0 | 2026-12-28 | the state budget and the public debt |
+| 1.6.0 | 2026-12-28 | the monthly bulletins and the text of the finance laws |
+| 1.7.0 | 2026-12-28 | the energy ministry's monthly report and yearly balances |
+| 1.9.0 | 2027-01-01 | food prices, rain, the Central Bank, public tenders, foreign trade, the census files, the Humanitarian Data Exchange and reported water cuts |
+
+There is no 1.8.0. If you publish all ten, go from the oldest to the newest, so that GitHub shows 1.9.0 as latest. After
+1.9.0, an older version needs `--latest=false`.
 
 Each version is built in the agent's session, from the commit that carries it on `main`, and
 handed to you as a folder of files. One `RELEASE-GUIDE.md` holds every command below with its
@@ -676,12 +677,12 @@ From #66, and item 24 of #68.
 ### OA-23 Renew two recorded portal fixtures and set what may run on a schedule
 
 The leaf certificate in
-[`agridata-chain-2026-08-15.pem`](../../fixtures/tls/agridata-chain-2026-08-15.pem) expires
-on 2026-12-26 (checked 2026-12-19). The offline verifier uses a fixed recorded time, so the
-gate does not fail when it expires, but the fixture stops matching any chain the portal can
-serve.
+[`agridata-chain-2026-08-15.pem`](../../fixtures/tls/agridata-chain-2026-08-15.pem) expired
+on 2026-12-26, and the portal had not renewed its certificate on 2027-01-01. The offline verifier uses a fixed
+recorded time, so the gate does not fail, but the fixture matches no chain the portal can serve
+once it renews.
 
-1. Re-record the agriculture portal's certificate chain before the leaf expires. Keep the old
+1. Re-record the agriculture portal's certificate chain once it serves a new one. Keep the old
    file as a labelled historical case if tests still use it.
 2. Record what the Interior ministry's portal answers for an unknown slug: on 2026-08-17 it
    redirected to a home page with 58 `/pages/` markers, while the only soft-404 fixture,

@@ -1,0 +1,45 @@
+// title: The tool list of tn-publications-mcp grows with its sources
+// alt: The size of the tool list of tn-publications-mcp in bytes after each increment. 14,005 with the yearly budget series. 20,016 with the monthly bulletin. 24,980 with laws and reports as text. 26,275 with energy. 27,425 with food prices and rainfall. 39,633 with trade, tenders, the Central Bank, the census and water cuts. The budget is 39,650.
+digraph list_growth {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  p1 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,12.0!"];
+  p2 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="168.0,-182.0!"];
+  t3 [kind=plain fixedsize=true width=0.126 height=0.19 margin=0 pos="168.0,-192.0!" label=<0>];
+  p4 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="270.4,12.0!"];
+  p5 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="270.4,-182.0!"];
+  t6 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="270.4,-192.0!" label=<10000>];
+  p7 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="372.8,12.0!"];
+  p8 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="372.8,-182.0!"];
+  t9 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="372.8,-192.0!" label=<20000>];
+  p10 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="475.1,12.0!"];
+  p11 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="475.1,-182.0!"];
+  t12 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="475.1,-192.0!" label=<30000>];
+  p13 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="577.5,12.0!"];
+  p14 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="577.5,-182.0!"];
+  t15 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="577.5,-192.0!" label=<40000>];
+  t16 [kind=plain fixedsize=true width=0.410 height=0.19 margin=0 pos="583.2,-207.0!" label=<bytes>];
+  t17 [kind=plain fixedsize=true width=1.472 height=0.19 margin=0 pos="101.0,-4.0!" label=<Yearly budget series>];
+  m0 [kind=actor shape=box fixedsize=true width=2.130 height=0.15 pos="239.7,-4.0!" label=""];
+  t18 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="340.7,-4.0!" label=<14,005>];
+  t19 [kind=plain fixedsize=true width=1.189 height=0.19 margin=0 pos="111.2,-34.0!" label=<Monthly bulletin>];
+  m1 [kind=actor shape=box fixedsize=true width=2.985 height=0.15 pos="270.5,-34.0!" label=""];
+  t20 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="402.2,-34.0!" label=<20,016>];
+  t21 [kind=plain fixedsize=true width=1.756 height=0.19 margin=0 pos="90.8,-64.0!" label=<Laws and reports as text>];
+  m2 [kind=actor shape=box fixedsize=true width=3.691 height=0.15 pos="295.9,-64.0!" label=""];
+  t22 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="453.0,-64.0!" label=<24,980>];
+  t23 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="136.7,-94.0!" label=<Energy>];
+  m3 [kind=actor shape=box fixedsize=true width=3.875 height=0.15 pos="302.5,-94.0!" label=""];
+  t24 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="466.3,-94.0!" label=<26,275>];
+  t25 [kind=plain fixedsize=true width=1.543 height=0.19 margin=0 pos="98.5,-124.0!" label=<Food prices, rainfall>];
+  m4 [kind=actor shape=box fixedsize=true width=4.039 height=0.15 pos="308.4,-124.0!" label=""];
+  t26 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="478.1,-124.0!" label=<27,425>];
+  t27 [kind=plain fixedsize=true width=2.039 height=0.19 margin=0 pos="80.6,-154.0!" label=<<B>Trade, tenders, bank, census</B>>];
+  m5 [kind=actor shape=box fixedsize=true width=5.775 height=0.15 pos="370.9,-154.0!" label=""];
+  t28 [kind=plain fixedsize=true width=0.481 height=0.19 margin=0 pos="603.1,-154.0!" label=<39,633>];
+  p1 -> p2 [kind=back arrowhead=none];
+  p4 -> p5 [kind=back arrowhead=none];
+  p7 -> p8 [kind=back arrowhead=none];
+  p10 -> p11 [kind=back arrowhead=none];
+  p13 -> p14 [kind=back arrowhead=none];
+}
