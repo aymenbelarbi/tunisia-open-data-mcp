@@ -15,6 +15,8 @@ it or reviews it.
 | Evidence | [`RECON-2026-12-27.md` § 2](../07-reference/RECON-2026-12-27.md#2-the-energy-ministry-wwwenergieminesgovtn) and [§ 6](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly) |
 | Recorded files | [`fixtures/publications/energiemines/`](../../fixtures/publications/README.md) |
 
+![One page of the ministry links the files. The link text says whether a file is a monthly report or a yearly balance, and for which period. A monthly report gives eight tables whose figures are checked against the page's own sums, and its text. A yearly balance gives one table whose every figure stands in two sums, and its text. A report on a balance gives text. The other files are not offered.](../assets/diagrams/energy-files.svg)
+
 ## Contents
 
 - [1. Who asks what](#1-who-asks-what)
@@ -40,10 +42,10 @@ it or reviews it.
 | What does the country pay for its energy imports? | `energiemines/monthly-report` |
 | How much energy did industry, transport and homes use in 2025? | `energiemines/annual-balance` |
 
-The older series stay where they are. The ministry files its electricity, gas, oil and demand series in the
+**Older series are elsewhere.** The ministry files its electricity, gas, oil and demand series in the
 national catalogue, and `tn-opendata-mcp` reads them
 ([user guide](../04-ops-reference/USER-GUIDE.md#energy-figures)). The catalogue also has the balances of 2010 to
-2013, 2015 and 2016, all PDF files. The first four are pictures in one file, and the other two are earlier editions
+2013, 2015 and 2016, all PDF files: the first four are pictures in one file, and the other two are earlier editions
 ([§ 3](#the-yearly-balance)).
 
 ## 2. The page and its files
@@ -145,12 +147,20 @@ rates. The program refuses the table, and says why, when
 - most growth rates of a column do not fit the years they compare, which is what two exchanged years look like;
 - more than one figure in ten disagrees with the figures around it.
 
-Otherwise each figure is held against the page's own arithmetic. The resources are the sum of oil, LPG, gas
-and primary electricity. Gas is production and royalty. The demand is the sum of its three parts, and the
-balance is resources less demand. The national company's electricity is the sum of its five sources, the national
-production that of the producers, and what was available that production with the trade added. Each sum may be off by
-what rounding allows. A figure that fails is left out and named in `left_out`. Poppler, a program that shares no
-code with this one, finds every row that is given on the same page.
+Otherwise each figure is held against the page's own arithmetic:
+
+| Total | Is the sum of |
+|---|---|
+| resources | oil, LPG, gas and primary electricity |
+| gas | production and royalty |
+| demand | its three parts |
+| balance | resources less demand |
+| the national company's electricity | its five sources |
+| the national production of electricity | that of the producers |
+| the electricity that was available | the national production, with the trade added |
+
+Each sum may be off by what rounding allows. A figure that fails is left out and named in `left_out`. Poppler, a
+program that shares no code with this one, finds every row that is given on the same page.
 
 | `table` | Rows given, in all reports | Figures that fail |
 |---|---|---|
@@ -215,16 +225,16 @@ The rows are the same 45 in most years, and the columns 22 to 25. Coke stands in
 2010 to 2012 and in 2016, other fuels in 2010, and refinery gas in 2010 and from 2016. The liquids drawn from
 natural gas are headed `GPL primaire` until 2015 and `Liquides de gaz` since.
 
-**How it is read.** The headings are drawn in pieces on three lines and stand in the middle of their columns, and the
-figures stand at the right. A figure belongs to the last heading whose middle lies left of its right edge. The
-balance of 2021 is drawn along the side of its page, so the program turns the page first. The table is
-refused, with the reason, when a heading is unknown or missing, the unit is not `ktep`, the year over the table is not
-that of the title, or one of the 13 main rows is gone.
+| Step | Rule |
+|---|---|
+| Find the column | The headings are drawn in pieces on three lines and stand in the middle of their columns; the figures stand at the right. A figure belongs to the last heading whose middle lies left of its right edge |
+| Turn the page | The balance of 2021 is drawn along the side of its page, so the program turns it first |
+| Refuse the table, with the reason | A heading is unknown or missing, the unit is not `ktep`, the year over the table is not that of the title, or one of the 13 main rows is gone |
+| Check across | The forms of energy add up to all energy |
+| Check down | The gross consumption is production, imports and stock changes less exports and bunkers, and so on to the statistical difference |
+| Leave out | A row or a figure that fails is left out and named |
 
-**How it is checked.** Each figure stands in two sums. Across a row the forms of energy add up to all energy. Down a
-column the gross consumption is production, imports and stock changes less exports and bunkers, and so on to the
-statistical difference. On 2026-12-28 every one of these sums held in all 16 years, and Poppler found all 716 rows. A
-row or a figure that fails is left out and named.
+On 2026-12-28 every one of these sums held in all 16 years, and Poppler found all 716 rows.
 
 **What a reader gets wrong.** The answer says the first three:
 
@@ -248,12 +258,16 @@ The one of [MCP-11](MCP-11-finances-gov-tn-11.md#4-data-model): an issue has `is
 A yearly balance has columns with a `name`, such as `natural gas`, and each value stands under it. Its `note` says
 what is not measured.
 
-A table of the monthly report has the fields of a table of the budget bulletin. Its columns run from the oldest, such as
-`January-October 2015 result`, `2025 result`, `January-October 2025 result` and `January-October 2026
-provisional`. `at` gives the place on the page: the whole year stands first there. `of` names the row a row is
-part of, `notes` holds the footnotes, and `printed` the row as it stands on the page with its two growth rates,
-which belong to no year and have no value of their own. The labels are the ministry's, spelled out, with
-their meaning in English.
+A table of the monthly report has the fields of a table of the budget bulletin:
+
+| Field | What it holds |
+|---|---|
+| columns | from the oldest: `January-October 2015 result`, `2025 result`, `January-October 2025 result`, `January-October 2026 provisional` |
+| `at` | the place on the page, where the whole year stands first |
+| `of` | the row a row is part of |
+| `notes` | the footnotes |
+| `printed` | the row as it stands on the page, with its two growth rates, which belong to no year and have no value of their own |
+| labels | the ministry's, spelled out, with their meaning in English |
 
 The text of a page is the text of the PDF, line by line. A row of a table is one line, and its numbers stand
 in the order of the columns. Two things are lost, so a figure must be checked on the page the source address
@@ -319,11 +333,17 @@ properties of a file, which name an employee.
 
 ## 9. Code layout
 
-In the crate `crates/tn-publications`: `energy.rs` reads the page, `issues.rs` turns a link text into an issue
-and a period, `publisher.rs` holds the address of each ministry, and `registry.rs` the two publications with
-the words that find them. `energy_layouts.rs` pins the heading, the rows and the sums of each table, and
-`energy_report.rs` reads its head and its rows. The checks and the answer are shared with the budget bulletin, in
-`report_table.rs`. `energy_balance.rs` reads the yearly balance. The tools are in `server.rs` and know no ministry.
+| File in `crates/tn-publications` | What it does |
+|---|---|
+| `energy.rs` | reads the page |
+| `issues.rs` | turns a link text into an issue and a period |
+| `publisher.rs` | holds the address of each ministry |
+| `registry.rs` | the two publications, with the words that find them |
+| `energy_layouts.rs` | pins the heading, the rows and the sums of each table |
+| `energy_report.rs` | reads the head and the rows of a table |
+| `energy_balance.rs` | reads the yearly balance |
+| `report_table.rs` | the checks and the answer, shared with the budget bulletin |
+| `server.rs` | the tools, which know no ministry |
 
 ## 10. Tests
 

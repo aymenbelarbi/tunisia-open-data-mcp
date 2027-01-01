@@ -1,0 +1,33 @@
+// title: How the agriculture observatory's prices and rainfall are read
+// alt: The observatory publishes two series. Wholesale prices stand on a list of months, where an entry links an HTML file or a page that links it, and each row is kept when its printed change follows from its two values. Daily rainfall is found with the site's search by month. A full report becomes a table of stations and regions, and a list of the last 24 hours becomes text.
+digraph onagri_two_series {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  site [kind=portal label=<<B>onagri.nat.tn</B>>];
+  list [kind=step label=<<B>List of months</B><BR/><small>two pages</small>>];
+  search [kind=step label=<<B>Search by month</B><BR/><small>the titles give the days</small>>];
+  html [kind=doc label=<<B>Price file</B><BR/><small>HTML, one month</small>>];
+  full [kind=doc label=<<B>Full rain report</B><BR/><small>PDF</small>>];
+  day [kind=doc label=<<B>List of 24 hours</B><BR/><small>PDF</small>>];
+  chg [kind=step label=<<B>Check each row</B><BR/><small>the printed change must<BR/>follow from its two values</small>>];
+  col [kind=step label=<<B>Check the columns</B><BR/><small>a printed line says how each<BR/>is reckoned</small>>];
+  price [kind=ok label=<<B>Prices</B><BR/><small>fruit, vegetables, fish</small>>];
+  rain [kind=ok label=<<B>Rain</B><BR/><small>stations, regions, country</small>>];
+  text [kind=ok label=<<B>Text</B><BR/><small>stations of one day</small>>];
+  subgraph cluster_0 { kind=group label="Wholesale prices"; list; html; chg; price; }
+  subgraph cluster_1 { kind=group label="Daily rainfall"; search; full; day; col; rain; text; }
+
+  site -> list;
+  site -> search;
+  list -> html;
+  search -> full;
+  search -> day;
+  html -> chg;
+  chg -> price;
+  full -> col;
+  col -> rain;
+  day -> text;
+}

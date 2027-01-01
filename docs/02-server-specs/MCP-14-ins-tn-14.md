@@ -15,6 +15,8 @@ reads, what it answers and where it stops. It is written for the person who buil
 | Evidence | [`RECON-2027-01-01.md` § 5](../07-reference/RECON-2027-01-01.md#5-the-statistics-institutes-site-wwwinstn) |
 | Recorded files | [`fixtures/publications/ins/`](../../fixtures/publications/README.md#the-sources-added-on-2027-01-01) |
 
+![The institute's own site holds three kinds of file. A yearly trade file gives lines by product, country, direction and month. Workbooks and leaflets of the census and the survey are given as text, without units or checks. Archives hold the answers of households and are listed but not read.](../assets/diagrams/ins-site-files.svg)
+
 ## Contents
 
 - [1. Who asks what](#1-who-asks-what)
@@ -86,16 +88,17 @@ names of countries that a caller may use are those of the Unicode locale data.
 Each of the three pages links files: 32, 69 and 7 on 2026-12-27. Every file is an issue named after its file, such as
 `taux-d-analphabetisme-10-ans-et-plus`, and `list_publication_issues` gives them all.
 
-- **A workbook is read as text**, sheet by sheet. A page of text has up to 50 rows or 6,000 letters, whichever comes
-  first. Each row begins with its number in the sheet. The rows above the first figure stand on every page.
-- **No layout is pinned.** The workbooks could not be opened from where this project is developed: the site answers
-  only in Tunisia, and the probe there gives text only. Nothing here says what a column means, which unit a figure
-  has, or whether a total agrees.
-- **A hidden sheet is not given**, and the first page of text names it.
-- **A leaflet in PDF** is read like every other PDF. One that is only pictures is refused.
-- **An archive** (`.rar`) holds answers of households. It is listed with the reason why it is not read.
-- **A file is named** by its id or by words that only one file has. Without `issue` the call is refused: no file is the
-  newest.
+| File | What happens |
+|---|---|
+| A workbook | read as text, sheet by sheet. A page of text has up to 50 rows or 6,000 letters, whichever comes first. Each row begins with its number in the sheet, and the rows above the first figure stand on every page |
+| A hidden sheet | not given. The first page of text names it |
+| A leaflet in PDF | read like every other PDF. One that is only pictures is refused |
+| An archive (`.rar`) | not read: it holds answers of households. It is listed with that reason |
+| No `issue` named | refused, because no file is the newest. A file is named by its id or by words that only one file has |
+
+**No layout is pinned.** The workbooks could not be opened from where this project is developed: the site answers
+only in Tunisia, and the probe there gives text only. Nothing here says what a column means, which unit a figure
+has, or whether a total agrees.
 
 ## 5. Data model
 

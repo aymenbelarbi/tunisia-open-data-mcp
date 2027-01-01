@@ -52,10 +52,12 @@ https://www.isie.tn/wp-content/uploads/<year>/<month>/<file>.pdf      every repo
 
 ## 3. Why they are not read
 
-`robots.txt` has one group, for every program, with `Disallow: /wp-content/uploads/`. All the reports are under that path.
-[ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md) decided that a publisher that asks not to
-be read is not read. The line looks like a default of the site's software, and the reports are meant for the public. This
-project does not decide that for the publisher.
+![The election authority publishes its reports as PDF files. Its robots file asks every automated program to leave the folder that holds them alone. The project's rule is that a publisher that asks not to be read is not read, so the program stops there. A person can still open the reports in a browser.](../assets/diagrams/isie-not-read.svg)
+
+`robots.txt` has one group, for every program, with `Disallow: /wp-content/uploads/`. All the reports are under that
+path, and [ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md) decided that a
+publisher that asks not to be read is not read. The line looks like a default of the site's software, and the reports
+are meant for the public. This project does not decide that for the publisher.
 
 ## 4. What can be used instead
 

@@ -1,0 +1,23 @@
+// title: What the statistics institute's own site gives, and what it does not
+// alt: The institute's own site holds three kinds of file. A yearly trade file gives lines by product, country, direction and month. Workbooks and leaflets of the census and the survey are given as text, without units or checks. Archives hold the answers of households and are listed but not read.
+digraph ins_site_files {
+  // @style
+  rankdir=LR;
+  nodesep=0.28;
+  ranksep=0.5;
+
+  site [kind=portal label=<<B>ins.tn</B><BR/><small>answers only inside Tunisia</small>>];
+  csv [kind=doc label=<<B>Trade file</B><BR/><small>one CSV a year</small>>];
+  xls [kind=doc label=<<B>Workbook or leaflet</B><BR/><small>census, survey</small>>];
+  rar [kind=doc label=<<B>Archive</B><BR/><small>answers of households</small>>];
+  line [kind=ok label=<<code>get_foreign_trade</code><BR/><small>lines by product, country,<BR/>direction, month</small>>];
+  txt [kind=ok label=<<code>read_publication_text</code><BR/><small>rows as text, no unit, no<BR/>check</small>>];
+  no [kind=stop label=<<B>Listed, not read</B><BR/><small>with the reason</small>>];
+
+  site -> csv;
+  site -> xls;
+  site -> rar;
+  csv -> line [label="every line must fit"];
+  xls -> txt [label="sheet by sheet"];
+  rar -> no [kind=no];
+}

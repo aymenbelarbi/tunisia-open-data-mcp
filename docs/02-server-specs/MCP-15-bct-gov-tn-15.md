@@ -63,14 +63,15 @@ https://www.bct.gov.tn/bct/siteprod/stat_mens_csv.jsp?pilote=PL<table>&cat='0','
 
 ## 3. How a table is read
 
-- **Turned round.** A date of the export becomes a column and an indicator a row, like every other table of the
-  program, so that `find` picks a currency.
-- **Checked.** The export must have its two tables and the number of cells in each line that the indicators ask for.
-  For external payments and external debt the names of the lines are known: another name, or another order, is
-  refused.
-- **A day without a line**, such as a Sunday, gives the last day before it that has one, with a caveat that names both.
-- **External payments count from January.** The reserves are those at the end of the month.
-- **External debt is the whole country's**, companies included. The State's own is in `finances/…`.
+![The assistant names one of nine tables and a date. The program asks the bank's export for that table and period. The export must hold two tables and the number of cells its indicators ask for. If it does, dates become columns and indicators become rows. If it does not, the answer refuses. From abroad the site answers with an error, which the answer says.](../assets/diagrams/bank-export.svg)
+
+| Point | Rule |
+|---|---|
+| The table is turned round | a date of the export becomes a column and an indicator a row, so that `find` picks a currency |
+| It is checked | the two tables, and in each line the number of cells that the indicators ask for. For external payments and external debt the names of the lines are known: another name or another order is refused |
+| A day without a line, such as a Sunday | gives the last day before it that has one, with a caveat that names both |
+| External payments | count from January. The reserves are those at the end of the month |
+| External debt | is the whole country's, companies included. The State's own is in `finances/…` |
 
 ## 4. Data model
 

@@ -1,0 +1,24 @@
+// title: From a call for tenders to the company that won
+// alt: A search with words and dates returns calls for tenders, each with its buyer and last day for offers. The same search on results returns how each tender ended. Asking for one result returns the amounts and the winning company. When the winner is a person, the name is left out and the answer says so.
+digraph tender_to_award {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  q [kind=actor label=<<B>Words and dates</B><BR/><small>French or Arabic</small>>];
+  ten [kind=portal label=<<B>Calls for tenders</B><BR/><small>subject, buyer, last day for<BR/>offers</small>>];
+  res [kind=portal label=<<B>Results</B><BR/><small>awarded, unsuccessful or<BR/>cancelled</small>>];
+  one [kind=step label=<<B>One result</B><BR/><small>asked for by its number</small>>];
+  who [kind=decision label=<Did a company win?>];
+  firm [kind=ok label=<<B>Amounts and company</B><BR/><small>register number, nationality,<BR/>region</small>>];
+  person [kind=stop label=<<B>Amounts only</B><BR/><small>the person's name is left out</small>>];
+
+  q -> ten;
+  q -> res;
+  ten -> res [label="same tender" kind=back];
+  res -> one;
+  one -> who;
+  who -> firm [label="yes"];
+  who -> person [label="no, a person" kind=no];
+}

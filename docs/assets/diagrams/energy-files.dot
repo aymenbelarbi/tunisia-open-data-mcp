@@ -1,0 +1,32 @@
+// title: How the energy ministry's page becomes tables and text
+// alt: One page of the ministry links the files. The link text says whether a file is a monthly report or a yearly balance, and for which period. A monthly report gives eight tables whose figures are checked against the page's own sums, and its text. A yearly balance gives one table whose every figure stands in two sums, and its text. A report on a balance gives text. The other files are not offered.
+digraph energy_files {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  page [kind=portal label=<<B>One page of the ministry</B><BR/><small>links every file</small>>];
+  link [kind=decision label=<What does the link<BR/>text say?>];
+  month [kind=doc label=<<B>Monthly report</B><BR/><small>period from the link text</small>>];
+  bal [kind=doc label=<<B>Yearly balance</B><BR/><small>one year</small>>];
+  rep [kind=doc label=<<B>Report on a balance</B><BR/><small>2020 to 2023, 2025</small>>];
+  other [kind=stop label=<<B>Other files</B><BR/><small>not offered</small>>];
+  t8 [kind=step label=<<B>Eight tables</B><BR/><small>held against the page's own<BR/>sums</small>>];
+  t1 [kind=step label=<<B>One table</B><BR/><small>each figure stands in two<BR/>sums</small>>];
+  table [kind=ok label=<<code>read_publication_table</code><BR/><small>a figure that fails is left<BR/>out and named</small>>];
+  txt [kind=ok label=<<code>read_publication_text</code><BR/><small>page by page</small>>];
+
+  page -> link;
+  link -> month [label="Conjoncture"];
+  link -> bal [label="Bilan"];
+  link -> rep [label="Rapport Bilan"];
+  link -> other [label="anything else" kind=no];
+  month -> t8;
+  bal -> t1;
+  t8 -> table;
+  t1 -> table;
+  month -> txt;
+  bal -> txt;
+  rep -> txt;
+}
