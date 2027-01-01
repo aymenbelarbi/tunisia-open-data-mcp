@@ -1679,7 +1679,7 @@ delegation of 2026-12-13; the owner can reverse it. Floors are in
 
 | Crate | Locked | Line and reason |
 |---|---|---|
-| `quick-xml` | 0.42.0 | The INS client uses 0.42, the line `calamine` 0.40 uses, so the tree holds one XML parser ([note](#the-xml-parser-one-copy)) |
+| `quick-xml` | 0.42.0 | The INS client uses 0.42, the line `calamine` 0.41 uses, so the tree holds one XML parser ([note](#the-xml-parser-one-copy)) |
 | `scraper` | 0.29.0 | Taken from 0.27; no source change was needed in the HTML crawlers, and their fixtures pass. |
 | `lopdf` | 0.42.0 | Held. `pdf-extract` 0.12.1, the latest release, takes `lopdf ^0.42`, and a loaded document is handed to it, so 0.48 cannot be used here. |
 | `pdf-extract` | 0.12.1 | The latest release. It ignores glyph widths written as ranges, so `crates/tn-tabular/src/pdf_widths.rs` rewrites them before a page is read. The test `pdf_extract_still_ignores_width_ranges` fails when a release reads them, and the module can go then (#615). |
@@ -1688,7 +1688,7 @@ delegation of 2026-12-13; the owner can reverse it. Floors are in
 
 ### The XML parser: one copy
 
-The INS client moved from `quick-xml` 0.41 to 0.42, the line `calamine` 0.40 uses, so the tree
+The INS client moved from `quick-xml` 0.41 to 0.42, the line `calamine` 0.40 and 0.41 use, so the tree
 holds one XML parser instead of two: `cargo tree -d` lists none, and a test fails if a second
 copy returns. 0.42 hands names and attribute values as `str`, and character data without a
 decoding error. The INS parsers were changed to match, and the INS fixtures, the offline calls
