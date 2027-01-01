@@ -9,6 +9,8 @@
 | Questions | Q189 of the audit of 2026-12-12 |
 | Decision issue | [#113](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/113) Decide which operations accept several identifiers per call and the per-call caps that apply |
 
+![Statistics on several indicators are asked in one call of up to 20 keys, which makes one data request. Any other tool takes one item, and the assistant calls it once for each. Tools that read several files on their own have a cap that a test holds. An item that fails is named, and the others are still returned.](../../assets/diagrams/adr-0015-many-items.svg)
+
 ## Context and problem
 
 A client that wants the same answer for several things can call a tool several times or hand the tool a list. A list saves round trips, but the server then makes several upstream requests for one call, and a call that fans out is paid for by the portal, the rate limit and the deadline. [ADR-0005](ADR-0005-query-and-analytical-execution-model.md) keeps composition with the client except where the sub-requests are independent, few and needed together. This record applies that rule to every tool and states the cap of each.
@@ -21,17 +23,11 @@ A client that wants the same answer for several things can call a tool several t
 
 ## Options considered
 
-### Option A: add lists to the tools that take one identifier
-
-`get_dataset_metadata`, `get_resource_schema`, `get_climate_observations` and the others would take an array. Each call would make as many requests as it has items, with a cap and per-item failure to write and test for each tool.
-
-### Option B: add composite tools
-
-A tool that answers a whole question (a station and its readings, a dataset and its schemas). It hides a fan-out behind one name.
-
-### Option C: keep the surface; state and test every cap (chosen)
-
-No tool gains a list of identifiers and no composite tool is added. The tools that already compose keep their caps, and each cap is stated and held by a test.
+| Option | What it means | Taken |
+|---|---|---|
+| A. Add lists to the tools that take one identifier | `get_dataset_metadata`, `get_resource_schema`, `get_climate_observations` and the others would take an array. Each call would make as many requests as it has items, with a cap and per-item failure to write and test for each tool | no |
+| B. Add composite tools | A tool that answers a whole question (a station and its readings, a dataset and its schemas). It hides a fan-out behind one name | no |
+| C. Keep the surface; state and test every cap | No tool gains a list of identifiers and no composite tool is added. The tools that already compose keep their caps, and each cap is stated and held by a test | **yes** |
 
 ## Decision
 
@@ -87,9 +83,11 @@ No tool is unbounded.
 
 ## What stays open
 
-- **Latency.** The counts here are requests, not time. What each tool costs in time on the recorded fixtures is in [`PERFORMANCE.md`](../../04-ops-reference/PERFORMANCE.md); latency to a live portal is not measured, because no test reaches one.
-- **Target numbers.** The caps are the ones the code enforces. The owner can set different ones, and each change is made in the table, the test and the reference together. The fan-out budgets belong to the decision of [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144).
-- **Typical workflows.** How many client calls a multi-entity question needs today is not measured. It waits for the client evaluation (epic #83).
+| Point | State |
+|---|---|
+| Latency | The counts here are requests, not time. What each tool costs in time on the recorded fixtures is in [`PERFORMANCE.md`](../../04-ops-reference/PERFORMANCE.md); latency to a live portal is not measured, because no test reaches one. |
+| Target numbers | The caps are the ones the code enforces. The owner can set different ones, and each change is made in the table, the test and the reference together. The fan-out budgets belong to the decision of [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144). |
+| Typical workflows | How many client calls a multi-entity question needs today is not measured. It waits for the client evaluation (epic #83). |
 
 ## Consequences and trade-offs
 

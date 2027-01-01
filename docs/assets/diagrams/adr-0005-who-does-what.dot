@@ -1,0 +1,20 @@
+// title: Who does each part of an analysis
+// alt: The portal does filtering by exact value, text search, choice of columns, sorting and paging. The server adds three fixed things: the year range of statistics, the radius of a place search and the administrative divisions put together. Grouping, totals, joins and time series belong to the assistant or another tool. No SQL is sent to a portal.
+digraph adr_0005_who_does_what {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  q [kind=actor label=<<B>A question</B>>];
+  p [kind=portal label=<<B>The portal</B><BR/><small>exact filter, text search,<BR/>columns, sorting, pages</small>>];
+  s [kind=program label=<<B>The server</B><BR/><small>year range, radius,<BR/>administrative divisions</small>>];
+  m [kind=actor label=<<B>The assistant or another</B><BR/><B>tool</B><BR/><small>groups, totals, joins, time<BR/>series</small>>];
+  x [kind=stop label=<<B>SQL sent to a portal</B>>];
+
+  q -> s;
+  s -> p;
+  p -> s;
+  s -> m [label="bounded rows"];
+  s -> x [kind=no];
+}

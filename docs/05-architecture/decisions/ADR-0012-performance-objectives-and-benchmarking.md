@@ -11,13 +11,15 @@
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q175, Q176, Q177, Q178, Q179, Q180, Q187, Q206, Q209, Q210, Q219, Q220, Q222, Q234, Q236, Q237, Q238, Q252 |
 | Decision issue | [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows |
 
+![Every call ends within 600 seconds with a result or an error. Waiting for and parsing a file takes at most 60. That leaves 270 for each of the two requests a call may make, retries included. When several sources are asked at once, each has 20 seconds, and one that is late is named in the answer.](../../assets/diagrams/adr-0012-ten-minutes.svg)
+
 ## Context and problem
 
-Every figure in this section is a limit or a constant in code, not a measured result. Each tool call goes through one dispatch function (`crates/tn-mcp-common/src/instrument.rs:126`) that checks arguments and races the call against the client's cancellation and a 600-second tool deadline (`crates/tn-mcp-common/src/instrument.rs:139`). An oversize result is refused once its serialised size passes 1 MiB (`crates/tn-mcp-common/src/instrument.rs:688-738`). Portal requests go through per-host token buckets (5 requests per second with a burst of 10 by default, higher for the national catalogue and lower for the statistics portal), up to five attempts with jittered backoff, a 10-second connect timeout and a 60-second request timeout (180 seconds for the statistics portal) (`crates/tn-http/src/client.rs:114-117`, `crates/tn-http/src/rate.rs:189-191`, `crates/tn-http/src/rate.rs:241-244`, `crates/tn-http/src/retry.rs:42`); there is no total time bound over the retries (Q206, Q210; CR-036). Spreadsheet and PDF parsing runs behind two process-wide slots with 30-second limits (`crates/tn-mcp-common/src/blocking.rs:47-53`). The deep `search` asks every portal at once with a 20-second budget each (`crates/tn-ckan-server/src/server.rs:1469-1477`). Per-tool latency histograms with buckets from 10 ms to 30 s are kept in memory (`crates/tn-observability/src/metrics.rs:31`).
+Every figure in this section is a limit or a constant in code, not a measured result. Each tool call goes through one dispatch function that checks arguments and races the call against the client's cancellation and a 600-second tool deadline. An oversize result is refused once its serialised size passes 1 MiB. Portal requests go through per-host token buckets (5 requests per second with a burst of 10 by default, higher for the national catalogue and lower for the statistics portal), up to five attempts with jittered backoff, a 10-second connect timeout and a 60-second request timeout (180 seconds for the statistics portal); there is no total time bound over the retries (Q206, Q210; CR-036). Spreadsheet and PDF parsing runs behind two process-wide slots with 30-second limits. The deep `search` asks every portal at once with a 20-second budget each. Per-tool latency histograms with buckets from 10 ms to 30 s are kept in memory.
 
 No benchmark target, load tool, regression baseline, workload definition or token budget exists; searches recorded in the answers for Q187, Q235 and Q252 found none. Load testing is excluded by a documented decision: "Load is not tested at all, and that is a decision rather than an omission", because there is no deployment to size against (`docs/01-program/TESTING-STRATEGY.md:17-21`; Q236). That paragraph also cites per-client rate caps in remote mode that the code does not have ([ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md)). Item 15 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) asks what per-call deadline a client should be able to rely on and what response size results should target; it is unticked. Epic [#83](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/83) plans an evaluation harness that has not started.
 
-Verified weaknesses: worst-case latency exceeds typical client timeouts and, for the statistics portal, the 600-second deadline (Q178, Q210); an uncached metadata request precedes every file read (CR-023); a stale value is served only after a refresh fails, so a degraded portal makes each post-expiry read wait the full retry window (CR-014); fan-out tools multiply upstream load for identical concurrent calls (CR-018).
+Verified weaknesses: worst-case latency exceeds typical client timeouts and, for the statistics portal, the 600-second deadline; an uncached metadata request precedes every file read (CR-023); a stale value is served only after a refresh fails, so a degraded portal makes each post-expiry read wait the full retry window (CR-014); fan-out tools multiply upstream load for identical concurrent calls (CR-018).
 
 The problem: without decided workload classes and objectives, measurements have nothing to be judged against, and without measurements the objectives would be invented numbers (R-13).
 
@@ -36,44 +38,33 @@ The problem: without decided workload classes and objectives, measurements have 
 
 ## Options considered
 
-**Order of work.**
+**Order of work**
 
-- Option O1: decide workload classes and per-class objectives first, then measure. The answer records propose this. Gains: measurements have targets. Costs: first objectives are judgements, labelled as assumptions until measured.
-- Option O2: measure first, derive objectives afterwards. Gains: avoids invented numbers. Costs: nothing to judge results against at first.
-- The Product Owner chooses; the records lean to O1 with objectives explicitly marked as provisional.
+| Option | Gains | Costs | Taken |
+|---|---|---|---|
+| O1. Decide workload classes and per-class objectives first, then measure | Measurements have targets | First objectives are judgements, labelled as assumptions until measured | **yes** |
+| O2. Measure first, derive objectives afterwards | Avoids invented numbers | Nothing to judge results against at first | no |
 
-**Deadline (Q206, Q209, Q210).**
+**Deadline**
 
-- Option D1: one per-call deadline clients can rely on, with retry, fan-out and partial-result budgets derived from it, and labelled partial or stale results when the budget is spent. Proposed.
-- Option D2: independent timeouts per layer (current). Simple; worst case is unbounded in practice.
+| Option | Taken |
+|---|---|
+| D1. One per-call deadline clients can rely on, with retry, fan-out and partial-result budgets derived from it, and labelled partial or stale results when the budget is spent | **yes** |
+| D2. Independent timeouts per layer (current). Simple; worst case is unbounded in practice | no |
 
-**Operation classes (Q219, Q220, Q222, Q238).**
+**Application-level stress tests**
 
-- Classify calls (for example interactive lookup, bulk read, background) with per-class guarantees and priority under overload; or state that no class has priority. The Product Owner decides.
+| Option | Taken |
+|---|---|
+| S1. Amend the "no load testing" decision to allow offline stress and soak tests against mock portals, publishing limits but no throughput promises | **yes** |
+| S2. Keep the decision as written. Leaves application-level limits unknown | no |
 
-**Application-level stress tests (Q236).**
+| Other point | Choices |
+|---|---|
+| Operation classes | Classify calls (for example interactive lookup, bulk read, background) with per-class guarantees and priority under overload; or state that no class has priority |
+| Benchmark corpus | A licence-checked, vintage-named Arabic, French and English corpus with a judged query set, run offline; or functional fixtures only |
 
-- Option S1: amend the "no load testing" decision to allow offline stress and soak tests against mock portals, publishing limits but no throughput promises. Proposed in the records.
-- Option S2: keep the decision as written. Leaves application-level limits unknown.
-
-**Benchmark corpus (Q234, Q252).**
-
-- A licence-checked, vintage-named Arabic, French and English corpus with a judged query set, run offline; or functional fixtures only.
-
-## Proposed decision and rationale
-
-The decision taken is in the next section. This section is the proposal the audit made, kept as written.
-
-Proposed for the Product Owner, with the Technical Lead and Data Steward deciding their parts:
-
-1. The Product Owner decides the workload classes and per-class performance objectives, labelled as provisional until measured, and the acceptable degradation and priority under overload ([#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143)).
-2. The Technical Lead decides the per-call deadline clients can rely on (closing item 15 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)) and derives retry, fan-out and partial-result budgets from it ([#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144), [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144), [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144)).
-3. The Product Owner decides whether calls are classed and what each class is guaranteed ([#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143)), and defines the representative agent workflows used to judge interaction overhead ([#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143)).
-4. The Technical Lead decides whether to amend the "no load testing" decision to allow offline application-level stress and soak tests (option S1) ([#145](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/145)).
-5. The Data Steward selects a licence-checked Tunisian benchmark corpus and query suite ([#171](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/171)).
-6. Build the measurement base after those decisions: an offline harness on recorded fixtures, a benchmark crate, size and time regression guards, and per-stage spans ([#147](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/147), [#147](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/147), [#148](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/148), [#177](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/177), [#170](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/170)).
-
-Rationale: the code already bounds work conservatively; what is missing is the target and the evidence. Deciding classes and the deadline first gives measurement a purpose while keeping every published number tied to a run.
+Why: the code bounds work carefully already. What was missing was a target, and evidence that it is met.
 
 ## Decision
 
@@ -101,30 +92,28 @@ Status: ACCEPTED IN PART. Classes, deadline, derived budgets, overload rule and 
 
 ## Consequences and trade-offs
 
-Positive:
-
-- Clients get a reliable deadline and can plan around it.
-- Regressions in response size and latency are caught in CI.
-- Performance claims in documents become traceable to runs.
-
-Negative:
-
-- A shorter overall deadline will turn some slow successes into labelled partial or failed results.
-- A benchmark corpus and harness are maintained assets.
-- Provisional objectives may need to change after the first measurements.
+| Gained | Given up |
+|---|---|
+| Clients get a reliable deadline and can plan around it. | A shorter overall deadline will turn some slow successes into labelled partial or failed results. |
+| Regressions in response size and latency are caught in CI. | A benchmark corpus and harness are maintained assets. |
+| Performance claims in documents become traceable to runs. | Provisional objectives may need to change after the first measurements. |
 
 ## Affected components, contracts, questions and data domains
 
-- Components: `crates/tn-mcp-common` (dispatch, deadline, blocking pool), `crates/tn-http` (retry and rate), `crates/tn-ckan-server` (deep search, fan-out tools), `crates/tn-cache` (refresh behaviour), `crates/tn-observability` (metrics and spans).
-- Contracts: documented deadline and response-size budget; error kinds for deadline overrun ([ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md)).
-- Data domains: benchmark fixtures for every source.
+| What | Which |
+|---|---|
+| Components | `crates/tn-mcp-common` (dispatch, deadline, blocking pool), `crates/tn-http` (retry and rate), `crates/tn-ckan-server` (deep search, fan-out tools), `crates/tn-cache` (refresh behaviour), `crates/tn-observability` (metrics and spans). |
+| Contracts | Documented deadline and response-size budget; error kinds for deadline overrun ([ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md)). |
+| Data domains | Benchmark fixtures for every source. |
 
 ## Security, privacy, performance, migration, compatibility and Tunisia-specific implications
 
-- Performance: this record's subject; no figures are claimed.
-- Security: admission control (caps on in-flight calls and on bytes held before a parse slot) reduces resource exhaustion by hostile files ([ADR-0009](ADR-0009-handling-untrusted-portal-content.md)).
-- Compatibility: a shorter deadline is a behaviour change to classify under [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md).
-- Tunisia-specific: portal response times and availability vary widely and some portals are reachable only from some networks; objectives must be stated per operation class, not as end-to-end guarantees that depend on portals the project does not control.
+| Concern | Effect |
+|---|---|
+| Performance | This record's subject; no figures are claimed. |
+| Security | Admission control (caps on in-flight calls and on bytes held before a parse slot) reduces resource exhaustion by hostile files ([ADR-0009](ADR-0009-handling-untrusted-portal-content.md)). |
+| Compatibility | A shorter deadline is a behaviour change to classify under [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md). |
+| Tunisia-specific | Portal response times and availability vary widely and some portals are reachable only from some networks; objectives must be stated per operation class, not as end-to-end guarantees that depend on portals the project does not control. |
 
 ## Validation
 
@@ -142,8 +131,10 @@ Negative:
 
 ## Related work
 
-- Gaps: [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144), [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144), [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#145](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/145), [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#171](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/171), [#147](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/147), [#147](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/147), [#148](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/148), [#177](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/177), [#170](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/170).
-- Risks: R-13, R-02.
-- Code review and debt: CR-023, CR-036, CR-014, CR-018, TD-020, TD-019.
-- Existing issues: [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68), [#83](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/83).
-- Related records: [ADR-0005](ADR-0005-query-and-analytical-execution-model.md), [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md), [ADR-0009](ADR-0009-handling-untrusted-portal-content.md), [ADR-0010](ADR-0010-caching-persistence-and-history.md).
+| Kind | Links |
+|---|---|
+| Gaps | [#143](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/143), [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144), [#145](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/145), [#171](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/171), [#147](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/147), [#148](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/148), [#177](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/177), [#170](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/170). |
+| Risks | R-13, R-02. |
+| Code review and debt | CR-023, CR-036, CR-014, CR-018, TD-020, TD-019. |
+| Existing issues | [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68), [#83](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/83). |
+| Related records | [ADR-0005](ADR-0005-query-and-analytical-execution-model.md), [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md), [ADR-0009](ADR-0009-handling-untrusted-portal-content.md), [ADR-0010](ADR-0010-caching-persistence-and-history.md). |

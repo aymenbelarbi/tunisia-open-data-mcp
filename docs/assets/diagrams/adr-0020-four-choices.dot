@@ -1,0 +1,27 @@
+// title: What a client gets from each of the four messages
+// alt: A subscription is acknowledged with an empty filter and closed at once. A ping from the client is answered at once. Connecting gives the server's name. A tool call over standard input runs when it is within 50 calls a second, and is refused with an error that can be retried when it is not.
+digraph adr_0020_four_choices {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  c [kind=actor label=<<B>A client</B>>];
+  s [kind=step label=<<B>Subscribes</B>>];
+  p [kind=step label=<<B>Sends a ping</B>>];
+  t [kind=step label=<<B>Calls a tool</B><BR/><small>over standard input</small>>];
+  se [kind=ok label=<<B>Empty filter, then closed</B>>];
+  pe [kind=ok label=<<B>Answered at once</B>>];
+  te [kind=decision label=<Within 50 calls a<BR/>second?>];
+  ok [kind=ok label=<<B>The tool runs</B>>];
+  no [kind=stop label=<<B>Refused, can be retried</B><BR/><small>both settings are named</small>>];
+
+  c -> s;
+  c -> p;
+  c -> t;
+  s -> se;
+  p -> pe;
+  t -> te;
+  te -> ok [label="yes"];
+  te -> no [label="no" kind=no];
+}

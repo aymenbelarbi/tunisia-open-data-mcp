@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#544](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/544); scope hierarchies, the canonical form of the resource, `offline_access`, headers of another scheme and who provides TLS: [#547](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/547) |
 
+![The operator turns the mode on and names an authorization server. The client gets a token there. On every request this server checks the signature with that server's public keys, then the issuer, the audience, the times and the scopes. A valid caller is known by a hash in the rate limit and the logs. This server issues no token and calls no one about it.](../../assets/diagrams/adr-0021-oauth-token.svg)
+
 ## Context and problem
 
 [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) chose static bearer tokens for the
@@ -39,29 +41,25 @@ the largest part of it that they left out.
 
 ### Whether to support OAuth
 
-- A (chosen): a second mode, off by default, that validates the tokens of an authorization server
-  the operator names. A client that requires OAuth can connect, and nothing changes for anyone
-  else. It adds signature checks, a key fetch and settings to maintain.
-- B: static tokens only, as ADR-0007 left it. Nothing to maintain, and a class of clients stays
-  out.
-- C: issue tokens here. It would need client registration, sign-in and a token store in a service
-  that has no users. ADR-0007 refused it, and so does this record.
+| Option | Taken |
+|---|---|
+| A. A second mode, off by default, that validates the tokens of an authorization server the operator names. A client that requires OAuth can connect, and nothing changes for anyone else. It adds signature checks, a key fetch and settings to maintain | **yes** |
+| B. Static tokens only, as ADR-0007 left it. Nothing to maintain, and a class of clients stays out | no |
+| C. Issue tokens here. It would need client registration, sign-in and a token store in a service that has no users. ADR-0007 refused it, and so does this record | no |
 
 ### How a token is validated
 
-- A (chosen): check a signed JWT with the issuer's public keys. No request per call, and it works
-  while the authorization server is briefly down.
-- B: ask the authorization server about each token (introspection). It covers opaque tokens and
-  sees a withdrawal at once. It needs a credential of our own and a request to another host for
-  each call or a cache of the answers.
+| Option | Taken |
+|---|---|
+| A. Check a signed JWT with the issuer's public keys. No request per call, and it works while the authorization server is briefly down | **yes** |
+| B. Ask the authorization server about each token (introspection). It covers opaque tokens and sees a withdrawal at once. It needs a credential of our own and a request to another host for each call or a cache of the answers | no |
 
 ### What does the cryptography
 
-- A (chosen): the library that already carries the servers' TLS, called directly, with the token
-  format read by this repository's own code. No new package enters the build. The parsing is
-  small, and what to refuse, with which class, is ours to state and test.
-- B: a JWT library over the same cryptography. Less code here, and one more package. The choice
-  of the key, the time rules and the classes of refusal would still be written here.
+| Option | Taken |
+|---|---|
+| A. The library that already carries the servers' TLS, called directly, with the token format read by this repository's own code. No new package enters the build. The parsing is small, and what to refuse, with which class, is ours to state and test | **yes** |
+| B. A JWT library over the same cryptography. Less code here, and one more package. The choice of the key, the time rules and the classes of refusal would still be written here | no |
 
 ## Decision
 

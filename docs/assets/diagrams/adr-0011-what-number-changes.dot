@@ -1,0 +1,26 @@
+// title: Which version number a change moves
+// alt: A change that breaks a working call, by removing or renaming something, changing its meaning or accepting less, is a major version. Something new and optional is a minor version. A change in what a portal publishes is not a version change. A new capability beyond tools needs a security decision and a test first.
+digraph adr_0011_what_number_changes {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  c [kind=step label=<<B>A change</B>>];
+  p [kind=decision label=<Is it only what a<BR/>portal publishes?>];
+  d [kind=stop label=<<B>No version change</B><BR/><small>it is drift</small>>];
+  b [kind=decision label=<Can it break a call<BR/>that works?>];
+  ma [kind=ok label=<<B>Major version</B><BR/><small>removed, renamed, new<BR/>meaning, accepts less</small>>];
+  n [kind=decision label=<Is it a capability<BR/>beyond tools?>];
+  mi [kind=ok label=<<B>Minor version</B><BR/><small>new and optional</small>>];
+  se [kind=step label=<<B>Security decision and test</B><BR/><B>first</B>>];
+
+  c -> p;
+  p -> d [label="yes" kind=no];
+  p -> b [label="no"];
+  b -> ma [label="yes"];
+  b -> n [label="no"];
+  n -> mi [label="no"];
+  n -> se [label="yes"];
+  se -> mi;
+}

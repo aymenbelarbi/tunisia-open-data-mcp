@@ -1,0 +1,20 @@
+// title: How the ten minutes of a call are shared out
+// alt: Every call ends within 600 seconds with a result or an error. Waiting for and parsing a file takes at most 60. That leaves 270 for each of the two requests a call may make, retries included. When several sources are asked at once, each has 20 seconds, and one that is late is named in the answer.
+digraph adr_0012_ten_minutes {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  c [kind=program label=<<B>A call</B><BR/><small>600 seconds at most</small>>];
+  r [kind=portal label=<<B>Two requests at most</B><BR/><small>270 seconds each, retries<BR/>included</small>>];
+  p [kind=step label=<<B>Wait for and parse a file</B><BR/><small>60 seconds</small>>];
+  f [kind=step label=<<B>Several sources at once</B><BR/><small>20 seconds each, side by side</small>>];
+  ok [kind=ok label=<<B>A result or an error</B><BR/><small>late sources are named</small>>];
+
+  c -> r;
+  c -> f;
+  r -> p;
+  p -> ok;
+  f -> ok;
+}

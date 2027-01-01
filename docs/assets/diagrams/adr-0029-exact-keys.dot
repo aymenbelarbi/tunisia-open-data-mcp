@@ -1,0 +1,19 @@
+// title: How one line is found among 300,000
+// alt: The assistant gives a product of six digits and a direction, and may give a country and a month. All are matched exactly. Lines that have the keys are given as they stand, without a total. A key the file does not have is refused with what it has nearby.
+digraph adr_0029_exact_keys {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.35;
+
+  k [kind=actor label=<<B>Product and direction</B><BR/><small>country and month if wanted</small>>];
+  f [kind=store label=<<B>One year of trade</B><BR/><small>some 300,000 lines in memory</small>>];
+  q [kind=decision label=<Are all keys in the<BR/>file?>];
+  ok [kind=ok label=<<B>Those lines</B><BR/><small>no total, no share</small>>];
+  no [kind=stop label=<<B>Refused</B><BR/><small>with the codes or names<BR/>nearby</small>>];
+
+  k -> f;
+  f -> q;
+  q -> ok [label="yes"];
+  q -> no [label="no" kind=no];
+}

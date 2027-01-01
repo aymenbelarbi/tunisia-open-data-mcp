@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#601](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/601) |
 
+![The list page of the procurement portal holds no lines, because a browser fills it from a feed. The program asks the same feed for what one person asked, at most once a second. It does not copy the list, which would take some 1,550 requests and be old the next morning. Companies that won are named, and people are not.](../../assets/diagrams/adr-0028-ask-the-feed.svg)
+
 ## Context and problem
 
 The national procurement portal holds calls for tenders and their results since 2010. It has no documented
@@ -28,10 +30,11 @@ person?
 
 ## Options considered
 
-- **A: read the HTML pages.** They hold no lines: a browser fills them from the same feed.
-- **B (chosen): ask the feed that the page asks, for what one person asked.**
-- **C: copy the whole list and search it here.** At a hundred lines a request, some 1,550 requests to a public site,
-  and a copy that is old the next morning.
+| Option | Taken |
+|---|---|
+| A. Read the HTML pages. They hold no lines: a browser fills them from the same feed | no |
+| B. Ask the feed that the page asks, for what one person asked | **yes** |
+| C. Copy the whole list and search it here. At a hundred lines a request, some 1,550 requests to a public site, and a copy that is old the next morning | no |
 
 For the winners: give every name; give none; **give companies and leave people out** (chosen).
 

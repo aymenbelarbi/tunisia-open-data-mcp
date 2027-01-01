@@ -11,19 +11,21 @@
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q008, Q103, Q104, Q105, Q106, Q107, Q108, Q109, Q110, Q111, Q129, Q130, Q131, Q132, Q133, Q167 |
 | Decision issue | [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering |
 
+![Each organisation runs its own process with its own cache, and every caller that passes the edge gets every tool. Two organisations never share a process. There are no customers, tiers, quotas or billing.](../../assets/diagrams/adr-0008-one-operator.svg)
+
 ## Context and problem
 
-Nothing commercial exists in the repository. Searches of the Rust sources for tenant, entitlement, quota, metering, billing, subscription, customer and pricing terms, and of the top-level and programme documents for pricing terms, found only unrelated hits (Q103, Q107). The code licence is Apache-2.0 (`Cargo.toml:9`). All tools and data are available to every caller (Q008).
+Nothing commercial exists in the repository. Searches of the Rust sources for tenant, entitlement, quota, metering, billing, subscription, customer and pricing terms, and of the top-level and programme documents for pricing terms, found only unrelated hits. The code licence is Apache-2.0. All tools and data are available to every caller.
 
 What exists is technical, and each piece sits in one place:
 
-- The remote edge checks a shared bearer token, or allows public mode, then applies one global rate limiter; it attaches no identity to the call (`crates/tn-mcp-remote/src/serve.rs:455-482`, `crates/tn-mcp-remote/src/serve.rs:222-225`).
+- The remote edge checks a shared bearer token, or allows public mode, then applies one global rate limiter; it attaches no identity to the call.
 - The dispatch layer is the one place that sees every tool call and result; it applies argument checks and response budgets and takes no caller input (`crates/tn-mcp-common/src/instrument.rs:12-40`; Q105).
-- Outbound per-host token buckets are shared by all callers (`crates/tn-http/src/client.rs:128-165`).
+- Outbound per-host token buckets are shared by all callers.
 - Per-tool counters and a latency histogram are kept in memory, keyed by tool name only, and the per-call identifier is process id plus a sequence number, so it restarts with each process (`crates/tn-observability/src/metrics.rs:225-290`, `crates/tn-observability/src/correlation.rs:15-50`; Q107, Q110).
-- The library lists multi-tenant isolation as deliberately absent (`crates/tn-mcp-remote/src/lib.rs:56-65`), and the deployment guide forbids hosting several tenants in one process because the cache design requires one owner per cache volume (`docs/04-ops-reference/DEPLOYMENT.md:315-322`).
+- The library lists multi-tenant isolation as deliberately absent, and the deployment guide forbids hosting several tenants in one process because the cache design requires one owner per cache volume.
 
-There is no durable usage record, deduplication key or reconciliation process, and stdio mode cannot be metered by the server at all (Q110). Fourteen of the sixteen questions in this record are recorded as undecided. The other two, Q129 and Q130, are recorded as decided only in the sense that the documents prohibit hosting several tenants in one process and keep cache keys shared because all cached data is public; the answer for Q129 notes that this is a prohibition rather than an isolation model, and neither answer says whether tenancy is in scope.
+There is no durable usage record, deduplication key or reconciliation process, and stdio mode cannot be metered by the server at all. Fourteen of the sixteen questions in this record are recorded as undecided. The other two, Q129 and Q130, are recorded as decided only in the sense that the documents prohibit hosting several tenants in one process and keep cache keys shared because all cached data is public; the answer for Q129 notes that this is a prohibition rather than an isolation model, and neither answer says whether tenancy is in scope.
 
 The problem: whether the product will ever have customers, tiers, quotas or metering is a commercial decision. Identity, cache isolation and rate limiting would be designed differently depending on the answer, so deciding first is cheaper than designing without a decision (R-23).
 
@@ -43,43 +45,20 @@ The problem: whether the product will ever have customers, tiers, quotas or mete
 
 ## Options considered
 
-These options are set out for the Commercial Owner. This record does not choose among them.
+| Option | Gains | Costs | Taken |
+|---|---|---|---|
+| 1. No commercial access model. The open-source servers expose all capabilities to every caller; any rate or quota policy stays technical and global, or lives in a layer in front of the server, as the documents already say | No new state; the remote edge stays simple; this audit category closes as not applicable | The server can attribute nothing to a caller; a hosted service by anyone would need its own front layer | **yes** |
+| 2. Anonymous shared-token access with per-token limits. Tokens carry labels; limits and counters are per label; no customer accounts | Fair sharing and coarse usage figures without accounts | No lifecycle (trial, suspension, cancellation) beyond adding or removing tokens; labels are configuration, not customers | no |
+| 3. Identified callers with entitlements and metering. Customers, plans, entitlements evaluated as data, usage recorded as append-only events | Supports a hosted or paid service | Requires caller identity ([ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md)), a tenancy model, durable usage records outside the process, and legal review of charging for access to public data | no |
 
-**Option 1: no commercial access model.** The open-source servers expose all capabilities to every caller; any rate or quota policy stays technical and global, or lives in a layer in front of the server, as the documents already say.
+If an operator ever needs option 2 or 3, this is the shape it takes:
 
-- Gains: no new state; the remote edge stays simple; this audit category closes as not applicable.
-- Costs: the server can attribute nothing to a caller; a hosted service by anyone would need its own front layer.
-
-**Option 2: anonymous shared-token access with per-token limits.** Tokens carry labels; limits and counters are per label; no customer accounts.
-
-- Gains: fair sharing and coarse usage figures without accounts.
-- Costs: no lifecycle (trial, suspension, cancellation) beyond adding or removing tokens; labels are configuration, not customers.
-
-**Option 3: identified callers with entitlements and metering.** Customers, plans, entitlements evaluated as data, usage recorded as append-only events.
-
-- Gains: supports a hosted or paid service.
-- Costs: requires caller identity ([ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md)), a tenancy model, durable usage records outside the process, and legal review of charging for access to public data.
-
-If Option 2 or 3 is chosen, the answer records describe the shape they would take (options for the owner, not decisions):
-
-- Evaluate entitlements at the edge or the dispatch layer, never inside individual tools (Q105).
-- Count the customer-visible call as the unit, with retries and cache status as attributes rather than units, so equal requests cost the same (Q109).
-- Record append-only events with unique call identifiers stored outside the process (Q110).
-- Use one process per tenant first, because the cache design forbids shared tenancy in one process (Q129, Q131).
-
-## Proposed decision and rationale
-
-The decision taken is in the next section. This section is the proposal the audit made, kept as written.
-
-Recommended for the Commercial Owner to decide, in this order:
-
-1. Whether the product has any commercial access model: Option 1, 2 or 3 ([#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114)). Information needed: the product definition from [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md); Legal Counsel's review of source terms ([ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md)); whether a hosted endpoint is planned (item 19 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)); and the identity decision in [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md).
-2. Only if Option 2 or 3 is chosen: how entitlements and lifecycle events are expressed ([#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114)); the billable unit and attribution granularity ([#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114)); how multi-step calls are counted and what audit and reconciliation standard usage records meet ([#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114)); and whether per-caller quotas and overage behaviour are wanted ([#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114)).
-3. The Product Owner decides whether multi-tenant hosting is in scope and, if so, the isolation model ([#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115)). The answer records point out that process-per-tenant is the only approach the current cache design allows.
-
-Independently of the decision, and needing no commercial input: correct `docs/01-program/TESTING-STRATEGY.md`, which describes per-client caps that do not exist ([#186](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/186)).
-
-Rationale for the ordering: every later choice depends on the first, and the first costs little to make. This record does not recommend an option because the choice is commercial and depends on legal input.
+| Question | Answer |
+|---|---|
+| Where is an entitlement checked? | At the edge or the dispatch layer, never in a tool |
+| What is counted? | The call the customer sees. Retries and cache status are attributes, so equal requests cost the same |
+| Where is usage recorded? | Outside the process, as append-only events with a unique call id |
+| How are tenants separated? | One process each, because the cache allows no sharing |
 
 ## Decision
 
@@ -114,16 +93,20 @@ Status: ACCEPTED. Option 1 is taken in full: no commercial access model, no enti
 
 ## Affected components, contracts, questions and data domains
 
-- Components: `crates/tn-mcp-remote` (edge, limiter), `crates/tn-mcp-common` (dispatch as a possible enforcement point), `crates/tn-observability` (counters, call identifiers), `crates/tn-cache` (tenant isolation of caches).
-- Contracts: remote-mode configuration; any future usage-record format.
-- Data domains: caller identity and usage records (none exist today).
+| What | Which |
+|---|---|
+| Components | `crates/tn-mcp-remote` (edge, limiter), `crates/tn-mcp-common` (dispatch as a possible enforcement point), `crates/tn-observability` (counters, call identifiers), `crates/tn-cache` (tenant isolation of caches). |
+| Contracts | Remote-mode configuration; any future usage-record format. |
+| Data domains | Caller identity and usage records (none exist today). |
 
 ## Security, privacy, performance, migration, compatibility and Tunisia-specific implications
 
-- Privacy: usage records and caller identity are new personal or commercial data; collect no more than needed and decide retention with [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md).
-- Security: entitlements without strong identity can be bypassed by token sharing; Option 3 depends on [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md).
-- Legal and Tunisia-specific: charging for access to Tunisian public data, or redistributing it, needs qualified legal review of the national open-data licence and each source's terms; nothing here is a legal conclusion.
-- Compatibility: adding labels or quotas changes remote-mode configuration, not the tool surface.
+| Concern | Effect |
+|---|---|
+| Privacy | Usage records and caller identity are new personal or commercial data; collect no more than needed and decide retention with [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md). |
+| Security | Entitlements without strong identity can be bypassed by token sharing; Option 3 depends on [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md). |
+| Legal and Tunisia-specific | Charging for access to Tunisian public data, or redistributing it, needs qualified legal review of the national open-data licence and each source's terms; nothing here is a legal conclusion. |
+| Compatibility | Adding labels or quotas changes remote-mode configuration, not the tool surface. |
 
 ## Validation
 
@@ -140,8 +123,10 @@ Status: ACCEPTED. Option 1 is taken in full: no commercial access model, no enti
 
 ## Related work
 
-- Gaps: [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#186](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/186), [#118](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/118), [#119](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/119).
-- Risks: R-23, R-08, R-03.
-- Code review and debt: CR-042, TD-058, TD-083, TD-072.
-- Existing issues: [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57), [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68).
-- Related records: [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md), [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md).
+| Kind | Links |
+|---|---|
+| Gaps | [#114](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/114), [#115](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/115), [#186](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/186), [#118](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/118), [#119](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/119). |
+| Risks | R-23, R-08, R-03. |
+| Code review and debt | CR-042, TD-058, TD-083, TD-072. |
+| Existing issues | [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57), [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68). |
+| Related records | [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md), [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md). |

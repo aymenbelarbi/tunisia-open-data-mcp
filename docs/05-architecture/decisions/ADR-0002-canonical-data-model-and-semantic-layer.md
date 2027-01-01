@@ -11,11 +11,13 @@
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q033, Q034, Q035, Q036, Q037, Q039, Q041, Q042, Q047, Q063, Q066, Q068, Q073, Q098 |
 | Decision issue | [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first |
 
+![A value is returned as the source published it. Where one exists, a reference is placed beside it: a place code, a period, a unit or currency, a language, or the state of a value that is missing, empty, not applicable, suppressed or unknown. Converting, choosing between units and adding up are left out, and there is no common schema for all sources.](../../assets/diagrams/adr-0002-beside-not-instead.svg)
+
 ## Context and problem
 
-There is no canonical cross-source data model. A search of the Rust sources for "canonical", "unified" or "common schema" finds nothing (Q033). Each source family keeps its own shapes: the CKAN client keeps every field it does not model in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:183-187`), and DataStore columns are returned verbatim (`crates/tn-ckan-client/src/models.rs:359-362`). What is shared across sources is response vocabulary rather than content: the document identifier grammar (`crates/tn-mcp-common/src/id.rs:20-30`), a small `Place` shape for culture and transport places filled through pinned resource maps (`crates/tn-ckan-server/src/places.rs:163-185`), and a 24-entry governorate table with no codes (`crates/tn-mcp-common/src/governorates.rs:19-33`). Columns that a resource map does not map are dropped (Q035).
+There is no canonical cross-source data model. A search of the Rust sources for "canonical", "unified" or "common schema" finds nothing. Each source family keeps its own shapes: the CKAN client keeps every field it does not model in a flattened `extra` map, and DataStore columns are returned verbatim. What is shared across sources is response vocabulary rather than content: the document identifier grammar, a small `Place` shape for culture and transport places filled through pinned resource maps, and a 24-entry governorate table with no codes. Columns that a resource map does not map are dropped.
 
-Values are passed as published: dates, units and currencies are not converted (Q034), and numeric coercion replaces every comma with a dot before parsing (`crates/tn-tabular/src/table.rs:43-49`), so a thousands-separated value such as "1,234" is read as 1.234 (Q068, CR-053). Nulls are represented in three ways across families, and missing, suppressed and not-applicable values share no vocabulary (Q047, Q073). The only cross-dataset join is the Interior ministry's administrative-division hierarchy, assembled at call time from four datasets and reporting disagreements rather than resolving them (`crates/tn-html-crawl/src/divisions.rs:288-300`). The compatibility policy says portal changes to result contents are drift, not version changes (`docs/01-program/COMPATIBILITY.md:274-285`), and it is not stated per tool which output fields are owned by the interface and which are source columns (Q098).
+Values are passed as published: dates, units and currencies are not converted, and numeric coercion replaces every comma with a dot before parsing, so a thousands-separated value such as "1,234" is read as 1.234 (Q068, CR-053). Nulls are represented in three ways across families, and missing, suppressed and not-applicable values share no vocabulary. The only cross-dataset join is the Interior ministry's administrative-division hierarchy, assembled at call time from four datasets and reporting disagreements rather than resolving them. The compatibility policy says portal changes to result contents are drift, not version changes, and it is not stated per tool which output fields are owned by the interface and which are source columns.
 
 All twenty questions in the audit's canonical-data-model category, which this record and [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md) share, are recorded as undecided. The problem: without a recorded strategy, source-specific shapes keep accumulating, and consumers must interpret each source's numbers, dates and missing values themselves.
 
@@ -35,44 +37,21 @@ All twenty questions in the audit's canonical-data-model category, which this re
 
 ## Options considered
 
-**Option A: verbatim pass-through only (the current behaviour, written down).**
+| Option | Gains | Costs | Taken |
+|---|---|---|---|
+| A. Verbatim pass-through only (the current behaviour, written down) | No curation; no risk of lossy mapping; nothing new to maintain | Callers meet mixed formats and three null forms; cross-source questions are left entirely to the client model; the silent number misreading remains a contract question | no: it leaves ambiguous numbers undecided |
+| B. Verbatim values plus a thin shared reference layer. Keep source values verbatim by default, and add beside them a small set of shared, versioned references: geography codes, a period representation, unit and currency tags, language tags, and one vocabulary for missing, suppressed, not-applicable and unknown values. Relationships between datasets are expressed as fields on results, not as a stored link index | Enables joins on stable keys where they exist; fixes the ambiguity in numbers and nulls by contract; additive to the envelope | A maintained reference asset with drift risk; parsers must carry both raw and parsed values | **yes** |
+| C. Full canonical schema. Map every source onto a common entity model | Strongest support for cross-source questions | High curation cost; requires source and legal verification of every mapping; risk of confident wrong merges; would likely need a store | no |
 
-- Gains: no curation; no risk of lossy mapping; nothing new to maintain.
-- Costs: callers meet mixed formats and three null forms; cross-source questions are left entirely to the client model; the silent number misreading remains a contract question.
-- Not proposed alone, because it leaves the parsing ambiguities in Q068 undecided.
+**Inside option B**
 
-**Option B: verbatim values plus a thin shared reference layer.** Keep source values verbatim by default, and add beside them a small set of shared, versioned references: geography codes, a period representation, unit and currency tags, language tags, and one vocabulary for missing, suppressed, not-applicable and unknown values. Relationships between datasets are expressed as fields on results, not as a stored link index.
+| Question | Taken | Not taken |
+|---|---|---|
+| Numbers | parse the unambiguous forms, caveat the rest | guess by locale: it repeats the defect in another form |
+| Relations between datasets | fields on results | a stored link index: it needs a store |
+| Terms | external standards and a reviewed crosswalk of the differences between institutions | a taxonomy of our own |
 
-- Gains: enables joins on stable keys where they exist; fixes the ambiguity in numbers and nulls by contract; additive to the envelope.
-- Costs: a maintained reference asset with drift risk; parsers must carry both raw and parsed values.
-- Proposed.
-
-**Option C: full canonical schema.** Map every source onto a common entity model.
-
-- Gains: strongest support for cross-source questions.
-- Costs: high curation cost; requires source and legal verification of every mapping; risk of confident wrong merges; would likely need a store.
-- Not proposed at this stage.
-
-Sub-options inside Option B:
-
-- Numbers: parse only unambiguous forms and caveat the rest (proposed in the records), or guess by locale (not proposed: it repeats today's defect in another form).
-- Relationship model: fields on results (proposed) or a persisted link index (needs a store; deferred).
-- Terminology: reference external standards plus a reviewed crosswalk of institutional differences (proposed by the Data Steward records), or invent an internal taxonomy (not proposed).
-
-## Proposed decision and rationale
-
-The decision taken is in the next section. This section is the proposal the audit made, kept as written.
-
-Proposed for the Product Owner, with the Data Steward deciding the vocabulary items and the Technical Lead the representation contract:
-
-1. Adopt Option B as the model strategy: verbatim source values remain the default, and a thin shared reference layer is added beside them ([#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122)).
-2. Give shared identity first to geography, then to institutions; other entity types only on demonstrated need ([#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122)). Geography authority is settled in [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md).
-3. Express cross-dataset relationships as fields on results, not as a persisted index ([#124](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/124)).
-4. The Data Steward decides how terminology and code lists are standardised, by reference to external standards plus a reviewed crosswalk with explicit relation types ([#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123)), and decides cross-dataset semantics for the shared geography key, entity vocabulary, units and time basis ([#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123)).
-5. The Data Steward defines one vocabulary for missing, suppressed, not-applicable and unknown values ([#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123)).
-6. The Technical Lead writes the data-semantics contract (types, null handling, numeric coercion and precision, units, dates) with the rule that ambiguous numbers are rejected with a caveat rather than guessed, and records which output fields are interface-owned per tool ([#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#233](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/233), [#203](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/203)).
-
-Rationale: Option B keeps the property that protects source meaning today, while closing the confirmed ways numbers and missing values are misread. It is additive, so it fits the existing compatibility policy, and it can grow towards Option C later if the product boundary in [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) widens.
+Why: option B closes the ways in which a number or a missing value is misread, adds to the contract without changing it, and can grow towards option C.
 
 ## Decision
 
@@ -105,30 +84,28 @@ Status: ACCEPTED. Option B is taken for strategy, entity order, relationships, t
 
 ## Consequences and trade-offs
 
-Positive:
-
-- Consumers get one meaning for nulls and one rule for numbers across families.
-- Geography joins become possible on codes rather than on folded names.
-- The confirmed silent numeric misreadings become explicit caveats.
-
-Negative:
-
-- Parsed-plus-raw values increase response size, which interacts with the token budget in [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md).
-- A reference layer is a data asset that needs an owner and a refresh process.
-- Rejecting ambiguous numbers turns some answers that look complete today into caveated answers.
+| Gained | Given up |
+|---|---|
+| Consumers get one meaning for nulls and one rule for numbers across families. | Parsed-plus-raw values increase response size, which interacts with the token budget in [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md). |
+| Geography joins become possible on codes rather than on folded names. | A reference layer is a data asset that needs an owner and a refresh process. |
+| The confirmed silent numeric misreadings become explicit caveats. | Rejecting ambiguous numbers turns some answers that look complete today into caveated answers. |
 
 ## Affected components, contracts, questions and data domains
 
-- Components: `crates/tn-tabular` (cell parsing), `crates/tn-ckan-client` and `crates/tn-ckan-server` (rows, places), `crates/tn-ins-client` (series), `crates/tn-html-crawl` (Interior and Environment), `crates/tn-mcp-common` (envelope, governorates, identifiers).
-- Contracts: output schemas pinned in `tests/conformance/golden/tool-schemas/`; the caveat vocabulary (`crates/tn-mcp-common/src/envelope.rs:16-79`).
-- Data domains: catalogue metadata, tabular rows, statistics series, place lists, administrative divisions.
+| What | Which |
+|---|---|
+| Components | `crates/tn-tabular` (cell parsing), `crates/tn-ckan-client` and `crates/tn-ckan-server` (rows, places), `crates/tn-ins-client` (series), `crates/tn-html-crawl` (Interior and Environment), `crates/tn-mcp-common` (envelope, governorates, identifiers). |
+| Contracts | Output schemas pinned in `tests/conformance/golden/tool-schemas/`; the caveat vocabulary (`crates/tn-mcp-common/src/envelope.rs:16-79`). |
+| Data domains | Catalogue metadata, tabular rows, statistics series, place lists, administrative divisions. |
 
 ## Security, privacy, performance, migration, compatibility and Tunisia-specific implications
 
-- Compatibility: new optional fields and caveat tags are minor changes under `docs/01-program/COMPATIBILITY.md:149-185`; changing a field's type from text to number would be major, so parsed values go beside raw ones rather than replacing them.
-- Migration: none for stored data, because nothing is stored.
-- Performance: parsing once per cache fill rather than per call is proposed in the performance records (Q198); no figures are claimed.
-- Tunisia-specific: the portal captures kept as test fixtures contain comma decimals and space thousands separators (for example `"47,5"` and `"4 069 681"` in `fixtures/ckan/agridata_datastore_schemas.json`), French and Arabic month names, and the currency written as `Dt` or `DT` (`fixtures/ins/dimension_indicators_sample.xml`) or in millimes; the contract must name each form.
+| Concern | Effect |
+|---|---|
+| Compatibility | New optional fields and caveat tags are minor changes under `docs/01-program/COMPATIBILITY.md:149-185`; changing a field's type from text to number would be major, so parsed values go beside raw ones rather than replacing them. |
+| Migration | None for stored data, because nothing is stored. |
+| Performance | Parsing once per cache fill rather than per call is proposed in the performance records; no figures are claimed. |
+| Tunisia-specific | The portal captures kept as test fixtures contain comma decimals and space thousands separators (for example `"47,5"` and `"4 069 681"` in `fixtures/ckan/agridata_datastore_schemas.json`), French and Arabic month names, and the currency written as `Dt` or `DT` (`fixtures/ins/dimension_indicators_sample.xml`) or in millimes; the contract must name each form. |
 
 ## Validation
 
@@ -144,8 +121,10 @@ Negative:
 
 ## Related work
 
-- Gaps: [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#124](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/124), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#233](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/233), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#203](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/203), [#232](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/232).
-- Risks: R-01, R-11, R-10.
-- Code review and debt: CR-053, CR-009, TD-010.
-- Existing issues: [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82).
-- Related records: [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md), [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md).
+| Kind | Links |
+|---|---|
+| Gaps | [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#124](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/124), [#233](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/233), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#203](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/203), [#232](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/232). |
+| Risks | R-01, R-11, R-10. |
+| Code review and debt | CR-053, CR-009, TD-010. |
+| Existing issues | [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82). |
+| Related records | [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md), [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md). |

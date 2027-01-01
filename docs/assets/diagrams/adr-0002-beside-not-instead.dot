@@ -1,0 +1,20 @@
+// title: A reference stands beside the published value and never replaces it
+// alt: A value is returned as the source published it. Where one exists, a reference is placed beside it: a place code, a period, a unit or currency, a language, or the state of a value that is missing, empty, not applicable, suppressed or unknown. Converting, choosing between units and adding up are left out, and there is no common schema for all sources.
+digraph adr_0002_beside_not_instead {
+  // @style
+  rankdir=TB;
+  nodesep=0.4;
+  ranksep=0.4;
+
+  v [kind=portal label=<<B>Value as published</B>>];
+  raw [kind=step label=<<B>Kept word for word</B>>];
+  ref [kind=doc label=<<B>Reference, where one</B><BR/><B>exists</B><BR/><small>place code, period, unit,<BR/>language, value state</small>>];
+  out [kind=ok label=<<B>Both in the answer</B>>];
+  no [kind=stop label=<<B>Not done</B><BR/><small>converting, adding up, one<BR/>schema for all sources</small>>];
+
+  v -> raw;
+  v -> ref;
+  raw -> out;
+  ref -> out;
+  v -> no [kind=no];
+}

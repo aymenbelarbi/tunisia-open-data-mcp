@@ -11,25 +11,29 @@
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q146, Q154, Q155, Q156, Q158, Q159, Q161, Q162, Q165 |
 | Decision issue | [#131](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/131) Decide parser isolation for portal files: in-process guards only or a resource-limited child process |
 
+![Legacy Excel files and PDF files are read in a separate process that is stopped at a time limit or a memory limit. XLSX, CSV, HTML and XML are read in the server behind size and depth limits. Every result then loses its hidden characters. What the content says is not checked, because false data that is well formed cannot be recognised.](../../assets/diagrams/adr-0009-untrusted-file.svg)
+
 ## Context and problem
 
 Everything the servers return originates on government portals the project does not control: catalogue text, spreadsheet and PDF files, XML from the statistics institute, and HTML from the Interior ministry. That content is untrusted in two senses: it can attack the parser (memory, time, process abort), and it can attack the model that reads the answer (hidden characters, instructions embedded in titles).
 
 What exists today:
 
-- Transport and destination. TLS verification is never bypassed (`tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification`). Each HTTP client carries a host allowlist (`crates/tn-http/src/allowlist.rs:59-90`), applied to every redirect hop with a cap on hops (`crates/tn-http/src/tls.rs:495-538`). No tool takes a URL from the caller.
-- Parser bounds. Size, ratio, cell and PDF-cost limits exist; spreadsheet and PDF parsing runs on the blocking pool behind two process-wide slots with a 30-second wait and a 30-second run limit (`crates/tn-mcp-common/src/blocking.rs:47-53`). Fuzz targets exist under `fuzz/`.
-- Model-facing text. Portal text passes `Sanitiser`, which strips hidden, bidirectional-control and tag characters and caps length (`crates/tn-mcp-security/src/sanitise.rs:46-83`); results keep data, provenance and caveats in separate envelope fields, and a `portal_sourced_text` caveat is attached (Q158, Q161). Visible injected text passes through by documented decision. The tool surface is pinned by golden files, so portal content cannot change tool descriptions (Q159).
-- Content integrity. Channel and destination are verified; content is not: no checksum, signature or fingerprint is checked for any portal file (Q154). On-disk cache entries carry no hash or version (Q156).
+| Area | State when this was decided |
+|---|---|
+| Transport and destination | TLS verification is never bypassed (`tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification`). Each HTTP client carries a host allowlist, applied to every redirect hop with a cap on hops. No tool takes a URL from the caller. |
+| Parser bounds | Size, ratio, cell and PDF-cost limits exist; spreadsheet and PDF parsing runs on the blocking pool behind two process-wide slots with a 30-second wait and a 30-second run limit. Fuzz targets exist under `fuzz/`. |
+| Model-facing text | Portal text passes `Sanitiser`, which strips hidden, bidirectional-control and tag characters and caps length; results keep data, provenance and caveats in separate envelope fields, and a `portal_sourced_text` caveat is attached. Visible injected text passes through by documented decision. The tool surface is pinned by golden files, so portal content cannot change tool descriptions. |
+| Content integrity | Channel and destination are verified; content is not: no checksum, signature or fingerprint is checked for any portal file. On-disk cache entries carry no hash or version. |
 
 Weaknesses from the code review (confirmed unless marked otherwise):
 
 - Parser bounds can still be exceeded: a 1.2 MB XLS file used 7.7 GB of memory (CR-007); a small PDF passes the guard and makes the extractor produce gigabytes of text (CR-010); the PDF guard has a quadratic scan (CR-052); deep XML nesting from the statistics portal aborts the whole process (CR-006) (R-05).
 - Sanitisation is applied per tool, not where dispatch sees every result: caveats rendered into `fetch` metadata appear to bypass the hidden-character scrub (a plausible finding that the review did not reproduce, CR-129); scraped workbook URLs are returned unsanitised (CR-105); the behavioural sanitisation sweep covers less than its name suggests (CR-062) (R-07).
 - Dead and third-party-controlled hosts remain on the download allowlist (CR-113), and a redirect cap is returned as a success (CR-037) (R-19).
-- Free-text tool arguments are forwarded to portals, two of them over plaintext, with no length limit (Q162).
+- Free-text tool arguments are forwarded to portals, two of them over plaintext, with no length limit.
 
-Item 13 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) asks the owner to choose between in-process guards and a resource-limited child process for parsers; item 14 asks whether the legacy XLS format and the PDF reader stay on by default. Neither is ticked. The answer records mark four positions as decided: prompt-injection containment (Q158), protection of tool metadata (Q159), separation of data from instructions (Q161) and the bounds on resource exhaustion (Q165), each with implementation still partial. Parser isolation, content integrity, anomaly detection, cache tamper control and the argument channel are undecided (Q146, Q154, Q155, Q156, Q162), as is the residual-risk decision on review of security-sensitive files that the Q159 record asks for.
+Item 13 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) asks the owner to choose between in-process guards and a resource-limited child process for parsers; item 14 asks whether the legacy XLS format and the PDF reader stay on by default. Neither is ticked. The answer records mark four positions as decided: prompt-injection containment, protection of tool metadata, separation of data from instructions and the bounds on resource exhaustion, each with implementation still partial. Parser isolation, content integrity, anomaly detection, cache tamper control and the argument channel are undecided, as is the residual-risk decision on review of security-sensitive files that the Q159 record asks for.
 
 ## Decision drivers
 
@@ -47,43 +51,34 @@ Item 13 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68
 
 ## Options considered
 
-**Parser isolation (Q146, Q155, Q165).**
+**Parser isolation**
 
-- Option P1: in-process guards only (bounds, slots, deadlines), with the confirmed bound violations fixed and regression-tested. Gains: no new process model; lower latency. Costs: an allocation abort or stack overflow still takes the process down.
-- Option P2: parse in a re-executed child process under operating-system resource limits. Gains: contains aborts and memory exhaustion. Costs: process start-up per parse or a worker pool, data transfer between processes, platform differences (the Windows platform question is item 10 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)).
-- Option P3: disable the riskiest formats by default (legacy XLS, PDF) until containment lands. Gains: removes the worst paths quickly. Costs: loses coverage of resources only published in those formats.
-- The answer records ask the Security Owner to choose; P1 fixes are needed under every option.
+| Option | Gains | Costs | Taken |
+|---|---|---|---|
+| P1. In-process guards only (bounds, slots, deadlines), with the confirmed bound violations fixed and regression-tested | No new process model; lower latency | An allocation abort or stack overflow still takes the process down | **yes**, first, under every option |
+| P2. Parse in a re-executed child process under operating-system resource limits | Contains aborts and memory exhaustion | Process start-up per parse or a worker pool, data transfer between processes, platform differences (the Windows platform question is item 10 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)) | **yes**, for legacy XLS and PDF |
+| P3. Disable the riskiest formats by default (legacy XLS, PDF) until containment lands | Removes the worst paths quickly | Loses coverage of resources only published in those formats | no: the fallback if the worker cannot bound memory |
 
-**Sanitisation placement (Q158, Q161).**
+**Sanitisation placement**
 
-- Option S1: keep per-tool sanitisation and close the known gaps. Cheaper; the next new tool can forget again.
-- Option S2: add a success-path backstop at dispatch that scrubs every outgoing text field, keeping per-tool sanitisation for field-specific rules. Proposed by the risk analysis for R-07.
+| Option | Taken |
+|---|---|
+| S1. Keep per-tool sanitisation and close the known gaps. Cheaper; the next new tool can forget again | no |
+| S2. Add a success-path backstop at dispatch that scrubs every outgoing text field, keeping per-tool sanitisation for field-specific rules | **yes** |
 
-**Content integrity (Q154, Q156).**
+**Content integrity**
 
-- Option I1: record the accepted limit: transport and destination are verified, content is not, and well-formed false data cannot be detected. Optionally fingerprint pinned resources and compare on read.
-- Option I2: require publisher signatures or checksums. Not available from the sources as far as the records show.
-- Cache tamper control: document a private cache directory, or verify a content hash on read ([#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132)).
+| Option | Taken |
+|---|---|
+| I1. Record the accepted limit: transport and destination are verified, content is not, and well-formed false data cannot be detected. Optionally fingerprint pinned resources and compare on read | **yes** |
+| I2. Require publisher signatures or checksums. Not available from the sources as far as the records show | no |
 
-**Anomaly and malware detection (Q155).** In scope or explicitly out of scope; the records leave this to the Security Owner.
+| Other point | Choices |
+|---|---|
+| Anomaly and malware detection | In scope or explicitly out of scope; the records leave this to the Security Owner |
+| Outbound arguments | Add length limits and refuse plaintext portals by default for hosted use, or record the channel as an accepted risk |
 
-**Outbound arguments (Q162).** Add length limits and refuse plaintext portals by default for hosted use, or record the channel as an accepted risk.
-
-## Proposed decision and rationale
-
-The decision taken is in the next section. This section is the proposal the audit made, kept as written.
-
-Proposed for the Security Owner:
-
-1. Decide parser isolation between P1 and P2, and whether P3 applies in the meantime; this closes item 13 and informs item 14 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) ([#131](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/131)). Whatever the choice, fix the confirmed bound violations with regression tests first ([#208](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/208)).
-2. Adopt S2: a success-path sanitisation backstop at the dispatch layer in addition to per-tool rules, and close the known gaps ([#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211), [#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211)).
-3. Record the content-integrity position (option I1) as an explicit, owner-accepted limit, and decide whether pinned-resource fingerprints are worth adding ([#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132)). Accepting the residual risk is the Security Owner's decision, not this record's.
-4. Decide the on-disk cache tamper control ([#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132)) and whether content anomaly or malware detection is in scope ([#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132)).
-5. Decide how changes to security-sensitive files are reviewed: golden tool files, workflows, the allowlist and the trust anchors ([#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133), [#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133)).
-6. Decide how outbound tool arguments are treated: length limits and plaintext refusal for hosted use, or a recorded accepted risk ([#134](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/134)).
-7. Remove dead and third-party-controlled hosts from the allowlist and treat a redirect cap as a failure ([#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209), [#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209)).
-
-Rationale: the containment of hostile text is already well designed and tested; the gaps are placement (per tool rather than central) and confirmed bound violations. Parser isolation is the only item with a real architectural cost, which is why it is framed as an owner choice with interim options.
+Why: hostile text was already contained and tested. What was missing was one central place to do it and the fixes of the limits found broken. Only the separate process has a real cost.
 
 ## Decision
 
@@ -110,37 +105,35 @@ Status: ACCEPTED IN PART. Everything is decided, including a worker process for 
 
 ## Consequences and trade-offs
 
-Positive:
-
-- A hostile file degrades one call instead of the process (under P2), or the known paths are closed (under P1).
-- New tools inherit sanitisation without remembering to call it.
-- The integrity limit is stated rather than implied.
-
-Negative:
-
-- P2 adds latency and complexity to every parse and platform-specific code.
-- A dispatch-level scrub may alter text a tool intended to return verbatim; it must be limited to characters that are never legitimate in displayed data.
-- Disabling formats under P3 reduces coverage.
+| Gained | Given up |
+|---|---|
+| A hostile file degrades one call instead of the process (under P2), or the known paths are closed (under P1). | P2 adds latency and complexity to every parse and platform-specific code. |
+| New tools inherit sanitisation without remembering to call it. | A dispatch-level scrub may alter text a tool intended to return verbatim; it must be limited to characters that are never legitimate in displayed data. |
+| The integrity limit is stated rather than implied. | Disabling formats under P3 reduces coverage. |
 
 ## Affected components, contracts, questions and data domains
 
-- Components: `crates/tn-tabular` (XLS, XLSX, CSV, PDF), `crates/tn-ins-client` (XML), `crates/tn-html-crawl` (HTML), `crates/tn-mcp-security` (sanitiser), `crates/tn-mcp-common` (dispatch, blocking pool), `crates/tn-http` (allowlist, redirects), `crates/tn-cache` (disk entries).
-- Contracts: caveat `portal_sourced_text`; error kinds for refused files; configuration for format enablement.
-- Data domains: every downloaded file and every portal text field.
+| What | Which |
+|---|---|
+| Components | `crates/tn-tabular` (XLS, XLSX, CSV, PDF), `crates/tn-ins-client` (XML), `crates/tn-html-crawl` (HTML), `crates/tn-mcp-security` (sanitiser), `crates/tn-mcp-common` (dispatch, blocking pool), `crates/tn-http` (allowlist, redirects), `crates/tn-cache` (disk entries). |
+| Contracts | Caveat `portal_sourced_text`; error kinds for refused files; configuration for format enablement. |
+| Data domains | Every downloaded file and every portal text field. |
 
 ## Security, privacy, performance, migration, compatibility and Tunisia-specific implications
 
-- Security: this is the core of the record; see options above.
-- Performance: P2 and a dispatch-level scrub add cost per call; no figures exist, and [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md) governs measurement.
-- Compatibility: refusing a file that was previously parsed is a behaviour change; new error or caveat tags are minor changes.
-- Tunisia-specific: several sources publish only spreadsheets or PDFs, and some are served over plaintext HTTP; the plaintext case is disclosed by a caveat today.
+| Concern | Effect |
+|---|---|
+| Security | This is the core of the record; see options above. |
+| Performance | P2 and a dispatch-level scrub add cost per call; no figures exist, and [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md) governs measurement. |
+| Compatibility | Refusing a file that was previously parsed is a behaviour change; new error or caveat tags are minor changes. |
+| Tunisia-specific | Several sources publish only spreadsheets or PDFs, and some are served over plaintext HTTP; the plaintext case is disclosed by a caveat today. |
 
 ## Validation
 
 - Regression tests with the hostile inputs from the code review prove memory and time stay within the documented bounds, or that the child process is killed and the call fails cleanly.
 - A conformance test injects hidden characters into every text field of every tool, including `fetch` metadata, and proves none reaches the output.
 - A test proves the allowlist contains no host recorded as dead.
-- A dated red-team run against named clients with injected titles is recorded (Q158).
+- A dated red-team run against named clients with injected titles is recorded.
 
 ## Review this decision when
 
@@ -151,8 +144,10 @@ Negative:
 
 ## Related work
 
-- Gaps: [#131](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/131), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133), [#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133), [#134](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/134), [#208](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/208), [#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211), [#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211), [#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209), [#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209).
-- Risks: R-05, R-07, R-19, R-20.
-- Code review and debt: CR-010, CR-007, CR-052, CR-006, CR-129, CR-105, CR-062, CR-113, CR-037, TD-009, TD-094.
-- Existing issues: [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68), [#93](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/93).
-- Related records: [ADR-0010](ADR-0010-caching-persistence-and-history.md), [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md).
+| Kind | Links |
+|---|---|
+| Gaps | [#131](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/131), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133), [#134](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/134), [#208](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/208), [#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211), [#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209). |
+| Risks | R-05, R-07, R-19, R-20. |
+| Code review and debt | CR-010, CR-007, CR-052, CR-006, CR-129, CR-105, CR-062, CR-113, CR-037, TD-009, TD-094. |
+| Existing issues | [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68), [#93](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/93). |
+| Related records | [ADR-0010](ADR-0010-caching-persistence-and-history.md), [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md). |

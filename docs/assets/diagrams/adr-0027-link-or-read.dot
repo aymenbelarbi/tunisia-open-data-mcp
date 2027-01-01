@@ -1,0 +1,19 @@
+// title: When an international source is read and when it is linked
+// alt: When the publisher runs a server of its own, as the World Bank and the UN Statistics Division do, the user guide links to it. When the publisher has none, as with the Humanitarian Data Exchange, UN Comtrade and Eurostat, this project reads it. A server kept by a third party is not linked. Figures of two sources stand side by side and are never merged.
+digraph adr_0027_link_or_read {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.4;
+
+  s [kind=portal label=<<B>An international source</B>>];
+  q [kind=decision label=<Does the publisher<BR/>run its own server?>];
+  l [kind=ok label=<<B>Linked in the user guide</B><BR/><small>World Bank, UN Statistics<BR/>Division</small>>];
+  r [kind=ok label=<<B>Read here</B><BR/><small>Humanitarian Data Exchange,<BR/>UN Comtrade, Eurostat</small>>];
+  t [kind=stop label=<<B>Third party's server</B><BR/><small>not linked</small>>];
+
+  s -> q;
+  q -> l [label="yes"];
+  q -> r [label="no"];
+  q -> t [label="someone else does" kind=no];
+}

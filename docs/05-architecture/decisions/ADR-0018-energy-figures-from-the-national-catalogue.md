@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#505](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/505) |
 
+![The electricity, gas, oil and demand series and the older balances are in the national catalogue, and tn-opendata-mcp reads them. The monthly reports and the balances of 2014 and of 2017 to 2025 were on the ministry's own page only. Under this decision they were named with their address and not read.](../../assets/diagrams/adr-0018-energy-route.svg)
+
 ## Context and problem
 
 The Observatoire National de l'Energie et des Mines publishes Tunisia's energy figures in two
@@ -30,21 +32,11 @@ This family reads the first set today and not the second. The probes are in
 
 ## Options considered
 
-### Option A: read what the national catalogue carries, and say what it does not (chosen)
-
-No new code. The documents show the route, name what is missing and where it is.
-
-### Option B: add a reader for the ministry's publications page
-
-A ninth program, or new tools in `tn-opendata-mcp`, that list the PDF files on the
-publications page and read them. The monthly reports are tables inside PDF files of several
-megabytes. Reading a figure out of one means extracting it from a table laid out for print,
-and this project has not measured how reliably that can be done.
-
-### Option C: ship extracted figures
-
-The figures would be copies made by this project, as old as the day they were extracted,
-with no publisher's answer behind them.
+| Option | What it means | Taken |
+|---|---|---|
+| A. Read what the national catalogue carries, and say what it does not | No new code. The documents show the route, name what is missing and where it is | **yes** |
+| B. Add a reader for the ministry's publications page | A ninth program, or new tools in `tn-opendata-mcp`, that list the PDF files on the publications page and read them. The monthly reports are tables inside PDF files of several megabytes. Reading a figure out of one means extracting it from a table laid out for print, and this project has not measured how reliably that can be done | no |
+| C. Ship extracted figures | The figures would be copies made by this project, as old as the day they were extracted, with no publisher's answer behind them | no |
 
 ## Decision
 

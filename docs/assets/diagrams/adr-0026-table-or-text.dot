@@ -1,0 +1,24 @@
+// title: When a table in a PDF report is given as figures
+// alt: Numbers are placed in the column they stand in. A page whose title, columns or rows are not the ones recorded is refused. What the publisher prints is checked against itself: a figure that fails is left out and named. When more than one in ten fails, the whole table is refused. A refusal gives the page, the file's address and the way to read the text instead.
+digraph adr_0026_table_or_text {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  p [kind=doc label=<<B>A page of a report</B>>];
+  pos [kind=step label=<<B>Place each number</B><BR/><small>in the column it stands in</small>>];
+  l [kind=decision label=<Is the layout the<BR/>one recorded?>];
+  c [kind=step label=<<B>Check the sums the page</B><BR/><B>prints</B>>];
+  t [kind=decision label=<More than one in<BR/>ten fail?>];
+  ok [kind=ok label=<<B>Figures</B><BR/><small>those that failed are left<BR/>out and named</small>>];
+  no [kind=stop label=<<B>No figures</B><BR/><small>the page's text and address<BR/>instead</small>>];
+
+  p -> pos;
+  pos -> l;
+  l -> c [label="yes"];
+  l -> no [label="no" kind=no];
+  c -> t;
+  t -> ok [label="no"];
+  t -> no [label="yes" kind=no];
+}
