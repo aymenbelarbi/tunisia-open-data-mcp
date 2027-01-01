@@ -856,6 +856,10 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
 - 2027-01-01, #606: `list_publication_issues` and `read_publication_text` accept `watchwater/monthly-alerts`, whose `issue` is a month or a
   year. `source.terms.publisher_kind` is `citizen_reports` for it, a value that was defined and not used before. Nothing else changes.
   The list goes from 39,311 to 39,536 bytes, and its budget to 39,650.
+- **2027-01-01, `get_foreign_trade`.** `flow` takes `from_tunisia` and `to_tunisia` in place of `export` and `import`. An
+  assistant asked what Spain imported from Tunisia had sent `import` and read the opposite trade
+  ([the run](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)). No release had the old words.
+  The list goes from 39,536 to 39,633 bytes, within its budget.
 
 ## Paging
 

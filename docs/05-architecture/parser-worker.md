@@ -131,9 +131,6 @@ tighter limits through `enable_worker_isolation_with`.
 ## Resources published only as XLS or PDF
 
 The national catalogue lists 492 XLS and 419 PDF resources (counted 2026-08-01)
-([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)); they are the files
-this
-worker serves. The recorded fixtures in the repository hold one PDF
-(`fixtures/pdf/rapport_minimal_2026-12-18.pdf`) and no XLS, so a list of resources that
-exist in no other format cannot be derived from them here. That needs the live catalogue, which
-this work does not contact.
+([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)); they are files
+this worker serves, beside those that `tn-publications-mcp` reads from publishers' own sites. Which of the
+catalogue's resources exist in no other format was not counted.

@@ -549,7 +549,7 @@ recorded fixtures are small, so the generated inputs give the throughput.
 | generated, 100,000 rows by 10 columns (the row cap) | XLSX | 3,314,655 | 100,000 | 654.6 / 716.1 / 849.9 | 4.6 |
 | `fixtures/publications/finances/service-dette-2026-07-31.xls`, the largest recorded XLS, measured on 2026-12-28 | XLS | 76,288 | 39 | 0.22 / 0.24 / 0.29 | 318.1 |
 | `crates/tn-tabular/fixtures/far-cell.xls`, a hostile file | XLS | 5,632 | refused | 0.007 / 0.007 / 0.012 | n/a |
-| `fixtures/pdf/rapport_minimal_2026-12-18.pdf`, the largest recorded PDF | PDF | 779 | 1 | 0.14 / 0.14 / 0.36 | 5.5 |
+| `fixtures/pdf/rapport_minimal_2026-12-18.pdf`, one line of text | PDF | 779 | 1 | 0.14 / 0.14 / 0.36 | 5.5 |
 | generated, 20 text pages | PDF | 40,513 | 20 | 5.0 / 6.8 / 10.7 | 5.9 |
 | generated, 200 text pages | PDF | 402,845 | 200 | 64.0 / 72.2 / 80.0 | 5.6 |
 

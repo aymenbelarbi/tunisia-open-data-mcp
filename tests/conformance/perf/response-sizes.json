@@ -1,5 +1,5 @@
 {
-  "commit": "86b461c6c9d75cad40f310749c5ab7013ddcf6e2",
+  "commit": "760437e11fc8f4ff4f78cd9fc3fb0a84bf763131",
   "date": "2027-01-01",
   "rows": [
     {
@@ -440,13 +440,13 @@
     {
       "bytes": {
         "caveats": 34,
-        "data": 536,
+        "data": 542,
         "other": 152,
         "source": 434,
-        "structured": 1320,
-        "text_mirror": 1320,
+        "structured": 1326,
+        "text_mirror": 1326,
         "warnings": 105,
-        "whole_result": 2850
+        "whole_result": 2862
       },
       "server_family": "publications",
       "tool": "get_foreign_trade",

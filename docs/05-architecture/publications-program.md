@@ -22,6 +22,7 @@ work. Why it is one program is decided in
 - [What is kept, and for how long](#what-is-kept-and-for-how-long)
 - [Requests for one call](#requests-for-one-call)
 - [When something goes wrong](#when-something-goes-wrong)
+- [Adding a publisher](#adding-a-publisher)
 - [When this design has to change](#when-this-design-has-to-change)
 
 ## What it has to do
@@ -39,7 +40,7 @@ Each requirement has a way to check it. The tests named without a folder are in
 | **Current.** Every answer gives its newest column and the time the file was read | `the_last_copy_is_served_with_its_age_and_then_no_more` in `publications_server.rs`. `one_call_gives_the_newest_month_beside_the_year_before` in `publications_monthly.rs` |
 | **Reversible.** One publication can be withheld without touching the others | `a_withheld_publication_says_why_and_the_others_go_on` in `publications_server.rs` |
 | **Safe.** The files are untrusted: limits on size, time and memory, a separate process, no other host | The limits of [`parser-worker.md`](parser-worker.md), the tests of the allowlist, and a hostile site in `tests/conformance/tests/sanitisation_behaviour_others.rs` |
-| **Small.** The tool list stays under 30,000 bytes with all three publishers | The budget in `tests/conformance/tests/protocol.rs`: 25,811 bytes on 2026-12-28, with two |
+| **Small.** The tool list stays under 50,000 bytes | The budget in `tests/conformance/tests/protocol.rs`. 39,633 bytes on 2027-01-01, with nine publishers |
 
 The first answer about a file waits for the publisher. On 2026-12-28 a page and its workbook took
 about four seconds, and the energy page and one report about the same. The energy site is not always
@@ -170,6 +171,38 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | The file's layout is unknown | No figure, the place that does not fit, and the file's address |
 | A total in a bulletin does not match its parts | The total is left out and named, and the rest of the table is given. When most totals of a column fail, no figure from that table |
 | A figure we served turns out wrong | The publication is withheld with its reason, the others go on, and a patch release follows. A copy already installed keeps the fault until it is updated, which is why an unknown layout is refused |
+
+## Adding a publisher
+
+Written on 2027-01-01, after nine publishers.
+
+**Before any code**
+
+1. Hold the site against the five tests of [ADR-0024](decisions/ADR-0024-which-public-sources-are-admitted.md). Read its
+   `robots.txt` first: the elections authority's closes its files, and that ended the work
+   ([MCP-18](../02-server-specs/MCP-18-isie-tn-18.md)).
+2. Ask the site from Tunisia as well as from abroad
+   ([how](../07-reference/REVERIFY-2027-01-01.md#5-how-to-repeat-it)). Eight sites were open in Tunisia only.
+3. Record pages and files from several years, and answer the eight points of the evidence document.
+
+**What to reuse**
+
+| The publisher has | Start from |
+|---|---|
+| A workbook with years as columns | `finances.rs` |
+| Tables in a PDF | `layouts.rs` and `report_table.rs`. A layout names its rows, its columns and the sums that must hold |
+| A table in a page | `market_prices.rs`, or `bank.rs` for series asked by date |
+| A list of dated files over many pages | `issues.rs` |
+| Files of millions of lines | `trade.rs` and [ADR-0029](decisions/ADR-0029-lines-of-trade-by-exact-key.md): the caller names the line |
+| A search of its own | `procurement.rs`. Persons are not named ([ADR-0028](decisions/ADR-0028-public-procurement.md)) |
+| Texts only | an entry in `registry.rs` with a text kind, and `read_publication_text` |
+
+**What we would do the same way again**
+
+- A second reader that shares no code checks every number of every recorded file. It found what reading by eye did not.
+- A row that does not add up is left out and named. No number is guessed.
+- The questions are put to an assistant before the release. They found a wrong year, and a word that meant two things
+  ([both](../07-reference/ASSISTANT-QUESTIONS.md)).
 
 ## When this design has to change
 

@@ -155,7 +155,7 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
                     "publication": "ins/trade",
                     "product": "150920",
                     "partner": "Espagne",
-                    "flow": "export",
+                    "flow": "from_tunisia",
                     "year": 2026
                 }),
             ),

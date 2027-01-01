@@ -170,6 +170,12 @@ h3.ask{font-size:clamp(1.65rem,6vw,2.6rem);letter-spacing:-.032em;line-height:1.
 .what b{display:block;font-weight:600;letter-spacing:-.012em;line-height:1.35}
 .what a{display:inline-block;font:500 .84rem/1.5 var(--mono);color:var(--text-2);padding-block:.25rem;overflow-wrap:anywhere}
 .portal em{display:block;font-style:normal;font-size:.9375rem;line-height:1.5;color:var(--text-2)}
+.also{margin:2.4rem 0 .4rem;font-size:1.0625rem}
+.more-src{list-style:none;margin:0;padding:0}
+.more-src li{padding-block:1rem;border-block-end:1px solid var(--line)}
+.more-src b{display:block;font-weight:500}
+.more-src a{display:inline-block;padding-block:.35rem;font-family:var(--mono);font-size:.875rem;color:var(--text-2)}
+.more-src em{display:block;font-style:normal;font-size:.9375rem;line-height:1.5;color:var(--text-2)}
 .size{grid-column:2;margin-block-start:.35rem;font-variant-numeric:tabular-nums}
 .size b{font-weight:500}
 

@@ -790,3 +790,36 @@ async fn a_name_that_is_not_there_gets_those_that_are() {
         .expect("every row");
     assert_eq!(all.total_rows, 144);
 }
+
+/// What `tests/assistant-questions/questions.json` expects of a question on rain is in the recorded
+/// report of 25 December 2026 (#591). Two questions are on the list of 23 December, which is text.
+#[tokio::test]
+async fn the_questions_about_rain_expect_the_reports_figures() {
+    let server = site().server();
+    let file = recorded_of("../../tests/assistant-questions", "questions.json");
+    let file: serde_json::Value = serde_json::from_slice(&file).unwrap();
+    let mut checked = 0;
+    for question in file["questions"].as_array().unwrap() {
+        if question["group"] != "rain" || question["table"].is_null() {
+            continue;
+        }
+        let id = &question["id"];
+        let name = question["table"].as_str();
+        let window = (Some(200), None);
+        let read = table(&server, Some("2026-12-25"), name, window).await;
+        let rows = read.unwrap().data.rows;
+        let list = |name: &str| question[name].as_array().unwrap().clone();
+        for ((row, column), figure) in list("rows")
+            .iter()
+            .zip(&list("columns"))
+            .zip(&list("figures"))
+        {
+            let held = rows.iter().find(|held| held.label == row.as_str().unwrap());
+            let held = held.unwrap_or_else(|| panic!("{id}: no row {row}"));
+            let value = held.values.get(column.as_str().unwrap()).copied().flatten();
+            assert_eq!(value, figure.as_f64(), "{id}: {row}");
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 11);
+}

@@ -552,7 +552,7 @@ pub struct TradeArgs {
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub partner: Option<String>,
-    /// `export` out of Tunisia, `import` into it.
+    /// Where the goods went. What Spain imported from Tunisia is `from_tunisia`.
     pub flow: Flow,
     /// The year: from 2020 for `ins/trade`, from 1988 for the others.
     #[schemars(range(min = 1988, max = 2100))]

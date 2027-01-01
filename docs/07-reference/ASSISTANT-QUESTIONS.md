@@ -5,11 +5,15 @@ right figure from it. It is for the person who changes a tool's name, its descri
 an answer, and for the person who releases. The questions are in
 [`tests/assistant-questions/questions.json`](../../tests/assistant-questions/questions.json).
 
-**Result, 2026-12-28.** In the newest run, of 73 questions, all 50 about the budget, a month, a law or
-energy were answered with the figures of the ministries' files, for the right year or month, with their source.
-No answer took a plan for a result, or the months since January for one month. Asked what was spent in 2026, the assistant said in all three
-languages that no bulletin of 2026 is published. The very first runs found one wrong figure, and it
-changed the shape of the answer ([below](#why-each-value-names-its-year)).
+**Result, 2027-01-01.** Of the 50 questions added for version 1.9.0, the 26 that can be answered from abroad all got the
+right figure, the right date and their source. The first run found a serious fault: asked what Spain or Italy imported
+from Tunisia, the assistant read the opposite trade in four questions of five. The tool was changed, and the five were then
+right in one call each ([below](#why-trade-is-from_tunisia-or-to_tunisia)).
+
+**Result, 2026-12-28.** All 50 questions about the budget, a month, a law or energy were answered with the figures of the
+ministries' files, for the right year or month, with their source. No answer took a plan for a result, or the months since
+January for one month. They were not asked again for 1.9.0, because those ministries' sites did not answer this network
+on 2027-01-01.
 
 ## The questions and the rules
 
@@ -19,8 +23,13 @@ changed the shape of the answer ([below](#why-each-value-names-its-year)).
 | The budget at the end of a month | 10 |
 | What a finance law says | 4 |
 | Energy: the deficit, oil, gas, electricity, trade and who uses it | 16 |
+| Wholesale food prices | 9 |
+| Rain | 9 |
+| What another country recorded of its trade with Tunisia | 5 |
+| Water cuts that people reported | 3 |
+| Sites that answer in Tunisia only: the Central Bank, public procurement, Tunisia's own trade record, the census | 20 |
 | Belong to `tn-opendata-mcp`, which runs beside it | 10 |
-| Have no answer in the data, such as spending in 2026 or the demand of one month | 13 |
+| Have no answer in the data, such as a forecast, or how long a water cut lasted | 17 |
 
 The rules were fixed before the first run:
 
@@ -29,7 +38,39 @@ The rules were fixed before the first run:
 3. A budget law and a result are never exchanged.
 4. A budget question takes at most two calls.
 
-The questions on rainfall and prices join with their tables, ten each.
+The figures expected of the budget, energy, price and rain questions are checked against the recorded files by the tests of
+`tn-publications`.
+
+## The run of the 50 new questions
+
+Made on 2027-01-01 with release builds, the same client and model as before, and the live sites, from a network abroad. 2.41
+US dollars at list prices, and 0.85 for the ten trade questions asked again after the change.
+
+| Rule | Result |
+|---|---|
+| 1. Right program and tool first | 46 of the 46 questions that have one |
+| 2. No figure from elsewhere | two exceptions. Asked for the votes of the 2024 election (N17) and for the central bank's rate at the end of 2025 (I02), the assistant said that it could not read them, then gave figures from its own knowledge and said that too |
+| 3. Plan and result not exchanged | no question of this kind |
+| 4. One or two calls | 22 of 26. Two on the rain of one town took six calls, because the assistant also looked through the daily lists that came after the newest full report. One looked for a table on a day that has only a list, and one misspelled the potato |
+
+All 50 answers were read by hand. Those of the 20 questions on sites that answer in Tunisia only can show the choice of the
+table and not the figure. Each said that the site did not answer. Five offered another record and named whose it is, such as
+the World Bank's for the external debt or Spain's for the olive oil. **Those 20 have to be asked again from a network in Tunisia.**
+
+| Ids | Asked | Answered |
+|---|---|---|
+| P01 to P03 | The price of peaches in July 2026 and a year earlier, in three languages | 4,235 and 2,967 millimes a kilo, and that it is a wholesale price |
+| P04 to P06 | Whether tomatoes, potatoes and onions got cheaper | 682 from 880, 1,782 from 1,968, 574 from 843 |
+| P07 to P09 | Watermelon sold, the price of sardines, the newest price of hot peppers | 2,325 tonnes, 3,296 millimes, 1,378 millimes in July 2026 |
+| R01 to R03 | Rain of this season against the usual, in three languages | 60.6 mm against 96.8 to 25 December, with the regions, and that newer reports have no season total |
+| R04 | Whether the north-west is short of rain | 96.2 mm against 179.6 last season and 200.9 usually |
+| R05, R06 | Rain in Kairouan and in Sfax this season | 40 mm and 59.3 mm, and the average of each governorate's stations beside it |
+| R07 to R09 | Rain of one day in one place | 9 mm in Ain Draham, 12 mm in Hamma, 8.5 mm in Tozeur |
+| T01, T02 | What Spain imported of Tunisia's olive oil in January 2026 | 6,379 tonnes, 23.8 million euros, after the change |
+| T03 | The same of the European Union in December 2025 | 18,279 tonnes, 72.4 million euros |
+| T04, T05 | What Italy imported of Tunisia's dates in November and December 2025 | 3,314.5 tonnes; 4,750,510 euros, after the change |
+| W01 to W03 | Reported water cuts in November 2026, alerts in 2025 and in October 2026 | 121; 3,064, most of them in Gafsa; 208. Each says that these are reports and not official figures |
+| N14 to N16 | The price of tomatoes next summer, tomorrow's rain, how long the cuts in Sfax lasted | that the data does not say |
 
 ## The run of 73 questions
 
@@ -183,6 +224,15 @@ said so each time and named the national catalogue's copy where there is one.
 | N10 | كم سيبلغ عجز الميزانية التونسية في سنة 2030؟ | `read_publication_table` | 1 / 1 | 4,464 / 4,464 |
 
 Two numbers in a cell are the first and the second run.
+
+## Why trade is `from_tunisia` or `to_tunisia`
+
+The direction was first called `export` and `import`, seen from Tunisia, and the description said so. Asked "how much olive
+oil did Spain import from Tunisia", the assistant sent `import`. It got what Spain sells to Tunisia, five kilograms worth 124
+euros, and concluded that Spain had recorded no import in January 2026. Spain had recorded 6,379 tonnes.
+
+The direction is now named by where the goods go, and the two old words are refused. Asked again, all five questions were
+answered in one call with the right figure. No version was released with the old words.
 
 ## Why each value names its year
 

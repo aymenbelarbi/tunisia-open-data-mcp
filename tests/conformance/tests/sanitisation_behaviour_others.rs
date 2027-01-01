@@ -1146,7 +1146,7 @@ async fn publications_sweep(every_optional: bool, workbook: Vec<u8>) -> Report {
             ("get_foreign_trade", "publication") => Some(json!("ins/trade")),
             ("get_foreign_trade", "product") => Some(json!("150920")),
             ("get_foreign_trade", "partner") => Some(json!("724")),
-            ("get_foreign_trade", "flow") => Some(json!("export")),
+            ("get_foreign_trade", "flow") => Some(json!("from_tunisia")),
             ("get_foreign_trade", "year") => Some(json!(2026)),
             ("get_foreign_trade", "month") => Some(json!(1)),
             (_, "publication") => Some(json!("finances/public-finance-indicators")),

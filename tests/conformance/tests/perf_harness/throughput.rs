@@ -167,7 +167,7 @@ fn reader_throughput() {
             cases::bytes("crates/tn-tabular/fixtures/far-cell.xls"),
         ),
         (
-            "fixtures/pdf/rapport_minimal_2026-12-18.pdf (largest recorded PDF)",
+            "fixtures/pdf/rapport_minimal_2026-12-18.pdf (one line of text)",
             Reader::Pdf,
             cases::bytes("fixtures/pdf/rapport_minimal_2026-12-18.pdf"),
         ),

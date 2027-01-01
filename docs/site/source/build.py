@@ -239,6 +239,7 @@ def home(lang):
         rows.append(f"""<li class="portal"><i class="mk"></i><span class="logo{" light" if p["light"] else ""}"><img src="{FILES}/logos/{logo}.png" width="{w}" height="{h_}" alt="{html.escape(typo(C.LOGO_ALT[p["logo"]][lang], lang))}" loading="lazy" decoding="async"></span>
 <span class="what"><b>{m(p["name"][lang], lang)}</b><a href="{p["url"]}" dir="ltr">{p["host"]}</a><em>{m(p["what"][lang], lang)}</em></span>
 <span class="size"><b>{m(p["n"][lang], lang)}</b><em>{t("counted")} {m(p["d"][lang], lang)}</em></span></li>""")
+    more = "".join(f'<li><b>{m(p["name"][lang], lang)}</b><a href="{p["url"]}" dir="ltr">{p["host"]}</a><em>{m(p["what"][lang], lang)}</em></li>' for p in C.MORE)
     papers = "".join(f'<li><a href="{url("examples", lang)}#{p["key"]}"><span class="kick">{m(p["topic"][lang], lang)}</span><b>{m(p["ask"][lang], lang)}</b>{ICONS["arrow-right"]}</a></li>' for p in C.PAPERS)
     trust = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["trust"][lang])
     start = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["start"][lang])
@@ -268,7 +269,7 @@ def home(lang):
 <section class="split tall" id="portals"><div class="wrap">
 <div class="words"><h2>{t("portals_h")}</h2><p class="body">{t("portals_p")}</p>
 <div class="stage" data-scene="hub" aria-hidden="true"></div></div>
-<div class="list"><ul class="portals">{"".join(rows)}</ul><p class="note">{t("portals_foot")}</p></div>
+<div class="list"><ul class="portals">{"".join(rows)}</ul><h3 class="also">{t("also_h")}</h3><ul class="more-src">{more}</ul><p class="note">{t("portals_foot")}</p></div>
 </div></section>
 
 <section class="split flip" id="rows"><div class="wrap">

@@ -49,7 +49,9 @@ https://comtradeapi.un.org/public/v1/preview/C/<A or M>/HS?reporterCode=<number>
 
 ## 3. How a record is given
 
-- **The direction is Tunisia's.** `export` asks the partner for its imports.
+- **The direction is named by where the goods go.** `from_tunisia` asks the partner for its imports. The words `export` and
+  `import` are refused: an assistant asked what Spain imported from Tunisia sent `import`, and read what Spain sells to
+  Tunisia as the answer ([the run](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)).
 - **Units stay the source's:** hundreds of kilograms and euros at Eurostat, kilograms and US dollars at UN Comtrade.
 - **The note of every answer** says why two records differ: freight and insurance in the value of an import, the time a
   ship takes, goods sold on through a third country, and the product code each customs service chose.

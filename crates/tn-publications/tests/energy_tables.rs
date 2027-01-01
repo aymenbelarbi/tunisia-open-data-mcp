@@ -1268,22 +1268,24 @@ async fn a_search_finds_the_table_and_the_report() {
     );
 }
 
-/// The figures that `tests/assistant-questions/questions.json` expects of an energy question are
-/// those of the recorded report and the recorded balance (#584).
+/// The figures that `tests/assistant-questions/questions.json` expects of a question on energy or
+/// on prices are those of the recorded files (#584, #591).
 #[tokio::test]
-async fn the_questions_about_energy_expect_the_ministrys_figures() {
+async fn the_questions_about_energy_and_prices_expect_the_files_figures() {
     let server = Site::start().server();
     let file = recorded_of("../../tests/assistant-questions", "questions.json");
     let file: serde_json::Value = serde_json::from_slice(&file).expect("json");
     let mut checked = 0;
     for question in file["questions"].as_array().expect("questions") {
-        if question["group"] != "energy" {
+        let group = &question["group"];
+        if group != "energy" && group != "prices" {
             continue;
         }
         let id = &question["id"];
         let text = |of: &serde_json::Value| of.as_str().expect("a text").to_owned();
         let asked = ReadTableArgs {
             publication: text(&question["publication"]),
+            limit: Some(200),
             ..asked(question["table"].as_str(), None)
         };
         let Json(answer) = server
@@ -1306,5 +1308,5 @@ async fn the_questions_about_energy_expect_the_ministrys_figures() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 25);
+    assert_eq!(checked, 40);
 }

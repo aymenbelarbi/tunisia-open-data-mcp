@@ -459,7 +459,7 @@ async fn the_sources_of_2027_still_answer_as_they_did() {
                 publication: publication.to_owned(),
                 product: "1509".to_owned(),
                 partner: Some(partner.to_owned()),
-                flow: Flow::Export,
+                flow: Flow::FromTunisia,
                 year: 2024,
                 month: Some(3),
                 limit: Some(5),

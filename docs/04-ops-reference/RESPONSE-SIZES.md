@@ -80,7 +80,7 @@ diff to review.
 | publications | `read_publication_table` | first_year 2016 | 36216 | 17204 | 17204 | 16295 | 487 | 34 | 105 | 224 |
 | publications | `read_publication_table` | first_year 1986 | 71828 | 34138 | 34138 | 33229 | 487 | 34 | 105 | 224 |
 | publications | `read_publication_text` | recorded answer | 30327 | 14976 | 14976 | 13814 | 466 | 219 | 270 | 148 |
-| publications | `get_foreign_trade` | recorded answer | 2850 | 1320 | 1320 | 536 | 434 | 34 | 105 | 152 |
+| publications | `get_foreign_trade` | recorded answer | 2862 | 1326 | 1326 | 542 | 434 | 34 | 105 | 152 |
 | publications | `search_public_procurement` | recorded answer | 7780 | 3693 | 3693 | 2880 | 467 | 34 | 105 | 148 |
 | publications | `search` | recorded answer | 9776 | 4651 | 4651 | 0 | 0 | 0 | 0 | 4639 |
 <!-- response-sizes:end -->

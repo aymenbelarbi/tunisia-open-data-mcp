@@ -219,10 +219,10 @@
       "additionalProperties": false,
       "properties": {
         "flow": {
-          "description": "`export` out of Tunisia, `import` into it.\n\nValues: `export` — Out of Tunisia; `import` — Into Tunisia.",
+          "description": "Where the goods went. What Spain imported from Tunisia is `from_tunisia`.\n\nValues: `from_tunisia` — Tunisia sold them and the other country imported them; `to_tunisia` — Tunisia imported them and the other country sold them.",
           "enum": [
-            "export",
-            "import"
+            "from_tunisia",
+            "to_tunisia"
           ],
           "type": "string"
         },
@@ -320,8 +320,8 @@
           "properties": {
             "flow": {
               "enum": [
-                "export",
-                "import"
+                "from_tunisia",
+                "to_tunisia"
               ],
               "type": "string"
             },
