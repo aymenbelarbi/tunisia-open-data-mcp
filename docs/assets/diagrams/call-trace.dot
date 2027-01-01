@@ -1,0 +1,25 @@
+// title: The spans of one call
+// alt: The spans a call writes to the log at debug level. The call itself, with its server, tool and call_id, holds validate, sanitise, serialise and size_check. The shared cache refresh, a task of its own, holds upstream_fetch, one for each request to a portal, and parse. Its lines carry no call_id, because several calls can wait on one download.
+digraph call_trace {
+  // @style
+  rankdir=LR;
+  nodesep=0.14;
+  ranksep=0.9;
+
+  c [kind=program label=<<B>Tool call</B><BR/><small><code>server</code>, <code>tool</code>, <code>call_id</code></small>>];
+  r [kind=store label=<<B>Cache refresh</B><BR/><small>its own task, no <code>call_id</code></small>>];
+  v [kind=step label=<<code>validate</code><BR/><small>the arguments</small>>];
+  s [kind=step label=<<code>sanitise</code><BR/><small>the text</small>>];
+  z [kind=step label=<<code>serialise</code><BR/><small>the answer</small>>];
+  k [kind=step label=<<code>size_check</code><BR/><small>against one megabyte</small>>];
+  u [kind=step label=<<code>upstream_fetch</code><BR/><small>one request, retries included</small>>];
+  p [kind=step label=<<code>parse</code><BR/><small>a spreadsheet or a PDF</small>>];
+
+  c -> v [dir=both arrowtail=diamond arrowhead=none];
+  c -> s [dir=both arrowtail=diamond arrowhead=none];
+  c -> z [dir=both arrowtail=diamond arrowhead=none];
+  c -> k [dir=both arrowtail=diamond arrowhead=none];
+  c -> r [arrowhead=none];
+  r -> u [dir=both arrowtail=diamond arrowhead=none];
+  r -> p [dir=both arrowtail=diamond arrowhead=none];
+}

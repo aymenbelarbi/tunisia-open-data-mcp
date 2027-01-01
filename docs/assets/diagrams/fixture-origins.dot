@@ -1,0 +1,20 @@
+// title: Where a test file comes from
+// alt: The two origins of a test file. Recorded files are what a portal really sent, so they show what it does. Files built by hand follow the portal's documentation and what was recorded beside them. They keep the parser honest about shapes that no recording holds, and they do not prove that the portal sends them. A recording replaces a built one when somebody can reach the portal.
+digraph fixture_origins {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.45;
+
+  a [kind=portal label=<<B>A portal</B><BR/><small>answers once</small>>];
+  b [kind=doc label=<<B>Its documentation</B>>];
+  r [kind=ok label=<<B>Recorded</B><BR/><small>shows what it does</small>>];
+  h [kind=step label=<<B>Built by hand</B><BR/><small>shows what we expect</small>>];
+  t [kind=program label=<<B>Offline tests</B><BR/><small>replay both</small>>];
+
+  a -> r;
+  b -> h;
+  r -> t;
+  h -> t;
+  r -> h [label=<replaces it, once<BR/>reachable> kind=back];
+}

@@ -123,6 +123,8 @@ nothing.
 
 ### Stages of a call
 
+![The spans a call writes to the log at debug level. The call itself, with its server, tool and call_id, holds validate, sanitise, serialise and size_check. The shared cache refresh, a task of its own, holds upstream_fetch, one for each request to a portal, and parse. Its lines carry no call_id, because several calls can wait on one download.](../assets/diagrams/call-trace.svg)
+
 Inside the call's span, each stage of the work is a child span named `stage` with a `stage`
 field. When it ends it logs one `stage finished` line at `debug` with `duration_us` (a
 duration under a microsecond is written as 1) (#170). Stages are `debug` so that the default
@@ -230,37 +232,18 @@ fails if one of them does not report the upstream and cache counters (CODE-09).
 
 ### How the counters are built
 
-- The two error counters are separate. A protocol error means this client is broken, or this
-  server is; a tool error means the portal or the request was. An argument a tool refuses is
-  a tool error, `invalid_arguments`, so that the model is told how to fix it, and
-  `protocol_errors` counts only unknown tool names and server bugs. (rmcp answers arguments
-  it cannot deserialise as a tool error of its own; that is reshaped into
-  `invalid_arguments`, and logged as such, before anything records it.) Counting the two
-  together would hide a client bug behind portal flakiness, which is the more common noise in
-  this corpus. A call the client withdrew, or whose connection closed, is neither: it is
-  `cancelled`, logged at `info`, and no answer was sent.
-- Latency buckets are `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms, listed in that
-  order as `latency_buckets_ms: [{le_ms, count}, ...]` with cumulative counts (a 5 ms call is
-  in every bucket, the `+Inf` bucket holds every call), as Prometheus does. They come from
-  measured behaviour: a cached answer lands in under 35 ms, a healthy `package_search` around
-  250 ms, and the INS indicator dictionary took 40 s to deliver 2.3 MB. Buckets stopping at
-  one second would put "fine" and "about to time out" in the same place.
-- P50, P95 and P99 are read from the buckets, as an upper bound. For a quantile `q` of `N`
-  calls, take the first bucket whose cumulative `count` is at least `ceil(q × N)`; its
-  `le_ms` is the answer: "P95 is at most 250 ms". The histogram does not say where in the
-  bucket's width the calls fell, so the accuracy is the bucket width: a P95 of "at most
-  5 000 ms" may be 1 001 ms or 4 999 ms, and a P99 in `+Inf` says only "over 30 s". A mean is
-  `total_micros / calls`, the worst case `max_micros`. An exact percentile would need the
-  samples, which a long-running stdio process should not keep. Across several tools or
-  restarts, add the cumulative counts bucket by bucket and read the sum the same way.
-  `ToolStats::latency_quantile_bound_ms` does this reading in code.
-- Unrecognised tool names are folded into one `<unknown>` bucket. Names arrive from the wire,
-  and inserting each one would let a caller looping over random strings exhaust memory in a
-  process that runs for days.
+| Counter | Rule |
+|---|---|
+| `tool_errors`, `protocol_errors` | kept apart: a tool error means the portal or the request was wrong, a protocol error means the client or this server is. Arguments a tool refuses are tool errors, `invalid_arguments`, so the model is told how to fix them. `protocol_errors` counts unknown tool names and server bugs only |
+| `cancelled` | a call the client withdrew, or whose connection closed. Logged at `info`; no answer was sent |
+| Latency buckets | `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms, as `latency_buckets_ms: [{le_ms, count}, ...]` with cumulative counts, as Prometheus does. A cached answer lands in under 35 ms, a healthy `package_search` around 250 ms, and the INS dictionary took 40 s |
+| P50, P95, P99 | an upper bound: the `le_ms` of the first bucket whose `count` is at least `ceil(q × N)`. A P95 of "at most 5 000 ms" may be 1 001 or 4 999, and a P99 in `+Inf` says only "over 30 s". `ToolStats::latency_quantile_bound_ms` does this in code |
+| Mean and worst case | `total_micros / calls` and `max_micros` |
+| Several tools or restarts | add the cumulative counts bucket by bucket, and read the sum the same way |
+| Unknown tool names | one `<unknown>` bucket: names come from the wire, and a caller looping over random strings would otherwise exhaust memory |
 
-There is no `metrics` crate and no Prometheus exporter: with stdio there is no socket to
-mount a scrape endpoint on. `MetricsSnapshot` is a plain serialisable value, and remote mode
-renders its process-wide counters into `/readyz`.
+There is no `metrics` crate and no Prometheus exporter: with stdio there is no socket to mount a scrape endpoint on.
+`MetricsSnapshot` is a plain serialisable value, and remote mode renders its process-wide counters into `/readyz`.
 
 ## Portal drift
 
@@ -318,49 +301,26 @@ and portal, and only where a baseline file exists). The rule is `CapabilityRefre
 
 ### Cross-restart comparison
 
-A portal's capabilities are drift only when compared with last time, so the server persists a
-fingerprint of each portal's extension list:
+A change shows only beside the last list, so the server keeps a fingerprint of each portal's extensions.
+
+![A state machine for the capabilities of one portal. A portal seen for the first time is recorded and nothing is reported. While its list stays the same, nothing is reported. When the list differs, the change is reported at every start, until someone accepts it with TN_DRIFT_ACCEPT=1. A portal that does not answer is not observed, so its record does not move.](../assets/diagrams/drift-baseline.svg)
 
 | Variable | Effect |
 |---|---|
 | `TN_DRIFT_BASELINE` | Explicit path to the baseline file |
 | `XDG_STATE_HOME` / `LOCALAPPDATA` / `HOME` | Fall back to `<state>/tunisia-open-data-mcp/drift-baseline.json` |
-| `TN_DRIFT_ACCEPT` | Set to `1` for one run to accept the changes that run reports as the new baseline (see below) |
+| `TN_DRIFT_ACCEPT` | Set to `1` for one run to accept the changes that run reports as the new baseline |
 
-With none of these set, cross-restart drift is not detected. The servers are stdio processes
-spawned by a desktop client, and guessing at a writable path would be worse than the missing
-signal.
+With none of the paths set, drift across restarts is not detected.
 
-**The file is shared, and written safely (#240).** Every CKAN binary on a machine resolves the
-same default path, so each update (load, compare, save) runs under an advisory lock on
-`drift-baseline.json.lock` next to it: processes started together take turns and none loses
-another's portals. The lock is waited for at most two seconds; past that the update is skipped
-with a warning (`could not update the drift baseline`) rather than delaying a start.
-
-The file is written through a staging file of its own name
-(`drift-baseline.json.<pid>-<n>.tmp`), flushed and renamed. The staging file is removed if the
-write fails, and staging files a killed process left are removed by the next update. An
-explicit `TN_DRIFT_BASELINE` is used as given, with its lock beside it. The update runs on the
-blocking pool, off the async workers.
-
-**A reported change stays reported.** The baseline keeps the accepted fingerprint. A portal
-whose extensions differ from it is reported (`ckan_capabilities_changed`, once per process) at
-every start until you accept the change, so a log line nobody read cannot make it the new
-normal. To accept a change you have looked at, start the server once with
-`TN_DRIFT_ACCEPT=1`: the change is reported one last time and recorded. Or delete the file to
-re-baseline every portal. A portal seen for the first time is recorded, never reported.
-
-Two rules the implementation enforces:
-
-- A first observation is never drift. A fresh install alarming on every portal teaches an
-  operator to mute the alert, and a muted alert reports nothing.
-- An unavailable portal is not observed. Recording an unreachable portal as having no
-  extensions would fire a false "everything removed" now and a false "everything added" when
-  it came back. A portal is observed when its check succeeds: at startup, or when it comes
-  back.
-
-A corrupt baseline is reported rather than silently reset: a silent reset would report no
-drift forever, which looks exactly like a portal that never changes.
+| Rule | Why |
+|---|---|
+| A first observation is never drift | a fresh install that alarms on every portal teaches an operator to mute the alert |
+| A portal that does not answer is not observed | recording it with no extensions would fire "everything removed" now and "everything added" when it comes back |
+| A reported change stays reported until you accept it, or delete the file | a log line nobody read cannot make it the new normal |
+| A corrupt baseline is reported, not reset | a silent reset would report no drift forever |
+| The file is shared and written under a lock (#240) | every CKAN binary on a machine uses the same path. The lock, `drift-baseline.json.lock`, is waited for at most two seconds; then the update is skipped with a warning, `could not update the drift baseline` |
+| It is replaced as a whole | a staging file, `drift-baseline.json.<pid>-<n>.tmp`, is flushed and renamed. Those a killed process left are removed by the next update |
 
 ## Tracing
 

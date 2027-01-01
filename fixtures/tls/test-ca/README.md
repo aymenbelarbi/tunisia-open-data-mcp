@@ -1,5 +1,7 @@
 # A throwaway CA for `scripts/check-pinned-intermediate.sh`
 
+![The throwaway certificates of one test. The root signs an intermediate with the serial 0BADC0DE. One revocation list names that serial, and the check must fail. The other names nothing, and the check must pass. A third certificate, valid for one day from 11 December 2026, is the failing case of the expiry check.](../../../docs/assets/diagrams/test-certificates.svg)
+
 This directory holds a certificate authority made on 2026-12-11 with `openssl`, solely so that
 `tests/conformance/tests/pinned_intermediate.rs` can show that the script fails on a revoked
 intermediate. Sectigo's real CRL lists one serial, which is not the pinned one, so the real CRL

@@ -1,0 +1,21 @@
+// title: Whose certificate is wrong
+// alt: A decision tree for a certificate error. If the host is under data.gov.tn and the error is unable to get local issuer certificate, the portal sends the wrong intermediate, and the pinned one is the fix. Otherwise run curl. If curl fails too, the cause is the portal or the path to it. If curl succeeds and the error is NameConstraintViolation, a proxy on your network replaces the certificate.
+digraph certificate_error_tree {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  q [kind=step label=<<B>A certificate error</B>>];
+  d1 [kind=decision label=<A <code>*.data.gov.tn</code><BR/>host, no local<BR/>issuer?>];
+  a [kind=ok label=<<B>The portal sends the wrong</B><BR/><B>one</B><BR/><small>check the pinned certificate</small>>];
+  d2 [kind=decision label=<Does <code>curl</code> succeed<BR/>on it?>];
+  b [kind=stop label=<<B>The portal, or the path to</B><BR/><B>it</B><BR/><small>keep going down this page</small>>];
+  c [kind=ok label=<<B>A proxy on your network</B><BR/><small>nothing to fix here</small>>];
+
+  q -> d1;
+  d1 -> a [label=<yes>];
+  d1 -> d2 [label=<no> kind=no];
+  d2 -> b [label=<no> kind=no];
+  d2 -> c [label=<yes, and<BR/><code>NameConstraintViolation</code>>];
+}

@@ -26,37 +26,43 @@ here is a legal or statistical conclusion. The page leaves the states a missing 
 
 ## One grammar for numbers and dates (`tn_mcp_common::number`, `tn_mcp_common::date`)
 
-One module decides whether text is a number, and one whether it is a date. Spreadsheet
-cells (`Cell::as_f64`, column type inference), climate readings, INS values, place and
-Interior-capital coordinates and the Interior division counts all call it; no other place
-converts text to a number. A refusal has a name (`Reject`: `empty`, `ambiguous`, `percent`,
-`non_finite`, `code`, `not_a_number`), and the text the source wrote is always kept beside any
-number read from it. Nothing is converted, scaled or localised: `12%` is refused as `percent`
-rather than read as 12.
+One module decides whether text is a number, and one whether it is a date. Spreadsheet cells (`Cell::as_f64`, column type
+inference), climate readings, INS values, place and Interior-capital coordinates and the Interior division counts all call it;
+no other place converts text to a number. The text the source wrote is always kept beside any number read from it. Nothing is
+converted, scaled or localised: `12%` is refused as `percent` rather than read as 12.
 
-Two readers share the module. `read_number` is the general one, for a cell whose meaning is
-not known; its grammar is in the next section. `read_decimal` is for a field that is a decimal
-by its nature, a coordinate or a part of one: a comma there is the point (`36,123` is 36.123),
-a leading zero is allowed (`05` minutes), and grouping, an exponent and non-finite words are
-refused. `parse_count` reads a whole non-negative count (`24`, `05`, `1 234`).
+![A decision tree for the text of one cell. Empty text is null. A leading zero as in 007 makes it a code. A percent sign, an exponent or a word such as NaN makes it text. One separator followed by exactly three digits, as in 1,234, can be read in two ways and stays text with a caveat. Everything else, such as 12,5 or 4 069 681, is a number, and its text stays beside it.](../assets/diagrams/number-decision.svg)
 
-Arabic-Indic digits (U+0660-0669 and U+06F0-06F9), the Arabic decimal separator (U+066B) and
-thousands separator (U+066C) and the Arabic percent sign (U+066A) are read as the ASCII
-characters they stand for, in both readers: `٣٤` is 34, `١٬٢٣٤` is ambiguous like `1,234`.
+| Reader | For | How it differs |
+|---|---|---|
+| `read_number` | a cell whose meaning is not known | the grammar of the next section |
+| `read_decimal` | a field that is a decimal by its nature, such as a coordinate | a comma is the point (`36,123` is 36.123), a leading zero is allowed (`05` minutes), and grouping, an exponent and non-finite words are refused |
+| `parse_count` | a whole count that is not negative | `24`, `05`, `1 234` |
 
-Dates are read by `read_date`: `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, optionally followed by a space or
-`T` and `HH:MM` or `HH:MM:SS` (fractional seconds dropped, a trailing `Z` accepted), with months,
-days (by month and leap year), hours, minutes and seconds range-checked. The time basis is the
-wall-clock as published: no zone is applied or converted, and an explicit offset is not a shape
-this reader accepts. A date is compared as an instant, and a bound covers its whole period: `to`
-of `2019-02` runs to 2019-02-28 23:59:59 (29 in a leap year), `from` of `2019-02` starts on the
-first.
+| Written with | Read as |
+|---|---|
+| Arabic-Indic digits (U+0660-0669, U+06F0-06F9) | the digits they stand for: `٣٤` is 34 |
+| The Arabic decimal separator (U+066B), thousands separator (U+066C) and percent sign (U+066A) | their ASCII equivalents, in both readers: `١٬٢٣٤` is ambiguous like `1,234` |
 
-Four consequences follow from the shared grammar. INS values read a comma decimal and grouped
-thousands, while an ambiguous `1,234` and a percent cell keep their text with no value and an
-exponent such as `1E3` is not read. Arabic-Indic digits read as numbers, which can type a column
-of them `integer`. A coordinate with a comma decimal is read as a decimal whatever follows the
-comma. Division counts accept grouped thousands.
+**What follows for each source**
+
+| Source | Consequence |
+|---|---|
+| INS values | a comma decimal and grouped thousands are read. An ambiguous `1,234` and a percent cell keep their text with no value, and an exponent such as `1E3` is not read |
+| A column of Arabic-Indic digits | it can be typed `integer` |
+| A coordinate with a comma | a decimal, whatever follows the comma |
+| Division counts | grouped thousands are accepted |
+
+**Dates** are read by `read_date`.
+
+| Rule | Detail |
+|---|---|
+| Shapes | `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, then optionally a space or `T` and `HH:MM` or `HH:MM:SS`. Fractional seconds are dropped and a trailing `Z` is accepted |
+| Range checks | months, days (by month and leap year), hours, minutes and seconds |
+| Time basis | the wall clock as published: no zone is applied or converted, and an explicit offset is not a shape this reader accepts |
+| Bounds | a bound covers its whole period |
+
+![How a short date is read as a bound. From 2019-02 starts on the first of February at midnight. To 2019-02 runs to the 28th of February at 23:59:59, the end of the month, and to the 29th in a leap year. A reading dated 2019-02-14 falls inside, and one of 1 March does not.](../assets/diagrams/date-bounds.svg)
 
 ## Numbers in spreadsheet and CSV cells (`tn-tabular`)
 
@@ -91,29 +97,24 @@ not consulted: a cell shown as `5.00` that holds 5 is returned as 5.
 
 ## Climate readings
 
-`get_climate_observations` reads the portal's text `valeur` with the same grammar, so `47,5` and
-`4 069 681` read, and an ambiguous `1,234` is no reading (it is counted among the unparseable
-values) rather than 1.234. The reading is returned as `value` and, beside it, the text as the
-portal wrote it as `raw_value`. A row with no `unite` has `unit: null`: the literal `unknown`
-is not written, and `null` is not a claim that the reading is unitless. In
-`list_climate_stations`, a measurement some of whose rows state no unit has
-`unit_not_stated: true` and the units that were stated; no placeholder is listed.
+`get_climate_observations` reads the portal's text `valeur` with the same grammar.
+
+| The portal wrote | The answer has |
+|---|---|
+| `47,5` or `4 069 681` | the number in `value`, and the text in `raw_value` |
+| `1,234` | no reading: it is counted among the unparseable values |
+| no `unite` | `unit: null`. The literal `unknown` is not written, and `null` is not a claim that the reading is unitless |
+| some rows of a measurement without a unit | in `list_climate_stations`, `unit_not_stated: true` and the units that were stated; no placeholder is listed |
 
 ## Dates
 
-- A workbook date cell is rendered as ISO 8601: `2023-03-15`, or `2023-03-15T23:59:59` when it
-  has a time (`.mmm` is added when it has milliseconds). A duration is `h:mm:ss`.
-- A date-formatted cell whose number is outside what a date can be (negative, or past
-  9999-12-31) is returned as `#INVALID_DATE:<the number>` and counted in a caveat. It is never
-  clamped to a plausible date.
-- Dates in text cells and in portal fields are returned as the portal wrote them. Patterns
-  seen in the recorded fixtures: ISO 8601 (`2023-03-15`), and `DD/MM/YYYY hh:mm:ss` for the
-  INS `TIMESTAMP`. No pattern is converted into another.
-- INS observation periods are the exception that adds a companion: the label stays as sent in
-  `period` (`2014`, `2.2014`, the two forms the portal documents), and a point also carries
-  `period_start` and `period_end` as ISO 8601 dates (`2014-01-01` and `2014-12-31`;
-  `2016-02-01` and `2016-02-29`). A label in any other form has no companion dates. These two
-  fields are declared `transformed` in `field_classes`.
+| Where the date is | What comes back |
+|---|---|
+| A workbook date cell | ISO 8601: `2023-03-15`, or `2023-03-15T23:59:59` when it has a time (`.mmm` is added when it has milliseconds) |
+| A duration | `h:mm:ss` |
+| A date-formatted cell whose number cannot be a date (negative, or past 9999-12-31) | `#INVALID_DATE:<the number>`, counted in a caveat. It is never clamped to a plausible date |
+| A text cell or a portal field | as the portal wrote it. The recorded fixtures hold ISO 8601 (`2023-03-15`), and `DD/MM/YYYY hh:mm:ss` for the INS `TIMESTAMP`. No pattern is converted into another |
+| An INS observation period | the label as sent in `period` (`2014`, `2.2014`, the two forms the portal documents), with `period_start` and `period_end` beside it: `2014-01-01` and `2014-12-31`; `2016-02-01` and `2016-02-29`. A label in any other form has no companion dates. The two fields are declared `transformed` in `field_classes` |
 
 ## Time zone
 
@@ -123,20 +124,27 @@ saving since 2008 (IANA time zone database, <https://data.iana.org/time-zones/tz
 
 ## Units and currency
 
-Units and currency are returned as published. INS writes the Tunisian dinar as both `DT` and
-`Dt`; both occur and neither is rewritten. No value is converted, scaled or rounded.
+Units and currency are returned as published. No value is converted, scaled or rounded.
 
-A series whose INS unit is exactly `Dt` or `DT` also carries `unit_currency: "TND"` (ISO 4217),
-and one whose unit is `millime` or `millimes` carries `unit_currency: "TND"` and
-`unit_is_subunit: true`: a millime is a thousandth of a dinar, it is only tagged, and a value
-in it is never converted to dinars. A unit in any other form (`Million de dinars`, `dinar`,
-`Hectare`) has neither field: no unit is guessed to be money. These fields are declared
-`transformed` in `field_classes`. The Arabic sibling fields (`title_ar`, `notes_ar`) are
-returned as published, each with a `_script` label (`title_ar_script`, `notes_ar_script`) computed
-from the letters of the text: `arabic` (only Arabic letters, U+0600 to U+06FF, U+0750 to U+077F, U+FB50 to U+FDFF
-and U+FE70 to U+FEFF), `latin` (only ASCII letters and U+00C0 to U+024F), `mixed` (both) or
-`other` (neither). The label states the script, not the language. A field with no Arabic letter
-also draws a caveat. On the interior server `title_ar` carries `title_ar_script` the same way.
+| The source wrote | Fields beside it |
+|---|---|
+| INS unit exactly `Dt` or `DT` (both occur, neither is rewritten) | `unit_currency: "TND"` (ISO 4217) |
+| INS unit `millime` or `millimes` | `unit_currency: "TND"` and `unit_is_subunit: true`. A millime is a thousandth of a dinar; it is only tagged, and never converted to dinars |
+| Any other form (`Million de dinars`, `dinar`, `Hectare`) | neither: no unit is guessed to be money |
+
+These fields are declared `transformed` in `field_classes`.
+
+The Arabic sibling fields (`title_ar`, `notes_ar`) are returned as published, each with a label of its script
+(`title_ar_script`, `notes_ar_script`) computed from the letters of the text. The interior server does the same for `title_ar`.
+
+| Label | The text has |
+|---|---|
+| `arabic` | only Arabic letters: U+0600 to U+06FF, U+0750 to U+077F, U+FB50 to U+FDFF and U+FE70 to U+FEFF |
+| `latin` | only ASCII letters and U+00C0 to U+024F |
+| `mixed` | both |
+| `other` | neither |
+
+The label states the script, not the language. A field with no Arabic letter also draws a caveat.
 
 ## How to read the rest of this page
 

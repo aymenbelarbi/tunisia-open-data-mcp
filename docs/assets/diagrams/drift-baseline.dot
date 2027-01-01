@@ -1,0 +1,19 @@
+// title: When a portal's capabilities count as changed
+// alt: A state machine for the capabilities of one portal. A portal seen for the first time is recorded and nothing is reported. While its list stays the same, nothing is reported. When the list differs, the change is reported at every start, until someone accepts it with TN_DRIFT_ACCEPT=1. A portal that does not answer is not observed, so its record does not move.
+digraph drift_baseline {
+  // @style
+  rankdir=TB;
+  nodesep=1.1;
+  ranksep=0.6;
+
+  i [class="k-plain" shape=none fixedsize=true width=0.17 height=0.17 margin=0 label=<<FONT POINT-SIZE="34"><B>•</B></FONT>>];
+  a [kind=step label=<<B>Recorded</B><BR/><small>the accepted list</small>>];
+  b [kind=step label=<<B>Changed</B><BR/><small>reported at every start</small>>];
+
+  i -> a [label=<first seen, nothing<BR/>reported>];
+  a -> a [label=<same list, or no<BR/>answer>];
+  a -> b [label=<another list>];
+  b -> b [label=<not accepted yet>];
+  b -> a [label=<<code>TN_DRIFT_ACCEPT=1</code>>];
+  b -> a [label=<the old list is back>];
+}

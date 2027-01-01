@@ -206,6 +206,8 @@ its owner, mode, type or size.
 
 ## TLS certificate errors
 
+![A decision tree for a certificate error. If the host is under data.gov.tn and the error is unable to get local issuer certificate, the portal sends the wrong intermediate, and the pinned one is the fix. Otherwise run curl. If curl fails too, the cause is the portal or the path to it. If curl succeeds and the error is NameConstraintViolation, a proxy on your network replaces the certificate.](../assets/diagrams/certificate-error-tree.svg)
+
 Two certificate failures look alike. The one on `*.data.gov.tn` is a defect of the portal
 and reproduces everywhere. A `NameConstraintViolation` on other portals comes from a proxy on
 your own network.
@@ -341,15 +343,11 @@ as well as the status code.
 
 ### HTTP 404 from a CKAN action that should exist
 
-Check, in order:
-
-1. The host. Transport's API is `catalogue-data.transport.tn`, not `data.transport.tn`.
-   Openculture's prefix is `/api/3/action/`, not `/apiaction/`.
-2. An `/en/` locale. data.gov.tn and agridata serve only `fr` and `ar`, and
-   `/en/api/3/action/` returns 404. Use the bare `/api/3/action/`.
-3. Openculture's CKAN version. It ran 2016-era 2.5.3, which lacks parts of the modern Action
-   API, and reported 2.11.7 on 2026-12-11 and again on 2026-12-21. Check the detected capability rather than
-   assuming either.
+| Check | What is right |
+|---|---|
+| The host | transport's API is `catalogue-data.transport.tn`, not `data.transport.tn`. Openculture's prefix is `/api/3/action/`, not `/apiaction/` |
+| An `/en/` locale | data.gov.tn and agridata serve only `fr` and `ar`, so `/en/api/3/action/` returns 404. Use the bare `/api/3/action/` |
+| Openculture's CKAN version | it reported 2.11.7 on 2026-12-11 and again on 2026-12-21. It once ran 2.5.3, which lacks parts of the modern Action API: check the detected capability |
 
 ### Connection reset on port 443
 

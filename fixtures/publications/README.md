@@ -1,5 +1,7 @@
 # Recorded publications
 
+![What happens to a publisher's file before it is kept. Its SHA-256 is taken as the publisher serves it. Names of employees in its hidden properties are overwritten. Pages the tests do not read are left blank or cut, and fonts and pictures are dropped from cut reports. Error messages and addresses inside the publisher's network are taken out of its pages. Every cell, word and position the tests read is the same.](../../docs/assets/diagrams/recorded-files.svg)
+
 Files that publishers put on their own sites, for the offline tests of the publications
 module ([#553](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/553)). Those of the two ministries and
 the agriculture observatory come first; [the later ones](#the-sources-added-on-2027-01-01) have a section of their
@@ -11,40 +13,21 @@ is in [`RECON-2026-12-27.md`](../../docs/07-reference/RECON-2026-12-27.md).
 "Whole" means the complete file, "page" one page cut from a longer report. The hash is that of
 the file the publisher serves, not of the recording, because each recording was changed:
 
-- **Names.** The hidden properties of the workbooks and of the rainfall report name the employee
-  who made them. The name is overwritten with "name removed" of the same length; no other byte
-  changed, and every cell and word reads the same.
-- **Pages.** A page cut from a report carries none of the report's properties.
-  `conjoncture-2026-10-page-5.pdf` also lost its embedded fonts and picture data, to go from
-  1.3 MB to 43 KB: the text and the position of each word are the same in this project's reader
-  and in Poppler's.
-- **The three energy reports** `conjoncture-2026-10.pdf`, `conjoncture-2024-03.pdf` and `conjoncture-2017-09.pdf`
-  keep the pages of eight tables (six in 2017) and lost their fonts and pictures in the same way. The other pages are
-  blank, so that every page keeps its number. Those of March 2024 and September 2017 were downloaded once, on
-  2026-12-28.
-- **The three yearly balances** `bilan-2025.pdf`, `bilan-2021.pdf` and `bilan-2010.pdf` were cut in the same way, to
-  the pages named in the table. They were downloaded once, on 2026-12-28.
-- **The finance ministry's three pages** are cut to their title, headings and links. The pages print
-  error messages of the site's software, with folders of its server in them, which have no place
-  here. Every link to a workbook is as it was, and in its order.
-- **The two whole bulletins** keep only the pages the tests read, 5 to 11 of December 2025 and 5, 7 and 9 of
-  March 2019. The pages before and between them are blank, so that every page keeps its number, and those
-  after them are cut. Page 2, which names a contact, is a blank one.
-- **The pages of the ministry's lists of documents** and the energy ministry's page are cut to their
-  title, their documents and their links.
-- **The finance law of 2027 and the brochure of December 2021** hold the pages named in the table and none
-  of the file's properties.
-- **The six rainfall lists of 24 hours** were downloaded once, on 2026-12-28, and written anew without
-  their properties, which name an employee. The text and the place of each word are the same.
-- **The full rainfall reports of 6 February 2018 and 11 October 2026** were written anew in the same way. That of 25 December 2026 is
-  as it was served.
-- **The nine pages of the list of rainfall and of its search** are cut to their titles, links and count and to the words that were searched.
-  The script that draws the picture of a file is kept for the first row alone. That of June 2014 is a search that found nothing.
-- **The four files of wholesale prices** lost one line each, a comment with an address inside the observatory's own
-  network. That of July 2026 was downloaded twice, the three others once, on 2026-12-28.
-- **The two pages of the list of prices and three pages of a month** are cut to their titles, links and count. The page of
-  August 2024 links an address inside the observatory's network: the recording has `192.0.2.1` in its place, an
-  address reserved for examples.
+| | |
+|---|---|
+| Names | The hidden properties of the workbooks and of the rainfall report name the employee who made them. The name is overwritten with "name removed" of the same length; no other byte changed, and every cell and word reads the same. |
+| Pages | A page cut from a report carries none of the report's properties. `conjoncture-2026-10-page-5.pdf` also lost its embedded fonts and picture data, to go from 1.3 MB to 43 KB: the text and the position of each word are the same in this project's reader and in Poppler's. |
+| The three energy reports | `conjoncture-2026-10.pdf`, `conjoncture-2024-03.pdf` and `conjoncture-2017-09.pdf` keep the pages of eight tables (six in 2017) and lost their fonts and pictures in the same way. The other pages are blank, so that every page keeps its number. Those of March 2024 and September 2017 were downloaded once, on 2026-12-28. |
+| The three yearly balances | `bilan-2025.pdf`, `bilan-2021.pdf` and `bilan-2010.pdf` were cut in the same way, to the pages named in the table. They were downloaded once, on 2026-12-28. |
+| The finance ministry's three pages | Cut to their title, headings and links. The pages print error messages of the site's software, with folders of its server in them, which have no place here. Every link to a workbook is as it was, and in its order. |
+| The two whole bulletins | Only the pages the tests read stay: 5 to 11 of December 2025 and 5, 7 and 9 of March 2019. The pages before and between them are blank, so that every page keeps its number, and those after them are cut. Page 2, which names a contact, is a blank one. |
+| The pages of the ministry's lists of documents, and the energy ministry's page | Cut to their title, their documents and their links. |
+| The finance law of 2027 and the brochure of December 2021 | The pages named in the table, and none of the file's properties. |
+| The six rainfall lists of 24 hours | Downloaded once, on 2026-12-28, and written anew without their properties, which name an employee. The text and the place of each word are the same. |
+| The full rainfall reports of 6 February 2018 and 11 October 2026 | Written anew in the same way. That of 25 December 2026 is as it was served. |
+| The nine pages of the list of rainfall and of its search | Cut to their titles, links and count and to the words that were searched. The script that draws the picture of a file is kept for the first row alone. That of June 2014 is a search that found nothing. |
+| The four files of wholesale prices | One line is gone from each, a comment with an address inside the observatory's own network. That of July 2026 was downloaded twice, the three others once, on 2026-12-28. |
+| The two pages of the list of prices and three pages of a month | Cut to their titles, links and count. The page of August 2024 links an address inside the observatory's network: the recording has `192.0.2.1` in its place, an address reserved for examples. |
 
 | File | Part | SHA-256 of what the publisher serves | Published at |
 |---|---|---|---|

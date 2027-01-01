@@ -1,0 +1,21 @@
+// title: What a bound of a date covers
+// alt: How a short date is read as a bound. From 2019-02 starts on the first of February at midnight. To 2019-02 runs to the 28th of February at 23:59:59, the end of the month, and to the 29th in a leap year. A reading dated 2019-02-14 falls inside, and one of 1 March does not.
+digraph date_bounds {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  a0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0,0!"];
+  a1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="540,0!"];
+  a0 -> a1;
+  d1 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="64.8,0!"];
+  c1 [kind=plain pos="64.8,46!" label=<<code>from</code> = 2019-02>];
+  d1 -> c1 [arrowhead=none];
+  d2 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="248.4,0!"];
+  c2 [kind=ok pos="248.4,-46!" label=<<B>2019-02-14</B><BR/><small>inside</small>>];
+  d2 -> c2 [arrowhead=none];
+  d3 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="399.6,0!"];
+  c3 [kind=plain pos="399.6,46!" label=<<code>to</code> = 2019-02>];
+  d3 -> c3 [arrowhead=none];
+  d4 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="496.8,0!"];
+  c4 [kind=stop pos="496.8,-46!" label=<<B>2019-03-01</B><BR/><small>outside</small>>];
+  d4 -> c4 [arrowhead=none];
+}
