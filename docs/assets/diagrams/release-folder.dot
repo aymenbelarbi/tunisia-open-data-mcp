@@ -1,0 +1,33 @@
+// title: What the release script writes
+// alt: The release folder holds five things. The archives folder has one archive per target with its checksum, one bundle per server and the list of all checksums. The sbom folder has the bill of materials. Beside them stand the release notes for the page and the manifest, which names the commit, the gate's result and the targets built or not built. Each archive holds every program, the licence, the notices, the deployment guide, the examples and a README.
+digraph release_folder {
+  // @style
+  rankdir=LR;
+  nodesep=0.14;
+  ranksep=0.34;
+
+  r [kind=step label=<<B>Release folder</B>>];
+  a [kind=step label=<<B>archives/</B>>];
+  s [kind=doc label=<<B>sbom/</B><BR/><small>bill of materials</small>>];
+  n [kind=doc label=<<B>release-notes.md</B><BR/><small>for the release page</small>>];
+  m [kind=doc label=<<B>release-manifest.txt</B><BR/><small>commit, gate</small>>];
+  t [kind=program label=<<B>Archive</B><BR/><small>one per target</small>>];
+  b [kind=doc label=<<B>Bundle</B><BR/><small>one per server</small>>];
+  c [kind=doc label=<<B>SHA256SUMS</B>>];
+  p [kind=program label=<<B>Nine programs</B>>];
+  l [kind=doc label=<<B>LICENSE, notices</B>>];
+  d [kind=doc label=<<B>DEPLOYMENT, README</B>>];
+  e [kind=doc label=<<B>examples/</B>>];
+
+  r -> a [dir=both arrowtail=diamond arrowhead=none];
+  r -> s [dir=both arrowtail=diamond arrowhead=none];
+  r -> n [dir=both arrowtail=diamond arrowhead=none];
+  r -> m [dir=both arrowtail=diamond arrowhead=none];
+  a -> t [dir=both arrowtail=diamond arrowhead=none];
+  a -> b [dir=both arrowtail=diamond arrowhead=none];
+  a -> c [dir=both arrowtail=diamond arrowhead=none];
+  t -> p [dir=both arrowtail=diamond arrowhead=none];
+  t -> l [dir=both arrowtail=diamond arrowhead=none];
+  t -> d [dir=both arrowtail=diamond arrowhead=none];
+  t -> e [dir=both arrowtail=diamond arrowhead=none];
+}
