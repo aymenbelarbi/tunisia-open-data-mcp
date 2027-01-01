@@ -60,6 +60,8 @@ pub(crate) struct PageText {
     last_left: Option<f64>,
     /// Where the text of the last run begins, unless that was Arabic.
     last_at: Option<usize>,
+    /// The last gap inside that run.
+    last_gap: Option<Gap>,
     run: Run,
     /// Where the line being drawn begins in the text, and whether it has a run of Arabic.
     line_at: usize,
@@ -97,6 +99,19 @@ struct Run {
     last_left: Option<f64>,
     /// The left edge of the piece being drawn.
     piece_left: Option<f64>,
+    /// The last gap between two of its characters.
+    gap: Option<Gap>,
+}
+
+/// A gap between two characters of a run.
+#[derive(Clone, Copy)]
+struct Gap {
+    /// Where the character after it begins in the text: of the run while that is drawn, and then of
+    /// the page.
+    at: usize,
+    /// The right edge of the character before it, and the left edge of the one after it.
+    left: f64,
+    right: f64,
 }
 
 impl PageText {
@@ -113,6 +128,7 @@ impl PageText {
             last_y: 0.0,
             last_left: None,
             last_at: None,
+            last_gap: None,
             run: Run::default(),
             line_at: 0,
             arabic_line: false,
@@ -144,6 +160,10 @@ impl PageText {
     fn end_run(&mut self) {
         let run = std::mem::take(&mut self.run);
         let drawn = self.text.split_off(run.at.min(self.text.len()));
+        if self.fill_gap(&run, &drawn) {
+            self.run.at = self.text.len();
+            return;
+        }
         let read = reading_order(&drawn);
         let arabic = matches!(read, Cow::Owned(_));
         self.arabic_line |= arabic;
@@ -195,10 +215,41 @@ impl PageText {
         }
         self.last_left = left.or(self.last_left);
         self.last_at = (!arabic).then_some(self.text.len());
+        self.last_gap = run.gap.filter(|_| !arabic).map(|gap| Gap {
+            at: self.text.len() + gap.at,
+            ..gap
+        });
         // One sign can stand for many letters, so a turned run can be longer than it was drawn.
         // `write_str` notes when that passes the cap.
         let _ = self.write_str(&read);
         self.run.at = self.text.len();
+    }
+
+    /// `75` drawn with room between its digits, and then the comma of `7,5` drawn into that room:
+    /// put the sign where the page shows it.
+    fn fill_gap(&mut self, run: &Run, drawn: &str) -> bool {
+        let sign = drawn.trim();
+        let (Some(gap), Some((left, right))) = (self.last_gap, run.edges) else {
+            return false;
+        };
+        let slack = run.size * GAP;
+        let in_gap = left >= gap.left - slack && right <= gap.right + slack;
+        if run.before.is_none() || !matches!(sign, "," | ".") || !in_gap {
+            return false;
+        }
+        let (Some(start), Some(end)) = (self.text.get(..gap.at), self.text.get(gap.at..)) else {
+            return false;
+        };
+        let start = start.trim_end_matches(' ');
+        let digits = start.ends_with(|c: char| c.is_ascii_digit())
+            && end.starts_with(|c: char| c.is_ascii_digit());
+        if !digits || self.text.len() >= self.cap {
+            return false;
+        }
+        let from = start.len();
+        self.text.replace_range(from..gap.at, sign);
+        self.last_gap = None;
+        true
     }
 }
 
@@ -331,6 +382,13 @@ impl OutputDev for PageText {
                     ..Run::default()
                 };
             }
+        }
+        if x > self.last_end + size * GAP && self.text.len() > self.run.at {
+            self.run.gap = Some(Gap {
+                at: self.text.len() - self.run.at,
+                left: self.last_end,
+                right: x,
+            });
         }
         // The font gives this sign no letter. Without a word about it, `البيانات` reads `بانات`.
         let char = if char.is_empty() && width >= A_LETTER {

@@ -84,8 +84,9 @@ A report of `onagri/daily-rainfall` is named by its day, `issue` as `2026-12-25`
 to 7 that morning: for the rain of 24 December ask for the 25th. A full report has the tables \
 `regions`, with the whole country, and `stations`, with the month and the season so far beside the \
 usual rain; without `issue` the newest full one is read. Each column says the days it counts. Most \
-reports of 2026 are only a list of the last 24 hours: read those with `read_publication_text`. Many \
-cannot be read: then try the days around it.
+reports of 2026 are only a list of the last 24 hours: read those with `read_publication_text`. One \
+that cannot be read is refused: then try the days around it. Ten lists of 2026 print `خ` for `ط`: \
+`خبربة` is `طبربة`.
 
 A search in English, French or Arabic finds a table, so there is nothing to translate first. \
 Totals, shares and growth rates that the files do not name are not computed here.

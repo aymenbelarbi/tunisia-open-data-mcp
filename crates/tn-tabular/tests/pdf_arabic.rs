@@ -398,39 +398,164 @@ fn the_headings_of_the_recorded_rainfall_report_are_read() {
     assert!(text.unreadable_words.is_empty());
 }
 
-/// Three lists of the last 24 hours. Their stations or their governorates are in a font that
-/// names no letters, and the rest is typed from the page.
+/// Three lists of the last 24 hours, typed from the images of their pages. The fonts of their stations
+/// or of their governorates are of the family Sultan, whose maps name Latin signs (#657).
 #[test]
-fn the_unreadable_names_of_the_recorded_rainfall_lists_are_marked() {
+fn the_names_drawn_in_the_sultan_fonts_are_read() {
     let june = recorded("pluies-24h-2026-06-25.pdf");
     assert_eq!(
-        lines(&june.pages[0])[..9],
+        lines(&june.pages[0])[2..9],
         [
-            "كميات الأمطار المسجلة بحساب المليمتر",
-            "خلال 24 ساعة الفارطة",
             "الولاية المحطات كميات الأمطار (مم) القصرين",
-            "[unreadable] 28 [unreadable] 3 [unreadable] 1 قفصة",
-            "[unreadable] 14 [unreadable] 9,5 [unreadable] 3 بنزرت",
-            "[unreadable] 9 باجة",
-            "[unreadable] 3 [unreadable] 0,8 قبلي",
-            "[unreadable] 2 توزر",
-            "[unreadable] 1,5",
+            "ماجل بلعباس 28 فريانة 3 سبيبة 1 قفصة",
+            "أم العرائس 14 قفصة 9,5 الرديف 3 بنزرت",
+            "ماطر 9 باجة",
+            "تبرسق 3 بــاجة الشمالية 0,8 قبلي",
+            "السقي أم علي 2 توزر",
+            "الشبيكة 1,5",
         ]
     );
     let october = recorded("pluies-24h-2026-10-23.pdf");
     assert_eq!(
-        lines(&october.pages[0])[3..6],
+        lines(&october.pages[0])[2..9],
         [
-            "صدغيان 50 جربة حومة السوق 43 جربة ميدون 10 جربة أجيم 2 [unreadable]",
-            "طبرقة 7,3 عين دراهم 2 بوسالم 0,7 [unreadable]",
-            "نفزة 3 عمدون 2 بــاجة الشمالية 1,8 مجاز الباب 1 [unreadable]",
+            "الولاية المحطات كميات الأمطار (مم) مدنين",
+            "صدغيان 50 جربة حومة السوق 43 جربة ميدون 10 جربة أجيم 2 جندوبة",
+            "طبرقة 7,3 عين دراهم 2 بوسالم 0,7 باجة",
+            "نفزة 3 عمدون 2 بــاجة الشمالية 1,8 مجاز الباب 1 أريانة",
+            "المنيهلة 1 شرفش 1 سيدي ثابت 1 تونس",
+            "بوشوشة 1 تونس المنوبية 1 منوبة",
+            "منوبة المدينة 0,5",
         ]
     );
     let november = recorded("pluies-24h-2026-11-06.pdf");
-    // One mark for each of the 24 stations of the list.
-    assert_eq!(november.pages[0].matches("[unreadable]").count(), 24);
+    let page = lines(&november.pages[0]).join(" ");
+    for of_one_governorate in [
+        "نابل حمام الغزاز 31 قليبية 28 الهوارية 1 باجة",
+        "باجة سد كساب 9 بــاجة الشمالية 4 عمدون 3 تيبار 1 نفزة 1 تبرسق 1 مجاز الباب 1 بنزرت",
+        "بنزرت سجنان 4,1 سيدي أحمد 1,6 ماطر 0,4 تينجة 0,3 جندوبة",
+        "جندوبة جندوبة 3,2 فرنانة 1,5 بلطة بوعوان 1 بوسالم 1 القيروان",
+        "القيروان حفوز 3 العلا 1 منوبة طـبربة 2 الجديدة 2 زغوان بئر مشارقة 1 الكاف قلعة سنان 1",
+    ] {
+        assert!(
+            page.contains(of_one_governorate),
+            "{of_one_governorate} is not in {page}"
+        );
+    }
+    // The commas of this list are signs of the same font, each drawn after its two digits.
+    let decimals = recorded("pluies-24h-2026-11-27.pdf");
+    let page = lines(&decimals.pages[0]).join(" ");
+    for of_one_governorate in [
+        "زغوان الجبيبنة 3 النظور 20 الجوف 8 صواف 8 الزريبة 7,5 الفحص 7 سد بئر مشارقة 5 سيدي بوبكر 5 زغوان 3,5",
+        "القيروان عين جلولة 18 السبيخة 16 القيروان 14,4 حفوز 14 العلم 13 العلا 11 سد نبهانة 10",
+        "سد سيدي سعد 7,1 حاجب العيون 6 سد الهوارب 5,8 نصر الله 1 نابل قربة 16,5 الحمامات 16",
+    ] {
+        assert!(
+            page.contains(of_one_governorate),
+            "{of_one_governorate} is not in {page}"
+        );
+    }
     for report in [june, october, november] {
-        assert_eq!(report.unreadable_words.len(), 1);
+        assert!(report.unreadable_words.is_empty());
+        assert!(report.words_with_gaps.is_empty());
         assert_eq!(report.turned_pages, [1]);
     }
+}
+
+/// A page whose words are in one font with this name and these codes, each with the sign its map
+/// gives it. The second word stands alone, so that it is a word of its own.
+fn drawn_in(font: &str, words: [&[(u16, &str)]; 2]) -> PdfText {
+    let mut pdf = Builder::new();
+    let title = pdf.unicode_font("F1", TITLE);
+    pdf.named_font("F2", font, &words.concat());
+    let codes = |word: &[(u16, &str)]| {
+        word.iter()
+            .flat_map(|(code, _)| code.to_be_bytes())
+            .collect()
+    };
+    let mut operations = place("F1", 10, &[(72, 760, title)]);
+    operations.extend(place(
+        "F2",
+        10,
+        &[(300, 700, codes(words[0])), (100, 700, codes(words[1]))],
+    ));
+    pdf.page(operations);
+    extract_pdf_text(&pdf.bytes(), &IngestLimits::default()).expect("the page reads")
+}
+
+/// `باجة` and `المطر`, from their left edges, as the rainfall lists map them. The second has one glyph for
+/// `لم`.
+const BEJA: [(u16, &str); 4] = [(206, "í"), (83, "q"), (64, "^"), (71, "e")];
+const RAIN: [(u16, &str); 4] = [(103, "†"), (237, "Ş"), (154, "¹"), (63, "]")];
+
+fn after_title(text: &PdfText) -> &str {
+    text.pages[0].trim_start_matches(TITLE).trim()
+}
+
+/// The maps differ from file to file, and the glyphs do not: the letters come from the codes.
+#[test]
+fn every_name_of_the_sultan_fonts_is_known_with_and_without_its_tag() {
+    for font in [
+        "NLAKPC+Sultannormal",
+        "DMCMML+Sultanbold",
+        "ABCDEF+Sultan-normal",
+        "Sultan-bold",
+    ] {
+        let text = drawn_in(font, [&BEJA, &RAIN]);
+        assert_eq!(after_title(&text), "باجة المطر", "{font}");
+        assert!(text.unreadable_words.is_empty(), "{font}");
+    }
+}
+
+/// The same codes in a font of another name are glyphs of that font.
+#[test]
+fn a_font_of_another_name_is_left_as_it_is() {
+    for font in ["ABCDEF+Sultana", "ABCDEF+Arial", "Sultannormal+Arial"] {
+        let text = drawn_in(font, [&BEJA, &RAIN]);
+        assert_eq!(after_title(&text), "íq^e †Ş¹]", "{font}");
+    }
+}
+
+/// A map that names Arabic letters was written by a program that knew them.
+#[test]
+fn a_sultan_font_that_names_its_letters_is_left_as_it_is() {
+    let named = [(206, "ة"), (83, "ن"), (64, "س"), (71, "ل")];
+    let text = drawn_in("ABCDEF+Sultannormal", [&named, &RAIN]);
+    assert!(
+        after_title(&text).starts_with("لسنة"),
+        "{}",
+        after_title(&text)
+    );
+}
+
+/// Two fonts can share one map, and only one of them be of this family.
+#[test]
+fn a_map_shared_with_a_font_of_another_name_is_left_as_it_is() {
+    let mut pdf = Builder::new();
+    let title = pdf.unicode_font("F1", TITLE);
+    pdf.named_font("F2", "ABCDEF+Sultannormal", &[BEJA, RAIN].concat());
+    pdf.same_map_as("F3", "F2", "ABCDEF+Arial");
+    let codes = |word: [(u16, &str); 4]| {
+        word.iter()
+            .flat_map(|(code, _)| code.to_be_bytes())
+            .collect()
+    };
+    let mut operations = place("F1", 10, &[(72, 760, title)]);
+    operations.extend(place(
+        "F3",
+        10,
+        &[(300, 700, codes(BEJA)), (100, 700, codes(RAIN))],
+    ));
+    pdf.page(operations);
+    let text = extract_pdf_text(&pdf.bytes(), &IngestLimits::default()).expect("the page reads");
+    assert_eq!(after_title(&text), "íq^e †Ş¹]");
+}
+
+/// The family has more glyphs than these files show. One without a letter in the table leaves a gap.
+#[test]
+fn a_glyph_that_the_table_lacks_leaves_a_gap() {
+    let with_a_gap = [(206, "í"), (240, "q"), (64, "^"), (71, "e")];
+    let text = drawn_in("ABCDEF+Sultannormal", [&with_a_gap, &RAIN]);
+    assert_eq!(after_title(&text), "با\u{FFFD}ة المطر");
+    assert_eq!(text.words_with_gaps, [(1, 1)]);
 }

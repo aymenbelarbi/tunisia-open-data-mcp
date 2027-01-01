@@ -310,8 +310,7 @@ finance ministry files) the words were compared, page by page, with those of Pop
 
 Most of the others are words that one reader splits or joins and the other does not. What stays wrong:
 
-- **Fonts that do not say which letters they draw.** Names in 5 of the 40 rainfall reports, all lists of the
-  last 24 hours, and parts of the budget bulletins of January-February 2018, September 2018 and March 2019 stand as
+- **Fonts that do not say which letters they draw.** Parts of the budget bulletins of January-February 2018, September 2018 and March 2019 stand as
   `[unreadable]`, and the answer counts them.
 - **Fonts that do not name some of their letters.** About four in ten Arabic words of the half-yearly budget
   reports of June 2022, December 2022 and June 2023 lack a letter, and some words of the same three
@@ -660,9 +659,10 @@ These parts cannot be read as figures:
 - **Issues that are pictures.** 27 of the 30 pages of the budget bulletin of July 2021.
 - **Two bulletin pages** on which the PDF parser fails, in the issues of early 2018 and September 2018.
 - **The short rainfall list of the last 24 hours.** It has the same title as the full report. Of the 151 entries of
-  2026, all opened on 2026-12-28, 125 are such lists and 26 are full reports. In 94 of the 125 the font does not say
-  which letters it draws, so the names of the stations cannot be read. Such a list is refused with its address,
-  because an amount without its station is no answer. The other 31 are given as text.
+  2026, all opened on 2026-12-28, 125 are such lists and 26 are full reports. The lists are given as text, all 125 since 2026-12-29. In 27 some words lack a
+  letter. In ten the page prints `خ` for `ط`, such as `خبربة` for `طبربة`, and the text says what the page
+  shows. A list whose font does not say which letters it draws, and is not one this project knows, is refused with its
+  address, because an amount without its station is no answer.
 - **The day of a rainfall report.** Its title names it, and the list has titles that are wrong: six days of
   November 2014 stand on it a second time with a report of December, 17 December 2014 has a report of July, and `10 Mai 202` lacks a digit, so
   10 May 2020 is not found. In 8 of the 26 full reports of 2026 the title has the last day the report covers and not its

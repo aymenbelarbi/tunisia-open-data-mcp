@@ -248,3 +248,75 @@ fn pdf_extract_still_ignores_width_ranges() {
         "pdf-extract now reads width ranges ({text:?}): remove crates/tn-tabular/src/pdf_widths.rs"
     );
 }
+
+/// Draw two digits or more with a gap between the last two, and then `sign` at `at`. A letter is five
+/// points wide.
+fn number_with_a_gap(digits: &[&str], sign: &str, at: (i64, i64)) -> String {
+    let mut pdf = Builder::new();
+    let title = pdf.unicode_font("F1", TITLE);
+    let all = "0123456789,.%";
+    let codes = pdf.composite_font("F2", all, dictionary! { "DW" => 500 });
+    let hex = |text: &str| {
+        let codes = text.chars().flat_map(|c| {
+            let from = all.chars().position(|x| x == c).unwrap() * 2;
+            codes[from..from + 2].to_vec()
+        });
+        Object::String(codes.collect(), lopdf::StringFormat::Hexadecimal)
+    };
+    let at_place = |(x, y): (i64, i64)| {
+        let place = [1, 0, 0, 1, x, y].map(Object::from);
+        Operation::new("Tm", place.to_vec())
+    };
+    let mut operations = place("F1", 10, &[(72, 760, title)]);
+    operations.extend([
+        Operation::new("BT", vec![]),
+        Operation::new("Tf", vec!["F2".into(), 10.into()]),
+        at_place((100, 700)),
+    ]);
+    match digits {
+        // One string, with room after each digit.
+        [one] => operations.extend([
+            Operation::new("Tc", vec![5.into()]),
+            Operation::new("Tj", vec![hex(one)]),
+            Operation::new("Tc", vec![0.into()]),
+        ]),
+        // One command with a string for each part, and five points between two of them.
+        parts => {
+            let mut array = Vec::new();
+            for part in parts {
+                array.push(hex(part));
+                array.push((-500).into());
+            }
+            operations.push(Operation::new("TJ", vec![Object::Array(array)]));
+        }
+    }
+    operations.extend([
+        at_place(at),
+        Operation::new("Tj", vec![hex(sign)]),
+        Operation::new("ET", vec![]),
+    ]);
+    pdf.page(operations);
+    let text = extract_pdf_text(&pdf.bytes(), &IngestLimits::default()).expect("the page reads");
+    text.pages[0].trim_start_matches(TITLE).trim().to_owned()
+}
+
+/// The rainfall list of 27 November 2026 draws `7,5` as `75` with room between the digits, and then the
+/// comma into that room, in another font. Read in the order they are drawn, 7.5 mm became 75.
+#[test]
+fn a_decimal_sign_drawn_into_the_gap_of_its_number_is_read_there() {
+    assert_eq!(number_with_a_gap(&["75"], ",", (105, 700)), "7,5");
+    assert_eq!(number_with_a_gap(&["16", "5"], ",", (110, 700)), "16,5");
+    assert_eq!(number_with_a_gap(&["16", "5"], ".", (110, 700)), "16.5");
+}
+
+/// A comma elsewhere belongs to no gap, another sign is no decimal sign, and a gap beside another sign than a
+/// digit is no number's.
+#[test]
+fn a_sign_beside_a_number_stays_beside_it() {
+    let parts = ["16", "5"];
+    assert_eq!(number_with_a_gap(&parts, ",", (120, 700)), "16 5,");
+    assert_eq!(number_with_a_gap(&parts, ",", (60, 700)), "16 5 ,");
+    assert_eq!(number_with_a_gap(&parts, "%", (110, 700)), "16 5%");
+    assert_eq!(number_with_a_gap(&parts, ",", (110, 660)), "16 5\n\n,");
+    assert_eq!(number_with_a_gap(&["1%", "5"], ",", (110, 700)), "1% 5,");
+}

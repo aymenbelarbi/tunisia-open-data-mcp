@@ -375,7 +375,9 @@ September, 63% of the usual amount.
 - **A place may be missing.** The table has some 120 stations, named in Arabic. A town without one has no figure, and the next station is not
   its own.
 - **Some figures of last season are left out,** because the observatory had not brought its averages up to date. The answer says which.
-- **Some short lists cannot be read,** because their font hides the names of the stations. The assistant then gets the
+- **Some names are printed wrong.** Ten short lists of 2026 have `خ` for `ط`: `خبربة` is Tebourba, `طبربة`. The assistant gets the name as the
+  page has it.
+- **A short list may be refused,** when its font hides the names of the stations. None of 2026 is. The assistant then gets the
   file's address. Ask it to try the days around that one.
 - **Some days have no report.** The answer names the nearest days that have one.
 
