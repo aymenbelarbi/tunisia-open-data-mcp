@@ -1,0 +1,22 @@
+// title: The 210 dataset pages of the interior portal
+// alt: One bar for the 210 dataset pages of the interior portal, counted on 17 August 2026. 176 publish a table that the program reads, 21 offer a file and no table, and 13 have neither.
+digraph interior_census {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true; outputorder=edgesfirst;
+  b0 [kind=step shape=box fixedsize=true width=6.942 height=0.5 margin=0 pos="251.4,0!" label=<<B>176</B>>];
+  b1 [kind=step shape=box fixedsize=true width=0.792 height=0.5 margin=0 pos="532.9,0!" label=<<B>21</B>>];
+  b2 [kind=stop shape=box fixedsize=true width=0.474 height=0.5 margin=0 pos="581.4,0!" label=""];
+  t0 [kind=plain pos="251.4,-58!" label=<<B>A table</B><BR/><small>read by the program</small>>];
+  c0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="251.4,-19!"];
+  e0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="251.4,-38!"];
+  t1 [kind=plain pos="511.3,-58!" label=<<B>A file</B><BR/><small>and no table</small>>];
+  c1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="532.9,-19!"];
+  e1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="511.3,-38!"];
+  t2 [kind=plain pos="603.0,-58!" label=<<B>Neither</B><BR/><small>5 have it in Arabic</small>>];
+  c2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="581.4,-19!"];
+  e2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="603.0,-38!"];
+
+  c0 -> e0 [arrowhead=none];
+  c1 -> e1 [arrowhead=none];
+  c2 -> e2 [arrowhead=none];
+}
