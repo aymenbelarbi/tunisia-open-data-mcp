@@ -32,7 +32,12 @@
 //! accepts it. The golden diff is read in review, as for the tool schemas; see
 //! `docs/01-program/TESTING-STRATEGY.md`.
 
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 mod common;
 

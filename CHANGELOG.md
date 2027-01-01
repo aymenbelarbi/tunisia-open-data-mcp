@@ -19,6 +19,15 @@ number each one carried before.
 ### Changed
 
 - Dependencies updated, among them `rmcp` 3.17.1, `calamine` 0.41, `tokio` 1.55 and `flate2` 1.2. `quick-xml` stays on 0.42, the line `calamine` uses (#650, #652, #786, #791).
+- `within_km` is at most 1,000 km in `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`. A larger radius is brought down to it, and a caveat says so (#716).
+- A place is accepted up to longitude 13.7, which was 12.5: the offshore petroleum blocks the state publishes reach 13.64 (#715).
+
+### Fixed
+
+- `distance_km` is measured on the WGS 84 ellipsoid. It was measured on a sphere and was up to 0.3 % off: 2 km between the north and the south of the country, some 50 m at 25 km (#712).
+- A search around a point outside Tunisia says that the point is outside, and names an exchanged latitude and longitude. It returned an empty list without a word (#713).
+- A latitude or longitude that a tool refuses is no longer written to the log. The caller still reads it in the refusal (#718).
+- The tool reference no longer offers the stop finder for a question about an address: no tool finds the place of an address (#714).
 
 ### Documentation
 

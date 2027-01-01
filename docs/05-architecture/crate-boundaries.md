@@ -58,15 +58,16 @@ derived inventories are marked regions inside the documents that need them, rewr
 
 ## Why each shared crate exists
 
-![The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
+![The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-geo, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
 
 The crate list, with each crate's responsibility and its dependency edges, is
-[`repo-architecture.md`](./repo-architecture.md) § 4.1. Four crates exist for a measured reason.
+[`repo-architecture.md`](./repo-architecture.md) § 4.1. Five crates exist for a measured reason.
 
 | Crate | Reason |
 |---|---|
 | `tn-tabular` | Only 4.1% of the national catalog was DataStore-queryable on 2026-12-21, so reading files is the main way to rows |
 | `tn-http` | The pinned intermediates, the retry policy for flaky hosts and the plaintext exception for two portals would drift if each client held them |
+| `tn-geo` | Two crates had each written a reader of coordinates, one had its own distance, up to 0.3 % off, and the extent of Tunisia stood in four places with four sets of numbers (#712, #715) |
 | `tn-ckan-server` | Five portals differ only by address, capabilities and notes, so the tools are written once and a profile sets the rest. It is in `crates/` so that the programs can depend on it |
 | `tn-mcp-remote` | Streamable HTTP, edge authentication and health probes are the same in every program. Whether authentication can be turned off must never vary by server |
 

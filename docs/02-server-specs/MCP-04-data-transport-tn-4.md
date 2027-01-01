@@ -57,7 +57,7 @@ The program is built. Beside the generic tools it has two of its own:
 It reads five pinned resources, 10,902 stops: the national reference (8,148), TRANSTU's network in Tunis
 (2,617), the metro, and two GTFS station files. The list is kept for 5 minutes, so the next page costs no
 request (#157). A row without a usable name, without coordinates, or outside Tunisia (latitude 29 to 38.5,
-longitude 6 to 12.5) is left out, and a caveat counts them for each dataset (#158).
+longitude 6 to 13.7) is left out, and a caveat counts them for each dataset (#158).
 
 | What the survey found | What was decided |
 |---|---|

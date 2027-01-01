@@ -11,7 +11,7 @@ tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Layers
 
-![The crates in layers: the server binaries depend on tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote; those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Nothing points back up.](../assets/diagrams/crate-layers.svg)
+![The crates in layers: the server binaries depend on tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote; those depend on tn-ckan-client, tn-tabular, tn-geo, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Nothing points back up.](../assets/diagrams/crate-layers.svg)
 
 Arrows point from dependant to dependency. Nothing points back up.
 
@@ -28,20 +28,21 @@ there are and how many tools each crate serves is in
 Read a row from left to right: a dot means that the crate on the left depends on the one above. Every dot is left of the
 crate's own column, so there is no cycle.
 
-| Depends on → | mcp-security | observability | cache | mcp-common | http | tabular | ckan-client | mcp-remote | html-crawl |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| **tn-mcp-security** |  |  |  |  |  |  |  |  |  |
-| **tn-observability** | ● |  |  |  |  |  |  |  |  |
-| **tn-cache** | ● | ● |  |  |  |  |  |  |  |
-| **tn-mcp-common** | ● | ● |  |  |  |  |  |  |  |
-| **tn-http** | ● | ● |  | ● |  |  |  |  |  |
-| **tn-tabular** | ● |  |  | ● |  |  |  |  |  |
-| **tn-ckan-client** | ● |  |  | ● | ● |  |  |  |  |
-| **tn-mcp-remote** |  | ● |  |  | ● |  |  |  |  |
-| **tn-html-crawl** | ● | ● | ● | ● | ● | ● |  |  |  |
-| **tn-ins-client** | ● | ● | ● | ● | ● |  |  |  |  |
-| **tn-ckan-server** | ● | ● | ● | ● | ● | ● | ● | ● |  |
-| **tn-publications** | ● | ● | ● | ● | ● | ● |  |  | ● |
+| Depends on → | mcp-security | observability | cache | mcp-common | geo | http | tabular | ckan-client | mcp-remote | html-crawl |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **tn-mcp-security** |  |  |  |  |  |  |  |  |  |  |
+| **tn-observability** | ● |  |  |  |  |  |  |  |  |  |
+| **tn-cache** | ● | ● |  |  |  |  |  |  |  |  |
+| **tn-mcp-common** | ● | ● |  |  |  |  |  |  |  |  |
+| **tn-geo** |  |  |  | ● |  |  |  |  |  |  |
+| **tn-http** | ● | ● |  | ● |  |  |  |  |  |  |
+| **tn-tabular** | ● |  |  | ● |  |  |  |  |  |  |
+| **tn-ckan-client** | ● |  |  | ● |  | ● |  |  |  |  |
+| **tn-mcp-remote** |  | ● |  |  |  | ● |  |  |  |  |
+| **tn-html-crawl** | ● | ● | ● | ● | ● | ● | ● |  |  |  |
+| **tn-ins-client** | ● | ● | ● | ● |  | ● |  |  |  |  |
+| **tn-ckan-server** | ● | ● | ● | ● | ● | ● | ● | ● | ● |  |
+| **tn-publications** | ● | ● | ● | ● |  | ● | ● |  |  | ● |
 
 The same edges, with their reasons:
 
@@ -51,14 +52,15 @@ The same edges, with their reasons:
 | `tn-mcp-security` | — | The one leaf: it depends on nothing in this repository. Validators, redaction, output budgets. No async, no I/O. |
 | `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Neither dependency depends on this crate (`tn-observability` depends only on `tn-mcp-security`, which depends on nothing here), so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
 | `tn-cache` | `tn-mcp-security`, `tn-observability` | Keys become filenames, so they are validated rather than trusted. The observability edge is for `Cache::counted_in`: hits, misses, stale answers and discarded refreshes reach the process counters. |
+| `tn-geo` | `tn-mcp-common` | Points, distance, the areas that hold a point, and the recorded divisions. No network, no clock, no protocol type. The one edge is for the number grammar, the folding of names and the codes of the governorates. |
 | `tn-mcp-remote` | `tn-http`, `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only, no tools. |
 | `tn-tabular` | `tn-mcp-common`, `tn-mcp-security` *(the second, feature `mcp`)* | Parsing only. Takes bytes, returns a table; never fetches. The common edge is for the one number grammar (`tn_mcp_common::number`) that cell reading and column typing share with the other crates (#314). The security edge is for the error path: a parser message quotes the file it failed on. |
 | `tn-http` | `tn-mcp-common` *(feature `mcp`)*, `tn-mcp-security`, `tn-observability` | The only crate that opens a socket to a portal. The observability edge is for the transport observer: `Metrics` counts the retries and failures a client reports. The security edge is for the 4xx excerpt a model reads, cleaned with the same list of hidden characters as result text. |
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
-| `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
+| `tn-html-crawl` | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
 | `tn-publications` | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server of eight tools for publishers of files. From `tn-html-crawl` it takes the reading of links and the wording of failures. |
-| `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; five portals share it by profile. |
+| `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; five portals share it by profile. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 
 Four crates carry tools: `tn-ckan-server`, `tn-ins-client`, `tn-html-crawl` and `tn-publications`.

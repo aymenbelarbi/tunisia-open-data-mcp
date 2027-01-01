@@ -217,4 +217,43 @@ mod tests {
             Reading::NotACoordinate
         );
     }
+
+    /// #284: a lenient reading is a wrong place that still falls inside Tunisia. A part left out
+    /// is refused, never shifted into its neighbour's place: the seconds of `10°'27.93"E` used to
+    /// be read as minutes, which is 10.4655 for 10.0077.
+    #[test]
+    fn a_garbled_angle_is_refused_and_a_hemisphere_is_honoured() {
+        for garbled in [
+            "36°'3.9\"N",
+            "10°'27.93\"E",
+            "36°x'3.9\"N",
+            "36°55'\"N",
+            "36°75'3.9\"N",
+            "36°55'61\"N",
+            "36'55°3\"",
+            "N36°55'3.9\"",
+            "36°55'3.9\"NE",
+            "36°55'3.9\"X",
+            "36°55'3.9\"1°",
+            "36°55'3.9\"'",
+            "36%",
+            "inf",
+        ] {
+            assert_eq!(read_angle(Published::Text(garbled)), None, "{garbled}");
+        }
+        for (written, expected) in [
+            ("36°55'3.9", 36.917_75),
+            ("36° 55' 3.90\" N", 36.917_75),
+            ("36°05'03,5\"N", 36.084_306),
+            // South and west are errors in a file of Tunisian places. Read as what they say,
+            // they fall outside the country instead of landing at a mirrored place inside it.
+            ("36°55'3.90\"S", -36.917_75),
+            ("10°17'7.12\"W", -10.285_311),
+            ("10°17'7.12\"O", -10.285_311),
+            ("36,123", 36.123),
+        ] {
+            let read = read_angle(Published::Text(written)).expect(written);
+            assert!((read - expected).abs() < 1e-5, "{written}: {read}");
+        }
+    }
 }

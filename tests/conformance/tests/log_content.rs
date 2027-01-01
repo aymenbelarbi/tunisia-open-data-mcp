@@ -212,6 +212,61 @@ async fn a_search_string_on_the_failure_path_is_only_in_the_clipped_reason() {
     );
 }
 
+/// #718: a point a caller asks about can be where the caller stands. No line holds it, whether
+/// the call was answered, refused by the tool, or refused before the tool ran, and the caller
+/// still reads what was refused. Read at `debug`, past the level a deployment logs at.
+#[tokio::test]
+async fn a_coordinate_reaches_no_line_of_the_log() {
+    const ACCEPTED: (f64, f64) = (36.718_293, 10.182_934);
+    const REFUSED: f64 = 136.718_293;
+    let (tools, log) = logged_at(tracing::Level::DEBUG, async {
+        let client = connect().await;
+        let mut tools = BTreeSet::new();
+        for tool in client.list_all_tools().await.expect("the tool list") {
+            let properties = tool.input_schema.get("properties").cloned();
+            let names: Vec<String> = properties
+                .as_ref()
+                .and_then(serde_json::Value::as_object)
+                .map(|p| p.keys().cloned().collect())
+                .unwrap_or_default();
+            let named = |part: &str| names.iter().find(|name| name.contains(part)).cloned();
+            let (Some(latitude), Some(longitude)) = (named("latitude"), named("longitude")) else {
+                continue;
+            };
+            for (first, second, quoted) in [
+                (ACCEPTED.0.into(), ACCEPTED.1.into(), None),
+                (REFUSED.into(), ACCEPTED.1.into(), Some("136.718293")),
+                ("36,718293".into(), ACCEPTED.1.into(), Some("36,718293")),
+                (ACCEPTED.0.into(), serde_json::Value::Null, None),
+            ] {
+                let mut arguments = serde_json::Map::new();
+                arguments.insert(latitude.clone(), first);
+                arguments.insert(longitude.clone(), second);
+                let request =
+                    CallToolRequestParams::new(tool.name.clone()).with_arguments(arguments);
+                let said = format!("{:?}", client.call_tool(request).await);
+                if let Some(value) = quoted {
+                    assert!(said.contains(value), "{}: {said}", tool.name);
+                }
+            }
+            tools.insert(tool.name.to_string());
+        }
+        client.cancel().await.ok();
+        tools
+    })
+    .await;
+    assert!(tools.len() >= 3, "only {tools:?} take a point");
+    assert!(log.contains("tool call failed"), "nothing was refused");
+    let holding: Vec<&str> = log
+        .lines()
+        .filter(|line| {
+            ["718293", "182934"].iter().any(|part| line.contains(part))
+                && !line.contains("\"target\":\"rmcp")
+        })
+        .collect();
+    assert!(holding.is_empty(), "a coordinate was logged:\n{holding:#?}");
+}
+
 #[tokio::test]
 async fn every_field_a_call_logs_is_named_on_the_data_handling_page() {
     let ((), log) = logged(async {

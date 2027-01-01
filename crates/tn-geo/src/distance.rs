@@ -115,6 +115,21 @@ mod tests {
         }
     }
 
+    /// #712: pairs across Tunisia, from GeographicLib's own Python program. The sphere this
+    /// replaced was out by 2,005 m, 820 m, 50 m and 2 m on them.
+    #[test]
+    fn distances_across_tunisia_are_the_geodesic() {
+        for (from, to, expected) in [
+            (at(37.5, 9.8), at(30.2, 9.8), 809_717.918_7),
+            (at(34.0, 7.6), at(34.0, 11.7), 378_752.343_8),
+            (at(36.8065, 10.1815), at(36.5815, 10.1815), 24_968.681_3),
+            (at(36.8065, 10.1815), at(36.8155, 10.1815), 998.766_9),
+        ] {
+            let got = metres(from, to);
+            assert!((got - expected).abs() < 0.001, "{got} for {expected}");
+        }
+    }
+
     #[test]
     fn hard_pairs_give_a_finite_distance() {
         let half_turn = 20_003_931.458_6;

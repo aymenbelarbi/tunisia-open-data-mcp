@@ -67,6 +67,8 @@
 
 use std::collections::BTreeMap;
 
+use tn_geo::reading::{Published, Reading, read_pair};
+
 use crate::error::CrawlError;
 use crate::interieur::{DataTable, DatasetDetail};
 
@@ -799,10 +801,16 @@ fn capitals_of(detail: &DatasetDetail) -> Result<Vec<Capital>, CrawlError> {
         .iter()
         .filter_map(|row| {
             let name = row.get(name_at)?.trim();
+            let cell = |at: usize| row.get(at).map(|text| Published::Text(text.as_str()));
+            // Two columns read in the wrong order are no place in Tunisia, so they leave too few
+            // rows and the source is refused below.
+            let Reading::Place(point) = read_pair(cell(lat_at), cell(lon_at)) else {
+                return None;
+            };
             Some(Capital {
                 name: (!name.is_empty()).then_some(name)?.to_owned(),
-                latitude: tn_mcp_common::number::parse_decimal(row.get(lat_at)?)?,
-                longitude: tn_mcp_common::number::parse_decimal(row.get(lon_at)?)?,
+                latitude: point.latitude(),
+                longitude: point.longitude(),
             })
         })
         .collect();
@@ -1117,18 +1125,15 @@ mod tests {
     }
 
     #[test]
-    fn every_governorate_capital_lands_inside_tunisia() {
+    fn every_governorate_has_its_capital() {
         for row in built().governorates {
             let capital = row.capital.expect("a capital");
-            assert!(
-                (30.0..38.0).contains(&capital.latitude)
-                    && (7.0..12.0).contains(&capital.longitude),
-                "{} is at {}, {} — outside Tunisia, so the columns are being read in the \
-                 wrong order",
-                capital.name,
-                capital.latitude,
-                capital.longitude
-            );
+            let inside = tn_geo::Coordinate::new(tn_geo::Degrees {
+                latitude: capital.latitude,
+                longitude: capital.longitude,
+            })
+            .is_ok_and(|point| tn_geo::TUNISIA.contains(point));
+            assert!(inside, "{} is outside Tunisia", capital.name);
         }
     }
 

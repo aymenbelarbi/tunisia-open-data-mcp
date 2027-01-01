@@ -42,6 +42,9 @@ use std::sync::Arc;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::CkanClient;
+use tn_geo::nearby::{MAX_RADIUS_KM, within};
+use tn_geo::reading::{Published, Reading, read_pair};
+use tn_geo::{Coordinate, CoordinateError, Degrees, TUNISIA};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
@@ -141,7 +144,7 @@ pub struct FindArgs {
     #[serde(default)]
     #[schemars(range(min = -180.0, max = 180.0))]
     pub near_longitude: Option<f64>,
-    /// How far from that point to look, in kilometres. Defaults to 25. Needs a point.
+    /// How far from that point to look, in kilometres. Defaults to 25, at most 1000. Needs a point.
     #[serde(default)]
     #[schemars(range(min = 0.0))]
     pub within_km: Option<f64>,
@@ -158,8 +161,7 @@ pub struct FindArgs {
 ///
 /// Culture and transport share this because the shape is genuinely the same —
 /// a name, a point, an optional venue and category, and the dataset it came
-/// from. The geo handling underneath (DMS parsing, Tunisia bounds, haversine
-/// ordering) is worth having once rather than twice.
+/// from. Reading a coordinate, the extent of Tunisia and the distance are `tn-geo`'s.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct Place {
     /// What it is called, in the portal's own wording.
@@ -185,13 +187,24 @@ pub struct Place {
     pub source_dataset: String,
 }
 
+impl Place {
+    /// Where it is. `None` only for a place no reader of this crate made.
+    fn point(&self) -> Option<Coordinate> {
+        Coordinate::new(Degrees {
+            latitude: self.latitude,
+            longitude: self.longitude,
+        })
+        .ok()
+    }
+}
+
 /// The fields of a place result that are not the source's own values (#184): each row is
 /// merged from several resources.
 pub const PLACE_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] =
     &[("places[]", tn_mcp_common::FieldClass::Merged)];
 
 /// As [`PLACE_FIELD_CLASSES`], for a lookup with a point: `distance_km` is also calculated
-/// (haversine, rounded to 0.01 km).
+/// (along the WGS 84 ellipsoid, rounded to 0.01 km).
 pub const PLACE_FIELD_CLASSES_WITH_POINT: &[(&str, tn_mcp_common::FieldClass)] = &[
     ("places[]", tn_mcp_common::FieldClass::Merged),
     (
@@ -253,123 +266,19 @@ pub struct Places {
 /// accent.
 use crate::columns::fold;
 
-/// Great-circle distance in kilometres.
+/// A cell of a row as the coordinate reader takes it, in any of the forms the two portals use.
 ///
-/// Haversine on a spherical Earth. Tunisia spans about 800 km, where the
-/// difference between this and a proper ellipsoid is a few metres — far below
-/// the precision of coordinates typed into a spreadsheet by hand.
-fn distance_km(from: (f64, f64), to: (f64, f64)) -> f64 {
-    const EARTH_RADIUS_KM: f64 = 6371.0;
-    let (lat1, lon1) = (from.0.to_radians(), from.1.to_radians());
-    let (lat2, lon2) = (to.0.to_radians(), to.1.to_radians());
-    let (dlat, dlon) = (lat2 - lat1, lon2 - lon1);
-    let a = (dlat / 2.0).sin().powi(2) + lat1.cos() * lat2.cos() * (dlon / 2.0).sin().powi(2);
-    2.0 * EARTH_RADIUS_KM * a.sqrt().asin()
-}
-
-/// Read a coordinate, in any of the three forms this portal uses.
-///
-/// Decimal number, decimal string, or **degrees-minutes-seconds**. The last is
-/// not a hypothetical: `la-liste-des-monuments-tunisiens-classes-en-2020` — the
-/// largest pinned resource at 929 rows — stores every coordinate as
-/// `36°55'3.90"N`. A decimal-only parser silently dropped all 929, and the
-/// tool still returned a plausible-looking 281 results from the other
-/// resources. Nothing but a live end-to-end count would have caught it.
-///
-/// Returns `None` when nothing parses, which drops the row rather than placing
-/// it at the equator.
-fn coordinate(value: Option<&serde_json::Value>) -> Option<f64> {
-    match value? {
-        serde_json::Value::Number(n) => n.as_f64(),
-        serde_json::Value::String(s) => {
-            let text = s.trim();
-            if text.is_empty() {
-                return None;
-            }
-            // Decimal first — the common case, and cheaper.
-            // A coordinate is a decimal by its nature, so the shared decimal reading is
-            // used: a comma is the point, and `NaN` or `inf` is not a place.
-            if let Some(decimal) = tn_mcp_common::number::parse_decimal(text) {
-                return Some(decimal);
-            }
-            parse_dms(text)
-        }
+/// Degrees, minutes and seconds are not a hypothetical: the largest pinned resource,
+/// `la-liste-des-monuments-tunisiens-classes-en-2020` with 929 rows, writes every coordinate as
+/// `36°55'3.90"N`. A reader of decimals alone dropped all 929, and the tool still returned a
+/// plausible 281 results from the other resources.
+fn published(value: &serde_json::Value) -> Option<Published<'_>> {
+    match value {
+        serde_json::Value::Number(number) => number.as_f64().map(Published::Number),
+        serde_json::Value::String(text) => Some(Published::Text(text)),
         _ => None,
     }
 }
-
-/// Parse `36°55'3.90"N` into decimal degrees.
-///
-/// Tolerant of the spacing this portal uses (`10° 9'27.93"E` has a space after the
-/// degree sign) and of minutes or seconds left off at the end (`36°`, `36°30'`). It is
-/// strict about everything else, because a lenient reading is a wrong place that still
-/// falls inside the Tunisia box (#284): every component present must be a number, in
-/// the order degrees, minutes, seconds, each closed by its own symbol, so `36°'3.9"N`
-/// (minutes omitted) is refused instead of reading the seconds as minutes. Minutes and
-/// seconds must be below 60. At most one hemisphere letter is accepted, at the end; `S`
-/// and `W` negate, so such a row fails the bounds check instead of landing at a mirrored
-/// position. Returns `None` for anything else, and the row is then counted as dropped.
-fn parse_dms(text: &str) -> Option<f64> {
-    const HEMISPHERES: [char; 8] = ['N', 'n', 'S', 's', 'E', 'e', 'W', 'w'];
-    let text = text.trim();
-    let (body, hemisphere) = match text.chars().last() {
-        Some(last) if last.is_ascii_alphabetic() => {
-            // `O` is the French "Ouest".
-            if !HEMISPHERES.contains(&last) && !matches!(last, 'O' | 'o') {
-                return None;
-            }
-            // A space before the letter (`3.90" N`) is the portal's spacing, not a component.
-            (
-                text.get(..text.len() - last.len_utf8())?.trim_end(),
-                Some(last),
-            )
-        }
-        _ => (text, None),
-    };
-    let negative_hemisphere =
-        hemisphere.is_some_and(|c| matches!(c, 'S' | 's' | 'W' | 'w' | 'O' | 'o'));
-
-    // The symbol closing each component, in order.
-    let closers: [&[char]; 3] = [&['°'], &['\'', '\u{2032}'], &['"', '\u{2033}']];
-    let mut values = [0.0_f64; 3];
-    let mut seen = 0;
-    for segment in body.split_inclusive(['°', '\'', '"', '\u{2032}', '\u{2033}']) {
-        let slot = closers.get(seen)?;
-        let number = match segment.chars().last() {
-            Some(last) if slot.contains(&last) => &segment[..segment.len() - last.len_utf8()],
-            // The last segment may carry no closing symbol: `36°55'3.9`.
-            Some(last) if !closers.iter().any(|c| c.contains(&last)) => segment,
-            _ => return None,
-        };
-        let number = number.trim();
-        let allowed =
-            |c: char| c.is_ascii_digit() || c == '.' || c == ',' || (seen == 0 && c == '-');
-        if number.is_empty() || !number.chars().all(allowed) {
-            return None;
-        }
-        let value = tn_mcp_common::number::parse_decimal(number)?;
-        *values.get_mut(seen)? = value;
-        seen += 1;
-    }
-    if seen == 0 {
-        return None;
-    }
-    let [degrees, minutes, seconds] = values;
-    if minutes >= 60.0 || seconds >= 60.0 {
-        return None;
-    }
-    let decimal = degrees.abs() + minutes / 60.0 + seconds / 3600.0;
-    Some(if negative_hemisphere || degrees < 0.0 {
-        -decimal
-    } else {
-        decimal
-    })
-}
-
-/// Where a place may be: roughly Tunisia. A point outside is a transposed pair or a
-/// data-entry error.
-const LATITUDES: std::ops::RangeInclusive<f64> = 29.0..=38.5;
-const LONGITUDES: std::ops::RangeInclusive<f64> = 6.0..=12.5;
 
 /// Why a row was left out of a listing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -378,7 +287,11 @@ enum Dropped {
     NoName,
     /// A coordinate that is missing, null or not a number or a degrees-minutes-seconds text.
     NoCoordinates,
-    /// A coordinate outside [`LATITUDES`] and [`LONGITUDES`].
+    /// A point in Tunisia only with its latitude and longitude exchanged. Not corrected.
+    Exchanged,
+    /// Metres of a map projection where degrees belong.
+    ProjectedMetres,
+    /// A point outside [`TUNISIA`].
     OutsideTunisia,
 }
 
@@ -387,6 +300,8 @@ enum Dropped {
 struct DropTally {
     no_name: usize,
     no_coordinates: usize,
+    exchanged: usize,
+    projected: usize,
     outside_tunisia: usize,
 }
 
@@ -395,36 +310,30 @@ impl DropTally {
         match reason {
             Dropped::NoName => self.no_name += 1,
             Dropped::NoCoordinates => self.no_coordinates += 1,
+            Dropped::Exchanged => self.exchanged += 1,
+            Dropped::ProjectedMetres => self.projected += 1,
             Dropped::OutsideTunisia => self.outside_tunisia += 1,
         }
     }
 
     const fn total(&self) -> usize {
-        self.no_name + self.no_coordinates + self.outside_tunisia
+        self.no_name + self.no_coordinates + self.exchanged + self.projected + self.outside_tunisia
     }
 
     /// The reasons with a count, in words.
     fn describe(&self) -> String {
-        let mut parts = Vec::new();
-        if self.no_name > 0 {
-            parts.push(format!("{} with no usable name", self.no_name));
-        }
-        if self.no_coordinates > 0 {
-            parts.push(format!(
-                "{} with no usable coordinates",
-                self.no_coordinates
-            ));
-        }
-        if self.outside_tunisia > 0 {
-            parts.push(format!(
-                "{} with coordinates outside Tunisia (latitude {} to {}, longitude {} to {})",
-                self.outside_tunisia,
-                LATITUDES.start(),
-                LATITUDES.end(),
-                LONGITUDES.start(),
-                LONGITUDES.end()
-            ));
-        }
+        let outside = format!("with coordinates outside Tunisia ({})", TUNISIA.wording());
+        let parts: Vec<String> = [
+            (self.no_name, "with no usable name"),
+            (self.no_coordinates, "with no usable coordinates"),
+            (self.exchanged, "with latitude and longitude exchanged"),
+            (self.projected, "with coordinates in metres, not degrees"),
+            (self.outside_tunisia, outside.as_str()),
+        ]
+        .into_iter()
+        .filter(|(count, _)| *count > 0)
+        .map(|(count, reason)| format!("{count} {reason}"))
+        .collect();
         parts.join(", ")
     }
 }
@@ -490,34 +399,27 @@ fn place_from_row(
         return Err(Dropped::NoName);
     }
 
-    let coordinate_of = |field: Field| {
+    let cell = |field: Field| {
         resource
             .column(field)
-            .and_then(|column| coordinate(row.get(column)))
-            .ok_or(Dropped::NoCoordinates)
+            .and_then(|column| row.get(column))
+            .and_then(published)
     };
-    let latitude = coordinate_of(Field::Latitude)?;
-    let longitude = coordinate_of(Field::Longitude)?;
-
-    // Tunisia is roughly 30–38 N, 7–12 E. A coordinate outside that is a
-    // transposed pair or a data-entry error, and plotting it would put a
-    // Tunisian museum in the Indian Ocean.
-    if !LATITUDES.contains(&latitude) || !LONGITUDES.contains(&longitude) {
-        tracing::debug!(
-            resource = %resource.resource_id,
-            latitude,
-            longitude,
-            "skipping a row whose coordinates fall outside Tunisia"
-        );
-        return Err(Dropped::OutsideTunisia);
-    }
+    // The point is returned as the portal wrote it, so nothing here mends one.
+    let point = match read_pair(cell(Field::Latitude), cell(Field::Longitude)) {
+        Reading::Place(point) => point,
+        Reading::NotACoordinate => return Err(Dropped::NoCoordinates),
+        Reading::Exchanged => return Err(Dropped::Exchanged),
+        Reading::ProjectedMetres => return Err(Dropped::ProjectedMetres),
+        Reading::OutsideTunisia => return Err(Dropped::OutsideTunisia),
+    };
 
     let text = |field: Field| text_at(resource.column(field));
 
     Ok(Place {
         name,
-        latitude,
-        longitude,
+        latitude: point.latitude(),
+        longitude: point.longitude(),
         venue: clean.optional(text(Field::Venue).as_deref()),
         category: clean.optional(text(Field::Category).as_deref()),
         distance_km: None,
@@ -541,7 +443,7 @@ fn place_from_row(
 /// without a point. Ignoring the stray half or the radius would silently widen the
 /// answer to the whole country, which looks like a working answer; the ranges were
 /// schema attributes only, which a client is free to ignore (#284).
-fn origin(args: &FindArgs) -> Result<Option<(f64, f64)>, ToolFailure> {
+fn origin(args: &FindArgs) -> Result<Option<Coordinate>, ToolFailure> {
     let invalid = |message: String, suggestion: &str| {
         ToolFailure::new(ToolErrorKind::InvalidArguments, message).suggesting(suggestion)
     };
@@ -554,21 +456,24 @@ fn origin(args: &FindArgs) -> Result<Option<(f64, f64)>, ToolFailure> {
         ));
     }
     match (args.near_latitude, args.near_longitude) {
-        (Some(latitude), Some(longitude)) => {
-            if !latitude.is_finite() || !(-90.0..=90.0).contains(&latitude) {
-                return Err(invalid(
-                    format!("near_latitude must be between -90 and 90 degrees; got {latitude}"),
-                    "Give the latitude in decimal degrees; Tunisia lies between about 30 and 38.",
-                ));
-            }
-            if !longitude.is_finite() || !(-180.0..=180.0).contains(&longitude) {
-                return Err(invalid(
-                    format!("near_longitude must be between -180 and 180 degrees; got {longitude}"),
-                    "Give the longitude in decimal degrees; Tunisia lies between about 7 and 12.",
-                ));
-            }
-            Ok(Some((latitude, longitude)))
-        }
+        (Some(latitude), Some(longitude)) => Coordinate::new(Degrees {
+            latitude,
+            longitude,
+        })
+        .map(Some)
+        .map_err(|wrong| {
+            let (argument, degrees) = match wrong {
+                CoordinateError::Latitude(degrees) => ("near_latitude", degrees),
+                CoordinateError::Longitude(degrees) => ("near_longitude", degrees),
+            };
+            invalid(
+                format!("{argument} must be {}; got {degrees}", wrong.rule()),
+                &format!(
+                    "Give both in decimal degrees. Tunisia is inside {}.",
+                    TUNISIA.wording()
+                ),
+            )
+        }),
         (Some(_), None) | (None, Some(_)) => Err(invalid(
             "near_latitude and near_longitude must be given together".to_owned(),
             "Supply both, or neither to search the whole country.",
@@ -581,6 +486,24 @@ fn origin(args: &FindArgs) -> Result<Option<(f64, f64)>, ToolFailure> {
              search the whole country.",
         )),
         (None, None) => Ok(None),
+    }
+}
+
+/// What an answer says of a point that is not in Tunisia. The caller knows the values; they are
+/// not repeated, so the sentence can be logged.
+fn outside_tunisia(centre: Coordinate) -> String {
+    let exchanged = TUNISIA.holds_when_exchanged(Degrees {
+        latitude: centre.latitude(),
+        longitude: centre.longitude(),
+    });
+    let extent = TUNISIA.wording();
+    if exchanged {
+        format!(
+            "the point is in Tunisia only with its two values exchanged: near_latitude takes the \
+             latitude. Tunisia is inside {extent}"
+        )
+    } else {
+        format!("the point is outside Tunisia ({extent}), and every place searched is inside it")
     }
 }
 
@@ -835,6 +758,22 @@ async fn read_listing(
         }
     }
 
+    // By name, and ties broken down to every field a place has: a total order, so the same rows
+    // come back in the same order whatever order the portal sent them in. Paging depends on it:
+    // `next_offset` is a position in this order, and by name alone two places called
+    // `Dar Ben Abdallah` could swap between calls, so one page showed a place twice and the
+    // other never (review CORR-01).
+    places.sort_by(|a: &Place, b: &Place| {
+        fold(&a.name)
+            .cmp(&fold(&b.name))
+            .then_with(|| a.name.cmp(&b.name))
+            .then_with(|| a.source_dataset.cmp(&b.source_dataset))
+            .then_with(|| a.latitude.total_cmp(&b.latitude))
+            .then_with(|| a.longitude.total_cmp(&b.longitude))
+            .then_with(|| a.venue.cmp(&b.venue))
+            .then_with(|| a.category.cmp(&b.category))
+    });
+
     Listing {
         places,
         read,
@@ -885,7 +824,8 @@ pub(crate) async fn find_in_on(
     let profile = crate::profile::PortalProfile::of(portal);
 
     let near = origin(args)?;
-    let within_km = args.within_km.unwrap_or(25.0);
+    let asked_km = args.within_km.unwrap_or(25.0);
+    let within_km = asked_km.min(MAX_RADIUS_KM);
     let limit = FOUND.resolve_usize(args.limit);
     let needle = args.query.as_deref().map(fold);
 
@@ -908,53 +848,33 @@ pub(crate) async fn find_in_on(
         let _ = cache.invalidate(&key).await;
     }
 
-    let mut places = Vec::new();
-    for found in &listing.places {
-        let mut place = found.clone();
-        if let Some(needle) = &needle
-            && !fold(&place.name).contains(needle)
-        {
-            continue;
-        }
-        if let Some(origin) = near {
-            let distance = distance_km(origin, (place.latitude, place.longitude));
-            if distance > within_km {
-                continue;
-            }
-            place.distance_km = Some((distance * 100.0).round() / 100.0);
-        }
-        places.push(place);
-    }
+    let named = listing.places.iter().enumerate().filter(|(_, place)| {
+        needle
+            .as_ref()
+            .is_none_or(|needle| fold(&place.name).contains(needle))
+    });
+    let mut places: Vec<Place> = match near {
+        // In the listing's order.
+        None => named.map(|(_, place)| place.clone()).collect(),
+        // Nearest first, and in the listing's order at one distance.
+        Some(centre) => within(
+            centre,
+            within_km,
+            named.filter_map(|(at, place)| Some((at, place, place.point()?))),
+            |(_, _, point)| *point,
+            |(at, _, _)| *at,
+        )
+        .into_iter()
+        .map(|near| {
+            let mut place = near.item.1.clone();
+            place.distance_km = Some(near.distance_km);
+            place
+        })
+        .collect(),
+    };
     let read = listing.read.clone();
     let unavailable = listing.unavailable.clone();
     let short = listing.short.clone();
-
-    // Nearest first when a point was given, otherwise by name, and ties broken down to
-    // every field a place has: a total order, so the same rows sort the same way on every
-    // call whatever order the portal sent them in. Paging depends on it — `next_offset` is
-    // a position in this order — and by name alone two places called `Dar Ben Abdallah`
-    // could swap between calls, so one page showed a place twice and the other never
-    // (review CORR-01).
-    let tiebreak = |a: &Place, b: &Place| {
-        fold(&a.name)
-            .cmp(&fold(&b.name))
-            .then_with(|| a.name.cmp(&b.name))
-            .then_with(|| a.source_dataset.cmp(&b.source_dataset))
-            .then_with(|| a.latitude.total_cmp(&b.latitude))
-            .then_with(|| a.longitude.total_cmp(&b.longitude))
-            .then_with(|| a.venue.cmp(&b.venue))
-            .then_with(|| a.category.cmp(&b.category))
-    };
-    if near.is_some() {
-        places.sort_by(|a, b| {
-            a.distance_km
-                .unwrap_or(f64::MAX)
-                .total_cmp(&b.distance_km.unwrap_or(f64::MAX))
-                .then_with(|| tiebreak(a, b))
-        });
-    } else {
-        places.sort_by(tiebreak);
-    }
 
     let matched = places.len();
     let offset = args.offset.unwrap_or(0) as usize;
@@ -996,6 +916,23 @@ pub(crate) async fn find_in_on(
 
     if let Some(caveat) = truncated {
         envelope = envelope.with_caveat(caveat);
+    }
+    // A point that is not in Tunisia is answered, because a place in Tunisia can be near it, and
+    // said to be one: the two values exchanged look like a country with nothing in it (#713).
+    if let Some(centre) = near
+        && !TUNISIA.contains(centre)
+    {
+        envelope = envelope.with_caveat(Caveat::PartialCoverage {
+            detail: outside_tunisia(centre),
+        });
+    }
+    if asked_km > within_km {
+        envelope = envelope.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "within_km was brought down to {within_km}, the most this tool searches; leave \
+                 the point out to list the whole country"
+            ),
+        });
     }
     // Free text that found nothing: say which language to try next (ADR-0003, #360).
     if matched == 0
@@ -1144,24 +1081,6 @@ mod tests {
             .expect("the Nabeul festivals resource")
     }
 
-    // ------------------------------------------------------------ distance
-
-    #[test]
-    fn the_distance_between_tunis_and_sousse_is_about_right() {
-        // Roughly 120 km by great circle. A formula with a transposed
-        // latitude and longitude would give a wildly different number, which
-        // is what this is really checking.
-        let tunis = (36.8065, 10.1815);
-        let sousse = (35.8254, 10.6360);
-        let km = distance_km(tunis, sousse);
-        assert!((110.0..130.0).contains(&km), "{km} km");
-    }
-
-    #[test]
-    fn distance_to_the_same_point_is_zero() {
-        assert!(distance_km((36.8, 10.2), (36.8, 10.2)) < 0.001);
-    }
-
     // ------------------------------------------------------- row mapping
 
     #[test]
@@ -1187,38 +1106,6 @@ mod tests {
             place.source_dataset,
             "geolocalisation-des-festivals-d-ete-nabeul-2019"
         );
-    }
-
-    #[test]
-    fn degrees_minutes_seconds_parse_to_decimal() {
-        // The form `la-liste-des-monuments-tunisiens-classes-en-2020` uses for
-        // all 929 of its rows. A decimal-only parser dropped every one, and the
-        // tool still returned a plausible 281 results from elsewhere — which is
-        // why the live count, not a unit test, is what caught it.
-        let bardo = parse_dms("36°55'3.90\"N").expect("parses");
-        assert!((bardo - 36.9183).abs() < 0.001, "{bardo}");
-
-        // Spacing after the degree sign is real in this data.
-        let spaced = parse_dms("10° 9'27.93\"E").expect("parses");
-        assert!((spaced - 10.1577).abs() < 0.001, "{spaced}");
-    }
-
-    #[test]
-    fn a_southern_or_western_hemisphere_marker_negates() {
-        // Tunisia is north and east, so these are errors rather than places —
-        // but negating correctly means such a row fails the bounds check
-        // instead of landing at a mirrored position inside the country.
-        let south = parse_dms("36°55'3.90\"S").expect("parses");
-        assert!(south < 0.0, "{south}");
-        let west = parse_dms("10°17'7.12\"W").expect("parses");
-        assert!(west < 0.0, "{west}");
-    }
-
-    #[test]
-    fn a_dms_value_with_missing_parts_still_parses() {
-        // Degrees alone, and degrees with minutes.
-        assert!((parse_dms("36°").unwrap() - 36.0).abs() < 1e-9);
-        assert!((parse_dms("36°30'").unwrap() - 36.5).abs() < 1e-9);
     }
 
     #[test]
@@ -1280,19 +1167,6 @@ mod tests {
         )
         .expect("maps");
         assert_eq!(both.name, "Bardo Musee National");
-    }
-
-    /// A coordinate reads through the shared decimal reader (#314): a comma is the point, a
-    /// non-finite or percent text is no place, and a leading zero in a minute is fine.
-    #[test]
-    fn a_coordinate_text_reads_through_the_shared_decimal_reader() {
-        let read = |text: &str| coordinate(Some(&serde_json::Value::from(text)));
-        assert_eq!(read("36,8"), Some(36.8));
-        assert_eq!(read("36,123"), Some(36.123));
-        assert_eq!(read("NaN"), None);
-        assert_eq!(read("inf"), None);
-        assert_eq!(read("36%"), None);
-        assert!(read("36°05'03,5\"N").is_some_and(|d| (d - 36.084_306).abs() < 1e-5));
     }
 
     #[test]
@@ -1492,6 +1366,14 @@ mod tests {
         assert!(origin(&only_longitude).is_err());
     }
 
+    fn at(latitude: f64, longitude: f64) -> Option<Coordinate> {
+        Coordinate::new(Degrees {
+            latitude,
+            longitude,
+        })
+        .ok()
+    }
+
     fn args_near(lat: Option<f64>, lon: Option<f64>, km: Option<f64>) -> FindArgs {
         FindArgs {
             query: None,
@@ -1523,7 +1405,7 @@ mod tests {
         }
         assert_eq!(
             origin(&args_near(Some(36.8), Some(10.2), Some(0.0))).unwrap(),
-            Some((36.8, 10.2))
+            at(36.8, 10.2)
         );
     }
 
@@ -1532,36 +1414,6 @@ mod tests {
         let failure = origin(&args_near(None, None, Some(10.0))).expect_err("refused");
         assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments);
         assert!(failure.to_string().contains("within_km"), "{failure}");
-    }
-
-    /// #284: a component left out is refused, never shifted into its neighbour's place.
-    #[test]
-    fn a_garbled_dms_component_is_refused_rather_than_shifted() {
-        // Minutes omitted: the seconds used to be read as minutes (10.4655 for 10.0077).
-        assert_eq!(parse_dms("36°'3.9\"N"), None);
-        assert_eq!(parse_dms("10°'27.93\"E"), None);
-        // Unparseable, empty or out-of-range components.
-        assert_eq!(parse_dms("36°x'3.9\"N"), None);
-        assert_eq!(parse_dms("36°55'\"N"), None);
-        assert_eq!(parse_dms("36°75'3.9\"N"), None);
-        assert_eq!(parse_dms("36°55'61\"N"), None);
-        // Symbols out of order, a prefixed letter, two letters, a foreign letter.
-        assert_eq!(parse_dms("36'55°3\""), None);
-        assert_eq!(parse_dms("N36°55'3.9\""), None);
-        assert_eq!(parse_dms("36°55'3.9\"NE"), None);
-        assert_eq!(parse_dms("36°55'3.9\"X"), None);
-        assert_eq!(parse_dms("36°55'3.9\"1°"), None);
-        assert_eq!(parse_dms("36°55'3.9\"'"), None);
-        // Valid cells parse to the same values as before.
-        assert!((parse_dms("36°55'3.90\"N").unwrap() - 36.9183).abs() < 0.001);
-        assert!((parse_dms("10° 9'27.93\"E").unwrap() - 10.1577).abs() < 0.001);
-        assert!((parse_dms("36°55'3.9").unwrap() - 36.9177).abs() < 0.001);
-        assert!(parse_dms("36°55'3.90\"S").unwrap() < 0.0);
-        // A space before the hemisphere letter was accepted before and still is.
-        assert!((parse_dms("36° 55' 3.90\" N").unwrap() - 36.9183).abs() < 0.001);
-        assert!(parse_dms("10°17'7.12\"O").unwrap() < 0.0);
-        // Through the cell reader, a refused cell has no coordinate.
-        assert_eq!(coordinate(Some(&serde_json::json!("36°'3.9\"N"))), None);
     }
 
     #[test]
@@ -1581,7 +1433,7 @@ mod tests {
             near_longitude: Some(10.2),
             ..neither
         };
-        assert_eq!(origin(&both).unwrap(), Some((36.8, 10.2)));
+        assert_eq!(origin(&both).unwrap(), at(36.8, 10.2));
     }
 
     /// Every pinned resource must fit inside the ceiling, on every map.
@@ -2353,6 +2205,58 @@ mod tests {
             .as_f64()
             .expect("latitude");
         assert!((last - (36.8 + 3.0 * 0.00137)).abs() < 1e-12, "{last}");
+    }
+
+    /// #713, #716: a point with its values exchanged, a point abroad and a radius over the most
+    /// each have a sentence in the answer, and none repeats the point. Inside Tunisia nothing is
+    /// said, found or not.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_point_that_is_not_in_tunisia_is_said_to_be_one() {
+        const TODAY: &str = "2027-01-01";
+        let (client, map) = stops_portal(3, TODAY).await;
+        for (latitude, longitude, km, matched, said) in [
+            (10.1815, 36.8065, 25.0, 0, Some("two values exchanged")),
+            (
+                36.7538,
+                3.0588,
+                25.0,
+                0,
+                Some("outside Tunisia (latitude 29"),
+            ),
+            (36.8, 5.9, 400.0, 3, Some("outside Tunisia (latitude 29")),
+            (36.8, 10.18, 5_000.0, 3, Some("brought down to 1000")),
+            (36.8, 10.18, 1_000.0, 3, None),
+            (33.0, 9.0, 1.0, 0, None),
+        ] {
+            let found = find_in_on(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &args_near(Some(latitude), Some(longitude), Some(km)),
+                &listing_cache(),
+                tn_http::iso_date_to_days(TODAY).expect("a date"),
+            )
+            .await
+            .expect("an answer");
+            assert_eq!(found.data.matched, matched, "{latitude} {longitude} {km}");
+            let partial: Vec<&String> = found
+                .caveats
+                .iter()
+                .filter_map(|caveat| match caveat {
+                    Caveat::PartialCoverage { detail } => Some(detail),
+                    _ => None,
+                })
+                .collect();
+            match (said, partial.as_slice()) {
+                (Some(words), [detail]) => {
+                    assert!(detail.contains(words), "{detail}");
+                    assert!(!detail.contains(&latitude.to_string()), "{detail}");
+                }
+                (None, []) => {}
+                _ => panic!("{partial:?}"),
+            }
+        }
     }
 
     /// #203: a column the portal renames changes what the answer holds, never what the

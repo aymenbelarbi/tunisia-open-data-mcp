@@ -24,21 +24,21 @@
       "matched": 5,
       "places": [
         {
-          "distance_km": 2.46,
+          "distance_km": 2.47,
           "latitude": 35.821839,
           "longitude": 10.635312,
           "name": "Musée archéologique de Sousse",
           "source_dataset": "geolocalisation-musees-sites-sousse-fr"
         },
         {
-          "distance_km": 114.93,
+          "distance_km": 114.75,
           "latitude": 36.797322,
           "longitude": 10.171205,
           "name": "Mosquee Ezzitouna",
           "source_dataset": "liste-et-localisation-de-musees-nationaux"
         },
         {
-          "distance_km": 116.34,
+          "distance_km": 116.13,
           "latitude": 36.845935,
           "longitude": 10.320883,
           "name": "المكتبة الجهويّة قرطاج بيرصا",
@@ -46,14 +46,14 @@
           "venue": "المكتبة العمومية قرطاج بيرصا"
         },
         {
-          "distance_km": 124.84,
+          "distance_km": 124.61,
           "latitude": 36.91775,
           "longitude": 10.285311111111112,
           "name": "المدافن العبرية بالجبل الخاوي",
           "source_dataset": "la-liste-des-monuments-tunisiens-classes-en-2020"
         },
         {
-          "distance_km": 191.56,
+          "distance_km": 191.99,
           "latitude": 35.64914283430937,
           "longitude": 8.497139191043106,
           "name": "Fej El Rahalÿ; Draa El Damous",

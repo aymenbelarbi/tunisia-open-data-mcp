@@ -23,9 +23,9 @@ pub struct Coordinate(Degrees);
 
 /// Why two numbers are not a point on the earth.
 ///
-/// The text quotes the value, for the caller who sent it. [`CoordinateError::rule`] is the
-/// form for a log line: it names the rule and holds no value.
-#[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
+/// The text quotes the value, for the caller who sent it. The `Debug` form and
+/// [`CoordinateError::rule`] do not.
+#[derive(Clone, Copy, PartialEq, thiserror::Error)]
 pub enum CoordinateError {
     /// The latitude is not a number from -90 to 90.
     #[error("latitude must be between -90 and 90 degrees; got {0}")]
@@ -36,12 +36,12 @@ pub enum CoordinateError {
 }
 
 impl CoordinateError {
-    /// The rule that was broken, without the value.
+    /// The range the value is outside of, in words: `between -90 and 90 degrees`.
     #[must_use]
     pub const fn rule(&self) -> &'static str {
         match self {
-            Self::Latitude(_) => "latitude must be between -90 and 90 degrees",
-            Self::Longitude(_) => "longitude must be between -180 and 180 degrees",
+            Self::Latitude(_) => "between -90 and 90 degrees",
+            Self::Longitude(_) => "between -180 and 180 degrees",
         }
     }
 }
@@ -79,6 +79,15 @@ impl Coordinate {
 impl fmt::Debug for Coordinate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Coordinate(..)")
+    }
+}
+
+impl fmt::Debug for CoordinateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Latitude(_) => "Latitude(..)",
+            Self::Longitude(_) => "Longitude(..)",
+        })
     }
 }
 
@@ -126,5 +135,6 @@ mod tests {
         let refused = at(136.123_45, 10.0).expect_err("out of range");
         assert!(refused.to_string().contains("136.12345"));
         assert!(!refused.rule().contains("136"));
+        assert_eq!(format!("{refused:?}"), "Latitude(..)");
     }
 }

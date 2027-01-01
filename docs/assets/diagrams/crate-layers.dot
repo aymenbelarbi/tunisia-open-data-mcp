@@ -1,5 +1,5 @@
 // title: The crates in layers
-// alt: The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.
+// alt: The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-geo, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.
 digraph crate_layers {
   // @style
   rankdir=TB;
@@ -16,6 +16,7 @@ digraph crate_layers {
   "tn-mcp-remote"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-mcp-remote</code>>];
   "tn-ckan-client"   [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-ckan-client</code>>];
   "tn-tabular"       [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-tabular</code>>];
+  "tn-geo"           [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-geo</code><BR/><small>no network</small>>];
   "tn-http"          [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-http</code>>];
   "tn-cache"         [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-cache</code>>];
   "tn-mcp-common"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-mcp-common</code><BR/><small>owns and re-exports rmcp</small>>];
@@ -28,17 +29,20 @@ digraph crate_layers {
   // already imply. A guard compares these lines with the manifests.
   "tn-ckan-server" -> "tn-cache";
   "tn-ckan-server" -> "tn-ckan-client";
+  "tn-ckan-server" -> "tn-geo";
   "tn-ckan-server" -> "tn-mcp-remote";
   "tn-ckan-server" -> "tn-tabular";
   "tn-ins-client" -> "tn-cache";
   "tn-ins-client" -> "tn-http";
   "tn-publications" -> "tn-html-crawl";
   "tn-html-crawl" -> "tn-cache";
+  "tn-html-crawl" -> "tn-geo";
   "tn-html-crawl" -> "tn-http";
   "tn-html-crawl" -> "tn-tabular";
   "tn-mcp-remote" -> "tn-http";
   "tn-ckan-client" -> "tn-http";
   "tn-tabular" -> "tn-mcp-common";
+  "tn-geo" -> "tn-mcp-common";
   "tn-http" -> "tn-mcp-common";
   "tn-cache" -> "tn-observability";
   "tn-mcp-common" -> "tn-observability";

@@ -407,7 +407,7 @@ cargo test --workspace --locked    # the tests; none contacts a portal (live sui
 ./scripts/ci-local.sh              # the gate: every step the CI workflows run
 ```
 
-The code is 12 library crates in `crates/`, 9 binaries in `servers/` and the conformance suite in `tests/conformance/`. The tests read recorded answers; [`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md) records when each portal was last probed live. A change merges only when the gate passes every step on the exact commit, and each commit names the issue it serves: [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate. Report a defect or ask for a change in the [issue tracker](../../issues).
+The code is 13 library crates in `crates/`, 9 binaries in `servers/` and the conformance suite in `tests/conformance/`. The tests read recorded answers; [`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md) records when each portal was last probed live. A change merges only when the gate passes every step on the exact commit, and each commit names the issue it serves: [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate. Report a defect or ask for a change in the [issue tracker](../../issues).
 
 ## Licence
 

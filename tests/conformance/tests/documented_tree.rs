@@ -283,8 +283,8 @@ fn the_dependency_matrix_names_every_internal_edge() {
     let declared = declared_internal_dependencies();
     assert_eq!(
         declared.len(),
-        12,
-        "expected twelve library crates, found {}: {:?}",
+        13,
+        "expected thirteen library crates, found {}: {:?}",
         declared.len(),
         declared.keys().collect::<Vec<_>>()
     );
