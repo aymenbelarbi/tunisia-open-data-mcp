@@ -99,6 +99,7 @@ the current facts.
 | [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) | The portal facts re-measured on 2026-12-11, and the weekly drift runs tabulated. |
 | [`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) | What every portal answered on 2026-12-21, the date of version 1.0.0: counts, publisher update dates, licence tallies, and the two portals that did not answer. |
 | [`RECON-2026-12-27.md`](../07-reference/RECON-2026-12-27.md) | What three publishers of files answered on 2026-12-27 and after: the finance ministry, the energy ministry and the agriculture observatory. |
+| [`RECON-2027-01-01.md`](../07-reference/RECON-2027-01-01.md) | What the sources planned after those three answered on 2027-01-01 and after, beginning with the international publishers. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
 | [`ASSISTANT-QUESTIONS.md`](../07-reference/ASSISTANT-QUESTIONS.md) | Questions put to a real assistant: whether it found the right table and gave the right figure, and what changed as a result. |
 | [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
@@ -152,6 +153,7 @@ the current facts.
 | [`ADR-0024`](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md) | Any public source about Tunisia that passes five tests is admitted, whoever publishes it. The answer names the kind of publisher and relays the terms of reuse it states, or that it states none. |
 | [`ADR-0025`](../05-architecture/decisions/ADR-0025-one-program-for-publishers-of-files.md) | Publishers that put files on their own sites are read by one program, `tn-publications-mcp`, with one adapter per publisher and six tools, four of them in the first release. |
 | [`ADR-0026`](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) | A table in a PDF report is read by the position of its numbers, checked against the totals and rates the publisher prints, and refused when a check fails or the layout is unknown. Names what is served as a table and what as text. |
+| [`ADR-0027`](../05-architecture/decisions/ADR-0027-international-sources-link-or-read.md) | An international source is linked when its publisher runs a server of its own, and read here when it does not. Names which is which. |
 
 ## Change the code
 
