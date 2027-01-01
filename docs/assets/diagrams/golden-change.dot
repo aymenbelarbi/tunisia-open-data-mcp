@@ -1,0 +1,25 @@
+// title: When a golden record no longer matches
+// alt: An activity diagram. A test compares what the program serves with the golden file. When they match, the test passes. When they differ, the test writes what it saw under target and prints the command that accepts it. A reviewer reads the difference line by line. If the change was meant, the golden file is updated in the same commit. If it was not, the code is corrected and the test runs again.
+digraph golden_change {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.36;
+
+  t [kind=step label=<<B>Test compares</B><BR/><small>program and golden file</small>>];
+  d1 [kind=decision label=<Same?>];
+  ok [kind=ok label=<<B>Pass</B>>];
+  w [kind=step label=<<B>Writes what it saw</B><BR/><small>and the command to accept it</small>>];
+  r [kind=step label=<<B>Reviewer reads</B><BR/><small>the difference, line by line</small>>];
+  d2 [kind=decision label=<Was it meant?>];
+  u [kind=ok label=<<B>Update the golden</B><BR/><small>in the same commit</small>>];
+  c [kind=stop label=<<B>Correct the code</B>>];
+
+  t -> d1;
+  d1 -> ok [label=<yes>];
+  d1 -> w [label=<no> kind=no];
+  w -> r;
+  r -> d2;
+  d2 -> u [label=<yes>];
+  d2 -> c [label=<no> kind=no];
+}

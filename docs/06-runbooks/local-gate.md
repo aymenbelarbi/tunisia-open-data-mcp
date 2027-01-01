@@ -31,23 +31,13 @@ nothing in this repository waits for them.
 
 ## What the security steps need
 
-`security-scan.yml` installs `cargo-audit` and `cargo-cyclonedx` at pinned versions. The
-local run does not compile them on every run: the install step becomes a check.
-
-- A missing tool fails the step and prints the command to type
-  (`cargo install cargo-audit --version <pin> --locked`).
-- A tool at another version than the pin passes with a note, and the version is printed so
-  the pull request can record it.
-- `cargo-deny` is an action in the workflow. Locally it is `cargo deny` with the same
-  arguments, read from the workflow's `with:` block, and an absent `cargo-deny` fails the
-  step the same way.
-
-The pinned-intermediate check and the MSRV held-back list run on the schedule on GitHub, and
-they run locally too, because every `run:` step does. The first fetches two certificate
-revocation lists and the second asks the crates index, so both need a network. Without one
-they fail, and the failure names what could not be fetched. The two steps that file or close
-GitHub issues (`report` and the `github-script` step) have nothing to run locally and are not
-run.
+| Case | What the local run does |
+|---|---|
+| `cargo-audit` or `cargo-cyclonedx` is missing | the step fails and prints the command (`cargo install cargo-audit --version <pin> --locked`) |
+| It has another version than the pin | the step passes with a note, and the version is printed for the pull request |
+| `cargo-deny` | runs with the arguments of the workflow's `with:` block; an absent one fails the step |
+| The pinned intermediates, and the updates the MSRV holds back | need a network: two certificate revocation lists and the crates index. Without one the step fails and names what it could not fetch |
+| The steps that file or close GitHub issues (`report`, `github-script`) | not run: nothing local to do |
 
 ## Every workflow and what replaces it
 
@@ -64,20 +54,12 @@ run.
 
 ## What no local run covers
 
-- The test runs on macOS and on Windows. `--bsd-tools` runs the two macOS differences that
-  have failed this repository (BWK awk, a `wc` that pads), and `--windows` compiles every
-  target for Windows under `-D warnings`, which is what the Windows leg most often fails on.
-  That reduces the risk and does not remove it. Both need tools that are not on every
-  machine, and the run says which tools it lacked. On 2026-12-21 the `--windows` compile ran
-  on the build machine with MinGW GCC 13 and passed
-  ([Platforms](../01-program/COMPATIBILITY.md#platforms)).
-- A scheduled scan. A run is a point in time.
-- Anything that needs a runner's secrets.
-- The protocol's official conformance suite and the MCP Inspector. They need Node and two
-  packages from the npm registry, so they are a step before a release
-  ([release-local.md](release-local.md#the-official-conformance-run)). The gate holds the
-  parts that need no Node: the pinned versions, the baseline's form and the test fixture's
-  answers (`tests/conformance/tests/official_conformance.rs`).
+| Not covered | What reduces the risk |
+|---|---|
+| The tests on macOS and on Windows | `--bsd-tools` runs the two macOS differences that have failed this repository (BWK awk, a `wc` that pads). `--windows` compiles every target for Windows under `-D warnings`; it ran on the build machine with MinGW GCC 13 on 2026-12-21 and passed ([Platforms](../01-program/COMPATIBILITY.md#platforms)). The run says which tools it lacked |
+| A scheduled scan | a run is a point in time: [what a local run cannot see](after-pushing.md#what-a-local-run-cannot-see) |
+| Anything that needs a runner's secrets | |
+| The protocol's official conformance suite and the MCP Inspector, which need Node and npm | a step before a release ([release-local.md](release-local.md#the-official-conformance-run)). The gate holds the pinned versions, the baseline's form and the test fixture's answers (`tests/conformance/tests/official_conformance.rs`) |
 
 ## What the pull request records
 

@@ -1,0 +1,22 @@
+// title: The states of a portal
+// alt: A state diagram. At the start a portal is connecting while its first check runs. It becomes available when the check is answered and unavailable when it is not. Three requests in a row without an answer make an available portal unavailable. An unavailable portal is checked again every five minutes, or by the first call after five minutes, and becomes available when it answers. A portal that serves no HTTPS is refused when plaintext is refused, and is never contacted.
+digraph portal_reachability {
+  // @style
+  rankdir=TB;
+  nodesep=0.9;
+  ranksep=0.62;
+
+  i [class="k-plain" shape=none fixedsize=true width=0.17 height=0.17 margin=0 label=<<FONT POINT-SIZE="34"><B>•</B></FONT>>];
+  c [kind=step label=<<B>connecting</B><BR/><small>a call waits up to ten<BR/>seconds</small>>];
+  a [kind=step label=<<B>available</B><BR/><small>calls go to the portal</small>>];
+  u [kind=step label=<<B>unavailable</B><BR/><small><code>list_portals</code> gives the<BR/>reason</small>>];
+  r [kind=stop label=<<B>refused</B><BR/><small>never contacted</small>>];
+  { rank=same; a; u; }
+
+  i -> c [label=<first check runs>];
+  i -> r [label=<no HTTPS, and<BR/>plaintext is refused> kind=no];
+  c -> a [label=<it answers>];
+  c -> u [label=<no answer> kind=no];
+  a -> u [label=<three requests in a<BR/>row without an<BR/>answer> kind=no];
+  u -> a [label=<a check is answered,<BR/>every five minutes> kind=back];
+}

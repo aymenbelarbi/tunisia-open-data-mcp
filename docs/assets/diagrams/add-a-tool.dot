@@ -1,0 +1,25 @@
+// title: When a new tool is the right answer
+// alt: A decision tree for a new tool. If an existing tool answers the question with one more argument, add the argument. If not, and the generic path gives the same result, no tool is needed. If it does not, a task tool needs a pinned or typed contract and measured coverage that supports a useful answer. Without them the evidence comes first. With them the tool is written, with its golden files, its rows in the references and its changelog entry.
+digraph add_a_tool {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.42;
+
+  q [kind=doc label=<<B>A question no tool answers</B><BR/><B>yet</B>>];
+  d1 [kind=decision label=<Is one more<BR/>argument to an<BR/>existing tool<BR/>enough?>];
+  o1 [kind=ok label=<<B>Add the argument</B>>];
+  d2 [kind=decision label=<Does the generic<BR/>path give the same<BR/>result?>];
+  o2 [kind=ok label=<<B>No tool</B><BR/><small>the generic one answers</small>>];
+  d3 [kind=decision label=<Pinned contract and<BR/>measured coverage?>];
+  s [kind=stop label=<<B>Not yet</B><BR/><small>record the evidence first</small>>];
+  t [kind=ok label=<<B>Write the tool</B><BR/><small>golden files, references,<BR/>changelog</small>>];
+
+  q -> d1;
+  d1 -> o1 [label=<yes>];
+  d1 -> d2 [label=<no> kind=no];
+  d2 -> o2 [label=<yes>];
+  d2 -> d3 [label=<no> kind=no];
+  d3 -> s [label=<no> kind=no];
+  d3 -> t [label=<yes>];
+}

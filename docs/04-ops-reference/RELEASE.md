@@ -58,6 +58,8 @@ fences are for.
 
 ## What a release produces
 
+![The release folder holds five things. The archives folder has one archive per target with its checksum, one bundle per server and the list of all checksums. The sbom folder has the bill of materials. Beside them stand the release notes for the page and the manifest, which names the commit, the gate's result and the targets built or not built. Each archive holds every program, the licence, the notices, the deployment guide, the examples and a README.](../assets/diagrams/release-folder.svg)
+
 What the local route produces for a version is listed, with what it does not produce, in
 [release-local.md](../06-runbooks/release-local.md#what-this-route-produces-and-what-it-does-not).
 In short, the route produces:
@@ -127,23 +129,18 @@ sha256sum -c --ignore-missing SHA256SUMS      # Linux
 shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
 ```
 
-`--ignore-missing` lets the check pass when you downloaded only one archive: `SHA256SUMS`
-lists every archive of the release. The `shasum` line was run with `shasum` 6.04 on Linux on
-2026-12-19 and has not been run on a Mac.
+`--ignore-missing` lets the check pass when you downloaded one archive: `SHA256SUMS` lists them all. The `shasum` line
+was run with `shasum` 6.04 on Linux on 2026-12-19 and has not been run on a Mac.
 
-The checksum shows that the archive arrived intact and says nothing about who built it. A
-release built by the workflow route also has build-provenance attestations, which say which
-workflow, from which commit, built an archive:
+| You have | It shows | It does not show |
+|---|---|---|
+| The checksum | the archive arrived intact | who built it |
+| `release-manifest.txt` | the commit, the gate's result and the targets | a signature |
+| The bill of materials | every crate of the tree the archives were built from | |
+| An attestation, `gh attestation verify <archive> --repo aymenbelarbi/tunisia-open-data-mcp` | which workflow built it, from which commit | a release of the local route has none, and the command fails on it |
 
-```sh
-gh attestation verify <archive> --repo aymenbelarbi/tunisia-open-data-mcp
-```
-
-A release from the local route has no attestation, so that command fails on it;
-`release-manifest.txt` names the commit and the gate result instead. The software bill of
-materials describes the tree the archives were built from. `release-local.sh` generates it
-from the commit it builds, and in the workflow every job after `verify` checks out the ref
-that `verify` resolved (`every_release_checkout_uses_the_resolved_ref` fails if one omits it).
+`release-local.sh` writes the bill of materials from the commit it builds. In the workflow every job after `verify`
+checks out the ref that `verify` resolved (`every_release_checkout_uses_the_resolved_ref` fails if one omits it).
 
 ## The workflow route (never run)
 
@@ -236,14 +233,12 @@ readable in git history. The first published release is 1.0.0.
 
 ## Distribution order
 
-1. Native binaries come first, because they make local stdio trivial and remove every
-   runtime dependency.
-2. Building from source with a Rust toolchain covers platforms with no archive.
-3. An OCI image serves remote mode. It is no use locally: a container between a desktop
-   client and its stdio server adds a process boundary and nothing else. None is published
-   yet.
-4. Homebrew and Winget come only if adoption justifies the maintenance. A package that lags
-   two releases behind is worse than a download link.
+| Order | Way | Why |
+|---|---|---|
+| 1 | Native binaries | local stdio with nothing else to install |
+| 2 | Building from source with Rust | the platforms with no archive |
+| 3 | A container image | remote mode only: between a desktop client and its server it adds a process and nothing else. None is published |
+| 4 | Homebrew and Winget | only if adoption justifies the upkeep: a package two releases behind is worse than a link |
 
 ## Announcing
 

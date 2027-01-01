@@ -50,45 +50,27 @@ When a portal drifts, update in this order:
 
 ## Hard rules
 
-- No write operations to any portal, ever. A write is absent from the code, not disabled by
-  configuration.
-- Never disable TLS verification. No `danger_accept_invalid_certs`, no `-k`. CI greps for
-  both and fails the build. `*.data.gov.tn` has a genuinely broken chain, and the fix is a
-  pinned intermediate; the bypass is not an acceptable shortcut under deadline.
-- Never invent endpoints, resource IDs or schema fields. What no evidence-backed spec lists
-  does not go in the code.
-- Treat every portal response as untrusted input, including metadata and downloaded files.
-- Put a rule that applies to more than one portal, and is stable, in a shared crate under
-  `crates/` rather than copying it. A portal quirk goes in a shared crate only when the spec
-  proves it is permanent.
-- A number in prose is a claim the suite checks. Tool and program counts must match the
-  tree. A superseded figure goes into `SUPERSEDED_NUMBERS` as a number, so that every
-  spelling of it is refused. The README's fenced sections are read by the release
-  packaging. The rules and their reasons are in `tests/conformance/tests/documented_counts.rs`
-  and `tests/conformance/tests/archive_readme.rs`.
-- A figure in text a model reads (instructions, tool descriptions, result caveats) carries
-  its date (`dated_figures.rs`) and is recomputed from the constant or fixture it came from
-  (`quoted_figures.rs`). A new figure adds a row there, or goes.
-- A change to a tool's arguments or output updates the tool reference, described below.
-- A change that adds or alters a filter, sort, projection, range or paging argument also
-  updates [the query-capability table](docs/01-program/QUERY-CAPABILITIES.md), which
-  `tests/conformance/tests/query_capabilities.rs` compares with the same schemas.
+| Rule | Why, or what holds it |
+|---|---|
+| No write operations to any portal, ever | a write is absent from the code, not disabled by configuration |
+| Never disable TLS verification: no `danger_accept_invalid_certs`, no `-k` | CI greps for both and fails the build. `*.data.gov.tn` has a genuinely broken chain, and the fix is a pinned intermediate |
+| Never invent endpoints, resource IDs or schema fields | what no evidence-backed spec lists does not go in the code |
+| Treat every portal response as untrusted input | metadata and downloaded files included |
+| Put a stable rule for more than one portal in a shared crate under `crates/` | a portal quirk goes there only when the spec proves it is permanent |
+| A number in prose is a claim the suite checks | tool and program counts match the tree. A superseded figure goes into `SUPERSEDED_NUMBERS`, so that every spelling of it is refused (`tests/conformance/tests/documented_counts.rs`). The release packaging reads the README's fenced sections (`tests/conformance/tests/archive_readme.rs`) |
+| A figure in text a model reads (instructions, tool descriptions, result caveats) carries its date | `dated_figures.rs`. `quoted_figures.rs` recomputes it from the constant or fixture it came from: a new figure adds a row there, or goes |
+| A change to a tool's arguments or output updates the [tool reference](docs/04-ops-reference/TOOL-REFERENCE.md#conventions-and-exceptions) | `tests/conformance/tests/tool_contract_page.rs`: it fails when a tool has no row or a row that disagrees with `tests/conformance/golden/tool-schemas/`, and when a cited symbol does not exist |
+| A change to a filter, sort, projection, range or paging argument also updates [the query-capability table](docs/01-program/QUERY-CAPABILITIES.md) | `tests/conformance/tests/query_capabilities.rs` |
 
-The tool reference's
-[conventions and per-tool tables](docs/04-ops-reference/TOOL-REFERENCE.md#conventions-and-exceptions)
-state what `limit` counts, the order, the continuation and which output fields may be omitted.
-For each tool they state which fields this product owns and which it passes through from the
-portal (a new tool declares both), and what the tool does to the data between the portal and
-the result, citing the code. `tests/conformance/tests/tool_contract_page.rs` checks that the
-cited symbols exist. It fails when a tool in `tests/conformance/golden/tool-schemas/` has no
-row or a row that disagrees, and it checks the per-server argument columns (names, required,
-bounds, defaults) against the same schemas. The README holds no argument table, so a changed
-argument is updated on the tool reference page only.
+The tool reference says what `limit` counts, the order, the continuation, which output fields may be omitted, which
+fields this product owns and which it passes through, and what a tool does to the data between the portal and the
+result. A new tool declares all of it. The README holds no argument table.
 
 ## Adding or renaming a tool
 
-A tool is a public API (`docs/01-program/COMPATIBILITY.md`), and the surface is meant to stay
-small ([ADR-0011](docs/05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
+![A decision tree for a new tool. If an existing tool answers the question with one more argument, add the argument. If not, and the generic path gives the same result, no tool is needed. If it does not, a task tool needs a pinned or typed contract and measured coverage that supports a useful answer. Without them the evidence comes first. With them the tool is written, with its golden files, its rows in the references and its changelog entry.](docs/assets/diagrams/add-a-tool.svg)
+
+A tool is a public API (`docs/01-program/COMPATIBILITY.md`), and the surface is meant to stay small ([ADR-0011](docs/05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
 part 3). For a new tool, a rename, or a change to what an existing tool returns, answer the six
 questions below in the pull request before you write the code. The two tables after them say
 which files the change touches and how to word the tool.
@@ -190,14 +172,14 @@ is required before a hosted endpoint is offered to anyone but its operator, and 
 
 ## Failure modes we care about most
 
-A server that returns nothing is easy to see. A server that returns confidently wrong data
-is hard to see, and this domain invites it. Four rules follow:
+A server that returns nothing is easy to see. One that returns confidently wrong data is not.
 
-- Never present a partial crawl as complete.
-- Never report zero scraper results as success. They mean the markup changed.
-- Never serve stale observation data as current.
-- Report low-confidence header detection instead of smoothing it over. One upstream table
-  consumed its header row as a column name.
+| Never | Because |
+|---|---|
+| present a partial crawl as complete | the missing part looks like an absence of data |
+| report zero scraper results as success | they mean the markup changed |
+| serve stale observation data as current | its date is part of the figure |
+| smooth over a low-confidence header | one upstream table consumed its header row as a column name |
 
 ## The gate
 
@@ -212,43 +194,40 @@ each workflow locally and what no local run covers.
 
 ## Diagrams
 
-A diagram is an image. Its source is `docs/assets/diagrams/<name>.dot`, and
-`./scripts/render-diagrams.sh` renders `<name>.svg` beside it. Commit both. Rendering needs
-Graphviz with its pango plugin (`apt-get install graphviz`, `brew install graphviz`) and
-Python 3 with three packages (`pip install fonttools brotli uharfbuzz`). Reading and checking
-need neither.
+![The shapes used in the diagrams of this repository. A person or client is a rounded box. A program of this project carries a red dot. A portal or another system carries a ring. A step is a plain box. A question is a diamond. A document is a folded sheet and a store is a cylinder. A good end has a check mark, and a refusal a cross and a dashed border. A solid arrow is the normal path, a dashed arrow the path after a failed check and a dotted arrow what comes back.](docs/assets/diagrams/diagram-legend.svg)
 
-- The diagrams look like the launch film: its dark ground, its two text inks, its one red, and
-  its typefaces, Geist and Geist Mono. `scripts/render-diagrams.sh` and
-  `scripts/diagram-finish.py` hold that style. A source says what a thing is (`kind=actor`,
-  `kind=program`, `kind=portal`, `kind=step`, `kind=decision`, `kind=ok`, `kind=stop`,
-  `kind=doc`, `kind=store`) and never sets a colour or a font. The script's header lists the
-  vocabulary and shows a complete source.
-- A kind is told by more than a shade, so a picture still reads in grey. A program carries a
-  red dot, a portal a ring, a good end a check mark, a refusal a cross and a dashed border. A
-  question is a diamond, a document a folded sheet, a store a cylinder. The path taken when a
-  check fails is dashed, and what comes back is dotted. The red dot means one thing, a program
-  of this project: use `kind=program` for nothing else.
-- Text is drawn as outlines of the film's fonts in `docs/assets/launch/film/fonts/`, so an
-  image needs no font from the reader and looks the same on every machine.
-- Draw one flow, structure or choice per diagram, in about a dozen boxes: left to right for
-  a sequence, top to bottom for a decision. Name a group in a few words.
-- The renderer refuses a picture it cannot draw well: an image wider than 700 points, which
-  is about what a GitHub page shows at full size, a label that does not fit its shape, and a
-  character the fonts do not have. It moves an edge's label clear of lines and boxes itself.
-- Keep figures out of the picture. A count or a date that changes stays in the text beside
-  the image, where the count guards read it.
-- Describe the picture. The source's `// alt:` line says what it shows, in sentences. Repeat
-  it as the alt text where you embed the image, with Markdown image syntax and no `<img>`
-  tag. `docs/04-ops-reference/USER-GUIDE.md` shows the form.
-- Do not draw with Mermaid: a page that does fails the build.
+A diagram is an image. Its source is `docs/assets/diagrams/<name>.dot`, and `./scripts/render-diagrams.sh` renders
+`<name>.svg` beside it. Commit both. Rendering needs Graphviz with its pango plugin (`apt-get install graphviz`,
+`brew install graphviz`) and Python 3 with three packages (`pip install fonttools brotli uharfbuzz`). Reading and
+checking need neither.
 
-`tests/conformance/tests/diagrams.rs` checks that every source has an image rendered from it
-as it is now, every image is self-contained and described, every embedded image exists, no
-image is an orphan, and each document listed in `CARRY_A_DIAGRAM` embeds one. Add a document
-to that list when you draw its diagram. The tests cannot tell whether a picture is true or
-whether it reads well: render it, look at it at the size a page shows it, and check each box
-and arrow against the code or the page.
+| Rule | How |
+|---|---|
+| Choose the type by the reader's question | the table below |
+| Say what a thing is, never its colour or font | `kind=actor`, `kind=program`, `kind=portal`, `kind=step`, `kind=decision`, `kind=ok`, `kind=stop`, `kind=doc`, `kind=store`. The header of `scripts/render-diagrams.sh` lists the vocabulary and shows a complete source |
+| Keep the style of the launch film | its dark ground, its two text inks, its one red, and Geist and Geist Mono: `scripts/render-diagrams.sh` and `scripts/diagram-finish.py` hold it. The red dot means one thing, a program of this project |
+| Draw one flow, structure or choice | about a dozen boxes, left to right for a sequence, top to bottom for a decision |
+| Keep figures out of the picture | a count or a date that changes stays in the text, where the count guards read it |
+| Describe the picture | the source's `// alt:` line, in sentences, and the same text where you embed the image, with Markdown image syntax and no `<img>` tag |
+| Stay within 700 points | the renderer refuses a wider image, a label that does not fit and a character the fonts do not have |
+| No Mermaid | a page that uses it fails the build |
+
+| The reader asks | Draw |
+|---|---|
+| Who talks to whom, in what order? | a sequence diagram |
+| What can it be, and what changes it? | a state machine |
+| What happens next, and when? | an activity diagram or a decision tree |
+| Who does which step? | swimlanes |
+| What does a record hold? | a class diagram, or an entity-relationship diagram |
+| What runs where, and what may it reach? | a deployment or network diagram |
+| What depends on what? | a package diagram |
+| When did it happen? | a timeline |
+
+`tests/conformance/tests/diagrams.rs` checks that every source has an image rendered from it as it is now, that every
+image is self-contained and described, that every embedded image exists, that no image is an orphan, and that each
+document listed in `CARRY_A_DIAGRAM` embeds one. Add a document to that list when you draw its diagram. No test can tell
+whether a picture is true or reads well: look at it at the size a page shows it, and check each box and arrow against
+the code or the page.
 
 ## Proving a guard
 
@@ -295,71 +274,26 @@ To run them all with one command, read from the workflows themselves:
 ./scripts/ci-local.sh --windows    # fail if the Windows compile cannot run here
 ```
 
-`ci-local.sh` keeps no list of its own. It parses the three workflows and runs each step
-under the workflow's `env:`, carrying on past a failure so one failure cannot hide the next.
-It also runs the three *Safety guards* greps, which no command above does, and the security
-scan: cargo-audit, cargo-deny, the SBOM, the pinned-intermediate revocation check and the
-list of updates the MSRV holds back. A scanner that is not installed fails its step and
-prints the install command; the step is never skipped. `ci_parity.rs` fails if the script
-stops finding a step `ci.yml` runs.
+| Subject | What to know |
+|---|---|
+| Its list | none of its own: it parses the three workflows, runs each step under the workflow's `env:` and carries on past a failure. It also runs the three *Safety guards* greps and the security scan: cargo-audit, cargo-deny, the SBOM, the pinned-intermediate revocation check and the updates the MSRV holds back. `ci_parity.rs` fails if it stops finding a step `ci.yml` runs |
+| A missing scanner | fails its step and prints the install command; the step is never skipped |
+| macOS | its tests cannot run here. `--bsd-tools` covers the two differences that have broken this repository: BWK awk, and the padding BSD `wc` adds |
+| Windows | its tests cannot run here, its build can: with the `x86_64-pc-windows-gnu` target and a MinGW C compiler the test job compiles every target of the workspace for Windows. Without them the step is skipped and the summary says so; `--windows` makes that a failure |
+| The same flags as CI | `RUSTFLAGS` and `--all-targets` included: a field read only behind a feature gate is dead code in CI and an error under `-D warnings`. `tests/conformance/tests/ci_parity.rs` fails if an invocation in `ci.yml` stops appearing here |
+| Disk | the test step links a debug program for every test target, about two hundred, and a change to `tn-http` relinks them all: `target/` reached 53 GB in a day. `CARGO_INCREMENTAL=0 ./scripts/ci-local.sh` saves about 12 GB, and `cargo clean` frees the rest. A linker bus error means a full disk |
+| The documents | run the commands after every edit, prose included: two of them read the documentation, one runs the examples in doc comments and one denies rustdoc warnings. `check-docs.sh` runs `./scripts/regenerate-inventories.sh --check` itself |
+| Chaining | print each step's verdict. A silent `&&` chain hides a failure |
+| Live portal tests | never by default: they are feature-gated and `#[ignore]`d, and several portals are flaky. A unit test that names a portal host asks the policy object (the allowlist, the rate profile, the retry budget) and never opens a socket |
+| After pushing | [`docs/06-runbooks/after-pushing.md`](docs/06-runbooks/after-pushing.md) |
 
-The script cannot run the macOS and Windows test legs. `--bsd-tools` covers the two macOS
-differences that have broken this repository: BWK awk, and the padding BSD `wc` adds.
-
-The Windows tests cannot run here, but the Windows build can. When the
-`x86_64-pc-windows-gnu` target and a MinGW C compiler are installed, the test job adds one
-step: every target of the workspace compiled for Windows, under CI's `RUSTFLAGS`. Code gated
-by platform compiles differently there. On 2026-12-08 a test module whose only test was
-Linux-only left `use super::*` unused, and `-D warnings` turned that into a red Windows leg
-on `main` after every local check had passed. Without the two tools the step is skipped and
-the summary says so; `--windows` makes that a failure.
+The Windows build needs:
 
 ```sh
 rustup target add x86_64-pc-windows-gnu
 sudo apt-get install gcc-mingw-w64-x86-64   # aws-lc-sys compiles C for the target
 RUSTFLAGS="-D warnings" cargo check --target x86_64-pc-windows-gnu --workspace --all-targets
 ```
-
-The full run needs disk. The test step links a debug binary for every test target (about two
-hundred of them), and a change to a crate everything depends on, such as `tn-http`, relinks
-them all. On 2026-12-08 `target/` reached 53 GB in a day and the run failed with "No space
-left on device" and a linker bus error, which read like a test failure and were not. Two
-things keep it in bounds. `CARGO_INCREMENTAL=0 ./scripts/ci-local.sh` drops the incremental
-cache (about 12 GB here, and no help to a full run). Deleting the superseded test executables
-in `target/debug/deps` (every one but the newest of each name), or running `cargo clean`,
-frees the rest.
-
-The commands match CI exactly, down to `RUSTFLAGS` and `--all-targets`. CI compiles the test
-targets without `--all-features`, so a field read only behind a feature gate is dead code
-there and an error under `-D warnings`; a looser local command compiles the same tree and
-says nothing. Twelve commits went out on 2026-09-03 reported green on a looser list, and CI
-failed on all three platforms from the first of them.
-`tests/conformance/tests/ci_parity.rs` fails if an invocation in `ci.yml` stops appearing
-here.
-
-`check-docs.sh` runs `./scripts/regenerate-inventories.sh --check` itself, so the list does
-not name it separately. Run it directly when you want the generator's own message about which
-region drifted.
-
-Run the commands after every edit, prose included. Two of them read the documentation tree,
-one runs the examples inside doc comments, and one denies rustdoc warnings, so a changelog
-entry has failed this suite more than once. Print each step's verdict rather than chaining
-the commands behind `&&`: a silent chain hid a clippy failure here once.
-
-This is a pre-flight and does not replace CI. Read the workflow result afterwards. The
-guards this project relies on live in `cargo test` as well as in workflow YAML, so a commit
-is checked whether or not a runner is allocated, which has not been a hypothetical here
-(#49).
-
-Live portal tests are feature-gated and `#[ignore]`d. Run them deliberately, never by
-default: the portals are government websites, and several are flaky enough to produce false
-failures. A unit test that names a portal host asks the policy object (the allowlist, the
-rate profile, the retry budget) and never opens a socket.
-
-After pushing, read the workflow result for the commit you just pushed, following
-[`docs/06-runbooks/after-pushing.md`](docs/06-runbooks/after-pushing.md). That runbook was
-written on 2026-09-03 and not followed on 2026-09-03; the two weeks of red that followed are
-the reason the list above is derived from `ci.yml` rather than from memory.
 
 ## What the build enforces
 
@@ -377,9 +311,8 @@ the reason the list above is derived from `ci.yml` rather than from memory.
 
 ## Running a live suite
 
-Live portal tests open real sockets to ministry websites, so two switches guard them: the
-`live-tests` feature and `#[ignore]`. Ask for both. The feature alone would not survive
-`cargo test --all-features`.
+Live portal tests open real sockets to ministry websites, so two switches guard them: the `live-tests` feature and
+`#[ignore]`. Ask for both.
 
 ```sh
 # One suite:
@@ -389,25 +322,21 @@ cargo test -p tn-ckan-server --features live-tests --test culture_live -- --igno
 cargo test -p tn-conformance --features live-tests --test deep_research_live -- --ignored --nocapture
 ```
 
-Keep `--nocapture`: these suites skip when a portal is down, and they print the reason
-instead of failing. **A skipped run is not evidence the tools work.**
+Keep `--nocapture`: a suite prints why it skipped instead of failing. **A skipped run is not evidence the tools work.**
 
-A test skips only when the portal did not answer: a connection failure, a timeout, or
-retries exhausted on the connection. Its skip line keeps the client's own wording,
-`transport failure contacting <host> after N attempt(s)`, because the weekly drift run
-counts that wording (`scripts/drift-unreachable.sh`) to record which host was dark. The
-INS suite also skips when `GetStructure` answers `IncorrectRequest`, and names the host
-without that wording because the portal did answer. Any other error is an answer and
-fails the test: a certificate that verifies without the pin, a refusal for another reason,
-an HTTP 200 for a missing dataset. The rule is a small function in each suite's
-`tests/support/` folder, held to real error values by an ordinary test
-(`unpinned_verdict.rs` in `tn-http`, `no_answer_rule.rs` in `tn-ckan-client` and
-`tn-ins-client`).
+| The portal | The test | Why |
+|---|---|---|
+| Did not answer: a connection failure, a timeout, retries exhausted | skips, with `transport failure contacting <host> after N attempt(s)` | `scripts/drift-unreachable.sh` counts that wording to record which host was dark |
+| INS answers `GetStructure` with `IncorrectRequest` | skips and names the host, without that wording | the portal did answer |
+| Gave any other error: a certificate that verifies without the pin, another refusal, HTTP 200 for a missing dataset | fails | it is an answer |
 
-Two suites are worth running on purpose. `resource_map_live` checks the pinned column names
-against the live culture portal and names the file to edit when one drifts; run it when a
-culture tool starts returning nothing. `deep_research_live` shows that an id `search` hands
-out is one `fetch` takes back, which no offline test can.
+The rule is a small function in each suite's `tests/support/` folder, held to real error values by an ordinary test
+(`unpinned_verdict.rs` in `tn-http`, `no_answer_rule.rs` in `tn-ckan-client` and `tn-ins-client`).
+
+| Worth running on purpose | It shows |
+|---|---|
+| `resource_map_live` | the pinned column names against the live culture portal, and the file to edit when one drifts. Run it when a culture tool starts returning nothing |
+| `deep_research_live` | an id that `search` hands out is one `fetch` takes back, which no offline test can show |
 
 ## Recording fixtures (opt-in)
 
@@ -439,22 +368,18 @@ records what its author believed the portal sends.
 
 ## Commit size, as measured rather than as wished
 
-A change passes review when it is correct, tested and documented, not when it compiles.
+The rule is one coherent unit per commit, whose message states every distinct thing the commit contains. The unit
+bounds the size, not a line count. The defect to avoid is a message that describes one change while the diff makes five.
 
-The rule is one coherent unit per commit, whose message states every distinct thing the
-commit contains. The unit bounds the size, not a line count. The defect to avoid is a message
-that describes one change while the diff makes five; that happened on 2026-08-03 and was
-corrected by amending the message.
+| Measured over about 45 commits on 2026-08-04 | |
+|---|---|
+| Median | about 1,100 changed lines over ten files |
+| More than 1,500 lines | nine commits |
+| The largest without a fixture | 2,284 lines across 22 files |
 
-A measurement across roughly 45 commits on 2026-08-04 shows why no line count is set: the
-median is about 1,100 changed lines over ten files, nine commits exceed 1,500, and the
-largest non-fixture one is 2,284 lines across 22 files. Each of those commits is coherent,
-with one crate or one feature, never a grab-bag. A 2,000-line diff is still not one a
-reviewer reads carefully, so do not call it small.
-
-Where a commit must be large (a new crate, a recorded fixture, a survey), keep a fixture and
-the code that reads it together, because a fixture without its reader cannot be reviewed for
-correctness.
+Each of them is coherent, with one crate or one feature. A 2,000-line diff is still not one a reviewer reads carefully.
+Where a commit must be large (a new crate, a recorded fixture, a survey), keep a fixture and the code that reads it
+together. A change passes review when it is correct, tested and documented, not when it compiles.
 
 ## Commits and PRs
 
