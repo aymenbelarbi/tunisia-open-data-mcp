@@ -303,63 +303,35 @@ A caveat names the pages whose Arabic was turned. Compare a quotation with the p
 
 ### Some PDFs are refused before they are read
 
-Since 2026-12-07 `read_pdf_resource` measures a PDF before it hands it to the parser,
-because the parser's failures on hostile files are aborts, not errors: a 1 MB PDF asked lopdf
-for 1 GiB, a form that draws itself overflowed the stack, and four megabytes of empty arrays
-became 1.2 GB once parsed. The check refuses these cases, each as `budget_exceeded`:
+`read_pdf_resource` measures a PDF before it hands it to the parser, because the parser's failures on hostile files are aborts,
+not errors: a 1 MB PDF asked lopdf for 1 GiB, a form that draws itself overflowed the stack, and four megabytes of empty arrays
+became 1.2 GB once parsed.
 
-- Streams that expand past 256 MB (`IngestLimits::max_uncompressed_bytes`), counted on the
-  raw bytes before lopdf inflates anything: every stage of a filter chain, what a PNG
-  predictor hands the next stage, and each page's contents once per time the page lists them.
-- Objects that would take more than 1 GiB once parsed (`IngestLimits::max_parsed_bytes`).
-  lopdf holds about 120 bytes for a number, 210 for a dictionary entry and over 600 for an
-  empty array, so the scan charges every object a cross-reference entry points to at those
-  costs, every entry of an object stream's index, and every cross-reference entry. A table
-  that lists one object two hundred times is charged two hundred times, because lopdf holds
-  it that many times. Real documents take ten to sixty times their size: measured on
-  2026-12-07, a 2.6 MB catalog report 152 MB and the 22 MB PDF specification 268 MB, which
-  the charge over-states by a fifth to a quarter.
-- Recursion without a bottom: a page tree or form that loops, forms nested more than 32
-  deep, a chain of stream lengths that loops or runs more than 16 deep (`/Length 12 0 R`,
-  where object 12 is a stream whose length is another object), and a font's character map
-  or Type 1 program nested more than 64 deep. Each would recurse until the stack overflowed.
-- A character map whose ranges span more than 262,144 codes: the font parser writes out
-  every code of a range, so `<00000000> <FFFFFFFF>` is four billion map entries. Four full
-  two-byte ranges fit.
-- A character map that writes more than 512 bytes for one code: the parser writes a
-  code's text out again for every glyph drawn with it; real maps write one to four UTF-16
-  units (a ligature, an accented letter). Below that, a page's text still stops at the cell
-  cap (32 KiB), marked `[… page truncated]`.
-- A file whose structure costs more to check than the file is long, eight times over:
-  the scan's own reading, the bytes each decoder consumes included, is capped.
-- An encrypted PDF that has a cross-reference stream or an object stream: lopdf decrypts
-  it while loading it and inflates its object streams in the same step, and the bytes are
-  ciphertext until then, so there is no point at which a size can be checked. The check
-  reads whether a file has one from its dictionaries, not from offsets, which a file can
-  disguise. Encrypted PDFs with classic `xref` tables are read, with every stream measured
-  after decryption. The 22 MB PDF specification is one of them and is read in full.
+![A decision tree for a PDF. If the file itself is too costly, refers to itself without end, or is encrypted in a way that hides its size, it is refused with budget_exceeded. If one page would take more than 256 megabytes, or the parser fails on it, that page is left out and named and the others are read. Otherwise the whole text is returned. Pictures cost nothing, because their data is overwritten first.](../assets/diagrams/pdf-refusals.svg)
 
-**A page that would take more than 256 MB to read is skipped, not refused.** It comes back
-empty in its place, and the answer says which pages were left out. A page is charged for its
-content, every form it draws and every character map and Type 1 program its fonts make the
-parser read, at about 600 bytes per drawing operation: 4 MiB of text operators parses to
-280 MB, and 4 MiB of `q Q` to 1.2 GB. Text pages are tens of kilobytes, so this catches maps
-and engraved drawings, not text. A document whose every page is skipped is refused.
+Each of these is refused as `budget_exceeded`:
 
-**Pictures cost nothing.** Their data is overwritten before the file is measured or read, because
-no text comes from them. Until 2026-12-28 what they expand to was counted, and 14 of 29 monthly
-energy reports were refused for it. All 29 are now read, in under half a second and at most
-50 MB each.
+| What the file does | Limit | Why it is counted that way |
+|---|---|---|
+| Its streams expand too far | 256 MB (`IngestLimits::max_uncompressed_bytes`) | counted on the raw bytes before lopdf inflates anything: every stage of a filter chain, what a PNG predictor hands on, and a page's contents once per time it lists them |
+| Its objects are too large once parsed | 1 GiB (`IngestLimits::max_parsed_bytes`) | lopdf holds about 120 bytes for a number, 210 for a dictionary entry and over 600 for an empty array. Real documents take ten to sixty times their size: a 2.6 MB report 152 MB, the 22 MB PDF specification 268 MB (2026-12-07). The charge over-states that by a fifth to a quarter |
+| It refers to itself without end | forms 32 deep, stream lengths 16 deep, character maps and Type 1 programs 64 deep | each would recurse until the stack overflowed |
+| One character map spans too many codes | 262,144 | the font parser writes out every code, so `<00000000> <FFFFFFFF>` is four billion entries. Four full two-byte ranges fit |
+| One code writes too much text | 512 bytes | the text is written again for every glyph drawn. Real maps write one to four UTF-16 units. A page's text still stops at 32 KiB, marked `[… page truncated]` |
+| Checking costs more than the file is long | eight times its length | the scan's own reading is capped |
+| It is encrypted and hides its sizes | any cross-reference stream or object stream | lopdf decrypts and inflates in one step, so nothing can be measured first. Encrypted PDFs with a classic `xref` table are read |
 
-**A page the parser fails on is left out and named.** It comes back empty in its place, and the
-other pages are read. Page 26 of the energy report of March 2020 is one.
+What is left out is one page, not the file:
 
-Measured on 2026-12-07 against 38 real PDFs (35 from the national catalog, an arXiv paper,
-the PDF specification and a W3C sample): no page was skipped and no file was refused as too
-costly. Every verdict matched the reader's before the check, but one: the specification,
-which is now read. The charges are measured constants for lopdf 0.42; the guard's module
-documentation (`crates/tn-tabular/src/pdf_guard.rs`) lists what it does not model, chiefly
-CPU time and `cff-parser`.
+| Case | What comes back |
+|---|---|
+| A page would take more than 256 MB to read, at about 600 bytes per drawing operation | it comes back empty in its place and is named. Maps and engraved drawings reach this, text pages do not. A document whose every page is skipped is refused |
+| The parser fails on a page | the same. Page 26 of the energy report of March 2020 is one |
+| A page is full of pictures | nothing is lost: picture data is overwritten first, because no text comes from it. 29 monthly energy reports are read in under half a second and at most 50 MB each |
+
+Measured on 2026-12-07 against 38 real PDFs: no page was skipped and no file was refused as too costly. The charges are measured
+constants for lopdf 0.42; the guard's module documentation (`crates/tn-tabular/src/pdf_guard.rs`) lists what it does not model,
+chiefly CPU time and `cff-parser`.
 
 #### What bounds CPU time
 
@@ -479,44 +451,21 @@ tests are in `crates/tn-mcp-security/src/cluster.rs`.
 
 ### A spreadsheet spanning more than five million cells is refused
 
-`read_tabular_resource` expands a sheet into a grid of rows by columns, and refuses one whose
-grid would exceed 5,000,000 cells (`tn_tabular::IngestLimits::max_cells`, 120 MB of cell
-records, not counting their text). The cap exists for hostile files: a 1,531-byte XLSX
-holding `A1` and `XFD1048576` names a grid of 17 billion cells, which would abort the
-process (SEC-01). A genuine table can reach the cap too. 100,000 rows and a header, 50
-columns wide, is 5,000,050 cells and is refused as `budget_exceeded` with the sheet's span;
-the error points you at the download URL. The largest real workbook in the fixtures is 63
-rows by 12 columns.
+`read_tabular_resource` expands a sheet into a grid of rows by columns, and refuses one whose grid would exceed 5,000,000 cells
+(`tn_tabular::IngestLimits::max_cells`, 120 MB of cell records, not counting their text). The cap exists for hostile files: a
+1,531-byte XLSX holding `A1` and `XFD1048576` names a grid of 17 billion cells (SEC-01).
 
-XLSX is streamed, so the cap applies per sheet and after the row and column caps: a cell
-past column 512, or more than 100,002 rows below the first occupied row seen, is dropped and
-reported, not spanned. Two more XLSX limits close what the cell count does not:
+| Sheet | Cells | Outcome |
+|---|---|---|
+| The largest real workbook in the fixtures, 63 rows by 12 columns | 756 | read |
+| 100,000 rows and a header, 50 columns wide | 5,000,050 | `budget_exceeded`, with the sheet's span and the download URL |
 
-- The text a sheet keeps is charged against the 256 MB byte budget. A cell that names a
-  shared string costs about 22 bytes in the file whatever the string's length, so one long
-  string named by every cell multiplies. Past the budget the sheet is refused as
-  `budget_exceeded`.
-- The style table is measured before the workbook opens. calamine copies each style's
-  number format, font, fill and border into it when it opens the file. A table whose style
-  count times its longest value would pass the budget is refused, unopened. Excel's own
-  limits (a format code of 255 characters, 64,000 styles) are far inside it.
-
-Legacy XLS has no streaming reader. calamine expands every sheet when the file is opened, so
-for XLS the cap covers all sheets together and counts the blanks inside each sheet's span
-(BIFF8 itself stops at 65,536 by 256). A workbook past it is refused before any row is read.
-
-**Text is bounded for XLS before it is copied.** The workbook stream is read before
-calamine opens it, and the characters of every string a cell names are summed at three
-bytes each. A workbook past `max_uncompressed_bytes` (256 MiB, so about 89 million
-characters) is refused as `budget_exceeded` (`TextTooLarge`), unopened; the test file, a
-long string named by 60,000 cells in under a megabyte, was a 2.6 GB table and is refused
-within 300 MiB. Legitimate workbooks are far under it.
-
-**What this does not bound for XLS:** calamine decodes a shared formula into every cell
-that uses it, while it opens the file and before the cap is checked. A small XLS built that
-way can still use more memory than its size suggests. A file that does this is stopped by
-the worker's memory ceiling and fails the call
-([`parser-worker.md`](../05-architecture/parser-worker.md)).
+| Limit | XLSX | XLS |
+|---|---|---|
+| Cells | per sheet, after the row and column caps: a cell past column 512, or more than 100,002 rows below the first occupied row, is dropped and reported | all sheets together, blanks included, because calamine expands every sheet when it opens the file. Refused before any row is read |
+| Text | charged against 256 MB: a cell that names a shared string costs about 22 bytes in the file whatever the string's length | summed before calamine opens the file, at three bytes a character: past `max_uncompressed_bytes` (about 89 million characters) it is refused as `TextTooLarge` |
+| Styles | the style table is measured before the workbook opens, because calamine copies each style's format, font, fill and border. Excel's own limits are far inside it | |
+| Not bounded | | a shared formula is decoded into every cell that uses it before the cap is checked. The worker's memory ceiling stops such a file ([`parser-worker.md`](../05-architecture/parser-worker.md)) |
 
 ### INS quarters and tree browsing: what is not verified and what is not built
 
@@ -760,101 +709,60 @@ l'Agriculture as its holder ([evidence](../07-reference/RECON-2026-12-27.md#5-th
 
 ![A timeline of the transport catalogue. 1 August 2026: it answers and holds 136 datasets. 5 October: its last answer. 12 October: it can no longer be reached. 11 and 21 December: still no answer. 1 January 2027: no answer in Tunis either, in four rounds.](../assets/diagrams/transport-outage.svg)
 
-`catalogue-data.transport.tn` last answered the weekly drift run on **2026-10-05**, and has
-not answered one since: every Monday run from 2026-10-12 to 2026-12-07 recorded *transport
-failure contacting catalogue-data.transport.tn after 5 attempt(s)* (#66). Probed again from
-this project's development network on **2026-12-11**
-([`RECON-2026-08.md`](../07-reference/RECON-2026-08.md), MCP-04, *2026-12-11*):
+`catalogue-data.transport.tn` last answered the weekly drift run on **2026-10-05**. Every Monday run from 2026-10-12 to 2026-12-07
+recorded *transport failure contacting catalogue-data.transport.tn after 5 attempt(s)* (#66).
 
-- 443 accepts the connection through the proxy and resets it after the TLS ClientHello,
-  with the portal's own server name, with another (`www.transport.tn`), and with none. So it
-  is not a filter on this one name.
-- 80 does not accept a connection: the proxy answers 503 *upstream connect error …
-  connection timeout*.
-- `www.transport.tn`, on another address in the same network, answers 200 over HTTPS.
+| Asked | From | Port 443 | Port 80 | `www.transport.tn` |
+|---|---|---|---|---|
+| 2026-12-11 ([record](../07-reference/RECON-2026-08.md)) | development network | reset after the TLS ClientHello, whatever server name is sent | no connection | 200 |
+| 2026-12-21 ([record](../07-reference/REVERIFY-2026-12-21.md)) | development network | reset after about 18 seconds, five times | no connection | 200 |
+| 2027-01-01 ([record](../07-reference/REVERIFY-2027-01-01.md)) | a probe in Tunis, four rounds | no answer | | 200 |
 
-On **2026-12-18** `list_portals`, run from the same network, still reported the portal
-unavailable: *transport failure contacting catalogue-data.transport.tn after 5 attempt(s):
-… client error (Connect): operation timed out*.
-On **2026-12-21** the portal still gave no answer: each of five curl requests to
-`https://catalogue-data.transport.tn` ended in `Connection reset by peer` after about 18
-seconds, the programs' own requests timed out connecting after five attempts, `http://data.transport.tn` on port 80 did not connect (the answer was the proxy's own
-503, its connection attempt having timed out), and `https://www.transport.tn/` answered 200
-([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2).
-
-On **2027-01-01** it gave no answer to a probe in Tunis either, in four rounds, while
-`https://www.transport.tn/` answered 200 there ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 1). So
-this is an outage, as far as one network in Tunisia can tell, and not a filter on foreign addresses. The
-portal's contact is `opendata-to@transport.tn`; writing to it is item OA-22 of
+So this is an outage, as far as one network in Tunisia can tell, and not a filter on foreign addresses. The portal's contact is
+`opendata-to@transport.tn`; writing to it is item OA-22 of
 [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-22-ask-the-transport-portals-contact-about-the-outage).
 
-**What you see.** `find_transport_stops` and `find_taxi_lines` fail with
-`portal_unavailable`. They say there is no other portal to try, because their resources are
-read by id on this portal alone. `list_portals` reports transport as unavailable, with the
-reason and when it was checked. The generic tools refuse `portal: transport` the same way,
-and for those `data-gov-tn` is a real suggestion: the national catalog harvests the
-transport catalog's metadata.
+| What you see | |
+|---|---|
+| `find_transport_stops`, `find_taxi_lines` | fail with `portal_unavailable`, and say there is no other portal to try: their resources are read by id on this portal alone |
+| `list_portals` | transport is unavailable, with the reason and when it was checked |
+| The generic tools with `portal: transport` | refused the same way. Here `data-gov-tn` is a real suggestion: the national catalog harvests the transport catalog's metadata |
 
-**What is unverified.** The five pinned transport resources, the 10,902 stops and 1,251
-taxi lines [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset count were
-all last confirmed on or before 2026-10-05.
+**What is unverified.** The five pinned transport resources, the 10,902 stops and 1,251 taxi lines
+[`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset count were all last confirmed on or before 2026-10-05.
 
-**How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the open issue
-labelled `portal-unreachable` and from the third labels it P1. The count was seeded by hand on
-2026-12-11 in #66, at 10 failed runs in a row, while GitHub started no job for this
-repository. #66 was closed on 2026-12-20, when the step that would settle the cause moved to
-the owner page. The workflow ran on 2026-12-21, found no open issue and started a new count at
-1 in #488, which was closed the same day after triage. How to keep or continue a count by hand
-is in [`incident-response.md`](../06-runbooks/incident-response.md).
+**How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the open issue labelled `portal-unreachable`, and from
+the third labels it P1. [`incident-response.md`](../06-runbooks/incident-response.md) says how to keep or continue a count by hand.
 
 ### MCP-03 INS — refused every request from the development network on 2026-12-11
 
-On **2026-12-11** every INS operation answered `IncorrectRequest` from this project's
-development network, and the portal's home page answered 403, while the weekly run of
-2026-12-07 had read data from GitHub's runners. Either INS changed its API or it treats some
-networks differently; the record does not settle which, and the client was not changed.
-The record of that day says `get_ins_observations` may answer `upstream_rejected`
-([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2).
+Since some day between 2026-12-07 and 2026-12-11 the portal answers every data request with `IncorrectRequest`.
 
-On 2026-12-21 every request made still answered `IncorrectRequest` (two operations were
-asked, `GetStructure` and `GetDimensionElements`), the home page answered 403
-and the API page `/en/Api` answered 404. The weekly runs scheduled on 2026-12-15 and
-2026-12-21 did not start
-([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2).
+![A timeline of the statistics portal. 7 December 2026: it still gave data to GitHub's runners. 11 December: every request from the development network is refused with IncorrectRequest. 21 December: refused from both networks, whatever is sent. 1 January 2027: its web pages answer a probe in Tunis and none abroad; a data request from Tunisia has not been tried.](../assets/diagrams/ins-refusal.svg)
 
-That evening the drift suites ran once on GitHub's runners, the network that had read INS
-data on 2026-12-07, and `GetStructure` answered `IncorrectRequest` there too (§ 10 of the same
-record).
+| Date | What was asked | Answer |
+|---|---|---|
+| 2026-12-07 | the weekly run, from GitHub's runners | data |
+| 2026-12-11 | every operation, from the development network | `IncorrectRequest`; the home page 403 ([§ 2](../07-reference/REVERIFY-2026-12-11.md)) |
+| 2026-12-21 | all four operations, this project's requests, variations, a body that is not XML, an empty body | `IncorrectRequest`, from GitHub's runners too. The web pages 403 or 404. `GET /WebApi/GetStructure` still says "Method not allowed". The cause is not in the request ([§ 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)) |
+| 2027-01-01 | the home page, `/en/Api` and `/fr/DataAnalysis` | 200 to a probe in Tunis, nothing to one abroad ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 1) |
 
-Later that day, from 23:06 to 23:15 UTC, every POST the development network sent to
-`/WebApi/` answered
-`IncorrectRequest`: all four operations, this project's request shapes, variations of
-them, a body that is not XML and an empty body. The web pages answered 403 or 404 where
-they answered 200 in August. `GET /WebApi/GetStructure` still answered "Method not allowed".
-So the cause is not in the request
-([§ 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)
-of the same record). The portal has refused since some day between 2026-12-07 and
-2026-12-11.
-
-On **2027-01-01** the home page, `/en/Api` and `/fr/DataAnalysis` answered 200 to a probe in Tunis, and
-nothing answered a probe abroad ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) § 1). That fits a portal that
-treats foreign networks differently. The data requests are POST requests, which the probe cannot send,
-so nobody has seen them answered or refused in Tunisia. One command settles it: item OA-45 of the
+That fits a portal that treats foreign networks differently. The data requests are POST requests, which the probe cannot send, so
+nobody has seen them answered or refused in Tunisia. One command settles it: item OA-45 of the
 [owner page](../01-program/OWNER-ACTIONS.md#oa-45-run-one-request-to-the-statistics-portal-from-tunisia).
 
-**What you see.** With no catalogue in its cache, `tn-ins-mcp` asks the portal for one and
-waits up to 20 seconds. When that request ends as `upstream_rejected` or
-`portal_unavailable`, it uses the catalogue it recorded from the portal on 2026-08-02: 78
-cubes with their dimensions and declared periods, and no observation
-([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). It remembers
+**What you see.** With no catalogue in its cache, `tn-ins-mcp` asks the portal for up to 20 seconds. If that ends as
+`upstream_rejected` or `portal_unavailable`, it uses the catalogue it recorded on 2026-08-02: 78 cubes with their dimensions and
+declared periods, and no observation ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). It remembers
 the failure for 60 seconds, so the calls that follow answer at once.
-`list_ins_cubes`, `describe_ins_cube` and `fetch` answer from it, with `retrieved_at` 2026-08-02T12:50:11Z, a `stale` caveat and a
-`partial_coverage` caveat that names the recording and its date. `search` dates each hit the
-same way and says so in its `source_status` and `caveats` keys. `describe_ins_cube` reports
-the cube as not readable right now. A cube added or changed since the recording is missing or
-out of date, and a refusal decided from the recording says so. `search_ins_indicators` and
-`get_ins_observations` still need the portal and fail; the failure says INS is not serving
-its catalogue either, so the arguments are not the cause.
+
+| Tool | Answer |
+|---|---|
+| `list_ins_cubes`, `describe_ins_cube`, `fetch` | from the recording, with `retrieved_at` 2026-08-02T12:50:11Z, a `stale` caveat and a `partial_coverage` caveat that names the recording. `describe_ins_cube` reports the cube as not readable right now |
+| `search` | the same, dated hit by hit, and said in `source_status` and `caveats` |
+| `search_ins_indicators`, `get_ins_observations` | they fail, and say that INS is not serving its catalogue either, so the arguments are not the cause |
+
+A cube added or changed since the recording is missing or out of date, and a refusal decided from the recording says so.
 
 ### MCP-08 industrie — dead
 

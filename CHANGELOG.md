@@ -20,6 +20,10 @@ number each one carried before.
 
 - Dependencies updated, among them `rmcp` 3.17.1, `calamine` 0.41, `tokio` 1.55 and `flate2` 1.2. `quick-xml` stays on 0.42, the line `calamine` uses (#650, #652, #786, #791).
 
+### Documentation
+
+- Every document has diagrams in one theme, each of the type that fits its subject: sequences, state machines, decision trees, class and component diagrams, C4 and network views, timelines and bars. Long passages became tables (#796).
+
 ## v1.9.0 — 2027-01-01
 
 Version 1.9.0 brings eight more sources. `tn-publications-mcp` reads wholesale food prices, daily rain, the Central Bank's rates, reserves and external debt, public tenders and who won them, Tunisia's foreign trade by product and country, what partner countries recorded of the same trade, the files of the census of 2024, and the water cuts that citizens reported. `tn-opendata-mcp` reads the Humanitarian Data Exchange. Eight of the Tunisian sites answered only inside Tunisia on the day of this version, the Central Bank, public procurement and the statistics institute among them: use the programs from there. No workbook of the census has been opened by this project. Election results are not read, because the elections authority asks programs to leave its files alone. No tool of an earlier version changed its name. Version 1.8.0 was not made.

@@ -358,37 +358,30 @@ properties of a file, which name an employee.
 
 ## 10. Tests
 
-- Every number of the six recorded workbooks equals the value a second, independent reader gives for
-  the same cell: 6,112 numbers, by a count with xlrd on 2026-12-28.
-- One case per line of the header table, taken from the real files.
-- A workbook with a column `LF 2027` is read with no change to the code. One with an unknown header
-  is refused.
-- Every number is accounted for: 4,318 are served, 1,688 stand in rows without a label, 11 are
-  working figures, and the last 95 are the years of the headers and the numbers of the rows.
-- A page without the expected link is an error, and so is a page with two.
-- One call makes two requests, a second one none, and two at once share the download.
-- A site that stops answering, a layout that changed and a publication that is withheld.
-- A workbook cut short or with changed bytes is an error or a table. The fuzz target `finances_workbook`
-  ran for ten minutes on 2026-12-28 without a crash
-  ([record](../../fuzz/README.md#run-record)). On that day the tests ran 93% of the module's lines.
-- Questions to a real assistant, at each release
-  ([record](../07-reference/ASSISTANT-QUESTIONS.md)).
-- Hidden characters planted in the page, the file's name, the sheet's name and every label reach no
-  answer.
-- The ministry's own totals: in 373 of 378 columns the parts add up to the total within a million
-  dinars, or the two ratios imply the same GDP within 4%. Section 12 has the other five.
-- **The bulletins.** Two are recorded, December 2025 and March 2019, one of each form. Every row read
-  from them is a line that Poppler finds on the page. Their budget laws and results equal the yearly
-  workbooks in 24 cells, within a tenth of a million dinars. Changed pages show each check failing
-  once: a total, a part, a column, two years exchanged, a mark lost or unknown, a missing row, a picture.
-- **The list.** Four of its pages are recorded. All 183 different titles have the period a second program
-  reads in them, and every month of 2024 and 2025 is there.
-- **The texts.** Four pages of the finance law of 2027 are recorded. Ten passages of page 4, typed from its image,
-  stand in the text the tool returns. All 261 titles of the three lists have the issue the second program gives.
-- **Live**, every Monday and by hand: `publications_live.rs` reads the six workbooks and the newest
-  bulletin from the site and checks the same totals. On 2026-12-28 it found nothing in 14 requests and
-  22 seconds.
-  [What to do about a finding](../06-runbooks/smoke-tests.md#publishers-of-files).
+**The six workbooks**
+
+| What is tested | Result or rule |
+|---|---|
+| Every number against a second, independent reader | 6,112 numbers equal, by a count with xlrd on 2026-12-28 |
+| Every number is accounted for | 4,318 are served, 1,688 stand in rows without a label, 11 are working figures, and the last 95 are the years of the headers and the numbers of the rows |
+| The ministry's own totals | in 373 of 378 columns the parts add up within a million dinars, or the two ratios imply the same GDP within 4%. Section 12 has the other five |
+| The headers | one case per line of the header table, from the real files. A column `LF 2027` is read with no change to the code; an unknown header is refused |
+| The page | without the expected link, or with two, it is an error |
+| Requests | one call makes two, a second one none, and two at once share the download |
+| Failures | a site that stops answering, a layout that changed, a publication that is withheld |
+| Damaged files | a workbook cut short or with changed bytes is an error or a table. The fuzz target `finances_workbook` ran ten minutes on 2026-12-28 without a crash ([record](../../fuzz/README.md#run-record)). The tests ran 93% of the module's lines that day |
+| Hidden characters | planted in the page, the names and every label, they reach no answer |
+
+**The documents and the live site**
+
+| What is tested | Result or rule |
+|---|---|
+| The bulletins of December 2025 and March 2019, one of each form | every row is a line that Poppler finds on the page. Their budget laws and results equal the yearly workbooks in 24 cells, within a tenth of a million dinars |
+| Changed bulletin pages | each check fails once: a total, a part, a column, two years exchanged, a mark lost or unknown, a missing row, a picture |
+| The list of bulletins, four pages recorded | all 183 different titles have the period a second program reads in them, and every month of 2024 and 2025 is there |
+| The texts | ten passages of page 4 of the finance law of 2027, typed from its image, stand in the text returned. All 261 titles of the three lists have the issue the second program gives |
+| Questions to a real assistant | at each release ([record](../07-reference/ASSISTANT-QUESTIONS.md)) |
+| The live site, every Monday and by hand | `publications_live.rs` reads the six workbooks and the newest bulletin and checks the same totals. On 2026-12-28 it found nothing in 14 requests and 22 seconds ([what to do about a finding](../06-runbooks/smoke-tests.md#publishers-of-files)) |
 
 ## 11. Deployment
 

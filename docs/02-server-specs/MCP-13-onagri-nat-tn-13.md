@@ -349,31 +349,21 @@ adding, averaging or converting prices; a price for a shop; giving a figure of t
 
 ## 10. Tests
 
-Against files recorded on 2026-12-28:
+Against files recorded on 2026-12-28.
 
-- The 46 months are those counted by hand on the list, and August 2024 is listed and cannot be read.
-- Every row of the four recorded months, 144 in all, is that of a second reader. October 2024 has rows with empty
-  cells, and February 2024 has a name twice.
-- A file whose month is not that of its title is refused, and so is one with another heading, unit or year.
-- A change that does not follow from its two values takes its row out, and the answer names it.
-- A page that lost entries is refused.
-- Two requests give the newest month, and at most four any other.
-- An address inside the observatory's own network is not asked for.
-- Questions in French, English and Arabic find the publication.
-- Each of the 57 ways of writing the title of a rainfall report gives the day that a Python program reads in it.
-- A named day takes one search and its file. Days with two entries, with a misspelt title and with an English month are found.
-- A day without a report names the nearest days, in three requests at most.
-- The 151 entries of 2026 are 148 days, from the newest.
-- An empty search without its row is a page that changed.
-- The names and amounts in the recorded lists of four days are those typed from the images of their pages. A list whose font has another name is refused.
-- `7,5` whose comma is drawn after its two digits reads `7,5` and not `75,`, in the list of 27 November 2026.
-- Every figure of the three recorded full reports, of February 2018, October 2026 and December 2026, is that of a second reader, or is
-  named as left out or as an error of the file. The names the fonts of 2018 damage are given as they are spelled elsewhere.
-- Another head, another day, a tenth of the figures or of the lines in doubt: refused. One wrong share, one unknown name, one impossible average:
-  left out and named.
-- Without a day, the newest report with the table is read, after the lists before it, and six files are the most that are opened.
-- One file under two days is held against the day that was asked for.
-- A station, a region and a product are found by their name, with another alef too. A name that is not there gets those that are.
+| | Wholesale prices | Daily rainfall |
+|---|---|---|
+| The list | the 46 months are those counted by hand, and August 2024 is listed and cannot be read | the 151 entries of 2026 are 148 days, from the newest. Each of the 57 ways of writing a title gives the day that a Python program reads in it |
+| Second reader | every row of the four recorded months, 144 in all | every figure of the three recorded full reports, of February 2018, October 2026 and December 2026, or it is named as left out or as an error of the file |
+| Typed from the image | | the names and amounts in the recorded lists of four days |
+| Hard cases | October 2024 has rows with empty cells, February 2024 has a name twice | days with two entries, with a misspelt title and with an English month. `7,5` whose comma is drawn after its digits is not `75,`, in the list of 27 November 2026 |
+| Refused | a file whose month is not that of its title, or with another heading, unit or year; a page that lost entries | another head, another day, a tenth of the figures or of the lines in doubt; a font with another name; an empty search without its row |
+| Left out and named | a row whose change does not follow from its two values | one wrong share, one unknown name, one impossible average |
+| Requests | two for the newest month, at most four for any other. An address inside the observatory's own network is not asked for | one search and the file for a named day. Three at most for a day without a report, which names the nearest. Without a day, six files at most are opened |
+| Found by name | questions in French, English and Arabic; a product | a station or a region, with another alef too. A name that is not there gets those that are |
+
+Names that the fonts of 2018 damage are given as they are spelled elsewhere. One file under two days is held against the day that
+was asked for.
 
 ## 11. Deployment
 

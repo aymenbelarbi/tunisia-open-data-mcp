@@ -1409,43 +1409,22 @@ with a different subject.
 and the tool should be built. Guarded weekly by
 `the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs`.
 
-### What the interior portal returns, and two defects found while building it
+### What the interior portal returns
 
-MCP-06 was recorded as blocked until 2026-08-15, on the grounds that the portal did not
-answer. It answered the whole time. `TlsProfile::for_host` mapped `opendata.interieur.gov.tn`
-to the standard trust store, and its certificate (issued by the same Sectigo CA as the
-`data.gov.tn` hosts, with the same missing intermediate) was refused. The intermediate had
-been vendored since M1. Nothing had asked this host for anything, so the profile table was
-never contradicted.
+| Tool | What it returns |
+|---|---|
+| `search_interior_datasets` | a searchable index of the portal's 210 datasets |
+| `get_interior_dataset` | one dataset with its tables, under the portal's own column names. Nothing is normalised across datasets: 31 sampled datasets had 30 distinct sets of column names |
+| `get_administrative_divisions` | the administrative hierarchy, joined from the four datasets that publish it |
 
-What is built returns what the portal has: a searchable index of its 210 datasets, one dataset
-at a time with its tables carrying the portal's own column names, and the administrative
-hierarchy joined from the four datasets that publish it. Nothing is normalised across
-datasets, because 31 sampled datasets produced 30 distinct sets of column names.
+Two habits of the portal need care:
 
-Two defects found while building the hierarchy tool were of the same family as #58, the server
-telling a caller that published data does not exist:
+| The portal | What the program does |
+|---|---|
+| Puts column names in `<th>` on some pages | it reads `<th>` and `<td>` in the header row. Two of the 210 pages need it, both of administrative divisions. No page puts a `<th>` inside `<tbody>` |
+| Says "La version française n'est pas encore disponible. Veuillez consulter la version arabe." on 25 of the 210 French pages | 20 of them still offer a file. For the other five, whose Arabic page has a table of 6, 1, 1, 1 and 274 data rows, `get_interior_dataset` reads the Arabic page, says so in a caveat and names `/ar/catalog/…` in `source.url`. The column names come back in Arabic. The other 205 take no second request (#63). `the_documented_interior_census_and_its_arabic_row_counts_still_hold` re-derives the counts from the portal |
 
-- Column names in a `<thead>` were dropped. The parser selected only `td`, so on a page whose
-  header row uses `<th>` the first row of data was published as the column names and that row
-  vanished. `delegations-par-gouvernorats-de-la-republique` reported its columns as
-  `["Carthage – La Médina – …", "21", "Tunis"]`. Measured across all 210 pages: 2
-  affected, and both are administrative-division datasets. No page anywhere puts a `<th>`
-  inside `<tbody>`, so including them changes nothing else.
-- "The portal holds only its metadata" was false for five datasets. 25 of the 210 French pages
-  carry "La version française n'est pas encore disponible. Veuillez consulter la version
-  arabe." 20 of those still offer a file, so a caller is served. The other five offer neither
-  a table nor a file in French, while their Arabic page carries a real table: 6, 1, 1, 1 and
-  274 data rows, three of them a single wide month-total line.
-
-  First published as *19, 15, 15, 15 and 287*, which were `<tr>` counts including each page's
-  12-row metadata strip and header row. All five are re-derived from the portal by
-  `the_documented_interior_census_and_its_arabic_row_counts_still_hold`.
-
-  `get_interior_dataset` reads the Arabic page for those five and states the locale switch in
-  a caveat, with `source.url` naming `/ar/catalog/…` rather than the page asked for. Their
-  column names come back in Arabic, because they are the portal's own and nothing here
-  translates them. The other 205 are untouched: no second request, no caveat (#63).
+The portal is verified with the same pinned Sectigo intermediate as the `data.gov.tn` hosts, because it leaves out the same one.
 
 ## Platforms
 
