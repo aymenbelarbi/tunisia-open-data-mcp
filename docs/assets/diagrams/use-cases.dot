@@ -1,0 +1,33 @@
+// title: What a person can ask for
+// alt: A use-case diagram. A person asks an assistant, and the assistant uses the programs of this project for six things: find a dataset, read a file or a table, get the figure of a year, a month or a day, ask both sides about the same trade, look for a public tender, and cite the source of an answer. The programs only read.
+digraph use_cases {
+  // @style
+  rankdir=LR;
+  nodesep=0.16;
+  ranksep=0.75;
+
+  p [kind=actor label=<<B>You</B><BR/><small>in your language</small>>];
+  a [kind=actor label=<<B>Your assistant</B>>];
+  u1 [class="k-plain" shape=ellipse style=solid margin="0.02,0.03" label=<<B>Find a dataset</B>>];
+  u2 [class="k-plain" shape=ellipse style=solid margin="0.02,0.03" label=<<B>Read a file or a</B><BR/><B>table</B>>];
+  u3 [class="k-plain" shape=ellipse style=solid margin="0.02,0.03" label=<<B>Get the figure of a</B><BR/><B>year, a month or a</B><BR/><B>day</B>>];
+  u4 [class="k-plain" shape=ellipse style=solid margin="0.02,0.03" label=<<B>Ask both sides about</B><BR/><B>the same trade</B>>];
+  u5 [class="k-plain" shape=ellipse style=solid margin="0.02,0.03" label=<<B>Look for a public</B><BR/><B>tender</B>>];
+  u6 [class="k-plain" shape=ellipse style=solid margin="0.02,0.03" label=<<B>Cite the source of</B><BR/><B>an answer</B>>];
+  subgraph cluster_sys { kind=group label="Tunisia Open Data MCP, read only";
+    u1;
+    u2;
+    u3;
+    u4;
+    u5;
+    u6;
+  }
+
+  p -> a [arrowhead=none];
+  a -> u1 [arrowhead=none];
+  a -> u2 [arrowhead=none];
+  a -> u3 [arrowhead=none];
+  a -> u4 [arrowhead=none];
+  a -> u5 [arrowhead=none];
+  a -> u6 [arrowhead=none];
+}

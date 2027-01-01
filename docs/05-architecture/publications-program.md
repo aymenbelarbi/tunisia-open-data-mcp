@@ -1,16 +1,20 @@
 # The publications program: from a question to a cell
 
-This page is the design of `tn-publications-mcp`, the program for public bodies that publish files on
-their own sites. It is for the person who changes or reviews it. **It reads the finance
-ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
-brochures, **the energy ministry**, with its monthly reports, as text and as ten tables, and its yearly balances, **and the
-agriculture observatory**, with its monthly wholesale prices and its daily rainfall reports, as tables and as text. Since 2027-01-01 it also
-reads **the Central Bank**, **the procurement portal**, **the statistics institute's own site**, what **Eurostat** and **UN
-Comtrade** recorded of the trade with Tunisia, and **the water observatory**'s posts on what citizens reported. All eight tools exist. What is planned is marked so;
-[roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
-work. Why it is one program is decided in
+The design of `tn-publications-mcp`, the program for public bodies that publish files on their own sites, for the person
+who changes or reviews it. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
 [ADR-0024](decisions/ADR-0024-which-public-sources-are-admitted.md).
+
+| Publisher | What is read |
+|---|---|
+| Finance ministry | six yearly workbooks, the monthly bulletins, the text of laws, reports and debt brochures |
+| Energy ministry | the monthly reports as text and ten tables, the yearly balances |
+| Agriculture observatory | the monthly wholesale prices, the daily rainfall reports as tables and text |
+| Central Bank | nine tables |
+| Procurement portal | open tenders and results |
+| Statistics institute, its own site | trade lines, the census, the household survey |
+| Eurostat, UN Comtrade | what partners recorded of the trade with Tunisia |
+| Water observatory | its posts on what citizens reported |
 
 ![The assistant calls a tool of tn-publications-mcp with a publication and a date. The registry finds the publication and its adapter. If the list of issues is not in the cache, the adapter reads the publisher's page through the shared web client and picks the issue. If the parsed file is not in the cache, the file is downloaded and parsed in a separate process. The adapter then checks the layout. When it fits, the answer holds the figures, each with its unit, its year, its status and its cell. When it does not fit, the answer refuses and gives the file's address.](../assets/diagrams/publications-read.svg)
 
@@ -51,6 +55,8 @@ requests without an answer for a minute each. The next months took ten seconds.
 
 ## Who does what
 
+![A component diagram. The tools take the question, check its arguments and shape the answer. They call the registry, which holds the fixed list of publications and can withhold one. The registry calls the adapter of the publisher, which knows its pages, titles, layouts and notes. The adapter asks tn-http for every page and file, and tn-tabular to turn bytes into cells, lines or text, which for XLS and PDF happens in a worker process. Only tn-http reaches the publishers' sites.](../assets/diagrams/publications-components.svg)
+
 | Part | Does | Never does |
 |---|---|---|
 | The tools | Check the arguments, call the registry, shape the answer | Know a publisher |
@@ -65,9 +71,10 @@ A new publisher is one adapter, one specification and its recorded files.
 
 ## Finding an issue
 
-**A file that is replaced.** The six workbooks have no issues: each is one file, named after the
-budget law it was made for. Its page is read, and the one link whose file name holds the
-publication's word is taken. No such link, or two of them, is an error.
+![A decision tree. If the publisher replaces one file each year, the one link whose name holds the publication's word is taken, and none or two is an error. If the publisher's search finds titles, the month is searched, and the months beside it when the day is not there. Otherwise the pages of the list are read from the newest on until the month or year is found, thirty pages at most. An entry that leads to a page instead of a file costs one more request. The period is read from the title and never guessed.](../assets/diagrams/issue-finding.svg)
+
+**A file that is replaced.** The six workbooks have no issues: each is one file, named after its budget law. No link that
+fits, or two of them, is an error.
 
 **A list of issues.** The bulletins, the laws and the brochures each stand on a list of several pages, the
 latest upload first. The pages are read from the first on, until the month or year asked for is found. One
