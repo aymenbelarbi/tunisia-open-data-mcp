@@ -1,0 +1,22 @@
+// title: The ten minutes of one call
+// alt: The longest time one tool call may take, 600 seconds, cut into its parts. Up to 60 seconds are for waiting for a parser and parsing. Each of the two requests in a row that a call may make has 270 seconds, with its retries, waits and pauses.
+digraph call_time_budget {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true; outputorder=edgesfirst;
+  b0 [kind=step shape=box fixedsize=true width=3.708 height=0.5 margin=0 pos="135.0,0!" label=<<B>270</B>>];
+  b1 [kind=step shape=box fixedsize=true width=3.708 height=0.5 margin=0 pos="405.0,0!" label=<<B>270</B>>];
+  b2 [kind=step shape=box fixedsize=true width=0.792 height=0.5 margin=0 pos="570.0,0!" label=<<B>60</B>>];
+  t0 [kind=plain pos="135.0,-58!" label=<<B>First request</B><BR/><small>retries included</small>>];
+  c0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="135.0,-19!"];
+  e0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="135.0,-38!"];
+  t1 [kind=plain pos="405.0,-58!" label=<<B>Second request</B><BR/><small>retries included</small>>];
+  c1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="405.0,-19!"];
+  e1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="405.0,-38!"];
+  t2 [kind=plain pos="570.0,-58!" label=<<B>Parse</B><BR/><small>wait and run</small>>];
+  c2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="570.0,-19!"];
+  e2 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="570.0,-38!"];
+
+  c0 -> e0 [arrowhead=none];
+  c1 -> e1 [arrowhead=none];
+  c2 -> e2 [arrowhead=none];
+}

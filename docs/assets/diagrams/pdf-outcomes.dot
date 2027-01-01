@@ -1,0 +1,26 @@
+// title: What happens to a PDF
+// alt: A decision tree. Before reading, a PDF is measured. One that would expand too far, nests without a bottom or hides its size is refused with budget_exceeded. Then the first eight pages and the pages asked for are read. If all of them are pictures, the file is refused as a scan, with its page count. If a page costs too much or fails, it comes back empty and named, and the others are read. Otherwise the text is given page by page, with a caveat when Arabic was put in reading order.
+digraph pdf_outcomes {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.42;
+
+  q [kind=doc label=<<B>A PDF</B>>];
+  d1 [kind=decision label=<Within the limits,<BR/>once expanded?>];
+  s1 [kind=stop label=<<B>Refused</B><BR/><small><code>budget_exceeded</code></small>>];
+  d2 [kind=decision label=<Any text on the<BR/>pages read?>];
+  s2 [kind=stop label=<<B>Refused as a scan</B><BR/><small>with its page count</small>>];
+  d3 [kind=decision label=<Did every page<BR/>parse?>];
+  w [kind=step label=<<B>The page is left empty</B><BR/><small>and named</small>>];
+  o [kind=ok label=<<B>The text, page by page</B><BR/><small>caveats say what was changed</small>>];
+
+  q -> d1;
+  d1 -> s1 [label=<no> kind=no];
+  d1 -> d2 [label=<yes>];
+  d2 -> s2 [label=<no> kind=no];
+  d2 -> d3 [label=<yes>];
+  d3 -> w [label=<no> kind=no];
+  d3 -> o [label=<yes>];
+  w -> o;
+}

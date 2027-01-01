@@ -337,7 +337,7 @@ passes `publication="energiemines/annual-balance"` and the year as `issue`.
 
 | | |
 |---|---|
-| Some of it is an estimate | Such as biomass and how much diesel went to farms. The answer says so. |
+| Some of it is an estimate | For example biomass and how much diesel went to farms. The answer says so. |
 | Do not set it beside the monthly report | The two count the gas of the Algerian pipeline differently. |
 | Older copies exist | Those of 2015 and 2016 in the national catalogue were corrected since. |
 
@@ -384,7 +384,7 @@ September, 63% of the usual amount.
 |---|---|
 | Look at the day | Most reports of 2026 are short lists of the last 24 hours, without the season. Of the 151, 26 have the full tables, so the newest can be some days old. The answer says which day it is of. |
 | A place may be missing | The table has some 120 stations, named in Arabic. When none has the name asked for, the assistant gets the list of those there are. A town without a station has no figure, and the next station is not its own. |
-| Some figures of last season are left out | Because the observatory had not brought its averages up to date. The answer says which. |
+| Some figures of last season are left out | The observatory had not brought its averages up to date. The answer says which. |
 | Some names are printed wrong | Ten short lists of 2026 have `خ` for `ط`: `خبربة` is Tebourba, `طبربة`. The assistant gets the name as the page has it. |
 | A short list may be refused | When its font hides the names of the stations. None of 2026 is. The assistant then gets the file's address. Ask it to try the days around that one. |
 | Some days have no report | The answer names the nearest days that have one. |
