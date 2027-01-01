@@ -2260,7 +2260,7 @@ impl ServerHandler for CkanMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(self.name.clone(), env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia open data")
-            .with_description("Read-only access to Tunisian government open data on its CKAN portals: search, metadata, and the files and tables themselves.")
+            .with_description("Read-only access to open data on Tunisia on CKAN portals: search, metadata, and the files and tables themselves.")
             .with_instructions(instructions(&self.registry.ids()))
             .with_static_resources()
             .into_server_info()

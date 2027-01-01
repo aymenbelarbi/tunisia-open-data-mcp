@@ -34,6 +34,7 @@ Version 1.9.0 brings eight more sources. `tn-publications-mcp` reads wholesale f
 
 ### Fixed
 
+- The descriptions of `tn-publications-mcp` and `tn-opendata-mcp`, in the one-file bundles and in what the programs tell a client, name every site they read. A test fails when a site is missing (#591).
 - A hidden sheet of a workbook is no longer given to a reader who asks for the text of a publication, and the first page names it (#594).
 - A Tunisian site that gives no answer is no longer reported as if it were down. The error says that some sites answer only inside Tunisia: on 2027-01-01 the national catalogue, the statistics, environment and energy sites and the finance ministry's answered a probe in Tunis and none abroad ([measured](docs/07-reference/REVERIFY-2027-01-01.md)) (#553).
 - README, known limitations, portal matrix, specifications, runbooks and website said of such sites that they refuse or do not answer. They now say from where. The transport portal does not answer in Tunis either (OA-22) (#553).

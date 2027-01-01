@@ -82,7 +82,8 @@ fn no_recording_names_the_employee_who_made_it() {
             "html" | "json" | "csv" => {}
             // Made here: no workbook of the statistics institute was opened.
             "xlsx" => assert!(
-                shown.to_string().contains("/made-for-a-test"),
+                path.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("made-for-a-test")),
                 "{shown}: an author may stand in its properties"
             ),
             other => panic!("{shown}: say here how a .{other} file is checked"),
@@ -100,7 +101,11 @@ fn every_recording_is_described_and_every_description_has_a_file() {
         .collect();
     let mut present: Vec<String> = recordings()
         .iter()
-        .map(|p| p.strip_prefix(&folder).unwrap().display().to_string())
+        // The README writes `/`, and Windows shows a path with `\`.
+        .map(|p| {
+            let shown = p.strip_prefix(&folder).unwrap().display().to_string();
+            shown.replace('\\', "/")
+        })
         .collect();
     let mut described: Vec<String> = described.into_iter().map(str::to_owned).collect();
     present.sort();

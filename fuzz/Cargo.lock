@@ -2519,6 +2519,7 @@ dependencies = [
 name = "tn-publications"
 version = "1.9.0"
 dependencies = [
+ "csv",
  "rmcp",
  "schemars",
  "scraper",
