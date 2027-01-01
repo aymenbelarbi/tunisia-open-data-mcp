@@ -19,6 +19,7 @@ and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
 - [What Tunisia sells and buys abroad](#what-tunisia-sells-and-buys-abroad)
 - [Public tenders](#public-tenders)
 - [The census of 2024](#the-census-of-2024)
+- [Water cuts that citizens reported](#water-cuts-that-citizens-reported)
 - [What international organisations publish about Tunisia](#what-international-organisations-publish-about-tunisia)
 - [Comparing Tunisia with other countries](#comparing-tunisia-with-other-countries)
 - [Citing what you found](#citing-what-you-found)

@@ -4016,7 +4016,7 @@ impl ServerHandler for PublicationsMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(SERVER, env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia budget, Central Bank, trade, procurement, energy, food prices and rain")
-            .with_description("Read-only access to what Tunisian public bodies publish as files on their own sites: the state budget, public debt and finance laws, Central Bank rates and external debt, public procurement, foreign trade and the census files, the energy reports, wholesale food prices and daily rain. It also reads partner countries' trade records and the water cuts that citizens reported.")
+            .with_description("Read-only access to files that Tunisian public bodies put on their own sites: budget, debt and finance laws, Central Bank rates, public tenders, foreign trade, census, energy, food prices and rain; and to partner countries' trade records and the water cuts that citizens reported.")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }

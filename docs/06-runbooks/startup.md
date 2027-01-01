@@ -9,7 +9,7 @@ portal is marked unavailable with a reason that `list_portals` reports.
 ## Contents
 
 - [What a CKAN server does when it starts](#what-a-ckan-server-does-when-it-starts)
-- [What the other three servers do](#what-the-other-three-servers-do)
+- [What the other four servers do](#what-the-other-four-servers-do)
 - [How to confirm a server is up](#how-to-confirm-a-server-is-up)
 - [How a server treats a portal that is down](#how-a-server-treats-a-portal-that-is-down)
 - [Expected startup failures and what they mean](#expected-startup-failures-and-what-they-mean)
