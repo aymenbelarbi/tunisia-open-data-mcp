@@ -12,7 +12,7 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md)), and the column "Reachable" says what differed.
 
-![Five server programs cover the seven portals and the own sites of two ministries and an observatory. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, and the wholesale food prices and daily rainfall on the agriculture observatory's. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of eight publishers. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, and what Eurostat and UN Comtrade recorded of Tunisia's trade. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Portal by portal
 
@@ -30,17 +30,22 @@ On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 | MCP-09 registre | Django | **Intermittently**: 502 about four times in five; 502 on 2026-12-11 and again on 2026-12-21, and in Tunis on 2027-01-01. Was transport failure after 5 attempts on 2026-08-03 (RECON § 6.2) | **6 (3 test, 0 open)** (2026-08-17) | none | Low | 502s; near-zero content | **No server built**, issue #34 |
 | MCP-10 openbaladiati | WordPress, now a sixteen-post affiliate blog | Yes, no dataset API (137 REST routes, none for datasets, 2026-12-11 and 2026-12-21); `data.openbaladiati.tn` and `catalog.openbaladiati.tn` do not resolve (2026-12-21), and `app.openbaladiati.tn` serves none of the 294 resources the national catalogue lists on it | 1,194 harvested resources on the national catalogue, all dead (12 of 12 sampled answered 404, 2026-08-17) | n/a | n/a | no machine interface, no municipal content | **Parked**: no server; both hosts are off the allowlist (#209) |
 
-## Three publishers of files
+## Publishers of files and of tables
 
-`tn-publications-mcp` reads all three: tables and text of the two ministries, and of the agriculture observatory the
-wholesale prices as tables and the daily rainfall reports as tables and text. The sites were examined on 2026-12-27 and 2026-12-28
-([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)).
+`tn-publications-mcp` reads them all. The first three were examined on 2026-12-27 and 2026-12-28
+([RECON-2026-12-27](../07-reference/RECON-2026-12-27.md)), the others on 2027-01-01
+([RECON-2027-01-01](../07-reference/RECON-2027-01-01.md)).
 
 | Site | Source type | Reachable | Files | Newest | Main risk |
 |---|---|---|---|---|---|
 | `www.finances.gov.tn` | Drupal, files on pages | In Tunisia yes, with the TunTrust anchor; **abroad no** on 2027-01-01, yes on 2026-12-28 | 6 XLS (read), 186 PDF: 143 monthly bulletins (seven tables read, from 2018 on), 20 half-yearly reports (text) and 23 others (not read); on two more lists 32 finance laws and 82 debt brochures (text) | budget law of 2026; bulletin of December 2025 | no 2026 bulletin; a year written in several ways |
 | `www.energiemines.gov.tn` | TYPO3, files on one page | In Tunisia yes; **abroad no** on 2027-01-01, yes on 2026-12-28 | 86 monthly PDF and 22 on yearly balances | October 2026; balance of 2025 | tables inside PDF; slow on some days |
 | `www.onagri.nat.tn` | own PHP, lists and a search | Yes | 4,051 rainfall reports, all but two PDF (two tables of a full report, and text); 46 months of wholesale prices in HTML since July 2021 (read) | 28 December 2026; July 2026 | missing days; prices stop in July 2026 |
+| `www.bct.gov.tn` | own JSP, tables with an export | In Tunisia yes; **abroad no**, HTTP 500 | nine tables (read) | rates of 28 December 2026 or later; external debt of June 2026 | undocumented export; figures revised |
+| `www.marchespublics.gov.tn` | own site, a JSON feed behind its lists | In Tunisia yes, with the TunTrust anchor; **abroad no** | 97,304 tenders and 57,795 results (read) | January 2027 | undocumented feed; names of persons, left out |
+| `www.ins.tn` | Drupal, files on pages | In Tunisia yes; **abroad no** | 7 yearly trade files (read), 108 files of the census and the survey (workbooks as text; archives not read) | trade of 2026 | workbooks never opened by this project |
+| `ec.europa.eu` | Eurostat's JSON interface | Yes | one dataset, `DS-045409` (read) | October 2026 | none known |
+| `comtradeapi.un.org` | UN Comtrade's preview interface | Yes | goods, yearly and monthly (read) | depends on the country | few questions in a row without a key; data may not be passed on |
 
 ## How current the reachability column is
 
@@ -49,7 +54,7 @@ MCP-09 answered during the first reconnaissance pass on 2026-08-01 and stopped a
 from the development network by 2026-08-03; `RECON-2026-08.md` § 6.2 records transport
 failure after five attempts for both. MCP-06's failure came from this client's TLS profile,
 and MCP-09 is a portal that answers 502 most of the time. Transport has not answered at
-all since 2026-10-12. The column says what the last probe said, and from where, because five sites answered only
+all since 2026-10-12. The column says what the last probe said, and from where, because eight sites answered only
 inside Tunisia on 2027-01-01. A portal that nothing could reach is never marked "Live".
 
 ## What the matrix shows

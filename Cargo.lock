@@ -2753,6 +2753,7 @@ dependencies = [
 name = "tn-publications"
 version = "1.7.0"
 dependencies = [
+ "csv",
  "lopdf",
  "rmcp",
  "schemars",

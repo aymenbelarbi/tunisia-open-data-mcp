@@ -123,6 +123,13 @@ pub(crate) const PUBLISHER_HOSTS: &[&str] = &[
     "www.finances.gov.tn",
     "www.energiemines.gov.tn",
     "www.onagri.nat.tn",
+    "www.bct.gov.tn",
+    // Also a host of files that portals link, above.
+    "www.marchespublics.gov.tn",
+    "www.ins.tn",
+    // Not Tunisian: what partner countries recorded of their trade with Tunisia (ADR-0027).
+    "ec.europa.eu",
+    "comtradeapi.un.org",
 ];
 
 /// Every host any program of this project may contact.
@@ -414,15 +421,30 @@ mod tests {
                 "www.finances.gov.tn",
                 "www.energiemines.gov.tn",
                 "www.onagri.nat.tn",
+                "www.bct.gov.tn",
+                "www.marchespublics.gov.tn",
+                "www.ins.tn",
+                "ec.europa.eu",
+                "comtradeapi.un.org",
             ]
         );
+        // The procurement site is both: portals link files on it.
+        let both = "www.marchespublics.gov.tn";
         for host in publisher_hosts() {
             assert!(HostAllowlist::publishers().permits(host), "{host}");
-            assert!(!HostAllowlist::portal_family().permits(host), "{host}");
+            assert_eq!(
+                HostAllowlist::portal_family().permits(host),
+                *host == both,
+                "{host}"
+            );
             assert!(!HostAllowlist::api_only().permits(host), "{host}");
         }
         for host in API_HOSTS.iter().chain(RESOURCE_HOSTS) {
-            assert!(!HostAllowlist::publishers().permits(host), "{host}");
+            assert_eq!(
+                HostAllowlist::publishers().permits(host),
+                *host == both,
+                "{host}"
+            );
         }
     }
 

@@ -500,9 +500,14 @@ async fn each_tool_sends_to_the_one_that_reads_the_publication() {
 
     let list = server.list_publications().await.unwrap().0.data;
     for publication in &list.publications {
-        let texts = [LAWS, REPORTS, BROCHURES].contains(&publication.publication.as_str());
-        let tool = if texts {
+        let id = publication.publication.as_str();
+        let of_files = id.starts_with("ins/census") || id.starts_with("ins/household");
+        let tool = if of_files || [LAWS, REPORTS, BROCHURES].contains(&id) {
             "read_publication_text"
+        } else if publication.publication.starts_with("marchespublics/") {
+            "search_public_procurement"
+        } else if id.ends_with("/trade") {
+            "get_foreign_trade"
         } else {
             "read_publication_table"
         };

@@ -835,6 +835,26 @@ mod tests {
             TlsProfile::Standard,
             "live 2026-12-28: Let's Encrypt, ordinary chain",
         ),
+        (
+            "www.bct.gov.tn",
+            TlsProfile::Standard,
+            "live 2027-01-01, from Tunis and from abroad: DigiCert's GeoTrust chain, sent whole",
+        ),
+        (
+            "www.ins.tn",
+            TlsProfile::Standard,
+            "live 2027-01-01 from Tunis: Sectigo, ordinary chain",
+        ),
+        (
+            "ec.europa.eu",
+            TlsProfile::Standard,
+            "live 2027-01-01: ordinary chain",
+        ),
+        (
+            "comtradeapi.un.org",
+            TlsProfile::Standard,
+            "live 2027-01-01: ordinary chain",
+        ),
     ];
 
     #[test]
@@ -964,6 +984,10 @@ mod tests {
             "www.finances.gov.tn",
             "www.energiemines.gov.tn",
             "www.onagri.nat.tn",
+            "www.bct.gov.tn",
+            "www.ins.tn",
+            "ec.europa.eu",
+            "comtradeapi.un.org",
         ] {
             assert!(
                 would_downgrade("http", host, TlsProfile::Standard),

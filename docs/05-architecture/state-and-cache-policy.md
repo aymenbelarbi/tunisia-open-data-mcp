@@ -312,6 +312,12 @@ request's transport, token or client:
 | `publication-file-{publication}` | Where one publication's file is |
 | `publication-list-{list}-{number}-{edition}` | One page of a publisher's list of documents: a hash of the list's address, its number, and after the first page a hash of the files the first page held |
 | `publication-page-{address}` | The address of the file that the page of an older month links: a hash of the page's address |
+| `publication-bank-{table}-{from}-{to}` | One table of the central bank for a period: the publication and two days |
+| `publication-notices-{publication}-{question}` | One window of a list of notices: the publication, and a hash of the words, days and window |
+| `publication-award-{award}` | The page of one award |
+| `publication-trade-names` | The institute's names of products and countries |
+| `publication-trade-{year}` | One year of the institute's trade file |
+| `publication-partner-trade-{publication}-{question}` | One answer of Eurostat or UN Comtrade: the publication, and a hash of the address asked |
 | `publication-{publication}-{address}` | One parsed file: the publication, and a hash of the file's address, and for a daily report of its day too |
 | `publication-text-{publication}-{address}` | The text of one document: the publication, and a hash of the file's address |
 | `ins-catalogue` | The INS catalogue |

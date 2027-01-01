@@ -11,8 +11,9 @@
 //! It asks for three pages and six files, each page once per series that stands on it, then for
 //! the list and the newest monthly bulletin: fourteen requests, one a second. From the energy
 //! ministry it reads its page and five documents, the tables of the newest report and the newest
-//! yearly balance. A site that does not answer is a skip. A
-//! finding that needs someone to act fails the test, and `docs/06-runbooks/smoke-tests.md` says
+//! yearly balance. The Central Bank, the procurement site and the statistics institute are asked for
+//! a table or a list each, and the partner countries' records for a month. A site that does not
+//! answer is a skip: those three answer in Tunisia only. A finding that needs someone to act fails the test, and `docs/06-runbooks/smoke-tests.md` says
 //! what to do.
 
 #![cfg(feature = "live-tests")]
@@ -29,7 +30,10 @@ mod publication_watch;
 use publication_watch::{Signal, look, look_month};
 use rmcp::handler::server::wrapper::{Json, Parameters};
 use tn_mcp_common::ToolErrorKind;
-use tn_publications::{PublicationsMcpServer, ReadTableArgs, ReadTextArgs};
+use tn_publications::{
+    Flow, ListIssuesArgs, NoticesArgs, PublicationsMcpServer, ReadTableArgs, ReadTextArgs,
+    TradeArgs,
+};
 
 const PUBLICATIONS: [&str; 6] = [
     "finances/public-finance-indicators",
@@ -374,4 +378,94 @@ async fn the_observatory_still_publishes_its_rain() {
         "the observatory changed something:\n{}",
         act.join("\n")
     );
+}
+
+/// The Central Bank, the procurement site and the statistics institute, which answer in Tunisia
+/// only, and the two records of partner countries. A skip from abroad is no finding.
+#[tokio::test]
+#[ignore = "asks five live sites for one table, one list, one page and one record each"]
+async fn the_sources_of_2027_still_answer_as_they_did() {
+    let server = PublicationsMcpServer::new().expect("server");
+    let mut act = Vec::new();
+    for publication in ["bct/yearly-rates", "bct/external-debt"] {
+        let answer = server
+            .read_publication_table(Parameters(ReadTableArgs {
+                publication: publication.to_owned(),
+                issue: None,
+                table: None,
+                first_year: Some(2026),
+                find: None,
+                limit: None,
+                offset: None,
+            }))
+            .await;
+        judge(publication, answer, &mut act, |data| data.total_rows > 0);
+    }
+    for publication in ["marchespublics/tenders", "marchespublics/awards"] {
+        let answer = server
+            .search_public_procurement(Parameters(NoticesArgs {
+                publication: publication.to_owned(),
+                query: None,
+                published_from: None,
+                published_to: None,
+                award: None,
+                limit: Some(5),
+                offset: None,
+            }))
+            .await;
+        judge(publication, answer, &mut act, |data| {
+            data.notices.len() == 5
+        });
+    }
+    for publication in ["ins/census-2024", "ins/household-survey-2021"] {
+        let answer = server
+            .list_publication_issues(Parameters(ListIssuesArgs {
+                publication: publication.to_owned(),
+                year: None,
+                limit: None,
+                offset: None,
+            }))
+            .await;
+        judge(publication, answer, &mut act, |data| {
+            !data.issues.is_empty()
+        });
+    }
+    // Spain bought Tunisian olive oil in every month of 2024.
+    for (publication, partner) in [
+        ("ins/trade", "Spain"),
+        ("eurostat/trade", "Spain"),
+        ("comtrade/trade", "Spain"),
+    ] {
+        let answer = server
+            .get_foreign_trade(Parameters(TradeArgs {
+                publication: publication.to_owned(),
+                product: "1509".to_owned(),
+                partner: Some(partner.to_owned()),
+                flow: Flow::Export,
+                year: 2024,
+                month: Some(3),
+                limit: Some(5),
+                offset: None,
+            }))
+            .await;
+        judge(publication, answer, &mut act, |data| !data.lines.is_empty());
+    }
+    assert!(act.is_empty(), "a source changed:\n{}", act.join("\n"));
+}
+
+/// Whether an answer holds what it held; a site that does not answer is passed over.
+fn judge<T>(
+    publication: &str,
+    answer: Result<Json<tn_mcp_common::ResultEnvelope<T>>, tn_mcp_common::ToolFailure>,
+    act: &mut Vec<String>,
+    holds: impl Fn(&T) -> bool,
+) {
+    match answer {
+        Ok(Json(envelope)) if holds(&envelope.data) => println!("{publication}: answered"),
+        Ok(_) => act.push(format!("{publication}: an answer without its lines")),
+        Err(failure) if failure.kind() == ToolErrorKind::PortalUnavailable => {
+            println!("skip: {publication}: the site did not answer");
+        }
+        Err(failure) => act.push(format!("{publication}: {failure:?}")),
+    }
 }

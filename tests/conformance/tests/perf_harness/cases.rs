@@ -149,6 +149,26 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
         ),
         (
             Family::Publications,
+            step(
+                "get_foreign_trade",
+                json!({
+                    "publication": "ins/trade",
+                    "product": "150920",
+                    "partner": "Espagne",
+                    "flow": "export",
+                    "year": 2026
+                }),
+            ),
+        ),
+        (
+            Family::Publications,
+            step(
+                "search_public_procurement",
+                json!({"publication": "marchespublics/tenders"}),
+            ),
+        ),
+        (
+            Family::Publications,
             step("search", json!({"query": "dette"})),
         ),
     ]
@@ -295,6 +315,22 @@ pub(crate) fn workflows() -> Vec<Workflow> {
 
 // ------------------------------------------------------------------------------ fixtures
 
+/// What the sites after the finance ministry's answer: a part of the path, the type and the file.
+const OTHER_PUBLISHERS: [(&str, &str, &str); 4] = [
+    (
+        "/fr/appels-doffres",
+        "application/json",
+        "marchespublics/tenders-newest-2027-01-01.json",
+    ),
+    (
+        "/data/commerce_2026.csv",
+        "text/csv",
+        "ins/commerce_2026-sample.csv",
+    ),
+    ("/data/nsh.csv", "text/csv", "ins/nsh-sample.csv"),
+    ("/data/pays.csv", "text/csv", "ins/pays.csv"),
+];
+
 pub(crate) fn bytes(path: &str) -> Vec<u8> {
     std::fs::read(crate::root().join(path)).unwrap_or_else(|e| panic!("fixture {path}: {e}"))
 }
@@ -398,8 +434,14 @@ pub(crate) fn handler(family: Family) -> Handler {
             let books = FINANCES_WORKBOOKS.map(|(word, name)| (word, read(name)));
             let bulletin = read("bulletin-2025-12.pdf");
             let law = read("loi-2027-pages-1-4.pdf");
+            let others = OTHER_PUBLISHERS.map(|(path, kind, name)| {
+                (path, kind, bytes(&format!("fixtures/publications/{name}")))
+            });
             Arc::new(move |line, _| {
                 let path = line.split_whitespace().nth(1).unwrap_or_default();
+                if let Some((_, kind, file)) = others.iter().find(|(p, _, _)| path.contains(p)) {
+                    return (200, kind, file.clone());
+                }
                 if let Some((_, book)) = books.iter().find(|(word, _)| path.contains(word)) {
                     return (200, "application/vnd.ms-excel", book.clone());
                 }

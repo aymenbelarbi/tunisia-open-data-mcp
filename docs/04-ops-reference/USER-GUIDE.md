@@ -15,6 +15,10 @@ and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
 - [Food prices at the wholesale market](#food-prices-at-the-wholesale-market)
 - [Rain, day by day](#rain-day-by-day)
 - [Budget figures](#budget-figures)
+- [Exchange rates, interest rates and the external debt](#exchange-rates-interest-rates-and-the-external-debt)
+- [What Tunisia sells and buys abroad](#what-tunisia-sells-and-buys-abroad)
+- [Public tenders](#public-tenders)
+- [The census of 2024](#the-census-of-2024)
 - [What international organisations publish about Tunisia](#what-international-organisations-publish-about-tunisia)
 - [Comparing Tunisia with other countries](#comparing-tunisia-with-other-countries)
 - [Citing what you found](#citing-what-you-found)
@@ -420,6 +424,71 @@ year it sets the budget for, although it is voted in the December before. The la
 assistant translates what it quotes. 15 of the 32 laws, most of them before 2018, cannot be read, and the
 answer then gives the address of the file
 ([which ones](KNOWN-LIMITATIONS.md#finance-laws-half-yearly-reports-and-debt-brochures-text-only)).
+
+## Exchange rates, interest rates and the external debt
+
+`tn-publications-mcp` reads nine tables of the Central Bank, in every release from version 1.9.0. The bank's site answers only
+inside Tunisia, so the program has to run there.
+
+> What was the euro worth on 23 December 2026?
+
+The assistant calls `read_publication_table` with `publication="bct/daily-rates"`, `issue="2026-12-23"` and `find="Euro"`. The
+answer is 3.31348 dinars.
+
+> How many days of imports did the reserves cover at the end of September 2026?
+
+With `bct/external-payments` and `issue="2026-09"`: 91 days, and 23,679.2 million dinars.
+
+- **A Sunday has no rate.** You get that of the last working day before it, and the answer says so.
+- **External payments count from January** to the month. The reserves are those of the month's last day.
+- **External debt** is that of the State, the banks and the companies together. For the State's alone, ask for the public debt.
+
+## What Tunisia sells and buys abroad
+
+The tool is `get_foreign_trade`, in every release from version 1.9.0. Ask for one product, one country and a period:
+
+> How much extra virgin olive oil did Tunisia export to Spain in January 2026?
+
+The statistics institute's file has 12,892 tonnes for 145.7 million dinars, at code `150920`. Spain recorded 6,379 tonnes
+for 23.8 million euros in the same month. Ask for both:
+
+> And what did Spain record?
+
+- **Neither figure is wrong because the other differs.** A ship that leaves in January can arrive in February, the buyer's
+  value includes freight, and goods can be sold on. Compare a year or more, not a month.
+- **Ask for the code if a product is broad.** The assistant gets the codes that match a French word and asks you which.
+- **Totals are the assistant's own.** The tool gives lines. If you need a sum, ask how many lines it added.
+- **The institute's file is read only from Tunisia.** What other countries recorded can be read from anywhere.
+
+## Public tenders
+
+`search_public_procurement` reads the national procurement portal, from a computer in Tunisia, in every release from
+version 1.9.0.
+
+> Which public tenders for insurance are open?
+
+The assistant searches `marchespublics/tenders` for `assurance`, and gives each one's subject, buyer and last day for
+offers.
+
+> Who won the insurance contract in result Award-209019, and for how much?
+
+The page names ZITOUNA TAKAFUL, for 703,713.02 dinars before tax.
+
+- **The list has no amounts,** so the assistant cannot tell you what a town spent in a year without opening each result.
+- **A person who won is not named.** The answer says that the name was left out, and links the page.
+
+## The census of 2024
+
+The statistics institute published the census of 2024 and the household survey of 2021 as workbooks. From a computer in
+Tunisia, with version 1.9.0 or later:
+
+> Which files of the 2024 census are about drinking water?
+
+The assistant lists them with `list_publication_issues` and reads one with `read_publication_text`.
+
+- **Check the first figures against the file.** This project has not been able to open these workbooks. The assistant gets their
+  rows as text, without an explanation of the columns.
+- **The answers of single households** exist as archives. The program lists them and does not open them.
 
 ## What international organisations publish about Tunisia
 

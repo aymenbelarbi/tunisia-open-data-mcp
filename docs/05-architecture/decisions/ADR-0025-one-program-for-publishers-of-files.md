@@ -118,6 +118,17 @@ The six questions of [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) for a new too
 - a second program needs the crate;
 - the trial of #616 shows that an assistant does not find the program.
 
+## Reviewed on 2027-01-01
+
+The list of tools passed 25,000 bytes with the finance laws, on 2026-12-28, and the program now has eight publishers and
+eight tools. The program stays one:
+
+- its list is under 40,000 bytes, and that of `tn-opendata-mcp` has been over 75,000 since the first release;
+- a second program would repeat `list_publications`, `search` and `fetch` in the assistant's context;
+- the new subjects, trade and tenders, needed a tool each, whichever program holds it.
+
+The next review is at more than ten publishers or 50,000 bytes.
+
 ## Related work
 
 - [`RECON-2026-12-27.md`](../../07-reference/RECON-2026-12-27.md): what the three sites answer.

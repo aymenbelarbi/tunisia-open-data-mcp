@@ -39,8 +39,7 @@ Questions you can ask:
 <!-- release-status:start -->
 **Release status.** Version 1.7.0, dated 2026-12-28, is the latest release; 1.0.0, dated
 2026-12-21, was the first made for the public, and 0.1.0 to 0.17.0 were never published.
-Its release page may not be published yet: publishing the page is a step the repository
-owner performs. [Install](#1-install) says what to do in both cases.
+Its release page may not be published yet: publishing the page is a step the repository owner performs. [Install](#1-install) says what to do in both cases.
 <!-- release-status:end -->
 
 ## Contents
@@ -59,11 +58,9 @@ owner performs. [Install](#1-install) says what to do in both cases.
 
 ## Start in four steps
 
-Install `tn-opendata-mcp`, add one entry to your assistant's configuration, check that the
-assistant lists the tools, and ask *"Which Tunisian open-data portals can you reach?"*
+Install `tn-opendata-mcp`, add one entry to your assistant's configuration, check that the assistant lists the tools, and ask *"Which Tunisian open-data portals can you reach?"*
 `tn-opendata-mcp` reads four of the portals and is the server most people want; the others
-are under [Which program to install](#which-program-to-install). New to MCP?
-[What MCP is](docs/04-ops-reference/USER-GUIDE.md#what-mcp-is) explains it in one page.
+are under [Which program to install](#which-program-to-install). New to MCP? [What MCP is](docs/04-ops-reference/USER-GUIDE.md#what-mcp-is) explains it in one page.
 
 ![Three ways to install, then the same steps: open a bundle if your assistant installs MCP bundles; otherwise download the archive if the release page lists one for your machine; otherwise build from source. Then add one entry to the assistant's configuration, restart the assistant, check that it lists the tools and ask a first question.](docs/assets/diagrams/install-paths.svg)
 
@@ -72,9 +69,7 @@ are under [Which program to install](#which-program-to-install). New to MCP?
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.7.0, download the archive for
-your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
-been published yet: use [Option B](#option-b--build-from-source).
+Look at the [Releases page](../../releases). If it lists v1.7.0, download the archive for your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
 
 | Your computer | Archive |
@@ -83,8 +78,7 @@ been published yet: use [Option B](#option-b--build-from-source).
 | Linux, ARM | the one ending in `aarch64-unknown-linux-musl.tar.gz` when the release has one. Without it: [build from source](#option-b--build-from-source) |
 | macOS, Windows | none: [build from source](#option-b--build-from-source) |
 
-An archive holds every program, statically linked, so it runs on any Linux distribution.
-In the folder holding both downloaded files, check the archive, unpack it and install it:
+An archive holds every program, statically linked, so it runs on any Linux distribution. In the folder holding both downloaded files, check the archive, unpack it and install it:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
@@ -95,16 +89,11 @@ sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 
 Without `sudo`, copy `$A/tn-opendata-mcp` to a folder of your own, such as `~/.local/bin`, and give step 2 its full path. The other programs install the same way.
 
-The checksum is the only proof that an archive arrived intact. A release also carries a
-CycloneDX SBOM, the list of every dependency compiled into the programs. Releases built on a
-maintainer's machine, as all so far, carry no build-provenance attestation or container image.
+The checksum is the only proof that an archive arrived intact. A release also carries a CycloneDX SBOM, the list of every dependency compiled into the programs. Releases built on a maintainer's machine, as all so far, carry no build-provenance attestation or container image.
 
 ### Option B — build from source
 
-You need [rustup](https://rustup.rs/), the Rust installer, and a C compiler, because the TLS
-library compiles C code (`build-essential` on Debian and Ubuntu, `xcode-select --install`
-on macOS). The first two commands install rustup in your user account and put `cargo` on
-this shell's path; skip them if you have Rust.
+You need [rustup](https://rustup.rs/), the Rust installer, and a C compiler, because the TLS library compiles C code (`build-essential` on Debian and Ubuntu, `xcode-select --install` on macOS). The first two commands install rustup in your user account and put `cargo` on this shell's path; skip them if you have Rust.
 
 ```sh
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -219,9 +208,9 @@ are in [`examples/prompts/flagship-path.md`](examples/prompts/flagship-path.md).
 
 ## Which program to install
 
-There are nine programs. The first five are the servers; between them they list **forty-one tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
+There are nine programs. The first five are the servers; between them they list **forty-three tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
 
-![Which program reads which portal: tn-opendata-mcp reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site, the monthly report on the energy ministry's, and the wholesale food prices and daily rainfall on the agriculture observatory's. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
+![Which program reads which portal: tn-opendata-mcp reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site, the monthly report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, and what Eurostat and UN Comtrade recorded. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
 
 | Program | Portals it reads | Tools | Install it when |
 |---|---|---|---|
@@ -229,7 +218,7 @@ There are nine programs. The first five are the servers; between them they list 
 | `tn-ins-mcp` | National Institute of Statistics (INS) | 6 | you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
-| `tn-publications-mcp` | Ministry of Finance, energy ministry and agriculture observatory, their own sites | 6 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, the text of a finance law, the energy deficit, trade and use, wholesale food prices, or the rain of a day. From version 1.5.0; the months and the texts from 1.6.0, energy from 1.7.0, food prices and rain from 1.8.0 |
+| `tn-publications-mcp` | The own sites of the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal and the statistics institute; Eurostat and UN Comtrade | 8 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, the text of a finance law, the energy deficit, trade and use, or one of the subjects added later. From version 1.5.0; the months and the texts from 1.6.0, energy from 1.7.0; from 1.9.0 also food prices, rain, exchange and interest rates, the external debt, public tenders, foreign trade by product and country, and the census of 2024 |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |
@@ -256,6 +245,10 @@ Where the data comes from, and how much each portal held on the date it was coun
 | [www.finances.gov.tn](https://www.finances.gov.tn/fr/les-indicateurs/ressources), the ministry's site, not a portal | State budget and public debt, by year since 1986 and in monthly bulletins from 2018 to December 2025 (none of 2026 is published yet); finance laws, as text (17 of the 32 can be read) | 6 workbooks, 143 bulletins, 32 laws | 2026-12-28 | HTTPS; inside Tunisia only on 2027-01-01 |
 | [www.energiemines.gov.tn](https://www.energiemines.gov.tn/fr/tc/publications/), the ministry's site, not a portal | The monthly energy report, from September 2017 to October 2026 with none for 2018 and one for 2019, its balance, trade, oil, gas, petroleum products and electricity as tables and all of it as text; and the energy balance of each year from 2010 to 2025, by use and form of energy | 86 reports, 22 files on yearly balances | 2026-12-28 | HTTPS; slow on some days; inside Tunisia only on 2027-01-01 |
 | [www.onagri.nat.tn](https://www.onagri.nat.tn/Marche-de-gros-bir-el-kasaa/fr/62), the agriculture observatory's site, not a portal | The wholesale prices and quantities of fruit, vegetables and fish at the market of Bir El Kassaa, month by month from July 2021 to July 2026, with some months missing; and the [daily rainfall reports](https://www.onagri.nat.tn/Pluviometrie-journaliere/fr/181), by region and station and as text, for most days since July 2014 | 46 monthly files, 4,051 daily reports | 2026-12-28 | HTTPS; no prices after July 2026; many reports of 2026 cannot be read |
+| [www.bct.gov.tn](https://www.bct.gov.tn), the Central Bank's site, not a portal | Exchange rates by day since 2004 and by month and year since 2000, the policy, money market and savings rates since 1987, monetary operations, external payments and external debt since 2018 | 9 tables | 2027-01-01 | HTTPS; inside Tunisia only on 2027-01-01 |
+| [www.marchespublics.gov.tn](https://www.marchespublics.gov.tn/fr/appels-doffres), the national procurement portal | Calls for public tenders and their results, with the amount and the company for each result | 97,304 tenders, 57,795 results | 2027-01-01 | HTTPS; inside Tunisia only on 2027-01-01 |
+| [www.ins.tn](https://www.ins.tn), the statistics institute's own site | Foreign trade by product, country and month since January 2020; the files of the census of 2024 and of the household survey of 2021, as text | 7 yearly trade files, 108 files of the census and the survey | 2026-12-27 and 2027-01-01 | HTTPS; inside Tunisia only on 2027-01-01; this project has not opened a census or survey workbook |
+| [Eurostat](https://ec.europa.eu/eurostat/databrowser/view/ds-045409/default/table) and [UN Comtrade](https://uncomtrade.org), not Tunisian | What partner countries recorded of their trade with Tunisia, by product and month | asked line by line | 2027-01-01 | HTTPS; UN Comtrade refuses after a few questions in a row, and its data may not be passed on without permission |
 
 - `list_portals` returns the counts of the five catalogues with their dates. The interior server quotes its total as counted on 2026-12-21; the portal had held the same 210 on 2026-08-17. The measurements behind every row are in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md), [`REVERIFY-2026-12-21.md`](docs/07-reference/REVERIFY-2026-12-21.md) and, from a network in Tunisia, [`REVERIFY-2027-01-01.md`](docs/07-reference/REVERIFY-2027-01-01.md).
 - The dataset counts add up to about 5,000, and some datasets are counted twice: the national catalog also carries what the sector portals publish. A keyword count in 2026-08 found 232 culture, 148 transport and 43 agriculture datasets there, which is an upper bound ([`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md)).
@@ -282,7 +275,9 @@ You do not call a tool yourself: the assistant picks one from its description. T
 | `search_ins_indicators` | `tn-ins-mcp` | you want a national statistic: it returns the key the next tool needs |
 | `get_ins_observations` | `tn-ins-mcp` | you have that key and want the figures by year and region |
 | `get_administrative_divisions` | `tn-interieur-mcp` | you want governorates, delegations and their counts |
-| `read_publication_table` | `tn-publications-mcp` | you want the state's deficit, taxes, spending or debt, the energy balance, wholesale food prices, or the rain of a day |
+| `read_publication_table` | `tn-publications-mcp` | you want the state's deficit, taxes, spending or debt, the energy balance, wholesale food prices, the rain of a day, or an exchange or interest rate |
+| `get_foreign_trade` | `tn-publications-mcp` | you want what Tunisia sold to a country or bought from it, by product and month, or what that country recorded |
+| `search_public_procurement` | `tn-publications-mcp` | you want a public tender, or how one ended |
 
 An assistant that supports MCP Apps also shows the rows `read_tabular_resource` returns as a
 [table you can sort](docs/04-ops-reference/TABLE-PREVIEW.md). No assistant has been tried with it yet.
@@ -294,7 +289,7 @@ These are the tools the table leaves out; the count beside each server is its to
 - `tn-ins-mcp` (6 tools): `list_ins_cubes`, `describe_ins_cube`
 - `tn-environnement-mcp` (4 tools): `list_environment_inventories`, `read_environment_inventory`
 - `tn-interieur-mcp` (5 tools): `search_interior_datasets`, `get_interior_dataset`
-- `tn-publications-mcp` (6 tools): `list_publications`, `list_publication_issues`, `read_publication_text`
+- `tn-publications-mcp` (8 tools): `list_publications`, `list_publication_issues`, `read_publication_text`
 
 Each server also has `search` and `fetch`, for clients that can call only those two. Tool
 names are part of the public interface: a test pins them, and
@@ -427,7 +422,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Threat model](docs/01-program/THREAT-MODEL.md) | The threats considered. Written 2026-12-19 and awaiting sign-off |
 | | [Personal-data register](docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) and its [addition of 2026-12-28](docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-28.md), [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) | Portal columns that may hold person-level data, surveyed 2026-12-18; what each publisher states about reuse |
 | **Know a portal and its data** | [Portal matrix](docs/04-ops-reference/PORTAL-MATRIX.md), [endpoint reference](docs/04-ops-reference/ENDPOINT-REFERENCE.md) | Every portal compared, and the endpoints the servers call |
-| | [Server specifications](docs/02-server-specs/) | One per source, MCP-01 to MCP-13 and MCP-19 |
+| | [Server specifications](docs/02-server-specs/) | One per source, MCP-01 to MCP-16, MCP-19 and MCP-20 |
 | | [Data model](docs/04-ops-reference/DATA-MODEL-REFERENCE.md), [value conventions](docs/07-reference/value-conventions.md), [value states](docs/07-reference/value-states.md) | The shapes results use, and what is done with numbers, nulls and dates |
 | | [Glossary](docs/07-reference/glossary.md), [gazetteer](docs/07-reference/gazetteer.md), [crosswalk](docs/07-reference/crosswalk.md), [fold rules](docs/07-reference/fold-rules.md) | The words results use, the governorate codes, how two institutions' terms relate, how names are compared |
 | | Portal evidence: [RECON-2026-08](docs/07-reference/RECON-2026-08.md), [REVERIFY-2026-08-17](docs/07-reference/REVERIFY-2026-08-17.md), [REVERIFY-2026-12-11](docs/07-reference/REVERIFY-2026-12-11.md), [REVERIFY-2026-12-21](docs/07-reference/REVERIFY-2026-12-21.md), [RECON-2026-12-27](docs/07-reference/RECON-2026-12-27.md), [RECON-2027-01-01](docs/07-reference/RECON-2027-01-01.md), [REVERIFY-2027-01-01](docs/07-reference/REVERIFY-2027-01-01.md) | The dated measurements behind every portal fact; the last says which sites answer only inside Tunisia |
@@ -437,7 +432,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Compatibility](docs/01-program/COMPATIBILITY.md) | The public interface and what a change to it costs |
 | | [Crate boundaries](docs/05-architecture/crate-boundaries.md), [dependency matrix](docs/05-architecture/dependency-matrix.md), [repository layout](docs/05-architecture/repo-architecture.md) | Who may depend on whom, and the tree as derived from the code |
 | | [State and cache policy](docs/05-architecture/state-and-cache-policy.md), [parser worker](docs/05-architecture/parser-worker.md), [INS request checks](docs/05-architecture/ins-request-checks.md), [publications program](docs/05-architecture/publications-program.md) | Where state may live, how an untrusted file is parsed, what is checked on a statistics request, and the design of the program for bodies that publish files |
-| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0027: what was decided, and why |
+| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0029: what was decided, and why |
 | **Change the code** | [Contributing](CONTRIBUTING.md) | The rules, and what the build enforces |
 | | [Testing strategy](docs/01-program/TESTING-STRATEGY.md) | Which kinds of test exist and what each proves |
 | | [Local gate](docs/06-runbooks/local-gate.md), [after pushing](docs/06-runbooks/after-pushing.md) | The check a change must pass, and what its verdict means |
@@ -483,7 +478,11 @@ It is not legal advice and no qualified lawyer has reviewed it.
 | `finances` | not stated: no licence and no terms page was found | the ministry's site; `/fr/mentions-legales` answers 404 | 2026-12-27 | none |
 | `energiemines` | not stated: no licence and no terms page was found | the ministry's site | 2026-12-27 | none |
 | `onagri` | not stated: no licence and no terms page was found | the observatory's site | 2026-12-27 | none |
+| `bct` | not stated: none was found on the pages read | the bank's site, from a network in Tunisia | 2027-01-01 | none |
+| `marchespublics` | not stated: none was found on the pages read | the portal, from a network in Tunisia | 2027-01-01 | none |
+| `eurostat` | `cc-by-4.0`, unless stated otherwise | Eurostat's copyright notice | 2027-01-01 | [terms](https://ec.europa.eu/eurostat/help/copyright-notice) |
+| `comtrade` | none: internal use, and no passing on without permission | UN Comtrade's policy on the use of its data | 2027-01-01 | [terms](https://uncomtrade.org/docs/policy-on-comtrade-data-use/) |
 | `hdx` | `cc-by-igo` on a sample record; one per dataset, `cc-by` on 83 of the 161 | `fixtures/ckan/hdx/` | 2027-01-01 | [terms of service](https://docs.humdata.org/about/hdx-terms-of-service) |
 
-One sample record per CKAN portal was checked, so the spread of licences across a portal's datasets is not established. The tools return what each source states, in `source.terms`: the record's own licence on the five CKAN portals, the footer's licence title and link for Interior, `stated: false` for Environment (its footer is a copyright notice naming no licence) and a `null` licence for INS, the two ministries and the agriculture observatory.
+One sample record per CKAN portal was checked, so the spread of licences across a portal's datasets is not established. The tools return what each source states, in `source.terms`: the record's own licence on the five CKAN portals, the footer's licence title and link for Interior, `stated: false` for Environment (its footer is a copyright notice naming no licence) and a `null` licence for INS, the two ministries, the agriculture observatory, the Central Bank and the procurement portal.
 The [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records where and when each was read; every entry in it is still unreviewed.

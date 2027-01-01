@@ -1,7 +1,9 @@
 # Recorded publications
 
-Files that three publishers put on their own sites, for the offline tests of the publications
-module ([#553](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/553)). Each was
+Files that publishers put on their own sites, for the offline tests of the publications
+module ([#553](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/553)). Those of the two ministries and
+the agriculture observatory come first; [the later ones](#the-sources-added-on-2027-01-01) have a section of their
+own. Each of the first was
 downloaded on 2026-12-27 and again on 2026-12-28, with the same bytes both times, except the pages
 with a date in their name and the other files named below, which were saved on 2026-12-28 only. The evidence
 is in [`RECON-2026-12-27.md`](../../docs/07-reference/RECON-2026-12-27.md).
@@ -121,3 +123,44 @@ report's title, each with its day.
 
 The date in the name of a finance workbook is the day the server says it last changed. The
 publishers state no terms of reuse for these files.
+
+## The sources added on 2027-01-01
+
+Recorded on 2027-01-01, unless the name or the table says otherwise. The Central Bank, the procurement portal and the
+statistics institute did not answer outside Tunisia, so their answers came through a public measurement probe in
+Tunis, as text and up to 10,000 characters
+([how](../../docs/07-reference/RECON-2027-01-01.md#how-the-sites-that-answer-only-in-tunisia-were-read)). No hash of what the
+publisher served can be given for those: the tables below say what each recording is.
+
+| File | What it is | Published at |
+|---|---|---|
+| `bct/daily-rates-2026-12-23.html` | the export, whole | table 203130 of `www.bct.gov.tn` |
+| `bct/daily-rates-none.html` | the export of a Sunday, whole: no line | the same |
+| `bct/monthly-rates-2026-11.html` | the export, whole | table 213010 |
+| `bct/yearly-rates-2025.html` | the export, whole | table 212010 |
+| `bct/money-market-2025.html` | the export, whole | table 203105 |
+| `bct/policy-rate-2025.html` | the export, whole | table 203260 |
+| `bct/savings-rate-2025.html` | the export, whole | table 203250 |
+| `bct/operations-2026-12-30.html` | the export, whole | table 203080 |
+| `bct/payments-2026-07.html` | the export, whole | table 237010 |
+| `bct/external-debt-2025-03.html` | put together from twelve exports of five indicators and six quarters each, because one would not have fitted | table 130200 |
+| `marchespublics/tenders-newest-2027-01-01.json` | an answer of the list, whole | `www.marchespublics.gov.tn/fr/appels-doffres` |
+| `marchespublics/tenders-assurance-2027-01-01.json` | the same for a word, whole | the same |
+| `marchespublics/awards-newest-2027-01-01.json` | an answer of the list, whole | `www.marchespublics.gov.tn/fr/resultats` |
+| `marchespublics/awards-assurance-2027-01-01.json` | the same for a word, whole | the same |
+| `marchespublics/award-209019.html` | the table of one result, recorded on 2026-12-27; the winner is a company | `www.marchespublics.gov.tn/fr/resultats/Award-209019` |
+| `ins/commerce_2026-sample.csv` | 2,240 lines from eight places of the file | `www.ins.tn/sites/default/files-ftp3/files/commerce_exterieur/data/commerce_2026.csv` |
+| `ins/nsh-sample.csv` | 303 lines from six places | the same folder, `nsh.csv` |
+| `ins/pays.csv` | whole | the same folder |
+| `ins/page-census-2024.html` | its links, of 2026-12-27 | `www.ins.tn/enquetes/recensement-general-de-la-population-et-de-lhabitat-2024` |
+| `ins/page-census-2024-themes.html` | its links, of 2026-12-27 | the same address with `-analyses-thematiques` |
+| `ins/page-household-survey-2021.html` | its links, of 2026-12-27 | `www.ins.tn/enquetes/enquete-nationale-sur-le-budget-la-consommation-et-le-niveau-de-vie-des-menages-2021` |
+| `ins/made-for-a-test.xlsx` | **made up**: no workbook of the institute could be opened | nowhere |
+| `eurostat/es-150920-2026-01.json` | an answer, whole | `ec.europa.eu`, `DS-045409` |
+| `eurostat/es-999998-2026-01.json` | an answer for a product that does not exist, whole | the same |
+| `eurostat/eu27-150920-2026.json` | an answer for the Union, whole | the same |
+| `eurostat/it-1509-2025.json` | an answer, whole | the same |
+| `comtrade/made-it-150920-2024.json` | **made up** in the shape of an answer: the terms of UN Comtrade do not let its figures be passed on | nowhere |
+| `comtrade/made-all-150920-2024.json` | **made up**, the same | nowhere |
+| `comtrade/made-us-150920-2026-01.json` | **made up**, the same | nowhere |
+| `comtrade/made-it-150920-2026.json` | **made up**: an answer without lines | nowhere |

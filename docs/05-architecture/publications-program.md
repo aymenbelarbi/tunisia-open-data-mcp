@@ -4,7 +4,9 @@ This page is the design of `tn-publications-mcp`, the program for public bodies 
 their own sites. It is for the person who changes or reviews it. **It reads the finance
 ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
 brochures, **the energy ministry**, with its monthly reports, as text and as ten tables, and its yearly balances, **and the
-agriculture observatory**, with its monthly wholesale prices and its daily rainfall reports, as tables and as text. All six tools exist. What is planned is marked so;
+agriculture observatory**, with its monthly wholesale prices and its daily rainfall reports, as tables and as text. Since 2027-01-01 it also
+reads **the Central Bank**, **the procurement portal**, **the statistics institute's own site**, and what **Eurostat** and **UN
+Comtrade** recorded of the trade with Tunisia. All eight tools exist. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -117,6 +119,10 @@ Nothing is stored on disk and no history is kept
 | The file that the page of an older month links | 12 hours | 12 hours | `publication-page-{address}`, a hash of the page's address |
 | A parsed file | 24 hours | 24 hours | `publication-{publication}-{address}`, the last part a hash of the file's address, and for a daily report of its day too: one file can stand on the list under two days, and is held against the one asked for |
 | The text of a document | 24 hours | 24 hours | `publication-text-{publication}-{address}` |
+| A table of the Central Bank | 12 hours | 12 hours | `publication-bank-{table}-{from}-{to}` |
+| A list of notices | 5 minutes | never | `publication-notices-{publication}-{question}` |
+| One result of a tender | 24 hours | 24 hours | `publication-award-{award}` |
+| A year of trade, the lists of names, an answer of a partner's record | 24 hours | 24 hours | `publication-trade-{year}`, `publication-trade-names`, `publication-partner-trade-{publication}-{question}` |
 
 Each page has its own entry, so one that fails stops only what is listed on it. The file's address
 is read from the page first, so a copy is never served longer than the page's answer allows: 24
@@ -147,6 +153,11 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | The newest rainfall table | 2 to 7 | the list, and the newest files until one has the table. Most of 2026 are lists of the last 24 hours, and their titles do not say so. Six files are the most |
 | The rainfall report of a named day | 2, in September up to 3 | a search for its month, and the file. Three titles of September 2025 have the English name of the month |
 | A day without a report | 1 to 3 | the month, and the months beside it when the nearest day is not in it |
+| A table of the Central Bank | 1 | the export of the period. A day without a line is found in the same answer |
+| A search for tenders, or one result | 1 | the site's own list, or the page of the result |
+| Lines of trade from the institute | 1 to 3 | the file of the year, and the two lists of names, which are kept |
+| Lines of trade from Eurostat or UN Comtrade | 1 | the source picks them |
+| A file of the census or the survey | 2 | the page and the file |
 | The rainfall reports of one year | 2 to 4 | the search takes a year, a hundred reports a page |
 
 ## When something goes wrong
@@ -161,7 +172,9 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 
 ## When this design has to change
 
-- More than ten publishers, or a tool list over 25,000 bytes: look for a second program.
+- More than ten publishers, or a tool list over 50,000 bytes: look for a second program. The first limit on the list, 25,000
+  bytes, was passed on 2026-12-28 and reviewed on 2027-01-01
+  ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md#reviewed-on-2027-01-01)).
 - A publisher opens an interface: its adapter reads that instead, and the tools stay the same.
 - Many people share one hosted server: the pace per site becomes the limit, and a copy on disk has to
   be discussed, which ADR-0010 rules out today.

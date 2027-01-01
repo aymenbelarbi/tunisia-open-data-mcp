@@ -36,6 +36,17 @@ author's e-mail address (*no personal data* for those fields). Records carry ide
 address: *organisational contact*. The exchange marks files of records of persons `microdata`. None of the
 1,082 is marked, and the servers refuse to open one that is. The content of the files: *unknown*.
 
+## Addition of 2027-01-01: Central Bank, procurement, statistics institute, Eurostat, UN Comtrade
+
+| Where | Class | What it is |
+|---|---|---|
+| Nine tables of the Central Bank | no personal data | rates and amounts |
+| The two lists of the procurement portal | organisational contact, *unknown* in the subjects | public bodies and what they buy; a subject is free text |
+| The page of one procurement result | possible natural person | the winner can be a person trading under their own name. The program names companies only |
+| Trade files of the institute, answers of Eurostat and UN Comtrade | no personal data | product, country, month, amounts |
+| Workbooks of the census and the survey | *unknown* | none was opened. Their titles are tables of counts |
+| Archives of the census and the survey | *unknown*, answers of households by their titles | not opened, and the program does not read them |
+
 ## What follows for the design
 
 These are engineering choices, not legal ones.

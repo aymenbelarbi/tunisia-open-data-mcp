@@ -263,7 +263,24 @@ async fn the_list_asks_the_site_nothing() {
             "energiemines/monthly-report",
             "energiemines/annual-balance",
             "onagri/wholesale-prices",
-            "onagri/daily-rainfall"
+            "onagri/daily-rainfall",
+            "bct/daily-rates",
+            "bct/monthly-rates",
+            "bct/yearly-rates",
+            "bct/money-market-rate",
+            "bct/policy-rate",
+            "bct/savings-rate",
+            "bct/monetary-operations",
+            "bct/external-payments",
+            "bct/external-debt",
+            "marchespublics/tenders",
+            "marchespublics/awards",
+            "ins/census-2024",
+            "ins/census-2024-themes",
+            "ins/household-survey-2021",
+            "ins/trade",
+            "eurostat/trade",
+            "comtrade/trade",
         ]
     );
     assert_eq!(site.asked(), 0);

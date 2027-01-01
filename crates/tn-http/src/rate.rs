@@ -343,7 +343,7 @@ impl RateProfile {
                 },
             },
 
-            // Three public bodies' own websites, read for yearly, monthly and daily files.
+            // Public bodies' own websites, read for yearly, monthly and daily files and tables.
             // Nobody measured what they tolerate, and nothing here needs more: a question
             // costs two to twenty requests. So they are slower than the conservative rate,
             // which needs no evidence.
@@ -351,14 +351,23 @@ impl RateProfile {
             // The energy ministry's reports weigh up to 5 MB and its speed varies: four of
             // nine were not complete after 14 seconds on 2026-12-27, and three arrived in
             // under 3 seconds a day later (RECON-2026-12-27.md § 2). Hence its longer limit.
-            "www.finances.gov.tn" | "www.energiemines.gov.tn" | "www.onagri.nat.tn" => Self {
+            "www.finances.gov.tn"
+            | "www.energiemines.gov.tn"
+            | "www.onagri.nat.tn"
+            | "www.bct.gov.tn"
+            | "www.marchespublics.gov.tn"
+            | "www.ins.tn"
+            | "ec.europa.eu"
+            | "comtradeapi.un.org" => Self {
                 requests_per_second: 1,
                 burst: 2,
-                request_timeout: Duration::from_secs(if host == "www.energiemines.gov.tn" {
-                    120
-                } else {
-                    60
-                }),
+                request_timeout: Duration::from_secs(
+                    if matches!(host.as_str(), "www.energiemines.gov.tn" | "www.ins.tn") {
+                        120
+                    } else {
+                        60
+                    },
+                ),
                 evidence: RateEvidence::Unmeasured,
             },
 
@@ -482,6 +491,19 @@ const UNMEASURED_ON_PURPOSE: &[(&str, &str)] = &[
     ("www.finances.gov.tn", PUBLISHER_REASON),
     ("www.energiemines.gov.tn", PUBLISHER_REASON),
     ("www.onagri.nat.tn", PUBLISHER_REASON),
+    ("www.bct.gov.tn", PUBLISHER_REASON),
+    ("www.marchespublics.gov.tn", PUBLISHER_REASON),
+    ("www.ins.tn", PUBLISHER_REASON),
+    (
+        "ec.europa.eu",
+        "a public statistics service with an interface for programs. One request a second is \
+         enough for a question, so nothing was tried above it.",
+    ),
+    (
+        "comtradeapi.un.org",
+        "without a key it refuses after a few questions and says when it takes more \
+         (RECON-2027-01-01.md). A ladder would spend what everyone at the address shares.",
+    ),
 ];
 
 /// Why no publisher of files was put under load.
@@ -686,6 +708,12 @@ mod tests {
             ("www.finances.gov.tn", 60),
             ("www.energiemines.gov.tn", 120),
             ("www.onagri.nat.tn", 60),
+            ("www.bct.gov.tn", 60),
+            ("www.marchespublics.gov.tn", 60),
+            // Its file of a year weighs 10 MB.
+            ("www.ins.tn", 120),
+            ("ec.europa.eu", 60),
+            ("comtradeapi.un.org", 60),
         ] {
             let profile = RateProfile::for_host(host);
             assert_eq!(profile.requests_per_second, 1, "{host}");

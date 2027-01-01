@@ -699,6 +699,47 @@ These parts cannot be read as figures:
 The counts are in
 [the evidence](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly).
 
+### Central Bank tables: which ones, and what the bank leaves out
+
+`read_publication_table` reads nine tables of the Central Bank.
+
+- **Only from Tunisia.** Abroad the site answers with a page of maintenance.
+- **The bank revises.** 31 of 354 figures of the external debt differed on 2027-01-01 between its page and its export.
+  They are loans and trade credit of banks and companies. The sums of the export hold.
+- **Two units are not printed,** those of the yearly exchange rates and of the external debt. The answer gives them and
+  says so.
+- **The other tables of the site are not read**, such as those on banks and on money supply.
+
+### Public tenders: a list without amounts, and no names of persons
+
+- **Only from Tunisia.** The site resets connections from abroad.
+- **Amounts stand in one result at a time.** The tool does not add up what a town or a ministry spent, because the list
+  has no amounts.
+- **A person who won is not named.** Companies are.
+- **The list is an undocumented part of the site** and can change without notice. The tool then refuses.
+
+### Foreign trade: single lines, three records, no totals
+
+- **The institute's own file is read only from Tunisia.** Eurostat and UN Comtrade answer everywhere.
+- **The first year is 2020** for the institute. Ten digits of the product are not read, because that file has neither
+  country nor month.
+- **No total, share or growth is computed.** The assistant can add lines up, and can miss one: `total_lines` says how
+  many there are.
+- **The records of two countries differ,** and the answer says why they can. It does not say which is right.
+- **UN Comtrade takes few questions in a row without a key**, and then refuses for a while. Its terms do not let its data be
+  passed on without permission: who runs this program for others has to ask the UN Statistics Division first.
+
+### Census of 2024 and household survey: text, never checked against a workbook
+
+`list_publication_issues` lists every file, and `read_publication_text` gives a workbook sheet by sheet.
+
+- **Nobody in this project has opened one of the 65 workbooks.** The site answers only in Tunisia, and the probe there
+  cannot fetch a workbook. The reader was tried on workbooks of other publishers and on one made for the test. Check the
+  first figures you use against the file itself.
+- **Nothing is interpreted:** no unit, no total, no code of a governorate.
+- **The raw answers of households** (`.rar`) are listed and not read.
+- **The employment survey** is published as archives only and is not listed.
+
 ### Three CKAN versions, two of which do not report their version
 
 The portals run 2.11.7 (openculture), 2.9.7 (data.gov.tn) and 2.10.4 (agridata).
@@ -718,7 +759,7 @@ not been re-measured ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-1
 
 ## Portals that are unavailable
 
-### Five sites answer only inside Tunisia, on some days
+### Eight sites answer only inside Tunisia, on some days
 
 On **2027-01-01** these sites answered a probe in Tunis and no probe abroad
 ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md)):
@@ -728,7 +769,9 @@ On **2027-01-01** these sites answered a probe in Tunis and no probe abroad
 | `catalog.data.gov.tn` | `tn-opendata-mcp`, `tn-datagovtn-mcp` |
 | `dataportal.ins.tn` | `tn-ins-mcp` |
 | `www.environnement.gov.tn` | `tn-environnement-mcp` |
-| `www.finances.gov.tn`, `www.energiemines.gov.tn` | `tn-publications-mcp` |
+| `www.finances.gov.tn`, `www.energiemines.gov.tn`, `www.ins.tn`, `www.marchespublics.gov.tn`, `www.bct.gov.tn` | `tn-publications-mcp` |
+
+The Central Bank's site answers abroad too, with a page of maintenance and HTTP 500.
 
 **What you see.** In Tunisia, nothing. Abroad, a call to one of them ends as `portal_unavailable` on
 such a day, or is answered from a cached copy marked `stale`. The message reads like an outage,
@@ -742,7 +785,7 @@ sites are closed to foreign networks, and the reason is not known.
 
 ### Certificates of the publishers of files, and when they expire
 
-Read on 2026-12-28. No program accepts an expired certificate, so from its date a site that was not
+Read on 2026-12-28, and the last five on 2027-01-01. No program accepts an expired certificate, so from its date a site that was not
 renewed answers `portal_unavailable` with that reason.
 
 | Site | Issued by | Valid until |
@@ -750,6 +793,11 @@ renewed answers `portal_unavailable` with that reason.
 | `www.finances.gov.tn` | TunTrust Services CA | 2027-01-12 |
 | `www.onagri.nat.tn` | Let's Encrypt | 2027-02-28 |
 | `www.energiemines.gov.tn` | Sectigo | 2027-06-23 |
+| `www.bct.gov.tn` | DigiCert, GeoTrust | 2027-04-07 |
+| `www.marchespublics.gov.tn` | TunTrust Services CA | 2027-06-11 |
+| `www.ins.tn` | Sectigo | 2027-04-30 |
+| `ec.europa.eu` | GlobalSign | 2027-02-15 |
+| `comtradeapi.un.org` | DigiCert, GeoTrust | 2027-05-30 |
 
 ### MCP-02 agridata — expired certificate since 2026-12-26
 

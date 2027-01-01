@@ -5,7 +5,7 @@
 #
 # The programs refuse a site whose certificate has lapsed, and rightly so. This tells a
 # maintainer beforehand, every Monday from .github/workflows/portal-drift.yml, which hosts to
-# write to. With no argument it asks the three publishers of files. It needs bash, curl 7.88 or
+# write to. With no argument it asks every publisher of files. It needs bash, curl 7.88 or
 # later and openssl. Certificates are always checked.
 #
 # Prints one line for each host. Exits 1 when a certificate has less than 14 days left or is
@@ -16,7 +16,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DAYS=14
-HOSTS=(www.finances.gov.tn www.energiemines.gov.tn www.onagri.nat.tn)
+HOSTS=(www.finances.gov.tn www.energiemines.gov.tn www.onagri.nat.tn www.bct.gov.tn
+  www.marchespublics.gov.tn www.ins.tn ec.europa.eu comtradeapi.un.org)
 [ $# -gt 0 ] && HOSTS=("$@")
 
 WORK=$(mktemp -d)

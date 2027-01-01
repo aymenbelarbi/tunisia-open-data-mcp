@@ -955,12 +955,15 @@ fn differences(
 /// (`tn-ins-mcp`), 12,532 (`tn-environnement-mcp`), 20,495 (`tn-interieur-mcp`), 27,689
 /// (`tn-publications-mcp`), 78,272 (`tn-agridata-mcp`), 53,395 (`tn-datagovtn-mcp`), 63,869
 /// (`tn-transport-mcp`) and 63,860 (`tn-openculture-mcp`).
+///
+/// Raised again for #595, #600, #602 and #612, for `tn-publications-mcp` alone: two tools and
+/// seventeen publications more, 39,311 bytes.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 99_300),
     ("tn-ins-mcp", 24_600),
     ("tn-environnement-mcp", 12_620),
     ("tn-interieur-mcp", 20_600),
-    ("tn-publications-mcp", 27_800),
+    ("tn-publications-mcp", 39_400),
     ("tn-agridata-mcp", 78_370),
     ("tn-datagovtn-mcp", 53_500),
     ("tn-transport-mcp", 63_970),

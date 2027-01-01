@@ -848,6 +848,11 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   with the other portals, so its answer can hold datasets from there. The lists take 99,211 bytes (`tn-opendata-mcp`), 24,495 (`tn-ins-mcp`),
   12,532 (`tn-environnement-mcp`), 20,495 (`tn-interieur-mcp`), 27,689 (`tn-publications-mcp`), 78,272 (`tn-agridata-mcp`), 53,395
   (`tn-datagovtn-mcp`), 63,869 (`tn-transport-mcp`) and 63,860 (`tn-openculture-mcp`); their budgets rose by 88 to 111 bytes above that.
+- 2027-01-01, #595, #600, #602, #612: `tn-publications-mcp` has two new tools, `get_foreign_trade` and `search_public_procurement`, and its
+  publications are 31, of 8 publishers. `read_publication_table` accepts the nine `bct/` tables, and a day, a month or a year as their
+  `issue`. `list_publication_issues` and `read_publication_text` accept the census and the household survey, whose `issue` is the name of a
+  file. `how_often` can be `quarterly` and `once`, and an issue has an optional field, `not_read`. Nothing that was accepted before is
+  refused. The list of `tn-publications-mcp` goes from 27,689 to 39,311 bytes, and its budget to 39,400. The other programs' lists are unchanged.
 
 ## Paging
 
