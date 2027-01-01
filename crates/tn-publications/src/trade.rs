@@ -26,14 +26,15 @@ pub(crate) enum Records {
     Comtrade,
 }
 
-/// Which way the goods went, seen from Tunisia.
+/// Which way the goods went. Named by where they go and not as an export or an import, because one
+/// country's export is the other's import.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Flow {
-    /// Out of Tunisia.
-    Export,
-    /// Into Tunisia.
-    Import,
+    /// Tunisia sold them and the other country imported them.
+    FromTunisia,
+    /// Tunisia imported them and the other country sold them.
+    ToTunisia,
 }
 
 /// One line.
@@ -139,8 +140,8 @@ impl TradeYear {
             let product = product.parse().map_err(|_| wrong())?;
             let partner = cell()?.parse().map_err(|_| wrong())?;
             let flow = match cell()? {
-                "Export" => Flow::Export,
-                "Import" => Flow::Import,
+                "Export" => Flow::FromTunisia,
+                "Import" => Flow::ToTunisia,
                 _ => return Err(wrong()),
             };
             let month = cell()?
@@ -414,8 +415,8 @@ impl PartnerAsked {
             .append_pair(
                 "flow",
                 match self.flow {
-                    Flow::Export => "1",
-                    Flow::Import => "2",
+                    Flow::FromTunisia => "1",
+                    Flow::ToTunisia => "2",
                 },
             )
             .append_pair("indicators", "VALUE_IN_EUROS")
@@ -445,8 +446,8 @@ impl PartnerAsked {
                 .append_pair(
                     "flowCode",
                     match self.flow {
-                        Flow::Export => "M",
-                        Flow::Import => "X",
+                        Flow::FromTunisia => "M",
+                        Flow::ToTunisia => "X",
                     },
                 );
         }

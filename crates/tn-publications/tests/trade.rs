@@ -118,7 +118,7 @@ async fn a_line_of_the_institute_is_given_as_it_stands() {
         let asked = TradeArgs {
             partner: Some(partner.to_owned()),
             month: Some(1),
-            ..of(INS, "1509.20", Flow::Export, 2026)
+            ..of(INS, "1509.20", Flow::FromTunisia, 2026)
         };
         let answer = ask(&server, asked).await.expect(partner).data;
         assert_eq!(answer.lines.len(), 1, "{partner}");
@@ -148,9 +148,9 @@ async fn a_hundred_lines_are_those_of_the_file() {
     let mut compared = 0;
     for line in lines.iter().step_by(lines.len() / 100) {
         let flow = if line[2] == "Export" {
-            Flow::Export
+            Flow::FromTunisia
         } else {
-            Flow::Import
+            Flow::ToTunisia
         };
         let asked = TradeArgs {
             partner: Some(line[1].to_owned()),
@@ -176,7 +176,7 @@ async fn all_partners_are_lines_and_no_total() {
     let (_site, server) = trade();
     let asked = TradeArgs {
         limit: Some(5),
-        ..of(INS, "150920", Flow::Export, 2026)
+        ..of(INS, "150920", Flow::FromTunisia, 2026)
     };
     let answer = ask(&server, asked).await.expect("read").data;
     assert_eq!((answer.returned, answer.next_offset), (5, Some(5)));
@@ -201,7 +201,7 @@ async fn what_the_file_does_not_know_is_refused_with_what_it_knows() {
         let asked = TradeArgs {
             partner: partner.map(str::to_owned),
             month,
-            ..of(INS, product, Flow::Export, 2026)
+            ..of(INS, product, Flow::FromTunisia, 2026)
         };
         let refused = ask(&server, asked).await.expect_err(product);
         assert_eq!(refused.kind(), ToolErrorKind::InvalidArguments, "{product}");
@@ -219,7 +219,7 @@ async fn a_line_that_is_not_there_is_not_found() {
     let asked = TradeArgs {
         partner: Some("Japan".into()),
         month: Some(11),
-        ..of(INS, "150920", Flow::Import, 2026)
+        ..of(INS, "150920", Flow::ToTunisia, 2026)
     };
     let refused = ask(&server, asked).await.expect_err("no line");
     assert_eq!(refused.kind(), ToolErrorKind::NotFound);
@@ -230,7 +230,7 @@ async fn a_line_that_is_not_there_is_not_found() {
 async fn a_year_before_the_files_is_refused() {
     let (site, server) = trade();
     for publication in [INS, EUROSTAT, COMTRADE] {
-        let refused = ask(&server, of(publication, "150920", Flow::Export, 1950)).await;
+        let refused = ask(&server, of(publication, "150920", Flow::FromTunisia, 1950)).await;
         let refused = refused.expect_err(publication);
         assert_eq!(refused.kind(), ToolErrorKind::InvalidArguments);
     }
@@ -244,7 +244,7 @@ async fn a_member_state_s_record_is_given_with_why_it_differs() {
     let asked = TradeArgs {
         partner: Some("Spain".into()),
         month: Some(1),
-        ..of(EUROSTAT, "150920", Flow::Export, 2026)
+        ..of(EUROSTAT, "150920", Flow::FromTunisia, 2026)
     };
     let answer = ask(&server, asked).await.expect("read").data;
     assert_eq!(answer.lines.len(), 1);
@@ -262,7 +262,7 @@ async fn a_member_state_s_record_is_given_with_why_it_differs() {
 #[tokio::test]
 async fn without_a_partner_eurostat_gives_the_union() {
     let (_site, server) = trade();
-    let answer = ask(&server, of(EUROSTAT, "150920", Flow::Export, 2026))
+    let answer = ask(&server, of(EUROSTAT, "150920", Flow::FromTunisia, 2026))
         .await
         .expect("read")
         .data;
@@ -277,7 +277,7 @@ async fn comtrade_gives_a_year_or_a_month_of_one_country_or_all() {
     let (_site, server) = trade();
     let italy = TradeArgs {
         partner: Some("Italy".into()),
-        ..of(COMTRADE, "150920", Flow::Export, 2024)
+        ..of(COMTRADE, "150920", Flow::FromTunisia, 2024)
     };
     let answer = ask(&server, italy).await.expect("read").data;
     assert_eq!(answer.lines[0].quantity, Some(1000.0));
@@ -290,7 +290,7 @@ async fn comtrade_gives_a_year_or_a_month_of_one_country_or_all() {
     let america = TradeArgs {
         partner: Some("USA".into()),
         month: Some(1),
-        ..of(COMTRADE, "150920", Flow::Export, 2026)
+        ..of(COMTRADE, "150920", Flow::FromTunisia, 2026)
     };
     let answer = ask(&server, america).await.expect("read").data;
     assert_eq!(answer.lines[0].partner, "United States");
@@ -302,7 +302,7 @@ async fn comtrade_gives_a_year_or_a_month_of_one_country_or_all() {
 #[tokio::test]
 async fn comtrade_s_parts_of_a_whole_are_left_out() {
     let (_site, server) = trade();
-    let all = of(COMTRADE, "150920", Flow::Export, 2024);
+    let all = of(COMTRADE, "150920", Flow::FromTunisia, 2024);
     let lines = ask(&server, all).await.expect("read").data.lines;
     let given: Vec<(u16, Option<f64>, Option<f64>, bool)> = lines
         .iter()
@@ -327,7 +327,7 @@ async fn partners_without_a_record_are_not_found_and_others_are_refused() {
         partner: Some(partner.to_owned()),
         ..args
     };
-    let none = with("Italy", of(COMTRADE, "150920", Flow::Export, 2026));
+    let none = with("Italy", of(COMTRADE, "150920", Flow::FromTunisia, 2026));
     assert_eq!(
         ask(&server, none).await.expect_err("none").kind(),
         ToolErrorKind::NotFound
@@ -335,18 +335,18 @@ async fn partners_without_a_record_are_not_found_and_others_are_refused() {
 
     let none = TradeArgs {
         month: Some(1),
-        ..with("Spain", of(EUROSTAT, "999998", Flow::Export, 2026))
+        ..with("Spain", of(EUROSTAT, "999998", Flow::FromTunisia, 2026))
     };
     assert_eq!(
         ask(&server, none).await.expect_err("none").kind(),
         ToolErrorKind::NotFound
     );
 
-    let libya = with("Libya", of(EUROSTAT, "150920", Flow::Export, 2026));
+    let libya = with("Libya", of(EUROSTAT, "150920", Flow::FromTunisia, 2026));
     let refused = ask(&server, libya).await.expect_err("not in the Union");
     assert!(said(&refused).contains(COMTRADE), "{}", said(&refused));
 
-    let words = of(COMTRADE, "olive oil", Flow::Export, 2024);
+    let words = of(COMTRADE, "olive oil", Flow::FromTunisia, 2024);
     let refused = ask(&server, words).await.expect_err("words");
     assert!(said(&refused).contains("digits"), "{}", said(&refused));
 }
@@ -358,7 +358,7 @@ async fn another_file_than_the_known_one_is_refused() {
         &format!("{DATA}commerce_2026.csv"),
         b"NSH6;Pays;Flux;Mois;Valeur;Quantite\n150920;724;Export;1;2;3\n".to_vec(),
     );
-    let refused = ask(&server, of(INS, "150920", Flow::Export, 2026))
+    let refused = ask(&server, of(INS, "150920", Flow::FromTunisia, 2026))
         .await
         .expect_err("moved");
     assert_eq!(
@@ -383,7 +383,7 @@ async fn a_refusal_for_the_day_s_quota_says_when_to_ask_again() {
         )
         .into_bytes(),
     );
-    let refused = ask(&server, of(COMTRADE, "150920", Flow::Export, 2024)).await;
+    let refused = ask(&server, of(COMTRADE, "150920", Flow::FromTunisia, 2024)).await;
     let refused = refused.expect_err("no quota left");
     assert_eq!(refused.kind(), ToolErrorKind::PortalUnavailable);
     assert!(said(&refused).contains("00:22:31"), "{}", said(&refused));
@@ -397,7 +397,7 @@ async fn a_year_whose_file_is_not_out_is_not_found() {
         &format!("{DATA}commerce_2025.csv"),
         b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec(),
     );
-    let refused = ask(&server, of(INS, "150920", Flow::Export, 2025))
+    let refused = ask(&server, of(INS, "150920", Flow::FromTunisia, 2025))
         .await
         .expect_err("none");
     assert_eq!(
@@ -407,4 +407,23 @@ async fn a_year_whose_file_is_not_out_is_not_found() {
         said(&refused)
     );
     assert!(said(&refused).contains("2024"), "{}", said(&refused));
+}
+
+/// An assistant that is asked what Spain imported from Tunisia sends the word `import`. When that
+/// word meant what Tunisia imports, it was given what Spain sells to Tunisia and took it for the
+/// answer: in four of five questions on 2027-01-01. So the direction is named by where the goods
+/// go, and the words that depend on the speaker are refused.
+#[test]
+fn the_direction_cannot_be_read_from_the_other_side() {
+    let asked = |flow: &str| {
+        serde_json::from_value::<TradeArgs>(serde_json::json!({
+            "publication": EUROSTAT, "product": "150920", "partner": "ES", "flow": flow, "year": 2026,
+        }))
+    };
+    asked("from_tunisia").expect("out of Tunisia");
+    asked("to_tunisia").expect("into Tunisia");
+    for word in ["export", "import"] {
+        let refused = asked(word).expect_err(word).to_string();
+        assert!(refused.contains("from_tunisia"), "{refused}");
+    }
 }

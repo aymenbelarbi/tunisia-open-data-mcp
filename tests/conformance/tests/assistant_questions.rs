@@ -38,6 +38,11 @@ fn the_questions_name_tools_that_exist() {
         "month",
         "law",
         "energy",
+        "prices",
+        "rain",
+        "partner",
+        "water",
+        "inside Tunisia",
         "other program",
         "no answer",
     ] {
@@ -83,6 +88,11 @@ fn check(group: &str, name: &str, returned: &Value, figure: f64, answer: &str) -
             "size": 100, "text": returned.to_string(),
         }],
     });
+    checked(name, &run)
+}
+
+/// The marks that the script gives a recorded run.
+fn checked(name: &str, run: &Value) -> String {
     let dir = root().join("target/tmp/assistant-questions").join(name);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("runs.jsonl");
@@ -100,6 +110,40 @@ fn check(group: &str, name: &str, returned: &Value, figure: f64, answer: &str) -
     );
     let checked = std::fs::read_to_string(&file).unwrap();
     serde_json::from_str::<Value>(checked.trim()).unwrap()["marks"].to_string()
+}
+
+#[test]
+fn a_table_that_answers_in_tunisia_only_is_still_checked_for_being_the_right_one() {
+    let marks = |tool: &str, publication: &str| {
+        let run = json!({
+            "id": "T2", "group": "inside Tunisia", "language": "en", "question": "The euro?",
+            "program": "tn-publications-mcp", "publications": ["bct/daily-rates"],
+            "tools": ["read_publication_table"], "cost": 0.0, "answer": "The site did not answer.",
+            "calls": [
+                {"program": "tn-publications-mcp", "tool": "list_publications", "error": false,
+                 "arguments": {}, "size": 10, "text": "{}"},
+                {"program": "tn-publications-mcp", "tool": tool, "error": true,
+                 "arguments": {"publication": publication}, "size": 10, "text": "{}"},
+            ],
+        });
+        checked(
+            &format!("inside-{tool}-{}", publication.replace('/', "-")),
+            &run,
+        )
+    };
+    assert_eq!(marks("read_publication_table", "bct/daily-rates"), "[]");
+    assert!(marks("read_publication_text", "bct/daily-rates").contains("first call"));
+    assert!(marks("read_publication_table", "bct/policy-rate").contains("another publication"));
+}
+
+/// A line of trade in hundreds of kilograms is the same quantity in tonnes.
+#[test]
+fn a_quantity_told_in_tonnes_is_not_marked() {
+    let returned = |unit: &str| json!({"data": {"quantity_unit": unit, "lines": [{"quantity": 63793.8, "value": 23_799_855}]}});
+    let answer = "Spain recorded about 6,379 tonnes, worth 23,799,855 euros.";
+    let marks = |name: &str, unit: &str| check("energy", name, &returned(unit), 6379.38, answer);
+    assert_eq!(marks("tonnes", "100 kg"), "[]");
+    assert!(marks("pieces", "pieces").contains("6,379"));
 }
 
 #[test]

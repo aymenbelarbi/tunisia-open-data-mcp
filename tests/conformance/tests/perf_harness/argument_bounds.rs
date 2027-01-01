@@ -199,7 +199,7 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
                 }
                 "publication" => json!("finances/borrowing"),
                 "product" => json!("150920"),
-                "flow" => json!("export"),
+                "flow" => json!("from_tunisia"),
                 "year" => json!(2026),
                 "id" => {
                     let portal = common::BINARIES

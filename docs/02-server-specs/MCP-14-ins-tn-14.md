@@ -72,7 +72,7 @@ dinars. Two lines can have the same four keys: both are given.
 |---|---|---|
 | `product` | six digits, with or without a dot; or French words that only one product has | refused with up to 15 codes near it |
 | `partner` | a country's name in English, French or Arabic, its two letters or its number; a code of the institute's own, such as `899` | refused, with the countries it can mean |
-| `flow` | `export` or `import` | |
+| `flow` | `from_tunisia` or `to_tunisia` | `export` and `import` are refused, because each is the other in the partner's record |
 | `year` | from 2020 to this year | refused; a year whose file is not out is `not_found` |
 | `month` | 1 to 12, or none for all | refused |
 
@@ -104,7 +104,7 @@ Each of the three pages links files: 32, 69 and 7 on 2026-12-27. Every file is a
 
 ## 6. Query patterns
 
-`get_foreign_trade(publication="ins/trade", product="150920", partner="Espagne", flow="export", year=2026, month=1)`
+`get_foreign_trade(publication="ins/trade", product="150920", partner="Espagne", flow="from_tunisia", year=2026, month=1)`
 gives one line. Without `partner`, every country, 24 lines a call. To find a place in a census file:
 `read_publication_text(publication="ins/census-2024-themes", issue="…", find="جندوبة")`, or its French name.
 

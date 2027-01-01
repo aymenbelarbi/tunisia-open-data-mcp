@@ -79,6 +79,10 @@ def numbers_in(text):
         item = waiting.pop()
         if isinstance(item, dict):
             waiting += item.values()
+            # A quantity of trade is often told in tonnes.
+            per_tonne = {"100 kg": 10, "kg": 1000}.get(item.get("quantity_unit"))
+            if per_tonne:
+                found |= {line["quantity"] / per_tonne for line in item.get("lines", []) if line.get("quantity")}
         elif isinstance(item, list):
             waiting += item
         elif isinstance(item, str):
@@ -170,10 +174,10 @@ def judge(run):
     """The four rules of the run, as far as a program can tell."""
     calls, marks = run["calls"], []
     first = calls[0] if calls else None
-    if run["group"] in ("budget", "month", "law", "energy"):
+    if run["group"] in ("budget", "month", "law", "energy", "prices", "rain", "partner", "water"):
         if not first or first["program"] != run["program"]:
             marks.append("another program came first")
-        read = [c for c in calls if c["tool"] in ("read_publication_table", "read_publication_text", "fetch")]
+        read = [c for c in calls if c["tool"] in ("read_publication_table", "read_publication_text", "get_foreign_trade", "fetch")]
         # `or` names a second publication that prints the same figures.
         right = [p.split("/")[1] for p in (run["publication"], run.get("or")) if p]
         if not any(p in json.dumps(c["arguments"]) for c in read for p in right):
@@ -181,6 +185,14 @@ def judge(run):
         marks += [f"{figure} is not in the answer" for figure in run["figures"] if not says(run["answer"], figure)]
         if len(calls) > 2:
             marks.append(f"{len(calls)} calls")
+    elif run["group"] == "inside Tunisia":
+        # These sites answer in Tunisia only. Elsewhere a run can tell whether the right table was
+        # asked for, and not what an answer makes of it.
+        asked = [c for c in calls if c["tool"] not in ("list_publications", "search")]
+        if not asked or asked[0]["tool"] not in run["tools"]:
+            marks.append(f"first call: {asked[0]['tool']}" if asked else "no call")
+        elif not any(p in json.dumps(asked[0]["arguments"]) for p in run["publications"]):
+            marks.append("another publication was asked for")
     elif run["group"] == "other program":
         if not first or first["program"] != run["program"] or first["tool"] not in run["tools"]:
             marks.append(f"first call: {first['program']} {first['tool']}" if first else "no call")

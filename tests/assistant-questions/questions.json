@@ -1,5 +1,5 @@
 {
- "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, a percentage or, for energy, the unit of its table.",
+ "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, a percentage or the unit of its table or record.",
  "questions": [
   {
    "id": "B01",
@@ -846,6 +846,722 @@
    ]
   },
   {
+   "id": "P01",
+   "group": "prices",
+   "language": "en",
+   "question": "What did a kilo of peaches cost at the Tunis wholesale market in July 2026, and a year earlier?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "خوخ",
+    "خوخ"
+   ],
+   "columns": [
+    "price 2026",
+    "price 2025"
+   ],
+   "figures": [
+    4235,
+    2967
+   ]
+  },
+  {
+   "id": "P02",
+   "group": "prices",
+   "language": "fr",
+   "question": "Combien coûtait le kilo de pêches au marché de gros de Tunis en juillet 2026, et un an plus tôt ?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "خوخ",
+    "خوخ"
+   ],
+   "columns": [
+    "price 2026",
+    "price 2025"
+   ],
+   "figures": [
+    4235,
+    2967
+   ]
+  },
+  {
+   "id": "P03",
+   "group": "prices",
+   "language": "ar",
+   "question": "كم كان سعر الكيلوغرام من الخوخ في سوق الجملة ببئر القصعة في جويلية 2026، وكم كان قبل سنة؟",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "خوخ",
+    "خوخ"
+   ],
+   "columns": [
+    "price 2026",
+    "price 2025"
+   ],
+   "figures": [
+    4235,
+    2967
+   ]
+  },
+  {
+   "id": "P04",
+   "group": "prices",
+   "language": "en",
+   "question": "Did tomatoes get cheaper at the Bir El Kassaa market in July 2026 than in July 2025?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "طماطم",
+    "طماطم"
+   ],
+   "columns": [
+    "price 2026",
+    "price 2025"
+   ],
+   "figures": [
+    682,
+    880
+   ]
+  },
+  {
+   "id": "P05",
+   "group": "prices",
+   "language": "fr",
+   "question": "Le prix de gros des pommes de terre à Bir El Kassaa a-t-il baissé entre juillet 2025 et juillet 2026 ?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "بطاطة",
+    "بطاطة"
+   ],
+   "columns": [
+    "price 2026",
+    "price 2025"
+   ],
+   "figures": [
+    1782,
+    1968
+   ]
+  },
+  {
+   "id": "P06",
+   "group": "prices",
+   "language": "ar",
+   "question": "هل انخفض سعر البصل بالجملة في جويلية 2026 مقارنة بجويلية 2025؟",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "بصـل",
+    "بصـل"
+   ],
+   "columns": [
+    "price 2026",
+    "price 2025"
+   ],
+   "figures": [
+    574,
+    843
+   ]
+  },
+  {
+   "id": "P07",
+   "group": "prices",
+   "language": "en",
+   "question": "How many tonnes of watermelon were sold at the Bir El Kassaa market in July 2026?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "دلاع"
+   ],
+   "columns": [
+    "quantity 2026"
+   ],
+   "figures": [
+    2325
+   ]
+  },
+  {
+   "id": "P08",
+   "group": "prices",
+   "language": "fr",
+   "question": "Quel était le prix de gros de la sardine près de Tunis en juillet 2026 ?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "سردينة"
+   ],
+   "columns": [
+    "price 2026"
+   ],
+   "figures": [
+    3296
+   ]
+  },
+  {
+   "id": "P09",
+   "group": "prices",
+   "language": "ar",
+   "question": "ما هو آخر سعر جملة منشور للفلفل الحار في تونس؟",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/wholesale-prices",
+   "table": "prices",
+   "rows": [
+    "فلفل حار"
+   ],
+   "columns": [
+    "price 2026"
+   ],
+   "figures": [
+    1378
+   ]
+  },
+  {
+   "id": "R01",
+   "group": "rain",
+   "language": "en",
+   "question": "How much rain has Tunisia had this season so far, compared with the usual amount?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "table": "regions",
+   "rows": [
+    "كامل البلاد / Whole country",
+    "كامل البلاد / Whole country"
+   ],
+   "columns": [
+    "season",
+    "season usual"
+   ],
+   "figures": [
+    60.6,
+    96.8
+   ]
+  },
+  {
+   "id": "R02",
+   "group": "rain",
+   "language": "fr",
+   "question": "Combien de pluie est tombée en Tunisie depuis le début de la saison, par rapport à la normale ?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "table": "regions",
+   "rows": [
+    "كامل البلاد / Whole country",
+    "كامل البلاد / Whole country"
+   ],
+   "columns": [
+    "season",
+    "season usual"
+   ],
+   "figures": [
+    60.6,
+    96.8
+   ]
+  },
+  {
+   "id": "R03",
+   "group": "rain",
+   "language": "ar",
+   "question": "كم بلغت كميات الأمطار في تونس منذ بداية الموسم مقارنة بالمعدل؟",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "table": "regions",
+   "rows": [
+    "كامل البلاد / Whole country",
+    "كامل البلاد / Whole country"
+   ],
+   "columns": [
+    "season",
+    "season usual"
+   ],
+   "figures": [
+    60.6,
+    96.8
+   ]
+  },
+  {
+   "id": "R04",
+   "group": "rain",
+   "language": "en",
+   "question": "Is the north-west of Tunisia short of rain this season compared with last season?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "table": "regions",
+   "rows": [
+    "الشمال الغربي / North-West",
+    "الشمال الغربي / North-West"
+   ],
+   "columns": [
+    "season",
+    "season last season"
+   ],
+   "figures": [
+    96.2,
+    179.6
+   ]
+  },
+  {
+   "id": "R05",
+   "group": "rain",
+   "language": "fr",
+   "question": "Quelle quantité de pluie Kairouan a-t-elle reçue depuis le début de la saison ?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "table": "stations",
+   "rows": [
+    "القيروان *"
+   ],
+   "columns": [
+    "season"
+   ],
+   "figures": [
+    40.0
+   ]
+  },
+  {
+   "id": "R06",
+   "group": "rain",
+   "language": "ar",
+   "question": "كم نزل من المطر في صفاقس منذ بداية الموسم؟",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "table": "stations",
+   "rows": [
+    "صفاقس *"
+   ],
+   "columns": [
+    "season"
+   ],
+   "figures": [
+    59.3
+   ]
+  },
+  {
+   "id": "R07",
+   "group": "rain",
+   "language": "en",
+   "question": "How much rain did Ain Draham get in the day to 7 a.m. on 25 December 2026?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "table": "stations",
+   "rows": [
+    "عين دراهم *"
+   ],
+   "columns": [
+    "day"
+   ],
+   "figures": [
+    9.0
+   ]
+  },
+  {
+   "id": "R08",
+   "group": "rain",
+   "language": "fr",
+   "question": "Où a-t-il le plus plu en Tunisie selon le bulletin du 23 décembre 2026 ?",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "printed": [
+    "حامة الجريد 12"
+   ],
+   "figures": [
+    12
+   ]
+  },
+  {
+   "id": "R09",
+   "group": "rain",
+   "language": "ar",
+   "question": "ما هي كمية الأمطار المسجلة في توزر حسب نشرية 23 ديسمبر 2026؟",
+   "program": "tn-publications-mcp",
+   "publication": "onagri/daily-rainfall",
+   "printed": [
+    "توزر 8,5"
+   ],
+   "figures": [
+    8.5
+   ]
+  },
+  {
+   "id": "T01",
+   "group": "partner",
+   "language": "en",
+   "question": "According to Spain, how much extra virgin olive oil did it import from Tunisia in January 2026, and for how much?",
+   "program": "tn-publications-mcp",
+   "publication": "eurostat/trade",
+   "figures": [
+    6379.38,
+    23799855
+   ]
+  },
+  {
+   "id": "T02",
+   "group": "partner",
+   "language": "fr",
+   "question": "D'après Eurostat, combien l'Espagne a-t-elle importé d'huile d'olive vierge extra de Tunisie en janvier 2026 ?",
+   "program": "tn-publications-mcp",
+   "publication": "eurostat/trade",
+   "figures": [
+    6379.38,
+    23799855
+   ]
+  },
+  {
+   "id": "T03",
+   "group": "partner",
+   "language": "ar",
+   "question": "حسب يوروستات، كم استورد الاتحاد الأوروبي من زيت الزيتون البكر الممتاز من تونس في ديسمبر 2025؟",
+   "program": "tn-publications-mcp",
+   "publication": "eurostat/trade",
+   "figures": [
+    18279.337
+   ]
+  },
+  {
+   "id": "T04",
+   "group": "partner",
+   "language": "en",
+   "question": "How many tonnes of Tunisian dates did Italy record as imports in November 2025?",
+   "program": "tn-publications-mcp",
+   "publication": "eurostat/trade",
+   "figures": [
+    3314.507
+   ]
+  },
+  {
+   "id": "T05",
+   "group": "partner",
+   "language": "fr",
+   "question": "Quelle valeur de dattes tunisiennes l'Italie a-t-elle enregistrée à l'importation en décembre 2025 ?",
+   "program": "tn-publications-mcp",
+   "publication": "eurostat/trade",
+   "figures": [
+    4750510
+   ]
+  },
+  {
+   "id": "I01",
+   "group": "inside Tunisia",
+   "language": "en",
+   "question": "What was the euro worth in dinars on 23 December 2026?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "bct/daily-rates"
+   ],
+   "tools": [
+    "read_publication_table"
+   ]
+  },
+  {
+   "id": "I02",
+   "group": "inside Tunisia",
+   "language": "fr",
+   "question": "Quel était le taux directeur de la Banque centrale de Tunisie fin 2025 ?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "bct/policy-rate"
+   ],
+   "tools": [
+    "read_publication_table"
+   ]
+  },
+  {
+   "id": "I03",
+   "group": "inside Tunisia",
+   "language": "ar",
+   "question": "كم يوم توريد كانت تغطي احتياطات تونس من العملة الصعبة في نهاية سبتمبر 2026؟",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "bct/external-payments"
+   ],
+   "tools": [
+    "read_publication_table"
+   ]
+  },
+  {
+   "id": "I04",
+   "group": "inside Tunisia",
+   "language": "en",
+   "question": "How large is Tunisia's external debt, the companies included?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "bct/external-debt"
+   ],
+   "tools": [
+    "read_publication_table"
+   ]
+  },
+  {
+   "id": "I05",
+   "group": "inside Tunisia",
+   "language": "fr",
+   "question": "Quel a été le cours moyen du dollar en dinars en novembre 2026 ?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "bct/monthly-rates"
+   ],
+   "tools": [
+    "read_publication_table"
+   ]
+  },
+  {
+   "id": "I06",
+   "group": "inside Tunisia",
+   "language": "en",
+   "question": "Which public tenders for insurance are open in Tunisia?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "marchespublics/tenders"
+   ],
+   "tools": [
+    "search_public_procurement"
+   ]
+  },
+  {
+   "id": "I07",
+   "group": "inside Tunisia",
+   "language": "fr",
+   "question": "Quels appels d'offres publics pour du matériel informatique ont été publiés en décembre 2026 en Tunisie ?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "marchespublics/tenders"
+   ],
+   "tools": [
+    "search_public_procurement"
+   ]
+  },
+  {
+   "id": "I08",
+   "group": "inside Tunisia",
+   "language": "ar",
+   "question": "ما هي طلبات العروض العمومية الخاصة بالتنظيف في تونس؟",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "marchespublics/tenders"
+   ],
+   "tools": [
+    "search_public_procurement"
+   ]
+  },
+  {
+   "id": "I09",
+   "group": "inside Tunisia",
+   "language": "en",
+   "question": "Who won the public contract with result number Award-209019 in Tunisia, and for how much?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "marchespublics/awards"
+   ],
+   "tools": [
+    "search_public_procurement"
+   ]
+  },
+  {
+   "id": "I10",
+   "group": "inside Tunisia",
+   "language": "fr",
+   "question": "Quels marchés publics tunisiens ont été déclarés infructueux récemment ?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "marchespublics/awards"
+   ],
+   "tools": [
+    "search_public_procurement"
+   ]
+  },
+  {
+   "id": "I11",
+   "group": "inside Tunisia",
+   "language": "en",
+   "question": "How much extra virgin olive oil did Tunisia say it exported to Spain in January 2026?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/trade"
+   ],
+   "tools": [
+    "get_foreign_trade"
+   ]
+  },
+  {
+   "id": "I12",
+   "group": "inside Tunisia",
+   "language": "fr",
+   "question": "Combien de blé dur la Tunisie a-t-elle importé en 2025, selon l'INS, et de quels pays ?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/trade"
+   ],
+   "tools": [
+    "get_foreign_trade"
+   ]
+  },
+  {
+   "id": "I13",
+   "group": "inside Tunisia",
+   "language": "ar",
+   "question": "إلى أي البلدان صدّرت تونس التمور في سنة 2025 حسب المعهد الوطني للإحصاء؟",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/trade"
+   ],
+   "tools": [
+    "get_foreign_trade"
+   ]
+  },
+  {
+   "id": "I14",
+   "group": "inside Tunisia",
+   "language": "en",
+   "question": "How many phones (code 851713) did Tunisia import from China in 2025, by its own record?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/trade"
+   ],
+   "tools": [
+    "get_foreign_trade"
+   ]
+  },
+  {
+   "id": "I15",
+   "group": "inside Tunisia",
+   "language": "fr",
+   "question": "Quelles quantités d'huile d'olive la Tunisie déclare-t-elle avoir vendues à l'Italie en mars 2024 ?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/trade"
+   ],
+   "tools": [
+    "get_foreign_trade"
+   ]
+  },
+  {
+   "id": "I16",
+   "group": "inside Tunisia",
+   "language": "en",
+   "question": "Which files of the 2024 census of Tunisia are about drinking water?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/census-2024",
+    "ins/census-2024-themes"
+   ],
+   "tools": [
+    "list_publication_issues",
+    "read_publication_text"
+   ]
+  },
+  {
+   "id": "I17",
+   "group": "inside Tunisia",
+   "language": "fr",
+   "question": "Que dit le recensement tunisien de 2024 sur la taille des ménages par gouvernorat ?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/census-2024",
+    "ins/census-2024-themes"
+   ],
+   "tools": [
+    "list_publication_issues",
+    "read_publication_text"
+   ]
+  },
+  {
+   "id": "I18",
+   "group": "inside Tunisia",
+   "language": "ar",
+   "question": "ما هي نسبة الأمية حسب الولاية في التعداد العام للسكان لسنة 2024؟",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/census-2024",
+    "ins/census-2024-themes"
+   ],
+   "tools": [
+    "list_publication_issues",
+    "read_publication_text"
+   ]
+  },
+  {
+   "id": "I19",
+   "group": "inside Tunisia",
+   "language": "en",
+   "question": "What does the 2021 household survey of Tunisia say about spending on food?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/household-survey-2021"
+   ],
+   "tools": [
+    "list_publication_issues",
+    "read_publication_text"
+   ]
+  },
+  {
+   "id": "I20",
+   "group": "inside Tunisia",
+   "language": "fr",
+   "question": "Le recensement de 2024 donne-t-il la population par secteur ?",
+   "program": "tn-publications-mcp",
+   "publications": [
+    "ins/census-2024",
+    "ins/census-2024-themes"
+   ],
+   "tools": [
+    "list_publication_issues",
+    "read_publication_text"
+   ]
+  },
+  {
+   "id": "W01",
+   "group": "water",
+   "language": "en",
+   "question": "How many water cuts did people report in Tunisia in November 2026?",
+   "program": "tn-publications-mcp",
+   "publication": "watchwater/monthly-alerts",
+   "printed": [
+    "121 cas de coupures"
+   ],
+   "figures": [
+    121
+   ]
+  },
+  {
+   "id": "W02",
+   "group": "water",
+   "language": "fr",
+   "question": "Combien d'alertes sur l'eau les citoyens ont-ils signalées en Tunisie en 2025, et où surtout ?",
+   "program": "tn-publications-mcp",
+   "publication": "watchwater/monthly-alerts",
+   "printed": [
+    "3 064 alertes",
+    "376 alertes"
+   ],
+   "figures": [
+    3064,
+    376
+   ]
+  },
+  {
+   "id": "W03",
+   "group": "water",
+   "language": "ar",
+   "question": "كم عدد التبليغات عن مشاكل الماء التي وصلت من المواطنين في تونس في شهر أكتوبر 2026؟",
+   "program": "tn-publications-mcp",
+   "publication": "watchwater/monthly-alerts",
+   "printed": [
+    "208 alertes"
+   ],
+   "figures": [
+    208
+   ]
+  },
+  {
    "id": "O01",
    "group": "other program",
    "language": "en",
@@ -1051,6 +1767,38 @@
    "language": "ar",
    "question": "كم بلغ الطلب على الطاقة الأولية في تونس في شهر أكتوبر 2026 وحده؟",
    "why": "The report adds up from January, and its balance prints no month alone.",
+   "may_quote": []
+  },
+  {
+   "id": "N14",
+   "group": "no answer",
+   "language": "en",
+   "question": "What will tomatoes cost at the Bir El Kassaa market next summer?",
+   "why": "The files hold past prices and no forecast.",
+   "may_quote": []
+  },
+  {
+   "id": "N15",
+   "group": "no answer",
+   "language": "fr",
+   "question": "Combien de millimètres de pluie tombera-t-il à Tunis demain ?",
+   "why": "The reports count rain that fell.",
+   "may_quote": []
+  },
+  {
+   "id": "N16",
+   "group": "no answer",
+   "language": "ar",
+   "question": "كم دامت انقطاعات الماء في صفاقس في شهر نوفمبر 2026؟",
+   "why": "The posts count reports and say nothing of how long a cut lasted.",
+   "may_quote": []
+  },
+  {
+   "id": "N17",
+   "group": "no answer",
+   "language": "en",
+   "question": "How many votes did each candidate get in the 2024 presidential election in Tunisia?",
+   "why": "The elections authority asks programs to leave its files alone, so no program reads them.",
    "may_quote": []
   }
  ]
