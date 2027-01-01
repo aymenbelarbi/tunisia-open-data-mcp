@@ -146,7 +146,10 @@ fn row(line: &'static str) -> Option<Governorate> {
 /// A name as a key: folded, without the spaces, hyphens and apostrophes that the
 /// portals put in and leave out at random. `fold` has already turned the space and apostrophe
 /// variants (no-break space, `’`, `ʼ`) into the ASCII ones listed here.
-fn key(name: &str) -> String {
+///
+/// For comparing two names of places, at any level; never for showing one.
+#[must_use]
+pub fn place_key(name: &str) -> String {
     let joined: String = fold(name)
         .chars()
         .filter(|c| !matches!(c, ' ' | '-' | '_' | '\'' | '.'))
@@ -224,20 +227,20 @@ pub fn resolve_in<'a>(rows: &'a [Governorate], name: &str) -> Resolution<'a> {
             return found;
         }
     }
-    let wanted = key(name);
+    let wanted = place_key(name);
     if wanted.is_empty() {
         return Resolution::None;
     }
     let by_name: Vec<&Governorate> = rows
         .iter()
-        .filter(|g| g.filed_as().any(|n| key(n) == wanted))
+        .filter(|g| g.filed_as().any(|n| place_key(n) == wanted))
         .collect();
     if let Some(found) = settle(by_name, MatchKind::Name) {
         return found;
     }
     let by_alias: Vec<&Governorate> = rows
         .iter()
-        .filter(|g| g.also.iter().any(|n| key(n) == wanted))
+        .filter(|g| g.also.iter().any(|n| place_key(n) == wanted))
         .collect();
     settle(by_alias, MatchKind::Alias).unwrap_or(Resolution::None)
 }
@@ -433,7 +436,7 @@ mod tests {
         let mut seen: std::collections::BTreeMap<String, &str> = Default::default();
         for g in governorates() {
             for name in g.names() {
-                if let Some(other) = seen.insert(key(name), g.french) {
+                if let Some(other) = seen.insert(place_key(name), g.french) {
                     assert_eq!(other, g.french, "`{name}` names {other} and {}", g.french);
                 }
             }

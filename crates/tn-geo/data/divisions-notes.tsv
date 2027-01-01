@@ -1,0 +1,44 @@
+# What the census table does not say about a delegation: the decree that created it, where it
+# was taken from, and the full name of one the workbook cuts short.
+#
+# Kept by hand. Each row was read in the source it names; docs/07-reference/GEO-RECON-2027-01.md
+# has the record of each reading. Loaded with divisions.tsv by crates/tn-geo/src/divisions.rs.
+#
+# decree rows
+#   `created`, code, decree number, date of signature, official gazette issue and page,
+#   delegations its area came from (`;` between two), and what shows that
+#   The seven decrees amend decree 96-543 of 1 April 1996. None names the delegation a new one
+#   was taken from, so the last column says what the link rests on:
+#     order    an order of the interior minister restates a shorter sector list for the older
+#              delegation and lists the new one beside it
+#     title    the title of such an order names both; its text was not read
+#     lists    the new delegation's sectors were listed under the older one in the institute's
+#              2012 code book
+#   A delegation with no `created` row was in the 2012 list already.
+#
+# name rows
+#   `name`, code, language (`fr` or `ar`), full name, source of the full name
+#     ins-regions   the institute's region dimension, fixtures/ins/dimension_regions.xml
+#     order-2005    title of the interior minister's order of 28 March 2005 on the areas of the
+#                   delegations of Sousse Riadh and this one, official gazette index
+created	4363	2015-220	2015-05-21	no. 43 of 2015-05-29, p. 1409	4361	title
+created	6162	2015-240	2015-06-01	no. 44 of 2015-06-02, p. 1430	6155	lists
+created	6163	2015-240	2015-06-01	no. 44 of 2015-06-02, p. 1430	6161	lists
+created	5161	2015-1517	2015-10-20	no. 86 of 2015-10-27, pp. 3011-3012	5160	lists
+created	6357	2015-1517	2015-10-20	no. 86 of 2015-10-27, pp. 3011-3012	6356	lists
+created	4162	2016-487	2016-04-11	no. 31 of 2016-04-15, p. 1384	4155	order
+created	4163	2016-487	2016-04-11	no. 31 of 2016-04-15, p. 1384	4159	order
+created	6256	2016-487	2016-04-11	no. 31 of 2016-04-15, p. 1384	6252	order
+created	2362	2016-1103	2016-08-23	no. 71 of 2016-08-30, p. 3056	2353	lists
+created	5358	2017-822	2017-07-18	no. 58 of 2017-07-21, pp. 2368-2369	5353	lists
+created	4364	2020-367	2020-06-16	no. 57 of 2020-06-19, pp. 1476-1477	4351;4352	order
+created	5162	2020-367	2020-06-16	no. 57 of 2020-06-19, pp. 1476-1477	5155	order
+created	5163	2020-367	2020-06-16	no. 57 of 2020-06-19, pp. 1476-1477	5157	order
+created	3362	2020-367	2020-06-16	no. 57 of 2020-06-19, pp. 1476-1477	3351	order
+created	3363	2020-367	2020-06-16	no. 57 of 2020-06-19, pp. 1476-1477	3361	order
+name	1356	fr	Bou Mhel El Bassatine	ins-regions
+name	1552	fr	Dar Châabane El Fehri	ins-regions
+name	3154	fr	Sousse Sidi Abdelhamid	ins-regions
+name	3166	fr	Zaouia - Ksiba - Thrayet	ins-regions
+name	3263	fr	Sayada-Lamta Bou-Hjar	ins-regions
+name	3166	ar	الزاوية - القصيبة - الثريات	order-2005

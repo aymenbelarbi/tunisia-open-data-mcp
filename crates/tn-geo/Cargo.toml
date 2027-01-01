@@ -1,0 +1,37 @@
+[package]
+name = "tn-geo"
+description = "Geography of Tunisia without a network: coordinates, distance, the areas that contain a point, and the recorded reference data behind them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+# The distance along the WGS 84 ellipsoid (ADR-0033).
+geographiclib-rs.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+# For the one number grammar and the one folding of names. No protocol type is named here:
+# `the_domain_modules_never_name_rmcp` holds that.
+tn-mcp-common.workspace = true
+
+# The programs under `examples/` read a publisher's file and write a table under `data/`. Their
+# parsers are development dependencies, so no shipped program links them.
+[dev-dependencies]
+calamine.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+zip.workspace = true
+
+[[example]]
+name = "pack_areas"
+test = true
+
+[[example]]
+name = "record_divisions"
+test = true
+
+[lints]
+workspace = true

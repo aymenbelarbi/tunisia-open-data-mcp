@@ -1,0 +1,2403 @@
+# The governorates, delegations and sectors of Tunisia, as the census of 2024 lists them.
+#
+# Written by crates/tn-geo/examples/record_divisions.rs. Do not edit by hand: that program
+# rebuilds this file byte for byte. Dates, decrees and full names are in divisions-notes.tsv.
+#
+# title        Population par secteur, âge et sexe (workbook of the census results)
+# publisher    Institut National de la Statistique
+# address      https://www.ins.tn/sites/default/files-ftp3/files/2025-05/Population_Secteur_Age_Sexe_Dynamique.xlsx
+# edition      RGPH 2024 (general census of population and housing, 2024)
+# retrieved    2026-12-25
+# terms        https://www.ins.tn/conditions-utilisation, read 2026-12-19, quoted in
+#              crates/tn-mcp-common/data/gazetteer-governorates.tsv
+# sha256       70f8f9f872862d6947d08fc1b2775c66cf6b4d114a55f68092e7a4ce70d5d9ae
+# steps        one row per code; spaces at the ends of names removed; population summed
+#              over age and sex, and over the units below
+# as published names are not corrected: five French delegation names are cut at 20
+#              characters and capitals are irregular
+# columns      code, French name, Arabic name, population, district (governorates only)
+11	Tunis	تونس	1075306	2
+1151	Carthage	قرطاج	22203	
+115151	Sidi bou said	سيدي بوسعيد	2368	
+115152	Amilcar	أميلكار	2620	
+115153	Carthage byrsa	قرطاج بيرصا	4191	
+115154	Carthage plage	قرطاج الشاطىء	3034	
+115155	Le jasmin	الياسمينة	5023	
+115156	Cite mohamed ali	حي محمد علي	4967	
+1152	La medina	المدينة	17376	
+115251	La medina	المدينة	2386	
+115252	El hafsia	الحفصية	2417	
+115253	Bab benat	باب البنات	983	
+115254	Souk el nhes	سوق النحاس	1600	
+115255	El assouak	الأسواق	654	
+115256	Bab mnara	باب المنارة	2528	
+115257	Tourbet el bey	تربة الباي	1716	
+115258	El zraria	الزرارعية	1238	
+115259	Sidi ali azouz	سيدي علي عزوز	802	
+115260	El taoufik	التوفيق	454	
+115261	El sabaghine	الصباغين	1559	
+115262	Sidi boumendil	سيدي بومنديل	1039	
+1153	Bab el bhar	باب البحر	30322	
+115351	Bab el bhar	باب البحر	3317	
+115352	Les jardins	الحدائق	4832	
+115353	Lac de tunis	بحيرة تونس	4668	
+115354	Mongi slim	المنجي سليم	3426	
+115355	Habib thameur	الحبيب ثامر	2447	
+115356	Taieb el m'hiri	الطيب المهيري	1762	
+115357	Hedi chaker	الهادي شاكر	5860	
+115358	Sidi el bahri	سيدي البحري	4010	
+1154	Bab souika	باب سويقة	25142	
+115451	Tronja	ترنجة	2489	
+115452	Bab el khadra	باب الخضراء	3067	
+115453	Bab saadoun	باب سعدون	2263	
+115454	Borj zouara	برج زوارة	2354	
+115455	Bab el assel	باب العسل	2906	
+115456	El halfaouine	الحلفاوين	2662	
+115457	Bab souika	باب سويقة	2056	
+115458	Bab sidi abdessalem	باب سيدي عبد السلام	1879	
+115459	Zaouiet el bekria	الزاوية البكرية	1693	
+115460	Hammam el rmimi	حمام الرميمي	2123	
+115461	Sidi djebali	سيدي الجبالي	1650	
+1155	El omrane	العمران	37678	
+115551	El omrane	العمران	3637	
+115552	Djebel el ahmar	الجبل الأحمر	3484	
+115553	Cite des oliviers	حي الزياتين	9876	
+115554	Ras tabia	رأس الطابية	9187	
+115555	Bir atig	بئر عتيق	7467	
+115556	Oued el sebai	وادي السبعي	4027	
+1156	El omrane superieur	العمران الاعلى	57993	
+115651	Cite ibn khaldoun i	حي بن خلدون الأول	7158	
+115652	El romana	الرمانة	3759	
+115653	Cite ibn khaldoun ii	حي بن خلدون الثاني	6910	
+115654	Cite ibn khaldoun vi	حي بن خلدون السادس	3574	
+115655	Cite el intilaka	حي الإنطلاقة	10902	
+115656	El omrane superieur	العمران الأعلى	6061	
+115657	El nassim	النسيم	7531	
+115658	Ahmed tlili	أحمد التليلي	6320	
+115659	Es-sadique	الصديق	5778	
+1157	Ettahrir	التحرير	19679	
+115751	Ettahrir (1)	التحرير الأول	4405	
+115752	Ettahrir (2)	التحرير الثاني	3705	
+115753	Ettahrir (3)	التحرير الثالث	3379	
+115754	Ettahrirsuerieur	التحرير العلوي	3943	
+115755	El hadika	الحديقة	4247	
+1158	El menzah	المنزه	40738	
+115851	1er juin	غرة جوان	4531	
+115852	El menzah	المنزه	4710	
+115853	El fath	الفتح	11423	
+115854	El manar	المنار	14410	
+115855	El manar (1)	المنار1	5664	
+1159	Cite el khadhra	حي الخضراء	30345	
+115951	Cite el khadra	حي الخضراء	5775	
+115952	Cite jardin	حي الحدائق	1657	
+115953	Ech-charguia	الشرقية	235	
+115954	Khereiddine pacha	خير الدين باشا	2140	
+115955	Ali belhouane	علي البلهوان	6105	
+115956	Farhat hached	فرحات حشاد	9227	
+115957	El bouhaira	البحيرة	2834	
+115958	Hay es salem	حي السلام	2372	
+1160	Le bardo	باردو	68799	
+116051	Le bardo	باردو	6021	
+116052	Le bardo nord	باردو الشمالي	4545	
+116053	Le bardo sud	باردو الجنوبي	3301	
+116054	El hadika	الحديقة	2451	
+116055	Bou-choucha	بوشوشة	4886	
+116056	Bonne residence	الإقامة الطيبة	2469	
+116057	Khaznadar	خزندار	7870	
+116058	El fath	الفتح	6014	
+116059	Ksar-said	قصر السعيد	5137	
+116060	Ksar-said ii	قصر السعيد الثاني	5824	
+116061	El bassatine	البساتين	4503	
+116062	Es-saada	السعادة	6147	
+116063	Ksar-el bortal	قصر البرطال	7052	
+116064	Ibn sina	إبن سيناء	2579	
+1161	Sijoumi	السيجومي	28387	
+116151	Cite helel	حي هلال	8067	
+116152	Ali belhouane - ( essijoumi )	علي البلهوان – ( السيجومي )	2454	
+116153	En-najah	النجاح	5954	
+116154	Cite des martyrs	حي الشهداء	4707	
+116155	Bir anniba	بئر عنيبة	2560	
+116156	Mellassine	الملاسين	4645	
+1162	Ezzouhour-tunis	الزهور - تونس	35484	
+116251	Ezzouhour	الزهور	5273	
+116252	Ezzouhour iv	الزهور الرابع	4478	
+116253	Es-saada	السعادة	3741	
+116254	Es-soumrane	السمران	6424	
+116255	Cite tayarane	حي الطيران	6460	
+116256	Bach-hamba	باش حانبة	9108	
+1163	El hrairia	الحرائرية	118229	
+116351	El-hrairia	الحرايرية	10143	
+116352	Ezzouhour v	الزهور الخامس	9051	
+116353	El akba	العقبة	10423	
+116354	El akba superieur	العقبة العليا	18441	
+116355	Ghedir el golla	غدير القلة	20792	
+116356	El antit	العنتيت	5103	
+116357	El foula	الفلة	7934	
+116358	Tarak ibn ziad	طارق بن زياد	13992	
+116359	Ezzahrouni	الزهروني	22350	
+1164	Sidi hassine	سيدي حسين	129888	
+116451	Borj-chakir	برج شاكير	24197	
+116452	Sidi hassine	سيدي حسين	9981	
+116453	El jaiara	الجيارة	23080	
+116454	Attar	عطار	9277	
+116455	20 mars	20مارس	10931	
+116456	Byrine	بيرين	9794	
+116457	Meghiret inzel	مغيرة إنزال	10950	
+116458	25 juillet	25جويلية	12161	
+116459	14 janvier	14 جانفي	19517	
+1165	El ouardia	الوردية	30143	
+116551	El ouardia	الوردية	5202	
+116552	Bou-gatfa	بوقطفة	4390	
+116553	Tahar sfar	الطاهر صفر	3377	
+116554	Cite el izdihar	حي الإزدهار	2897	
+116555	Cite mohamed ali	حي محمد علي	7274	
+116556	Sidi belhassen	سيدي بلحسن	7003	
+1166	El kabaria	الكبارية	83856	
+116651	El kabaria (1)	الكبارية 1	7048	
+116652	El kabaria (2)	الكبارية 2	3919	
+116653	El kabaria (3)	الكبارية 3	7392	
+116654	El kabaria (4)	الكبارية 4	12042	
+116655	Cite ennour	حي النور	10831	
+116656	Ibn sina 1	إبن سينا 1	10301	
+116657	Ibn sina 2	إبن سينا 2	15280	
+116658	El mourouj (2)	المروج 2	17043	
+1167	Sidi el bechir	سيدي البشير	25044	
+116751	Sidi el bechir	سيدي البشير	4855	
+116752	Sidi mansour	سيدي منصور	3991	
+116753	Maakel ezzaim	معقل الزعيم	3119	
+116754	Farhat hached - ( sidi el bechir )	فرحات حشاد –( سيدي البشير )	4930	
+116755	Abulkacem ech-chebbi	أبو القاسم الشابي	2169	
+116756	Saida manoubia	السيدة المنوبية	5980	
+1168	Djebel djelloud	جبل الجلود	24183	
+116851	Sidi fathallah	سيدي فتح الله	3741	
+116852	Ali bach-hamba	علي باش حانبة	2122	
+116853	El garjouma	القرجومة	5095	
+116854	Cite el fath	حي الفتح	8206	
+116855	Es-sebkha	السبخاء	342	
+116856	El afrane	الأفران	1605	
+116857	Djebel djeloud	جبل الجلود	3072	
+1169	La goulette	حلق الوادي	48382	
+116951	La goulette	حلق الوادي	3604	
+116952	La goulette casino	حلق الوادي كازينو	4447	
+116953	Kheireddine	خير الدين	3254	
+116954	Taieb mhiri	الطيب المهيري	32756	
+116955	Cite essalama	حي السلامة	4321	
+1170	Le kram	الكرم	88302	
+117051	Le kram est	الكرم الشرقي	6555	
+117052	Erriadh	الرياض	17867	
+117053	El bouhaira	البحيرة	20652	
+117054	Sidi fredj	سيدي فرج	20038	
+117055	Le kram ouest	الكرم الغربي	10446	
+117056	Sidi amor	سيدي عمر	5770	
+117057	Bir el helou	البئر الحلو	6974	
+1171	La marsa	المرسى	113133	
+117151	La marsa plage	المرسى الشاطئ	6614	
+117152	La marsa medina	المرسى المدينة	15015	
+117153	La marsa hadayek	المرسى الحدائق	7611	
+117154	La marsa erriadh	المرسى الرياض	6303	
+117155	Er-rmila	الرميلة	13277	
+117156	La marsa el montazeh	المرسى المنتزه	5876	
+117157	Gammarth	قمرت	11486	
+117158	Gammarth_superieur	قمرت  العليا	4285	
+117159	Sidi daoued	سيدي داود	7905	
+117160	El bahr el azrak	البحر الأزرق	34761	
+12	Ariana	أريانة	668552	2
+1251	Ariana ville	اريانةالمدينة	109693	
+125151	Nouvel ariana	أريانة الجديدة	5288	
+125152	Ariana superieur	أريانة العليا	20297	
+125153	Ariana ville	أريانة المدينة	10491	
+125154	El menzah v	المنزه الخامس	7097	
+125155	El menzah vi	المنزه السادس	5425	
+125156	Etaamir	التعمير	12005	
+125157	Yasmina	الياسمينة	8810	
+125158	Ennasr 1	النصر 1	21269	
+125159	Ennasr 2	النصر 2	19011	
+1252	Soukra	سكرة	159862	
+125251	Soukra	سكرة	26744	
+125252	Dar fadhal	دار فضال	28155	
+125253	El bousten	البستان	13782	
+125254	Chotrana	شطرانة	16454	
+125255	Borj el ouzir	برج الوزير	15406	
+125256	Ennasim	النسيم	34219	
+125257	Etaamir kamesse	التعمير الخامس	25102	
+1253	Raoued	روّاد	141471	
+125351	Jaafer	جعفر	18826	
+125352	Enkhilet	النخيلات	13051	
+125353	El medina el fadhila	المدينة الفاضلة	31126	
+125354	El ghazala	الغزالة	15958	
+125355	Raoued	رواد	39847	
+125356	Bourj ettouil	برج الطويل	9261	
+125357	Sidi amor bou khtioua	سيدي عمر بوخطيوة	13402	
+1254	Kalaat el andalous	قلعة الأندلس	32520	
+125451	Kalaat el andalous est	قلعة الاندلس الشرقية	8456	
+125452	Kalaat el andalous ouest	قلعة الاندلس الغربية	13039	
+125453	Pont de bizerte	قنطرة بنزرت	3742	
+125454	Bou hanach	بوحنش	3259	
+125455	El hessiane	الحسيان	1947	
+125456	Ennahli	النحلي	2077	
+1255	Sidi thabet	سيدي ثابت	29546	
+125551	Sidi thabet	سيدي ثابت	7651	
+125552	Bejaoua	بجاوة	3801	
+125553	Mongi slim	المنجي سليم	5826	
+125554	Cebalet ben ammar	سبالة بن عمار	8509	
+125555	Charfeche	شرفش	3759	
+1256	Cite ettadhamen	حي التضامن	79133	
+125651	Ettadhamen	التضامن	11808	
+125652	Ibn khaldoun	ابن خلدون	5211	
+125653	9 avril	9أفريل	12028	
+125654	18 janvier	18جانفي	12524	
+125655	2 mars	2مارس	10653	
+125656	El mongi slim	المنجي سليم	4938	
+125657	Ettadhamen 4	التضامن 4	9589	
+125658	Abulkassem ech-chebbi	ابو القاسم الشابي	6945	
+125659	Khaireddine pacha	خير الدين باشا	5437	
+1257	El mnihla	المنيهلة	116327	
+125751	Mnihla	المنيهلة	20342	
+125752	Errafaha	الرفاهة	34415	
+125753	En-nasr	النصر	19182	
+125754	El basstine	البساتين	20684	
+125755	15 octobre	15أكتوبر	21704	
+13	Ben arous	بن عروس	722828	2
+1351	Ben arous	بن عروس	29170	
+135151	Ben arous est	بن عروس الشرقية	5718	
+135152	Cite ibn arafa	حي ابن عرفة	2067	
+135153	El mehiri	المهيري	4720	
+135154	Ben arous ouest	بن عروس الغربية	8597	
+135155	Sidi ben arous	سيدي بن عروس	4410	
+135156	Cite el iskane	حي الاسكان	3658	
+1352	La nouvelle medina	المدينة الجديدة	60401	
+135251	La nouvelle medina(1)	المدينة الجديدة  1	3421	
+135252	La nouvelle medina(2)	المدينة الجديدة 2	4098	
+135253	Sidi mosbah	سيدي مصباح	13161	
+135254	El yasminet	الياسمينات	20519	
+135255	Errabta	الرابطة	19202	
+1353	El mourouj	المروج	121712	
+135351	El mourouj (1)	المروج 1	11490	
+135352	El mourouj (3)	المروج 3	21619	
+135353	El mourouj (4)	المروج 4	17826	
+135354	El mourouj (5)	المروج 5	45299	
+135355	Bir kassaa	بئر القصعة	7182	
+135356	Farhat hached	فرحات حشاد	18296	
+1354	Hammam lif	حمام  الأنف	41738	
+135451	Hammam lif ville	حمام الانف المدينة	4452	
+135452	Hammem lif ville 2	حمام الانف المدينة 2	3918	
+135453	Hammem lif bou kornine	حمام الانف بوقرنين	7087	
+135454	Farhat hached	فرحات حشاد	4280	
+135455	Hammam lif el malaab	حمام الانف الملعب	9272	
+135456	Cite mohamed ali	حي محمد علي	12729	
+1355	Hammam chott	حمام الشط	34341	
+135551	Bir el bey	بئر الباي	9335	
+135552	Borj cedria	برج السدرية	15734	
+135553	Hammem chatt	حمام الشط	9272	
+1356	Bou mhel el bassatin	بومهل البساتين	50817	
+135651	Bou mhel	بومهل	11061	
+135652	El bassatine	البساتين	18220	
+135653	Chela	شالة	8451	
+135654	El bassatine el gharbya	البساتين الغربية	13085	
+1357	Ezzahra	الزهراء	35241	
+135751	Ez-zahra ville	الزهراء المدينة	6243	
+135752	Cite el habib	حي الحبيب	10829	
+135753	18 janvier	18جانفي	6121	
+135754	Borj el louzir	برج الوزير	12048	
+1358	Rades	رادس	63042	
+135851	Rades ville	رادس المدينة	6083	
+135852	Rades mellaha	رادس الملاحة	3516	
+135853	Taieb mehiri	الطيب المهيري	19886	
+135854	Rades remada	رادس رمادة	8122	
+135855	Mongi slim	المنجي سليم	2481	
+135856	Rades foret	رادس الغابة	6064	
+135857	Rades meliane	رادس مليان	12013	
+135858	Noubou	نوبو	4877	
+1359	Megrine	مقرين	25863	
+135951	Megrine superieure	مقرين العليا	4260	
+135952	Megrine riadh	مقرين الرياض	2897	
+135953	Jawhara	جوهرة	3066	
+135954	Menzel mabrouk	منزل مبروك	2743	
+135955	Megrine chaker	مقرين شاكر	3999	
+135956	Megrine chaker(2)	مقرين شاكر2	5276	
+135957	Sidi rezig	سيدي رزيق	2640	
+135958	Sidi rezig (2)	سيدي رزيق 2	982	
+1360	Mohamedia	المحمدية	84465	
+136051	Mohamedia	المحمدية	22393	
+136052	Mongi selim	المنجي سليم	23399	
+136053	Cite es-saada	حي السعادة	18340	
+136054	Cite el nassim	حي النسيم	17617	
+136055	Sidi frej	سيدي فرج	2716	
+1361	Fouchana	فوشانة	100868	
+136151	Fouchana	فوشانة	17606	
+136152	Cite el mostakbel	حي المستقبل	10552	
+136153	El hidhab	الهضاب	29103	
+136154	El mghira	المغيرة	9222	
+136155	Naassen	نعسان	21433	
+136156	Chebeda	شبدّة	6121	
+136157	Douar elhouch	دوار الحوش	6831	
+1362	Mornag	مرناق	75170	
+136251	Mornag	مرناق	12286	
+136252	Mornag ouest	مرناق الغربية	12675	
+136253	Khelidia	الخليدية	5332	
+136254	Ez-zaouia	الزاوية	8439	
+136255	Djebel ressas	جبل الرصاص	4500	
+136256	Sidi salem el garsi	سيدي سالم القارصي	1024	
+136257	Kabouti	الكبوطي	2542	
+136258	Ain rekad	عين رقاد	1214	
+136259	El gounna	القنة	1478	
+136260	Sidi saad	سيدي سعد	5466	
+136261	Essalem	السلام	6926	
+136262	Errisala	الرسالة	5344	
+136263	Oudna	أوذنة	4613	
+136264	El kessibi	القصيبي	3331	
+14	Manouba	منوبة	418354	2
+1451	Mannouba	منوبة	62945	
+145151	Manouba	منوبة	13360	
+145152	Manouba centre	منوبة الوسطى	7739	
+145153	Sidi amor	سيدي عمر	16188	
+145154	Den- den	الدندان	7696	
+145155	Ksar - said	قصر سعيد	9366	
+145156	Den - den sud	الدندان الجنوبي	8596	
+1452	Douar hicher	دوار هيشر	88335	
+145251	Douar hicher	دوار هيشر	15619	
+145252	Khaled ibn el oualid	خالد بن الوليد	11366	
+145253	Cite er- riadh	حي الرياض	17406	
+145254	Cite ennassim	حي النسيم	24692	
+145255	Cite ech - chabeb	حي الشباب	19252	
+1453	Oued ellil	وادي الليل	81040	
+145351	Oued ellil	وادي الليل	12393	
+145352	Es saida	السعيدة	7283	
+145353	Er riadh	الرياض	4189	
+145354	Cite el ouerd	حي الورد	12487	
+145355	Ennajet	النجاة	20920	
+145356	Sanhaja	صنهاجة	9555	
+145357	El kobbaa	القباعة	14213	
+1454	Mornaguia	المرناقية	44764	
+145451	Mornaguia	المرناقية	7609	
+145452	20 mars	20 مارس	10157	
+145453	Bouragba	بورقبة	4041	
+145454	Fejja	الفجة	3539	
+145455	Sidi ali el hattab	سيدي علي الحطاب	4243	
+145456	Hmaiem	حميم	5234	
+145457	El bassatine	البساتين	5686	
+145458	Mornaguia nord	المرناقية الشمالية	4255	
+1455	Borj amri	برج العامري	21465	
+145551	Borj el amri	برج العامري	10559	
+145552	Menzel habib	منزل الحبيب	3279	
+145553	Borj ennour	برج النور	3188	
+145554	El moussadine	المساعدين	4439	
+1456	Djedeida	الجديدة	52713	
+145651	Djedaida	الجديدة	17677	
+145652	Djedaida hached	الجديدة حشاد	8661	
+145653	Chaouat	شواط	8412	
+145654	El mansoura	المنصورة	3652	
+145655	Ez - zahra	الزاهرة	12595	
+145656	El habibia	الحبيبية	1716	
+1457	Tebourba	طبربة	46074	
+145751	Tebourba	طبربة	4422	
+145752	El ansarine	الانصارين	1321	
+145753	Edkhila	الدخيلة	3783	
+145754	El mellaha	الملاحة	1114	
+145755	Banlieue de tebourba	أحواز طبربة	16807	
+145756	Er - raja	الرجاء	15734	
+145757	Ech - chouigui	الشويقي	2893	
+1458	El battane	البطان	21018	
+145851	El battane	البطان	10596	
+145852	Borj ettoumi	برج التومي	4337	
+145853	Mehrine	المهرين	3280	
+145854	El aroussia	العروسية	2805	
+15	Nabeul	نابل	863172	2
+1551	Nabeul	نابل	72776	
+155151	El asouak	الأسواق	7517	
+155152	Ennour	النور	14468	
+155153	Bir chellouf	بئر شلوف	22366	
+155154	Niapolis	نيابوليس	16128	
+155155	El hadayek	الحدائق	8105	
+155156	Hedi chaker	الهادي شاكر	4192	
+1552	Dar chaabane el fehr	دار شعبان الفهري	51174	
+155251	Dar chaabane	دار شعبان	23931	
+155252	El fehri	الفهري	20383	
+155253	El frinine	الفرينين	3749	
+155254	Amroun	عمرون	3111	
+1553	Beni khiar	بني خيار	47521	
+155351	Beni khiar	بني خيار	25567	
+155352	Diar ben salem	ديار بنسالم	3182	
+155353	El maamoura	المعمورة	9224	
+155354	Somaa	الصمعة	7896	
+155355	Halfa	حلفاء	1652	
+1554	Korba	قربة	74063	
+155451	Beni ayech	بني عياش	4561	
+155452	Garaet sassi	قرعة ساسي	3143	
+155453	Diar el hojaj	ديار الحجاج	5044	
+155454	Korba est	قربة الشرقية	22791	
+155455	Korba ouest	قربة الغربية	20996	
+155456	Tazerka	تازركة	10294	
+155457	Bou - jerida	بوجريدة	4158	
+155458	Boulidine	بوليدين	3076	
+1555	Menzel temime	منزل تميم	72104	
+155551	El ouediane	الوديان	4589	
+155552	Erainine	الرعينين	4511	
+155553	Beni-abdelaziz	بني عبد العزيز	4014	
+155554	Skalba	الصقالبة	10332	
+155555	Ali belhaouene	علي البلهوان	19693	
+155556	Taieb mehiri	الطيب المهيري	16194	
+155557	Menzel horr	منزل حر	6012	
+155558	El asfour	عصفور	3601	
+155559	Lezdine	لزدين	3158	
+1556	El mida	الميدة	29179	
+155651	Tafelloum	تافلون	4639	
+155652	El mida	الميدة	8817	
+155653	Fartouna	فرتونة	5589	
+155654	Oum dhouil	أم ذويل	3710	
+155655	Lebna	لبنة	3243	
+155656	Korchine	القرشيين	3181	
+1557	Kelibia	قليببية	66919	
+155751	Oued el khatf	واد الخطف	3300	
+155752	Melloul	ملول	2311	
+155753	Azmour	أزمور	5293	
+155754	Kelibia est	قليبية الشرقية	33343	
+155755	Kelibia ouest	قليبية الغربية	22672	
+1558	Hammam el guezaz	حمام الأغزاز	17278	
+155851	Hammam el guezaz	حمام الغزاز	8289	
+155852	Dar allouch	دار علوش	5202	
+155853	Haret chouara	حارة الشعراء	1627	
+155854	Ouezdra	وزدرة	2160	
+1559	El haouaria	الهوارية	46080	
+155951	El haouaria nord	الهوارية الجوفية	11937	
+155952	El haouaria sud	الهوارية القبلية	3739	
+155953	Saheb el jebel nord	صاحب الجبل الشمالية	7955	
+155954	Saheb el jebel sud	صاحب الجبل القبلية	5182	
+155955	Bou krim	بوكريم	3896	
+155956	Tazaghrane est	تزغران الشرقية	3173	
+155957	Tazaghrane ouest	تزغران الغربية	5155	
+155958	Zaouiet el megaiez	زاوية المقايز	5043	
+1560	Takelsa	تاكلسة	24805	
+156051	Oued el abid	وادي العبيد	2978	
+156052	Bir ezzit	بئر الزيت	6417	
+156053	El arima	العريمة	4722	
+156054	Takelsa nord	تاكلسة الجوفية	4197	
+156055	Takelsa centre	تاكلسة الوسطى	6491	
+1561	Soliman	سليمان	72220	
+156151	El mraissa	المريسة	4116	
+156152	Ech-cherifet	الشريفات	10718	
+156153	Bou charray	بوشراي	5812	
+156154	Soliman	سليمان	33758	
+156155	Soliman sud	سليمان الجنوبية	17816	
+1562	Menzel bouzelfa	منزل بوزلفة	39839	
+156251	Damous el hajja	داموس الحاجة	3548	
+156252	Errahma	الرحمة	4915	
+156253	Menzel bou zelfa nord	منزل بوزلفة الجوفية	6458	
+156254	Menzel bou zelfa keblia	منزل بوزلفة القبلية	11385	
+156255	Menzel bou zelfa ouest	منزل بوزلفة الغربية	13533	
+1563	Beni khalled	بني خلاد	41935	
+156351	Beni khalled nord	بني خلاد الجوفية	12800	
+156352	Beni khalled sud (toumi)	بني خلاد القبلية	3749	
+156353	Zaouiet djedidi	زاوية الجديدي	7185	
+156354	Kobba el kebira	القبة الكبيرة	4833	
+156355	Bir dressen	بئر دراسن	4626	
+156356	Bni khaled echarkya	بني خلاد الشرقية	8742	
+1564	Grombalia	قرنبالية	75855	
+156451	Fondouk djedid	فندق الجديد	15426	
+156452	Chammes	شماس	6411	
+156453	Nianou	نيانو	5306	
+156454	Turki	تركي	4260	
+156455	Khanguet el hojjej	خنقة الحجاج	5436	
+156456	Grombalia est	قرنبالية الشرقية	20265	
+156457	Grombalia ouest	قرنبالية الغربية	10731	
+156458	Djebel terif	جبل طريف	3979	
+156459	Ain tebournouk	عين طبرنق	4041	
+1565	Bou argoub	بوعرقوب	35243	
+156551	Sidi dhaher	سيدي الظاهر	3275	
+156552	El machrouha	المشروحة	5762	
+156553	Borj hefaied	برج حفيظ	5309	
+156554	Bou argoub jawffia	بوعرقوب الجوفية	11250	
+156555	Bou argoub sud	بوعرقوب القبلية	1788	
+156556	Belli	بلي	4823	
+156557	El kharrouba	الخروبة	3036	
+1566	Hammamet	الحمامات	96181	
+156651	Sidi djedidi	سيدي الجديدي	9455	
+156652	El atrach	الاطرش	3357	
+156653	Bir bou regba	بئر بورقبة	12740	
+156654	Barraket essahel	براكة الساحل	14987	
+156655	Hammamet nord	الحمامات الجوفية	19212	
+156656	Hammamet est	الحمامات الشرقية	15702	
+156657	Hammamet ouest	الحمامات الغربية	8096	
+156658	Mrezga	المرازقة	6952	
+156659	Yasmin hammamet	ياسمين الحمامات	5680	
+16	Zaghouan	زغوان	201065	2
+1651	Zaghouan	زغوان	43813	
+165151	Zaghouan ville	زغوان المدينة	4581	
+165152	Zaghouan nord	زغوان الشمالية	13139	
+165153	Zaghouan sud	زغوان الجنوبية	5678	
+165154	Bir hlima	بئر حليمة	3809	
+165155	Mograne	مقرن	6937	
+165156	Jimla	جيملة	2059	
+165157	El aitha	العيثة	2731	
+165158	Oued erremel	وادي الرمل	2743	
+165159	Oued ezzit	وادي الزيت	2136	
+1652	Ez-zeriba	الزريبة	27849	
+165251	El jouf est	الجوف الشرقية	4978	
+165252	El jouf ouest	الجوف الغربية	2357	
+165253	Ez-zeriba hammam sud	الزريبة الحمام الجنوبية	7229	
+165254	Ez-zriba hammam nord	الزريبة الحمام الشمالية	4773	
+165255	Ez-zeriba village	الزريبة القرية	2923	
+165256	Bou achir	بوعشير	1587	
+165257	Jeradou	جرادو	1372	
+165258	Ain el batria	عين الباطرية	2630	
+1653	Bir mchergua	بئر مشارقة	27283	
+165351	Bir m'chergua	بئر مشارقة	7274	
+165352	Bir m'chergua gare	بئر مشارقة المحطة	2745	
+165353	Daleil el arous	دلائل العروس	1196	
+165354	Smenja	سمنجة	3993	
+165355	Jebel oust	جبل الوسط	6638	
+165356	Ain essafsaf	عين الصفصاف	1510	
+165357	Boucha	بوشة	1076	
+165358	Ain asker	عين عسكر	2851	
+1654	El fahs	الفحص	51214	
+165451	Banlieu d'el fahs	أحواز الفحص	14864	
+165452	Jouguar	جوقار	2264	
+165453	Bir magra	بئر مقرة	1293	
+165454	Oum el abouab	أم الأبواب	1863	
+165455	Ouled ezzouabi	أولاد الزوابي	134	
+165456	El fahs	الفحص	12581	
+165457	Ed-droua	الدروع	2042	
+165458	El ghrifet	الغريفات	3642	
+165459	Bent saidane	بنت سعيدان	1812	
+165460	El amiem nord	العمايم الشمالية	4262	
+165461	El amiem sud	العمايم الجنوبية	3026	
+165462	Oued el khadhra	وادي الخضراء	2489	
+165463	Telil essalhi	تليل الصالحي	942	
+1655	En-nadhour	الناظور	37130	
+165551	En nadhour	الناظور	15651	
+165552	Ain el batthoum	عين البطوم	7820	
+165553	Saouar	صوار	1554	
+165554	Bir chaouch	بئر الشاوش	6442	
+165555	Sougas	سوغاس	5663	
+1656	Saouaf	صواف	13776	
+165651	Saouef est	صواف الشرقية	3797	
+165652	Saouef ouest	صواف الغربية	2828	
+165653	El hamira	الحميرة	2015	
+165654	Deghafla est	الدغافلة الشرقية	3383	
+165655	Deghafla ouest	الدغافلة الغربية	1753	
+17	Bizerte	بنزرت	607388	1
+1751	Bizerte nord	بنزرت الشمالية	85205	
+175151	Hassen nouri	حسن النوري	4531	
+175152	Habib bouguatfa	الحبيب بوقطفة	4084	
+175153	El corniche	الكرنيش	13690	
+175154	La medina	المدينة	3859	
+175155	Cheikh Driss	الشيخ إدريس	1756	
+175156	El canal	القنال	2148	
+175157	Bou baker bakir	بوبكر باكير	2640	
+175158	Ain mariam	عين مريم	7849	
+175159	Habib haddad	الحبيب الحداد	14200	
+175160	El motamar	المؤتمر	9055	
+175161	El hana	الهناء	6420	
+175162	15 octobre	15أكتوبر	14973	
+1752	Zarzouna	جرزونة	25159	
+175251	Zarzouna ouest	جرزونة الغربية	6618	
+175252	Zarzouna est	جرزونة الشرقية	6844	
+175253	Zarzouna nord	جرزونة الشمالية	3598	
+175254	Zarzouna sud	جرزونة الجنوبية	8099	
+1753	Bizerte sud	بنزرت الجنوبية	75669	
+175351	Teskraia	تسكراية	1626	
+175352	Farhat hached	فرحات حشاد	17172	
+175353	Marnissa	مرنيصة	4281	
+175354	Hicher	هيشر	1370	
+175355	Sidi ameur	سيدي عامر	1539	
+175356	Louata	اللواتة	8444	
+175357	Bab mateur	باب ماطر	6913	
+175358	Cite el jala	حي الجلاء	8167	
+175359	El massida	المصيدة	17715	
+175360	Sidi ahmed	سيدي أحمد	8442	
+1754	Sedjnane	سجنان	41119	
+175451	Sedjnane	سجنان	10105	
+175452	El maalia	المعالية	5009	
+175453	El ababssa	العبابسة	2625	
+175454	El hachachna	الحشاشنة	6709	
+175455	Sehabna	السحابنة	3884	
+175456	Sidi Mechreg	سيدي مشرق	3557	
+175457	Amaden	أمادن	4802	
+175458	Mechargua	المشارقة	4428	
+1755	Djoumine	جومين	27896	
+175551	Ouled ghanem	أولاد غانم	4890	
+175552	Essemman	السمان	2393	
+175553	Chenana	الشنانة	3237	
+175554	Tahent	تاهنت	1926	
+175555	Kef ghrab	كاف غراب	1852	
+175556	Berraies	بالرايس	1444	
+175557	Touajnia	الطواجنية	3740	
+175558	Bazina	بازينة	5929	
+175559	Rouaha	رواحة	2485	
+1756	Mateur	ماطر	49316	
+175651	Mateur	ماطر	15313	
+175652	Banlieue de mateur	أحواز ماطر	5495	
+175653	Mateur sud	ماطر الجنوبية	4296	
+175654	Cite en nasr	حي النصر	4612	
+175655	Nefat	نفات	2460	
+175656	Cite essadaka	حي الصداقة	6617	
+175657	Targuellache	ترقلاش	1811	
+175658	Arab majour	عرب ماجور	3529	
+175659	Behaya	بهاية	2491	
+175660	Boumkhila	بومخيلة	2692	
+1757	Ghezala	غزالة	25366	
+175751	Ghezala	غزالة	7560	
+175752	El arab	العرب	1708	
+175753	Dheouaouda	الذواودة	2636	
+175754	Hached	حشاد	3908	
+175755	Ouled el may	أولاد الماي	966	
+175756	Sidi aissa	سيدي عيسى	1969	
+175757	Rakb	ركب	3255	
+175758	Bou jerir	بوجرير	2268	
+175759	Sidi mansour	سيدي منصور	1096	
+1758	Menzel bourguiba	منزل بورقيبة	60356	
+175851	En-najah (1)	النجاح 1	12164	
+175852	Gabtna (1)	قبطنة 1	3155	
+175853	Gabtna (2)	قبطنة 2	5144	
+175854	Cite etthaoura	حي الثورة	8613	
+175855	En -najah (2)	النجاح 2	12431	
+175856	El medina	المدينة	5433	
+175857	Chelagmia	الشلاغمية	7221	
+175858	Cite jardins	حي الحدائق	6195	
+1759	Tinja	تينجة	21995	
+175951	Tinja	تينجة	12128	
+175952	Guengla	قنقلة	7367	
+175953	Ez-zarour	الزعرور	2500	
+1760	Utique	أوتيك	22777	
+176051	Utique	أوتيك	4146	
+176052	Nouvelle utique	أوتيك الجديدة	3911	
+176053	Besbassia	البسباسية	2983	
+176054	El houidh	الحويض	3442	
+176055	El mabtouh	المبطوح	1205	
+176056	Ain ghelal	عين غلال	2827	
+176057	Sidi othman	سيدي عثمان	1263	
+176058	Bach hamba	باش حانبة	3000	
+1761	Ghar el meleh	غار الملح	22267	
+176151	Ghar el meleh	غار الملح	6291	
+176152	Bajou	باجو	4339	
+176153	Aousja	عوسجة	6872	
+176154	Zouaouine	الزواوين	4765	
+1762	Menzel djemil	منزل جميل	57010	
+176251	Menzel djemil est	منزل جميل الشرقية	14947	
+176252	Menzel djemil ouest	منزل جميل الغربية	11502	
+176253	Menzel abderrahmen est	منزل عبد الرحمان الشرقية	14814	
+176254	Menzel abderrahmen ouest	منزل عبد الرحمان الغربية	9278	
+176255	El azib	العزيب	6469	
+1763	El alia	العالية	29322	
+176351	Sidi ali chabab	سيدي علي الشباب	1561	
+176352	El alia nord	العالية الشمالية	11351	
+176353	El alia sud	العالية الجنوبية	10432	
+176354	El khetmine	الختمين	5978	
+1764	Ras djebel	راس الجبل	63931	
+176451	Ras el djebel nord	رأس الجبل الشمالية	21325	
+176452	Ras el djebel sud	رأس الجبل الجنوبية	15320	
+176453	Metline	الماتلين	5842	
+176454	Metline ouest	الماتلين الغربية	5245	
+176455	Sounine	صونين	2450	
+176456	Rafraf	رفراف	11743	
+176457	El garia	القرية	2006	
+21	Beja	باجة	311417	1
+2151	Beja nord	باجة الشمالية	74642	
+215151	Beja	باجة	6308	
+215152	El mzara	المزارة	12893	
+215153	Ksar bardo	قصر باردو	9702	
+215154	Zouabi	الزوابي	6869	
+215155	El manar	المنار	10001	
+215156	El kasba	القصبة	5161	
+215157	Azra	عزرة	3784	
+215158	El ghriria	الغيرية	2859	
+215159	El mounchar	المنشار	4968	
+215160	Ksar mezouar	قصر مزوار	3521	
+215161	Bou hzam	بوحزام	2303	
+215162	En-nakachia	النقاشية	2283	
+215163	El ghraba	الغرابة	1500	
+215164	Ain soltane	عين سلطان	2490	
+2152	Beja sud	باجة الجنوبية	38700	
+215251	Sidi fredj	سيدي فرج	8097	
+215252	El haouari	الهواري	4151	
+215253	El maagoula	المعقولة	9982	
+215254	Hammam siala	حمام سيالة	3183	
+215255	Sidi smail	سيدي إسماعيل	5765	
+215256	Mekhachbia	المخشبية	2023	
+215257	Sidi es-shili	سيدي السهيلي	2777	
+215258	Zouagha	زواغة	1289	
+215259	Mestouta	مستوتة	1433	
+2153	Amdoun	عمدون	21403	
+215351	Zahret medien	زهرة مدين	4703	
+215352	Zahret medien sud	زهرة مدين الجنوبية	3095	
+215353	El fraijia	الفرايجية	1149	
+215354	El ghorfa	الغرفة	666	
+215355	Romadhnia	الرماضنية	797	
+215356	Maghraoua	مغراوة	679	
+215357	Sabah	صباح	1459	
+215358	El mejaless	المجالس	810	
+215359	El hamra	الحمراء	1132	
+215360	Ghozia	غزية	1420	
+215361	Malek	مالك	1589	
+215362	Tarhouni	الطرهوني	1205	
+215363	El goussa	القوسة	1825	
+215364	El djouza	الجوزة	874	
+2154	Nefza	نفزة	47573	
+215451	Nefza est	نفزة الشرقية	4701	
+215452	Nefza ouest	نفزة الغربية	8672	
+215453	Ouachtata	وشتاتة	4943	
+215454	Kap negro	كاب النيقرو	1852	
+215455	Ezzouaraa	الزوارع	3217	
+215456	Bou-zenna	بوزنة	2276	
+215457	Maktaa hadid	مقطع حديد	1121	
+215458	Bellif	بالليف	1553	
+215459	Djebel ediss	جبل الديس	4699	
+215460	Fatnassa	فطناسة	1733	
+215461	Ghayadha	غياضة	1346	
+215462	Zaga	زاقة	2576	
+215463	Tebaba	الطبابة	1250	
+215464	Oued el maaden	وادي المعدن	1869	
+215465	Djamila	الجميلة	4103	
+215466	Dehiret	الظهيرات	1662	
+2155	Teboursouk	تبرسق	21414	
+215551	Teboursouk ville	تبرسق المدينة	2522	
+215552	Ain el karma	عين الكرمة	5581	
+215553	El menchia	المنشية	3899	
+215554	Dougga	دقة	3338	
+215555	Rihana	ريحانة	625	
+215556	Ain el melliti	عين المليتي	1312	
+215557	Fadden es-souk	فدان السوق	1337	
+215558	Ain el hammam	عين الحمام	290	
+215559	Ain djammala	عين جمالة	1211	
+215560	Bir ettouta	بئر التوتة	1299	
+2156	Tibar	تيبار	10538	
+215651	Tibar	تيبار	3699	
+215652	Djebba	دجبة	3468	
+215653	Ain ed-defali	عين الدفالي	1406	
+215654	En-nechima	النشيمة	1965	
+2157	Testour	تستور	35501	
+215751	Testour	تستور	3398	
+215752	Ibn zeydoun	إبن زيدون	4740	
+215753	Cite 26 fevrier	حي 26 فيفري	6307	
+215754	Mezougha	مزوغة	878	
+215755	Zeldou	زلدو	1476	
+215756	Ouled salama	أولاد سلامة	1584	
+215757	Es-slouguia	السلوقية	6709	
+215758	Ain younes	عين يونس	1971	
+215759	Es-sekhira	الصخيرة	1157	
+215760	Oued ezzargua	وادي الزرقاء	5371	
+215761	Sidi abdelaziz	سيدي عبد العزيز	1339	
+215762	Sidi ameur	سيدي عامر	571	
+2158	Goubellat	قبلاط	16767	
+215851	Goubellat	قبلاط	5691	
+215852	El gammarthi	القمرتي	2065	
+215853	Guerram	قرام	1794	
+215854	Dour esmail	دور إسماعيل	1611	
+215855	Bir el euch	بئر العش	1406	
+215856	Kheniguet ed-dahane	خنيقة الدهان	1058	
+215857	Khacheb	خشاب	1640	
+215858	Cheikh el ouediane	شيخ الوديان	1502	
+2159	Medjez el bab	مجاز الباب	44879	
+215951	Medjez el bab ville	مجاز الباب المدينة	1780	
+215952	Medjez el bab sud	مجاز الباب الجنوبية	6828	
+215953	Sidi medien	سيدي مدين	1851	
+215954	El ksar	القصر	1033	
+215955	El heri	الهري	3139	
+215956	Tokaber	توكابر	1301	
+215957	Chaouach	شواش	963	
+215958	Sidi nasr	سيدي نصر	2039	
+215959	Sidi ahmed el jedidi	سيدي أحمد الجديدي	1863	
+215960	El gueriaat	القريعات	2370	
+215961	Hidouss	حيدوس	483	
+215962	El mouatiss	المواطيس	9925	
+215963	Guerich el ouedi	قريش الوادي	1491	
+215964	Sidi erraies	سيدي الرائس	9813	
+22	Jendouba	جندوبة	404352	1
+2251	Jendouba	جندوبة	77342	
+225151	Ezzeghaida	الزغادية	8477	
+225152	Jendouba sud	جندوبة الجنوبية	10260	
+225153	En-nour	النور	13139	
+225154	Es-saada	السعادة	2848	
+225155	El malga	الملقى	9126	
+225156	Ettataouer	التطور	10237	
+225157	Souk es-sebt	سوق السبت	5034	
+225158	El aitha	العيثة	4000	
+225159	Ain karima	عين كريمة	2152	
+225160	Maalla	معلة	1197	
+225161	El-jerif	الجريف	9202	
+225162	El azima	العزيمة	1670	
+2252	Jendouba nord	جندوبة الشمالية	44687	
+225251	El ferdous	الفردوس	12964	
+225252	El hedi ben hassine	الهادي بن حسين	5850	
+225253	Ezzouhour	الزهور	2592	
+225254	El khadhra	الخضراء	2564	
+225255	Es-souani	السواني	3603	
+225256	Bulla-regja	بلاريجيا	4803	
+225257	Zatfoura	زطفورة	4944	
+225258	Chemtou	شمتو	2904	
+225259	Ed-dir	الدير	1999	
+225260	Souk djemaa	سوق الجمعة	2464	
+2253	Bou salem	بوسالم	37100	
+225351	Bou salem nord	بوسالم الشمالية	7850	
+225352	Bou salem sud	بوسالم الجنوبية	4159	
+225353	Erroumani	الروماني	2923	
+225354	El brahmi	البراهمي	3957	
+225355	El marja	المرجى	3486	
+225356	Bir lakhdar	البئر الأخضر	5229	
+225357	El koudia	الكدية	2854	
+225358	El msanghouche	المنقوش	3949	
+225359	Sidi abid	سيدي عبيد	2693	
+2254	Tabarka	طبرقة	48888	
+225451	Tabarka	طبرقة	16348	
+225452	Raihane	الريحان	9239	
+225453	El hamdia	الحامدية	8184	
+225454	El hammam	الحمام	1797	
+225455	Ain es-sobh	عين الصبح	7014	
+225456	Nadhour	الناظور	3655	
+225457	Melloula	ملولة	1281	
+225458	Ain es-snoussi	عين السنوسي	1370	
+2255	Ain draham	عين دراهم	32306	
+225551	Ain drahem ville	عين دراهم المدينة	8494	
+225552	Ain draham banlieue	عين دراهم الأحواز	2956	
+225553	Ouled sedra	أولاد سدرة	2513	
+225554	El atatfa	العطاطفة	2182	
+225555	El homrane	الحمران	1006	
+225556	Etbainia	التباينية	2515	
+225557	Khemairia	الخمايرية	4451	
+225558	Selloul	سلول	2463	
+225559	Er-rouii	الرويعي	2841	
+225560	Tegma	تاقمة	1613	
+225561	Ain salam	عين سلام	702	
+225562	Oued ezzan	وادي الزان	570	
+2256	Fernana	فرنانة	47917	
+225651	Fernana	فرنانة	12504	
+225652	Oued ghrib	وادي غريب	4610	
+225653	Rabiaa	ربيعة	1650	
+225654	Ouled mefada	أولاد مفدة	3259	
+225655	El gouaidia	القوايدية	2213	
+225656	Beni m'tir	بني مطير	658	
+225657	Gloub ethirane	قلوب الثيران	1627	
+225658	Gloub ethirane nord	قلوب الثيران الشمالية	3384	
+225659	Hedhil	هذيل	1498	
+225660	El adhar	العاذر	2050	
+225661	Jaouaouada	الجواودة	2074	
+225662	Ain el beya	عين البية	2763	
+225663	Bou hertma	بوهرتمة	2368	
+225664	Halima	حليمة	4132	
+225665	Sidi ammar	سيدي عمار	3127	
+2257	Ghardimaou	غار الدماء	62313	
+225751	Ghardimaou	غار الدماء	15544	
+225752	Ghardimaou nord	غار الدماء الشمالية	4901	
+225753	El maaden	المعدن	3178	
+225754	Er-rakha	الرخاء	2977	
+225755	Ain soltane	عين سلطان	3294	
+225756	Ouechtata	وشتاتة	3663	
+225757	Ed-daoura	الدورة	7012	
+225758	Es-sraia	الصرية	5818	
+225759	Forgassen	فرقصان	2960	
+225760	Fej hassine	فج حسين	1573	
+225761	Mrassen	المراسن	4830	
+225762	El galaa	القلعة	6563	
+2258	Oued meliz	وادي مليز	17334	
+225851	Oued meliz est	وادي مليز الشرقية	5641	
+225852	Oued meliz ouest	وادي مليز الغربية	2438	
+225853	Dkhailia	الدخايلية	4055	
+225854	Hakim nord	حكيم الشمالية	927	
+225855	Hakim sud	حكيم الجنوبية	4273	
+2259	Balta - bou aouane	بلطة بوعوان	36465	
+225951	Assila	عسيلة	8859	
+225952	Ghezala	غزالة	2028	
+225953	El aouaoudha	العواوضة	2764	
+225954	El baldia	البلدية	3114	
+225955	Cheouaoula	الشواولة	2061	
+225956	Beni m'hamed	بني محمد	1106	
+225957	Somrane	السمران	4365	
+225958	Balta	بلطة	4084	
+225959	Abdeljaber	عبد الجبار	1748	
+225960	Bou aouane	بوعوان	2967	
+225961	Oued kesseb	وادي كساب	1354	
+225962	Boulaaba	بولعابة	2015	
+23	Le kef	الكاف	237686	1
+2351	Kef ouest	الكاف الغربية	37538	
+235151	Oued remel nord	وادي الرمل الشمالية	5252	
+235152	Oued remel sud	وادي الرمل الجنوبية	9013	
+235153	Haouareth sud	الحوارث الجنوبية	23273	
+2352	Kef est	الكاف الشرقية	41561	
+235251	Charfine	الشرفين	3955	
+235252	Ben ainine	بنعنين	13184	
+235253	Haouareth nord	الحوارث الشمالية	8730	
+235254	Zaafrane	الزعفران	6127	
+235255	Oued souani	وادي السواني	1486	
+235256	Oued souani sud	وادي السواني الجنوبية	1615	
+235257	Dyr el kef	دير الكاف	2832	
+235258	Hached	حشاد	3632	
+2353	Nebeur	نبر	18651	
+235351	Nebeur	نبر	4873	
+235352	Sarkaouna	سركونة	393	
+235353	Tall el ghozlene	تل الغزلان	1901	
+235354	Sidi khiare	سيدي خيار	2322	
+235358	Mellegue	ملاق	1286	
+235359	Bahra	بهرة	3323	
+235360	Sidi medyen	سيدي مدين	1408	
+235361	El ksar	القصر	2212	
+235362	Chtetla	الشتاتلة	933	
+2354	Sakiet sidi youssef	ساقية سيدي يوسف	16173	
+235451	Sakiet sidi youssef	ساقية سيدي يوسف	7628	
+235452	Es-sefeia	السفاية	487	
+235453	Ain mazer	عين مازر	1134	
+235454	Djeradou	جرادو	1810	
+235455	Forchane	فرشان	1035	
+235456	Ain el karma	عين الكرمة	1746	
+235457	Sidi rabeh	سيدي رابح	1403	
+235458	Et-tabia	الطابية	930	
+2355	Tajerouine	تاجروين	27112	
+235551	Tadjerouine nord	تاجروين الشمالية	2130	
+235552	Tajerouine sud	تاجروين الجنوبية	5303	
+235553	Ain el abar	عين الآبار	5777	
+235554	Cite bourguiba	حي بورقيبة	5584	
+235555	Sidi m'tir	سيد مطير	1830	
+235556	Ennajet	النجاة	651	
+235557	Sidi abdelbasset	سيدي عبد الباسط	1304	
+235558	Jezza	جزة	1303	
+235559	El houdh	الحوض	1293	
+235560	Menzel salem	منزل سالم	1370	
+235561	Borj eddiouana	برج الديوانة	254	
+235562	Garn halfaia	قرن حلفاية	313	
+2356	Kalaat snan	قلعة سنان	13517	
+235651	Kalaat snan	قلعة سنان	8178	
+235652	Bou jabeur	بوجابر	875	
+235653	Safsaf	الصفصاف	279	
+235654	Mzita	مزيتة	489	
+235655	El falta	الفالتة	723	
+235656	Sed el khir	سد الخير	625	
+235657	Ain snan	عين سنان	736	
+235658	El hamaima	الحميمة	692	
+235659	El mahjouba	المحجوبة	920	
+2357	Kalaat khasbah	القلعة الخصباء	5663	
+235751	Kalaat khasba	القلعة الخصباء	3354	
+235752	Hentaia	هنطاية	320	
+235753	Sidi ahmed essalah	سيدي أحمد الصالح	1522	
+235754	En-nadhour	الناظور	467	
+2358	Djerissa	الجريصة	8613	
+235851	Djerissa centre	الجريصة المركزية	2433	
+235852	Djerissa nord	الجريصة الشمالية	1652	
+235853	Djerissa sud	الجريصة الجنوبية	2040	
+235854	Besseriana	بسريانة	831	
+235855	Fej ettameur	فج التمر	1354	
+235856	Ennaayem	النعايم	303	
+2359	El ksour	القصور	14686	
+235951	El ksour	القصور	6241	
+235952	Ain el ksiba	عين القصيبة	2960	
+235953	Benou	بانو	1189	
+235954	Louata	اللواتة	1101	
+235955	Ain fedhil	عين فضيل	1114	
+235956	Ezzitouna	الزيتونة	2081	
+2360	Dahmani	الدهماني	25285	
+236051	Dahmani	الدهماني	4647	
+236052	Dahmani nord	الدهماني الشمالية	7663	
+236053	Zouarine	الزوارين	4038	
+236054	Thermda	ثرمدة	2085	
+236055	Abida	عبيدة	2015	
+236056	Ebba	أبة	2107	
+236057	El medina	المدينة	1084	
+236058	Sidi baraket nord	سيدي بركات الشمالية	789	
+236059	Sidi baraket sud	سيدي بركات الجنوبية	857	
+2361	Es-sers	السرس	23024	
+236151	Es-sers nord	السرس الشمالية	921	
+236152	Es-sers sud	السرس الجنوبية	3713	
+236153	Cite ennour	حي النور	9250	
+236154	Bousliaa	بوصليعة	2061	
+236155	L orboss	االاربص	1785	
+236156	El marja	المرجى	2108	
+236157	El abar	الآبار	1146	
+236158	El abar est	الآبار الشرقية	620	
+236159	Elless	اللاّس	1420	
+2362	Etouiref	الطويرف	5863	
+236251	Touiref	الطويرف	2936	
+236252	Mallela	ملالة	1191	
+236253	Ledhieb	الأذياب	864	
+236254	Oueljet essedra	ولجة السدرة	872	
+24	Siliana	سليانة	216242	3
+2451	Siliana nord	سليانة  الشمالية	28801	
+245151	Siliana ville	سليانة المدينة	13804	
+245152	Siliana nord	سليانة الشمالية	7555	
+245153	El arab	العرب	2218	
+245154	Jema	جامة	1872	
+245155	Massouj	مصوج	960	
+245156	El jouii	الجوي	1143	
+245157	Elkhalsa	الخلصة	786	
+245158	Ain ed-dissa	عين ديسة	463	
+2452	Siliana sud	سليانة الجنوبية	29953	
+245251	Siliana sud	سليانة الجنوبية	12892	
+245252	Marj mokaddem	مرج مقدم	882	
+245253	Es-sefina	السفينة	1601	
+245254	Sidi morched	سيدي مرشد	4693	
+245255	Sidi mansour	سيدي منصور	1205	
+245256	Sidi hmada	سيدي حمادة	891	
+245257	Sejja	سجة	2424	
+245258	Ouled zenag	أولاد زناق	2075	
+245259	El kabel	القابل	3290	
+2453	Bou arada	بوعرادة	19373	
+245351	Banlieue de bouarada	أحواز بوعرادة	2303	
+245352	Bouarada	بوعرادة	12744	
+245353	Fatis	فطيس	604	
+245354	Henchir er-roman	هنشير الرومان	1184	
+245355	Sidi abdennour	سيدي عبد النور	1227	
+245356	Tarf ech-chena	طرف الشناء	1311	
+2454	Gaafour	قعفور	15801	
+245451	Gaafour est	قعفور الشرقية	5315	
+245452	Gaafour ouest	قعفور الغربية	4605	
+245453	El khouat	الأخوات	1367	
+245454	Ain zerig	عين زريق	2088	
+245455	El ahouez nord	الأحواز الشمالية	284	
+245456	El ahouez sud	الأحواز الجنوبية	560	
+245457	El aksab	الأقصاب	1582	
+2455	El  krib	الكريب	20000	
+245551	El krib nord	الكريب الشمالية	4345	
+245552	El krib sud	الكريب الجنوبية	6571	
+245553	Dokhania	الدخانية	1821	
+245554	Hammam biadha nord	حمام بياضة الشمالية	1501	
+245555	Hammam biadha sud	حمام بياضة الجنوبية	1715	
+245556	Borj el messaoudi nord	برج المسعودي الشمالية	2629	
+245557	Borj el messaoudi sud	برج المسعودي االجنوبية	1418	
+2456	Bourouis	بورويس	11555	
+245651	Bourouis nord	بورويس الشمالية	4361	
+245652	Bourouis sud	بورويس الجنوبية	1569	
+245653	Ettricha	التريشة	664	
+245654	El abbassi	العباسي	2068	
+245655	Ain achour	عين عاشور	1775	
+245656	El krib gare	محطة الكريب	1118	
+2457	Makthar	مكثر	28321	
+245751	Makthar nord	مكثر الشمالية	7052	
+245752	Makthar sud	مكثر الجنوبية	7360	
+245753	Sayar	صيار	2363	
+245754	El garaa	القرعة	1193	
+245755	Bez	باز	1194	
+245756	Beni hazem	بني حازم	1531	
+245757	Ras el ouedi	رأس الوادي	1315	
+245758	Saddine	صدّين	1376	
+245759	Chouarnia	الشوارنية	876	
+245760	Sened el haddad	سند الحداد	1984	
+245761	Esswelem	السوالم	2077	
+2458	Er-rouhia	الروحية	27063	
+245851	El hababsa nord	الحبابسة الشمالية	3067	
+245852	El hababsa sud	الحبابسة الجنوبية	2599	
+245853	El jamilet	الجميلات	1040	
+245854	Es-semiret nord	السميرات الشمالية	1146	
+245855	Es-semirat sud	السميرات الجنوبية	586	
+245856	El messahla	المساحلة	938	
+245857	Elharia	الهرية	887	
+245858	Er-rouhia	الروحية	10672	
+245859	El hamima	الحميمة	2719	
+245860	Bou -ajila	بوعجيلة	3409	
+2459	Kesra	كسرى	15031	
+245951	Kesra	كسرى	3656	
+245952	El hammam	الحمام	871	
+245953	El mansoura nord	المنصورة الشمالية	1393	
+245954	El mansoura sud	المنصورة الجنوبية	2032	
+245955	Bou abdallah	بوعبد اللّه	1369	
+245956	El karia nord	القرية الشمالية	1623	
+245957	El karia sud	القرية الجنوبية	1482	
+245958	El foudhoul	الفضول	1702	
+245959	El louza	اللوزة	903	
+2460	Bargou	برقو	11505	
+246051	Bargou	برقو	5045	
+246052	Banlieue bargou	أحواز برقو	671	
+246053	Awled fraj	أولاد فرج	1051	
+246054	Sidi said	سيدي سعيد	1010	
+246055	Ain fourna	عين فرنة	1258	
+246056	Ain bous saadia	عين بوسعدية	650	
+246057	Ed-derija	الدريجة	1072	
+246058	El behirin	البحيرين	748	
+2461	El aroussa	العروسة	8839	
+246151	El aroussa	العروسة	5663	
+246152	Bou jlida	بوجليدة	1326	
+246153	Er remil	الرميل	921	
+246154	Mousrata	مسراطة	268	
+246155	Sidi ayed	سيدي عياد	661	
+31	Sousse	سوسة	762281	3
+3151	Sousse medina	سوسة المدينة	32220	
+315151	Bou jaafer	بوجعفر	8283	
+315152	El medina	المدينة	4664	
+315153	Ali belhouan	علي البلهوان	5670	
+315154	Mohamed maarouf	محمد معروف	2619	
+315155	Khezama	خزامة	10984	
+3152	Sousse riadh	سوسة الرياض	71464	
+315254	Ezzouhour	الزهور	18589	
+315255	Cite er-riadh	حي الرياض	30047	
+315256	Hammem maarouf er-riadh	حمام معروف الرياض	22828	
+3153	Sousse jawhara	سوسة جوهرة	97535	
+315351	Oued blibane	وادي بليبان	17217	
+315352	Mohamed elkaroui	حشاد	11397	
+315353	Hedi chaker	الهادي شاكر	19801	
+315354	Bou hassina	بوحسينة	16282	
+315355	Mohamed elkaroui	محمد القروي	7522	
+315356	Sahloul jawhara	سهلول جوهرة	25316	
+3154	Sousse sidi abdelham	سوسة سيدي عبد الحميد	57691	
+315451	Tayeb elmehiri	الطيب المهيري	20751	
+315452	Ibn khouldoun	ابن خلدون	20068	
+315453	Ksibet ech-chatt	قصيبة الشط	12100	
+315454	Sidi abdelhamid	سيدي عبد الحميد	4772	
+3155	Hammam sousse	حمام سوسة	48899	
+315551	El medina	المدينة	10596	
+315552	El kantaoui	القنطاوي	3335	
+315553	Bir moussa	بئر موسى	13671	
+315554	Sahloul	سهلول	14039	
+315555	El gharabi	الغرابى	7258	
+3156	Akouda	اكودة	39174	
+315651	Akouda est	أكودة الشرقية	12882	
+315652	Akouda ouest	أكودة الغربية	9829	
+315653	Chott meriam	شط مريم	7741	
+315654	Chott er-romane	شط الرمان	4156	
+315655	El fokaia	الفقاعية	865	
+315656	Ettantana	الطنطانة	3701	
+3157	Kalaa kebira	القلعة الكبرى	67108	
+315751	El jarabaa	الجرابعة	14844	
+315752	Zearna ouest	الزعارنة الغربية	11236	
+315753	Zearna est	الزعارنة الشرقية	19852	
+315754	Ouled mhamed	أولاد محمد	14654	
+315755	Essed ouest	السد الغربي	4400	
+315756	Balaoum	بلعوم	2122	
+3158	Sidi bou ali	سيدي بوعلي	20647	
+315851	Sidi bou ali	سيدي بو علي	10464	
+315852	Essed sud	السد القبلي	1949	
+315853	Essed nord (essateh)	السد الجوفي	1913	
+315854	Ech-chouicha	الشويشة	1256	
+315855	Ouriemma	وريمة	1265	
+315856	Menzel el mahatta	منزل المحطة	2044	
+315857	Mehadhba	المهاذبة	1756	
+3159	Hergla	هرقلة	10652	
+315951	Hergla	هرقلة	6577	
+315952	El aribet	العريبات	1945	
+315953	Essouieh	السويح	2130	
+3160	Enfidha	النفيضة	58613	
+316051	Enfidha	النفيضة	12268	
+316052	El frada	الفرادة	2898	
+316053	Gerimet est	قريميط الشرقية	3806	
+316054	Gerimet ouest	قريميط الغربية	6558	
+316055	Chegarnia	الشقارنية	4988	
+316056	Ouled abdellah	أولاد عبد الله	3843	
+316057	Takrouna	تكرونة	672	
+316058	Menzel fateh	منزل فاتح	2295	
+316059	El garci	القارصي	2675	
+316060	Ain medhaker	عين مذاكر	4652	
+316061	Hicher	هيشر	6930	
+316062	Menzel dar belouar	منزل دار بلواعر	3630	
+316063	M'rabet hached	مرابط حشاد	3398	
+3161	Bouficha	بوفيشة	36094	
+316151	Bouficha	بوفيشة	13364	
+316152	Oued el kharroub	وادي الخروب	1477	
+316153	Sidi khalifa	سيدي خليفة	3002	
+316154	Essafha	الصفحة	4555	
+316155	Sidi said	سيدي سعيد	2833	
+316156	Ain errahma	عين الرحمة	3256	
+316157	El methalit	المثاليث	1310	
+316158	Esselloum	السلوم	2197	
+316159	Sidi m'tir	سيدي مطير	4100	
+3162	Kondar	كندار	15491	
+316251	Kondar	كندار	5117	
+316252	Bir el jedid	البئر الجديد	1066	
+316253	Belalma	البلالمة	1384	
+316254	Bechachma	البشاشمة	2442	
+316255	Ouled el abed	أولاد العابد	1527	
+316256	Gmata	القماطة	1006	
+316257	Ouled ameur	أولاد عامر	2949	
+3163	Sidi el heni	سيدي الهاني	14508	
+316351	Sidi el heni centre	سيدي الهاني المركزية	2448	
+316352	Sidi el heni ouest	سيدي الهاني الغربية	2476	
+316353	Sidi el heni sud	سيدي الهاني الجنوبية	2895	
+316354	Ouled ali belhani	أولاد علي بلهاني	1886	
+316355	Kroussia ouest	كروسية الغربية	2226	
+316356	Kroussia centrale	كروسية المركزية	2577	
+3164	M'saken	مساكن	97312	
+316451	Ettouara nord	التوارة الشمالية	5662	
+316452	Touara el janoubia	التوارة الجنوبية	2751	
+316453	Jedidine	الجديدين	8930	
+316454	Jebline	الجبليين	2807	
+316455	Habib thameur	الحبيب ثامر	8871	
+316456	Mouredine	الموردين	3817	
+316457	Mneaema	المناعمة	5231	
+316458	El gharbine	الغربيين	5149	
+316459	El kenaies	الكنائس	5620	
+316460	El kebline	القبليين	6207	
+316461	Ennour	النور	6201	
+316462	El frady	الفرداي	1762	
+316463	Borgine	البرجين	2954	
+316464	Beni rabiaa	بني ربيعة	3031	
+316465	Beni khalthoum	بني كلثوم	2466	
+316466	Nejajra	النجاجرة	10970	
+316467	Messadine	المسعدين	14883	
+3165	Kalaa seghira	القلعة الصغرى	45743	
+316551	Kalaa seghira est	القلعة الصغرى الشرقية	20804	
+316552	Kalaa seghira hached	القلعة الصغرى حشاد	10031	
+316553	Kalaa seghira ville	القلعة الصغرى المدينة	11144	
+316554	En-nagr	النقر	3195	
+316555	Oued leya	وادي لاية	569	
+3166	Zaouia - ksiba - thr	الزاوية - القصيبة -	49130	
+316651	Zaouiet sousse	زاوية سوسة	33633	
+316652	Ksibet sousse	قصيبة سوسة	13093	
+316653	Thrayet	الثريات	2404	
+32	Monastir	المنستير	599769	3
+3251	Monastir	المنستير	110084	
+325151	El medina	المدينة	5851	
+325152	El medina 2	المدينة 2	13363	
+325153	Bab el gharbi	باب الغربي	15089	
+325154	Er-rbat	الربط	7977	
+325155	El helia	الحلية	20089	
+325156	El halia 2	الحلية 2	12818	
+325157	Skanes	صقانس	22270	
+325158	Khenis sud	خنيس	6687	
+325159	Khenis Nord	خنيس الشمالية	5940	
+3252	El Ouerdanine	الوردانين	22690	
+325251	Ouerdanine nord	الوردانين الشمالية	9572	
+325252	Ouerdanine Sud	الوردانين الجنوبية	10826	
+325253	Menzel khir	منزل خير	1172	
+325254	Sidi bou othman	سيدي بوعثمان	523	
+325255	Oued el jebs	وادي الجبس	597	
+3253	Sahline	الساحلين	32485	
+325351	Sahline est	الساحلين الشرقية	9184	
+325352	Sahline ouest	الساحلين الغربية	9762	
+325353	Sidi ameur	سيدي عامر	7383	
+325354	Mootmar	معتمر	4142	
+325355	Masjed aissa	مسجد عيسى	2014	
+3254	Zeramdine	زرمدين	30732	
+325451	Mezaougha	المزاوغة	1725	
+325452	Menzel hayet	منزل الحياة	5231	
+325453	Melichet	المليشات	6647	
+325454	Zeramdine nord	زرمدين الشمالية	8296	
+325455	Zeramdine sud	زرمدين الجنوبية	8833	
+3255	Beni hassen	بني حسان	15230	
+325551	Beni hassen sud	بني حسان القبلية	6035	
+325552	Beni hassen nord	بني حسان الجوفية	3082	
+325553	Hatem	حاتم	1796	
+325554	El jnaiha	الجنائحة	1021	
+325555	Ghnada	الغنادة	3296	
+3256	Jammel	جمال	71158	
+325651	Jammel Sud	جمال القبلية	10291	
+325652	Jammel Nord	جمال الجوفية	12639	
+325653	Jammel Est	جمال الشرقية	12209	
+325654	Jammel Ouest	جمال الغربية	17849	
+325655	Zaouiet kontoch	زاوية قنطش	8050	
+325656	Bir taieb	بئر الطيب	1396	
+325657	Menzel kamel	منزل كامل	6135	
+325658	El hdadra	الهدادرة	1108	
+325659	Et-teyaira	الطيايرة	1481	
+3257	Bembla	بنبلة	36076	
+325751	Bembla	بنبلة	5527	
+325752	Bembla ouest	بنبلة الغربية	6749	
+325753	El manara	المنارة	4388	
+325754	Menzel en-nour	منزل النور	13716	
+325755	El masdour	المصدور	3797	
+325756	Menzel harb	منزل حرب	1899	
+3258	Moknine	المكنين	97655	
+325851	Moknine est	المكنين الشرقية	13215	
+325852	Moknine sud	المكنين القبلية	7757	
+325853	Moknine nord	المكنين الجوفية	3602	
+325854	Ras_eloued	راس الوادي	18110	
+325855	Moknine ouest	المكنين الغربية	8843	
+325856	Kheredine	خير الدين	9768	
+325857	Sidi bennour	سيدي بنور	4563	
+325858	Menzel farsi	منزل فارسي	3879	
+325859	Cherahil	الشراحيل	4483	
+325860	Amiret el fehoul	عميرة الفحول	6074	
+325861	Amiret el hojjaj	عميرة الحجاج	9893	
+325862	Amiret touazra	عميرة التوازرة	4045	
+325863	Amiret touazra sud	عميرة التوزارةالجنوبية	3423	
+3259	Bekalta	البقالطة	19091	
+325951	Bekalta nord	البقالطة الشمالية	8567	
+325952	Bekalta Sud	البقالطة الجنوبية	6973	
+325953	Baghdadi	البغدادي	669	
+325954	Bekalta est	البقالطة الشرقية	2882	
+3260	Teboulba	طبلبة	41049	
+326051	Houmet essouk	حومة السوق	7624	
+326052	El fadhline	الفضلين	6036	
+326053	El aiaicha	العيايشة	9422	
+326054	Sokrine	السكرين	10999	
+326055	Bou-driss	بودريس	6968	
+3261	Ksar helal	قصر هلال	55505	
+326151	Ayed	عياد	13992	
+326152	Soua	صوة	16622	
+326153	Bouzouita	بوزويتة	10349	
+326154	Cite erriadh	حي الرياض	14542	
+3262	Ksibet el mediouni	قصيبة المديوني	41075	
+326251	Ksibet el mediouni	قصيبة المديوني	13867	
+326252	Touza	طوزة	9273	
+326253	Benen sud	بنان القبلية	8360	
+326254	Benen nord	بنان الجوفية	7864	
+326255	Bodher	بوضر	1711	
+3263	Sayada-lamta bou-hja	صيادة - لمطة - بوحجر	26939	
+326351	Sayada est	صيادة الشرقية	5988	
+326352	Sayada ouest	صيادة الغربية	7366	
+326353	Lamta	لمطة	6104	
+326354	Bou-hjar	بوحجر	7481	
+33	Mahdia	المهدية	449985	3
+3351	Mahdia	المهدية	74504	
+335151	Mahdia	المهدية	3299	
+335152	Zouila	زويلة	4926	
+335153	Zouila sud	زويلة الجنوبية	4865	
+335156	Chiba	شيبة	2952	
+335157	Es-saad	السعد	4438	
+335158	Jaouaouda	الجواودة	3413	
+335159	Ez-zahra	الزهراء	16753	
+335160	Zegana	الزقانة	4955	
+335161	Hiboun	هيبون	14408	
+335162	Er-remal	الرمل	8194	
+335163	El hekaima est	الحكايمة الشرقية	3964	
+335164	Hekaima ouest	الحكايمة الغربية	2337	
+3352	Bou merdes	بومرداس	37089	
+335251	Bou merdes	بومرداس	4520	
+335252	El houes	الحوس	2808	
+335253	Kerker	كركر	8070	
+335254	Zerata	الزراطة	2429	
+335255	Er-rouadhi	الرواضي	4552	
+335256	Ech-chouariaa	الشوارعية	3705	
+335257	Bouhlale el ali sud	بوهلال العلي القبلية	6191	
+335258	Bouhlale el ali nord	بوهلال العلي الجوفية	2869	
+335259	Menzel hamza	منزل حمزة	1945	
+3353	Ouled chamekh	أولاد شامخ	23893	
+335351	Ouled chamekh sud	أولاد الشامخ الجنوبية	5605	
+335352	Ouled chamekh nord	أولاد الشامخ الشمالية	2230	
+335353	Ouled amor	أولاد عمر	2504	
+335354	Chehimet nord	الشحيمات الشمالية	2722	
+335355	El ajilet	العجيلات	5909	
+335356	Es-somra	السمرة	1216	
+335357	Bou slim	بوسليم	1399	
+335358	Meharza nord	المحارزة الشمالية	2308	
+3354	Chorbane	شربان	29059	
+335451	Chorbane	شربان	6208	
+335452	El maati	المعاطي	1031	
+335453	Ech-chahda sud	الشحدة القبلية	1490	
+335454	Ech-chahda est	الشحدة الشرقية	508	
+335455	El gouacem ouest	القواسم الغربية	4168	
+335456	El gouacem est	القواسم الشرقية	5073	
+335457	Ech- charaf	الشرف	2050	
+335458	El gradha ouest	القرادحة الغربية	1482	
+335459	El gradha est	القرادحة الشرقية	3111	
+335460	Ouled el hannachi	أولاد الحناشي	3938	
+3355	Hebira	هبيرة	11617	
+335551	Hebira	هبيرة	3367	
+335552	Menzel hached	منزل حشاد	2028	
+335553	Regaigua	الرقايقة	1095	
+335554	Ech-chahda ouest	الشحدة الغربية	2214	
+335555	El maherza sud	المحارزة الجنوبية	2913	
+3356	Essouassi	السواسي	58683	
+335651	Essouassi	السواسي	11160	
+335652	Ouled-amor-es-saida	أولاد عمر السيدة	2573	
+335653	Sidi naceur	سيدي الناصر	3683	
+335654	Sidi zid	سيدي زيد	6432	
+335655	Sidi bou helal	سيدي بوهلال	5054	
+335656	Cherichira	الشريشيرة	5542	
+335657	El kesasba	الكساسبة	6607	
+335658	Ez-zairat	الزعيرات	2370	
+335659	Ouled moulahem nord	أولاد مولاهم الشمالية	3864	
+335660	Ouled moulahem ouest	أولاد مولاهم الغربية	6468	
+335661	Ech-chahimet sud	الشحيمات القبلية	4930	
+3357	El djem	الجم	55976	
+335751	Es-zaouia	الزاوية	15399	
+335752	El mourabitine	المرابطين	10315	
+335753	Riadh bou helal	رياض بوهلال	4436	
+335754	El aitha	العيثة	2425	
+335755	El mechalet	المشالات	2462	
+335756	Zeghabna	الزغابنة	3376	
+335757	Touahra	الطواهرة	3706	
+335758	El ababsa	العبابسة	4988	
+335759	Talalsa	التلالسة	4219	
+335760	El achaba	العشابة	4650	
+3358	Chebba	الشابة	31137	
+335851	Chebba nord	الشابة الشمالية	12276	
+335852	Chebba sud	الشابة الجنوبية	12285	
+335853	Es-saafet	السعفات	1840	
+335854	Ghedabna	الغضابنة	4736	
+3359	Melloulech	ملولش	23890	
+335951	Melloulech	ملولش	7031	
+335952	El aitha	العيثة	5521	
+335953	El mansoura	المنصورة	4230	
+335954	Ben hssine	بن حسين	5454	
+335955	Sidi abdellaziz	سيدي عبد العزيز	1654	
+3360	Sidi alouane	سيدي علوان	40308	
+336051	Sidi alouane ouest	سيدي علوان الغربية	2299	
+336052	Sidi alouane est	سيدي علوان الشرقية	6778	
+336053	Zorda	زردة	2227	
+336054	Sakiet el khadem	ساقية الخادم	3900	
+336055	El bassatine	البساتين	3067	
+336056	Oued beja nord	وادي باجة اللشمالية	4257	
+336057	Oued beja sud	وادي باجة الجنوبية	2295	
+336058	Zalba est	زالبة الشرقية	2760	
+336059	Zalba ouest	زالبة الغربية	2541	
+336060	En-nozha	النزهة	2831	
+336061	Oued guellat	وادي قلات	2065	
+336062	Es- saada	السعادة	5288	
+3361	Ksour essef	قصور الساف	38567	
+336151	El ksar	القصر	5938	
+336152	Ksour essaf riadh	قصور الساف الرياض	12463	
+336153	El ktanine	القطانين	4824	
+336154	Ksour essaf ettakaddoum	قصور الساف التقدم	3974	
+336155	Salakta	سلقطة	6063	
+336157	Ouled salah	أولاد صالح	2861	
+336158	Sidi assaker ouest	سيدي عساكر الغربية	2444	
+3362	Rejiche	رجيش	11603	
+336251	Rejiche	رجيش	5394	
+336252	Rejiche sud	رجيش الجنوبية	6209	
+3363	El bradaa	البرادعة	13659	
+336351	El bradaa nord	البرادعة الشمالية	3524	
+336352	El bradaa sud	البرادعة الجنوبية	3116	
+336353	El hessinet	الحسينات	3070	
+336354	Recharcha	الرشارشة	3949	
+34	Sfax	صفاقس	1047468	4
+3451	Sfax ville	صفاقس المدينة	97712	
+345151	La medina	المدينة	4239	
+345152	Bab el bhar	باب البحر	2653	
+345153	Cite el khiari	الحي الخيري	7748	
+345154	El bassatine	البساتين	14760	
+345155	Er-rbadh	الربض	12251	
+345156	15 novembre	15نوفمبر	7688	
+345157	Ain chaikh rouhou	عين شيخ روحو	13626	
+345158	Cite ettaouidhi	الحي التعويضي	5246	
+345159	Merkez kaddour	مركز قدور	4470	
+345160	Merkez el pacha	مركز الباشا	4550	
+345161	Sidi abbes	سيدي عباس	7115	
+345162	Mohamed ali	محمد علي	13366	
+3452	Sfax ouest	صفاقس الغريبة	105238	
+345251	Merkez chaker	مركز شاكر	12721	
+345252	Cite el habib	حي الحبيب	20333	
+345253	Soukra	سكرة	14444	
+345254	El alia	العالية	8177	
+345255	Oued er-rmel	وادي الرمل	6201	
+345256	El houda	الهدى	21010	
+345257	Cite el bahri	حي البحري	22352	
+3453	Sakiet ezzit	ساقية الزيت	96648	
+345351	Sakiet ezzit	ساقية الزيت	15036	
+345352	Merkez bouassida	مركز بوعصيدة	12648	
+345353	Es-sedra	السدرة	23414	
+345354	Chihia	الشيحية	11908	
+345355	Teniour	تنيور	18106	
+345356	Sidi salah	سيدي صالح	4523	
+345357	El ons	الأنس	11013	
+3454	Sakiet eddaier	ساقية الداير	123457	
+345451	Sakiet eddaier	ساقية الداير	12841	
+345452	Khiria	الخيرية	10511	
+345453	Merkez es-sebai	مركز السبعي	20476	
+345454	Bedarna	البدارنة	9073	
+345455	Sidi mansour	سيدي منصور	13662	
+345456	Cite bourguiba	حي بورقيبة	27585	
+345457	Saltnia	السلطنية	16774	
+345458	Merkez kaaniche	مركز كعنيش	12535	
+3455	Sfax sud	صفاقس الجنوبية	142716	
+345551	El ain	العين	30163	
+345552	Gremda	قرمدة	19677	
+345553	Bouzaiane	بوزيان	29463	
+345554	El afrane nord	الأفران الشمالية	14095	
+345555	Khazanet	الخزانات	20756	
+345556	El aouabed	العوابد	7395	
+345557	Ayoun el mayel	عيون المايل	21167	
+3456	Tina	طينة	79761	
+345651	Tina	طينة	28648	
+345652	Sidi abid	سيد عبيد	24701	
+345653	El hajeb	الحاجب	26412	
+3457	Agareb	عقارب	46652	
+345751	Agareb	عقارب	16883	
+345752	Gargour	قرقور	8644	
+345753	Bouledhieb	بولذياب	3538	
+345754	El mahrouka	المحروقة	4125	
+345755	Ettorba	التربة	5717	
+345756	Ben sahloun	بن سهلون	3322	
+345757	Zeliana	زليانة	1229	
+345758	Es-soghar	الصغار	3194	
+3458	Djebeniana	جبنيانة	58364	
+345851	Djebeniana	جبنيانة	14352	
+345852	Batria	بطرية	6009	
+345853	Baltech	بلتش	3097	
+345854	Hazeg	حزق	10852	
+345855	El kalelja	القلالجة	2817	
+345856	El Ajenga	العجانقة	9693	
+345857	El louza	اللوزة	5096	
+345858	El houdh	الحوض	6448	
+3459	El amra	العامرة	35808	
+345951	El amra	العامرة	8105	
+345952	Beliana	بليانة	7609	
+345953	El mesatria	المساترية	4689	
+345954	Es salam	السلام	4366	
+345955	Dherra beni ziad	ذراع بني زياد	5512	
+345956	Bou derbala	بودربالة	5527	
+3460	El hencha	الحنشة	55434	
+346051	El hencha	الحنشة	16740	
+346052	En-nasr	النصر	6732	
+346053	Sidi hassen belhaj	سيدي حسن بالحاج	5863	
+346054	Dokhane	دخان	2160	
+346055	Bir chaaba	بئر الشعبة	5355	
+346056	Merkez mosbah	مركز مصباح	5235	
+346057	Bir salah	بئر صالح	5054	
+346058	El hajjara	الحجارة	4149	
+346059	Aljwawada	الجواودة	4146	
+3461	Menzel chaker	منزل شاكر	42546	
+346151	Menzel chaker	منزل شاكر	3613	
+346152	Bou jarboue	بوجربوع	4711	
+346153	Majel edarj	ماجل الدرج	4065	
+346154	Bir mellouli	بئر الملولي	1222	
+346155	Bechka	بشكة	1961	
+346156	Bou-thadi	بوثدي	1353	
+346157	El bokaa el bidha	البقعة البيضاء	3820	
+346158	El aouadhna	العوادنة	4981	
+346159	Telil el ajla	تليل العجلة	1937	
+346160	El achech	الأعشاش	6785	
+346161	El hadj kacem	الحاج قاسم	3265	
+346162	Chaleb	شعلاب	4833	
+3462	Ghraiba	الغريبة	16678	
+346251	El ghraiba	الغريبة	3858	
+346252	El manar	المنار	6089	
+346253	El hchichina sud	الحشيشينة الجنوبية	4270	
+346254	Hchichina nord	الحشيشينة الشمالية	1623	
+346255	El chaal	الشعال	838	
+3463	Bir ali ben kelifa	بئر علي بن خليفة	55339	
+346351	Bir ali ben khelifa	بئر علي بن خليفة	7748	
+346352	En-nadhour	سيدي ظاهر	4743	
+346353	Sidi ali belabed	سيدي علي بلعابد	5672	
+346354	Bou slim	بوسليم	1301	
+346355	El abraj	الأبراج	1933	
+346356	Sdiret sud	السديرات الجنوبية	2069	
+346357	Sdiret nord	السديرات الشمالية	5072	
+346358	El gandoul	القندول	4347	
+346359	Oued ech-cheikh	وادي الشيخ	3846	
+346360	Ouadrane sud	ودران الجنوبية	4551	
+346361	Ouadrane nord	ودران الشمالية	4750	
+346362	En-nadhour	الناظور	9307	
+3464	Skhira	الصخيرة	40035	
+346451	Sbih	صبيح	3848	
+346452	El khadhra	الخضراء	3700	
+346453	Naoual	نوال	1705	
+346454	Skhira	الصخيرة	17558	
+346455	El kenitra	القنيطرة	4799	
+346456	Sidi Mhammed	سيدي محمد	4205	
+346457	El Hamada	الحمادة	4220	
+3465	Mahres	المحرس	35698	
+346551	Mahres	المحرس	7898	
+346552	Mahres sud	المحرس الجنوبية	9679	
+346553	Chaffar	الشفار	8513	
+346554	Sidi ghrib	سيدي غريب	4381	
+346555	Aithet chelaia	عيثة الشلايا	2957	
+346556	Es-smara	السمارة	2270	
+3466	Kerkenah	قرقنة	15382	
+346651	El ataya	العطايا	3014	
+346652	El ramla	الرملة	2085	
+346653	Sidi frej	سيدي فرج	791	
+346654	Melita	مليتة	4168	
+346655	El kalabine	الكلابين	1101	
+346656	En-najet	النجا ة	942	
+346657	El chargui	الشرقي	356	
+346658	El kantra	القنطرة	554	
+346659	El kraten	القراطن	1106	
+346660	Ouled kacem	أولاد قاسم	1265	
+41	Kairouan	القيروان	600803	3
+4151	Kairouan nord	القيروان الشمالية	103461	
+415151	Al ansar	الأنصار	1301	
+415152	El jemaa nord	الجامع الشمالي	9081	
+415153	El jemaa sud	الجامع الجنوبي	3984	
+415154	Kebilia nord	القبلية الشمالية	5801	
+415155	Jeblia nord	الجبلية الشمالية	26291	
+415156	Jeblia sud	الجبلية الجنوبية	4129	
+415157	El menchia	المنشية	20865	
+415158	Al aghalba	الأغالبة	14232	
+415159	Elbaten	الباطن	9115	
+415160	Dheraa ettammar	ذراع التمار	1295	
+415161	El metbasta	المتبسطة	2419	
+415162	El ghabet	الغابات	4948	
+4152	Kairouan sud	القيروان الجنوبية	95068	
+415251	Elmansoura nord	المنصورة الشمالية	21436	
+415252	Elmansoura sud	المنصورة الجنوبية	19037	
+415253	Keblia sud	القبلية الجنوبية	8915	
+415254	Marguelil	مرق الليل	2577	
+415255	Rakada	رقادة	5993	
+415256	Zroud	زرود	4094	
+415257	Ettaben	التبان	6345	
+415258	Ouled nhar	أولاد نهار	2763	
+415259	Khazazia	الخزازية	4160	
+415260	El makhsouma	المخصومة	3226	
+415261	El nebech	النبش	3077	
+415262	Zaafrana	زعفرانة	4498	
+415263	El khadra	الخضراء	2667	
+415264	El hammam	الحمام	3259	
+415265	Brikat el argoub	بريكات العرقوب	3021	
+4153	Echebika	الشبيكة	37193	
+415351	Echbika	الشبيكة	10790	
+415352	Jouaouda	الجواودة	4515	
+415353	El aouamria	العوامرية	3793	
+415354	Errouissat	الرويسات	2701	
+415355	Abida	عبيدة	6058	
+415356	Sidi ali ben salem	سيدي علي بن سالم	3863	
+415357	Hammed	هماد	2797	
+415358	El karma	الكرمة	2676	
+4154	Sbikha	السبيخة	77650	
+415451	Sbikha centre	السبيخة المركز	10656	
+415452	Ain bou morra	عين بومرة	2336	
+415453	El friouet	الفريوات	3439	
+415454	Sidi messaoud	سيدي مسعود	5210	
+415455	Ed-dekhila	الدخيلة	4224	
+415456	Ed-dheriaat	الذريعات	11224	
+415457	El Gfay	القفي	6058	
+415458	El alam	العلم	5263	
+415459	El Gtifa	القطيفة	2035	
+415460	El aouitha	العويثة	7705	
+415461	Sisseb	سيسب	6790	
+415462	Echorfa	الشرفة	2864	
+415463	Chogafia	الشقافية	3828	
+415464	Serdiania	سرديانة	2678	
+415465	Oued el khraouia	وادي الخريوع	3340	
+4155	El ouslatia	الوسلاتية	26454	
+415551	Maarouf	معروف	2838	
+415552	El Oueslatia Est	الوسلاتية الشرقية	4746	
+415553	El Oueslatia Ouest	الوسلاتية الغربية	5405	
+415554	El menzel	المنزل	1557	
+415555	Djebel essarj	جبل السرج	3069	
+415556	Zaghdoud	زغدود	2449	
+415558	Djebel erreihane	جبل الريحان	1327	
+415560	Oued el ksab	وادي القصب	2053	
+415561	El behair	البحاير	3010	
+4156	Haffouz	حفوز	44492	
+415651	Hafouz centre	حفوز المركز	10870	
+415652	Khit el oued	خيط الوادي	6377	
+415653	Oued el jabbes	وادي الجباس	3762	
+415654	El ain el beidha	العين البيضاء	9198	
+415655	El houfia	الحوفية	4864	
+415656	Cherichira	الشريشيرة	3334	
+415657	Traza sud	طرزة الجنوبية	3011	
+415658	Ouled khalfallah	أولاد خلف اللّه	3076	
+4157	El alaa	العلاء	28897	
+415751	El alaa	العلا	8105	
+415752	El messaid	المساعيد	2261	
+415753	El guettar	القطار	2862	
+415754	Messiouta el hanachir	مسيوتة الهناشير	3295	
+415755	Messiouta ennaguaz	مسيوتة النقاز	2122	
+415756	Sayada nord	صيادة الشمالية	1884	
+415757	Sayada sud	صيادة الجنوبية	2225	
+415758	Ouled amor	أولاد عمر	3084	
+415759	Traza Nord	طرزة الشمالية	3059	
+4158	Hajeb el ayoun	حاجب العيون	40655	
+415851	El hajeb centre	الحاجب المركز	11867	
+415852	Ahouaz el hajeb	أحواز الحاجب	3293	
+415853	Chaouachi	الشواشي	4916	
+415854	Esserja	السرجة	4025	
+415855	El kantra	القنطرة	2320	
+415856	El hadaya	الهدايا	2966	
+415857	El ghouiba	الغويبة	3900	
+415858	Oued el hajel	وادي الحجل	4429	
+415859	Errehima	الرحيمة	2939	
+4159	Nasrallah	نصر اللّه	20310	
+415951	Nasrallah centre	نصر اللّه المركز	5467	
+415952	Nasrallah banlieue	نصر الله الأحواز	5160	
+415956	El manara	المنارة	4192	
+415957	El kabbara	الكبارة	2305	
+415958	El briket	البريكات	3186	
+4160	Echrarda	الشراردة	28868	
+416051	Echrarda	الشراردة	9139	
+416052	Bir el helou	بئر الحلو	5222	
+416053	Ouled farjallah sud	أولاد فرج اللّه الجنوبية	3292	
+416054	Cheraitia sud	الشرائطية الجنوبية	4508	
+416055	El ksour	القصور	6707	
+4161	Bouhajla	بوحجلة	78634	
+416151	Bouhajla centre	بوحجلة المركز	14830	
+416152	Bouhajla el ahouez	بوحجلة الأحواز	6170	
+416153	Jehina sud	جهينة الجنوبية	5089	
+416154	Jehina nord	جهينة الشمالية	5001	
+416155	El ketitir	القطيطير	4188	
+416156	Ouled achour	أولاد عاشور	3600	
+416157	El fatah	الفتح	4219	
+416158	Ouled fardjallah nord	أولاد فرج اللّه الشمالية	3327	
+416159	Ennasr	النصر	4496	
+416160	Bir msikine	بئر مسيكين	4298	
+416161	El mouisset	المويسات	8105	
+416162	Bir bousari	بئر بوساري	2641	
+416163	Cheraitia nord	الشرائطية الشمالية	8065	
+416164	Chouamekh	الشوامخ	4605	
+4162	Ain jeloula	عين جلولة	6441	
+416251	Ain djeloula	عين جلولة	4733	
+416252	Djebel Oueslat	جبل وسلات	1708	
+4163	Menzel m'hiri	منزل مهيرى	12680	
+416351	El hmidet	الحميدات	2653	
+416352	El fejij	الفجيج	6504	
+416353	Ettouila	الطويلة	3523	
+42	Kasserine	القصرين	492741	3
+4251	Kasserine nord	القصرين الشمالية	74925	
+425151	Ennour est	النور الشرقي	25063	
+425152	Ennour ouest	النور الغربي	19921	
+425153	El bassatine	البساتين	15507	
+425154	El khadhra	الخضراء	6855	
+425155	El arich	العريش	3480	
+425156	Boulaaba	بولعابة	4099	
+4252	Kasserine sud	القصرين الجنوبية	27048	
+425251	El aouija	العويجة	6245	
+425252	Boulhijet	بولهيجات	2326	
+425253	Meghdoudech	مقدودش	4000	
+425254	Bouzguam	بوزقام	10878	
+425255	Eddoghra	الدغرة	1951	
+425256	Sidi harreth	سيدي حراث	1648	
+4253	Ezzouhour-kasserine	الزهور - القصرين	24484	
+425351	Ezzouhour est(1)	الزهور الشرقي 1	3167	
+425352	Ezzouhour est (2)	الزهور الشرقي 2	2839	
+425353	Ezzouhour ouest (1)	الزهور الغربي 1	2854	
+425354	Ezzouhour ouest (2)	الزهور الغربي 2	5544	
+425355	Ezzouhour ouest (3)	الزهور الغربي 3	6510	
+425356	Ezzouhour ouest (4)	الزهور الغربي 4	3570	
+4254	Hassi ferid	حاسي الفريد	22886	
+425451	Hassi el ferid	حاسي الفريد	6922	
+425452	El hechim	الهشيم	1872	
+425453	Khanguet jezia	خنقة الجازية	3266	
+425454	Essalloum	السلوم	2591	
+425455	El kamour	الكامور	8235	
+4255	Sbeitla	سبيطلة	84495	
+425551	Sbeitla	سبيطلة	17413	
+425552	Cite essourour	حي السرور	8253	
+425553	Semmama	سمامة	3788	
+425554	Errakhmet	الرخمات	4302	
+425555	El gounna	القنة	3944	
+425556	Eddouleb	الدولاب	4699	
+425557	Ech-charaya	الشرائع	4412	
+425558	Machrek ech-chams	مشرق الشمس	3386	
+425559	Ouassaia	الوساعية	5345	
+425560	El khadhra	الخضراء	6983	
+425561	El athar	الآثار	5975	
+425562	El mezara	المزارة	2999	
+425563	El garaa el hamra	القرعة الحمراء	9261	
+425564	El ksar	القصر	3735	
+4256	Sbiba	سبيبة	48620	
+425651	Sbiba	سبيبة	14222	
+425652	El ahouaz	الأحواز	9017	
+425653	Oued el hatab	وادي الحطب	4953	
+425654	Brahim ezzahhar	إبراهيم الزهار	5084	
+425655	Ain zaienne	عين زيان	4821	
+425656	Etthamed	الثماد	3449	
+425657	Ain el khemaissia	عين الخمائسية	7074	
+4257	Djedeliane	جدليان	12066	
+425751	Djedliane	جدليان	6737	
+425752	Fej terbah	فج تربح	1826	
+425753	Ain el hamadna	عين الحمادنة	1177	
+425754	Mehrza	محرزة	1103	
+425755	Ain oum el jedour	عين أم الجدور	1223	
+4258	El ayoun	العيون	20115	
+425851	El ayoun	العيون	3990	
+425852	El grine	القرين	5095	
+425853	El brek	البرك	3710	
+425854	El baouajer	البواجر	1604	
+425855	Tiwicha	توشة	4648	
+425856	Ain esselsela	عين السلسلة	1068	
+4259	Thala	تالة	31680	
+425951	Thala est	تالة الشرقية	7058	
+425952	Thala ouest	تالة الغربية	7995	
+425953	Eddachra	الدشرة	1573	
+425954	Ain aj-jadeida	عين الجديدة	3779	
+425955	Barmajna	برماجنة	694	
+425956	Oued errachech	وادي الرشح	854	
+425957	El joua	الجوي	2169	
+425958	El hamed	الحماد	950	
+425959	Zelfane	زلفان	3030	
+425960	Boulahnech	بوالاحناش	1148	
+425961	Sidi m'hammed	سيدي محمد	738	
+425962	Ouljet edhel	ولجة الظل	999	
+425963	Ech-chaffai	الشافعي	693	
+4260	Hidra	حيدرة	8160	
+426051	Hidra	حيدرة	4474	
+426052	T'baga	الطباقة	1215	
+426053	El mekimen	المكيمن	404	
+426054	Lajrad	الأجرد	849	
+426055	Es-sray	الصري	421	
+426056	Ain eddefla	عين الدفلة	797	
+4261	Foussana	فوسانة	50663	
+426151	Foussana	فوسانة	13652	
+426152	Foussana lahouaz	فوسانة الأحواز	4302	
+426153	Khmouda nord	خمودة الشمالية	5732	
+426154	Khmouda sud	خمودة الجنوبية	2436	
+426155	Ouled mahfoudh	أولاد محفوظ	3865	
+426156	Afrane	أفران	2355	
+426157	El meziraa	المزيرعة	3402	
+426158	El aadhira	العذيرة	2041	
+426159	El hazza	الحازة	1080	
+426160	El brika	البريكة	1951	
+426161	Bouderiass	بودرياس	4237	
+426162	Ain el jinene	عين الجنان	2482	
+426163	Er-rtibet	الرطيبات	3128	
+4262	Feriana	فريانة	59584	
+426251	Feriana	فريانة	11931	
+426252	El erg	العرق	7435	
+426253	El ahouach	الأحواش	16517	
+426254	Es-skhirat	الصخيرات	1633	
+426255	El araar	العرعار	1258	
+426256	Hanachi	حناشي	1636	
+426257	Garet en-naam	قارة النعام	3865	
+426258	Bouchebka	بوشبكة	2367	
+426259	Om ali	أم علي	1628	
+426260	Bouhaya	بوحية	1052	
+426261	Telept	تلابت	9680	
+426262	Abdeladhim	عبد العظيم	582	
+4263	Majel bel abbes	ماجل بالعباس	28015	
+426351	Majel bel abbes nord	ماجل بلعباس الشمالية	6098	
+426352	Majel bel abbes sud	ماجل بلعباس الجنوبية	6133	
+426353	Oum laksab	أم الاقصاب	6450	
+426354	Ennadhour	الناظور	2106	
+426355	Henchir oum el khir	هنشير أم الخير	698	
+426356	Soula	صولة	5424	
+426357	Groua el jedra	قروع الجدرة	1106	
+43	Sidi bouzid	سيدي بوزيد	489991	4
+4351	Sidi bouzid ouest	سيدي بوزيد الغربية	72511	
+435151	Sidi bouzid ouest	سيدي بوزيد	7696	
+435152	Ennour	النور	11612	
+435153	Sidi salem	سيدي سالم	5548	
+435156	Sadakia	الصداقية	2676	
+435157	Oum el adham (1)	أم العظام 1	2413	
+435158	Oum el adham (2)	أم العظام 2	3119	
+435159	Ettouila	الطويلة	15669	
+435160	Ennasr	النصر	2237	
+435161	Sidi bouzid sud	سيدي بوزيد الجنوبية	10983	
+435162	Sidi bouzid ouest	سيدي بوزيد الغربية	10558	
+4352	Sidi bouzid est	سيدي بوزيد الشرقية	57961	
+435251	El ahouaz	الأحواز	12317	
+435252	Bennour	بنور	4780	
+435253	Faiedh	فائض	4575	
+435254	El assouad	الأسودة	10609	
+435255	El amra	العامرة	2316	
+435256	El makarem	المكارم	5124	
+435257	El makarem est	المكارم الشرقية	3482	
+435258	El okla	العقلة	4786	
+435259	Ain rebaou	عين رباو	2394	
+435260	El henia abazid	الحنية أبازيد	3476	
+435261	Garet hadid	قارة حديد	4102	
+4353	Jilma	جلمة	45519	
+435351	Jilma est	جلمة الشرقية	3866	
+435352	Jilma ouest	جلمة الغربية	11817	
+435353	Lazirek	لزيرق	2867	
+435354	Selta	سلتة	3467	
+435355	Zoghmar	زغمار	2859	
+435356	Ghedir ezzitoun	غدير الزيتون	5857	
+435357	Baten elghezel sud	باطن الغزال الجنوبية	1268	
+435358	Baten elghezel nord	باطن الغزال الشمالية	3013	
+435359	El adhla	العضلة	3149	
+435360	El hamima	الحميمة	4534	
+435361	El abaiedh	الأبيض	2822	
+4354	Cebalet ouled asker	سبالة أولاد عسكر	21833	
+435451	Cebalet	السبالة	5373	
+435452	El amra	العامرة	5207	
+435453	Essed	السد	4669	
+435454	Meghila	مغيلة	3533	
+435455	El ayoun	العيون	3051	
+4355	Bir el hafey	بئر الحفي	45208	
+435551	Bir elhfay	بير الحفي	19043	
+435552	Mhamdia	المحمدية	226	
+435553	El ksar	القصر	4133	
+435554	Bir amama	بئر عمامة	2351	
+435555	El mezara	المزارة	4164	
+435556	Essalama	السلامة	3026	
+435557	Ourgha	ورغة	2522	
+435558	Rahal	رحال	6219	
+435559	Bir bousbiaa	بئر بوصبيع	3524	
+4356	Sidi ali ben aoun	سيدي علي بن عون	31424	
+435651	Sidi ali ben aun	سيدي علي بنعون	14409	
+435652	Errabta	الرابطة	5294	
+435653	Essahla	الساهلة	1420	
+435654	El ouaara	الواعرة	2821	
+435655	Ouled brahim	أولاد إبراهيم	2648	
+435656	El mansoura est	المنصورة الشرقية	2975	
+435657	El mansoura ouest	المنصورة الغربية	1857	
+4357	Menzel bouzaienne	منزل بوزيان	31048	
+435751	Menzel bouzaiane	منزل بوزيان	4453	
+435752	En-nouamer	النوامر	8872	
+435753	Kallel	قلال	7427	
+435754	El khorchef	الخرشف	3803	
+435755	El kharrouba	الخروبة	2446	
+435756	El omria	العمرية	1112	
+435757	El omrane	العمران	2935	
+4358	Meknassy	المكناسي	21659	
+435851	El jebbes	الجباس	427	
+435852	Gheris ouest	الغريس الغربية	2152	
+435853	Mech	مش	1094	
+435854	Meknassy ouest	المكناسي الشرقية	5080	
+435855	Meknassy ouest	المكناسي الغربية	5338	
+435856	Meknassy nord	المكناسي الشمالية	3891	
+435857	Ezzouaraa	الزوارع	624	
+435858	El mabrouka	المبروكة	693	
+435859	Ennasr	النصر	2360	
+4359	Souk jedid	سوق الجديد	22974	
+435951	Souk jedid	سوق الجديد	5098	
+435952	Ghiriouis	غريويس	1398	
+435953	Ksaira	القصيرة	2374	
+435954	Sekdal	سقدال	3031	
+435955	Erremelia	الرميلية	2960	
+435956	Ezzafzaf	الزفزاف	4630	
+435957	Bir badr	بئر بدر	3102	
+435958	Ouled el faleh	أولاد الفالح	381	
+4360	Mezzouna	المزونة	27748	
+436051	Mezzouna	المزونة	9748	
+436052	El founi	الفوني	2377	
+436053	Bou hedma	بوهدمة	2745	
+436054	El gheris est	الغريس الشرقية	1874	
+436055	Khobna	الخبنة	1849	
+436056	Eddaouara	الدوارة	1786	
+436057	El khaoui	الخوي	2410	
+436058	El besbes	البسباس	1902	
+436059	Essed	السد	3057	
+4361	Regueb	الرقاب	48925	
+436151	Regueb	الرقاب	17116	
+436154	Ksar el hammam est	قصر الحمام الشرقية	2983	
+436155	Gouleb	قولاب	3032	
+436156	Erradhaa	الرضاع	2903	
+436157	Erradhaa est	الرضاع الشرقية	2516	
+436158	Boudinar	بودينار	2834	
+436159	Ksar el hammam ouest	قصر الحمام الغربية	4000	
+436160	Gobrar	قبرار	2553	
+436161	Rihana	ريحانة	3346	
+436162	Essekba	السكبة	2019	
+436166	Ferch gharib	فرش غريب	3286	
+436167	Ouled ayouni	أولاد عيوني	2337	
+4362	Ouled haffouz	أولاد حفوز	20127	
+436251	Ouled haffouz	أولاد حفوز	3692	
+436252	Dheouibet sud	الذويبات الجنوبية	2645	
+436253	Sidi khelif	سيدي خليف	1289	
+436254	El henia	الحنية	1806	
+436255	Kassouda	كسودة	3886	
+436256	El mebarkia	المباركية	1270	
+436257	Ech-cheouachia	الشواشية	1367	
+436258	Sidi ellafi	سيدي اللافي	1828	
+436259	Dheouibet nord	الذويبات الشمالية	2344	
+4363	Essaida	السعيدة	27940	
+436351	Essaida nord	السعيدة الشمالية	9929	
+436352	Essaida sud	السعيدة الجنوبية	3421	
+436353	Essaida est	السعيدة الشرقية	3962	
+436354	Khechem est	الخشم الشرقية	6082	
+436355	Khechem ouest	الخشم الغربية	4546	
+4364	El hichria	الهيشرية	15114	
+436451	El hichria	الهيشرية	5650	
+436452	El friou	الفريو	5525	
+436453	Ezzitouna	الزيتونة	3939	
+51	Gabes	قابس	410847	5
+5151	Gabes medina	قابس المدينة	46380	
+515151	Secteur (1)	المنطقة الأولى	7483	
+515152	Secteur (2)	المنطقة الثانية	9042	
+515153	Secteur (3)	المنطقة الثالثة	15874	
+515154	Secteur (4)	المنطقة الرابعة	5683	
+515155	Chott sidi abdesselam	شط سيدي عبد السلام	8298	
+5152	Gabes ouest	قابس الغربية	37420	
+515251	Er-remathi	الرماثي	2567	
+515252	Bou-chemma	بوشمة	14795	
+515253	Nahal	النحال	3013	
+515254	Jaouaoula	الجواولة	3195	
+515255	Chenini nord	شنني الشمالية	3606	
+515256	Chenini est	شنني الشرقية	6242	
+515257	Chenini ouest	شنني الغربية	4002	
+5153	Gabes sud	قابس الجنوبية	83013	
+515351	Teboulbou	تبلبو	24118	
+515352	Sidi boulbaba	سيدي بولبابة	23378	
+515353	Zrig eddakhlania	زريق الدخلانية	14159	
+515354	Secteur (5)	المنطقة الخامسة	17125	
+515355	El medou	المدو	2601	
+515356	Limaoua	ليماوة	804	
+515357	El amazir	الأمازير	828	
+5154	Ghanouch	غنوش	35329	
+515451	Ghanouch est	غنوش الشرقية	8472	
+515452	Ghanouch ouest	غنوش الغربية	9291	
+515453	Ghanouche sud	غنوش الجنوبية	10242	
+515454	Ghanouche nord	غنوش الشمالية	7324	
+5155	El metouia	المطوية	13613	
+515551	El metouia nord	المطوية الشمالية	4685	
+515552	El metouia sud	المطوية الجنوبية	7174	
+515555	El akarit	العكاريت	1754	
+5156	Menzel el habib	منزل الحبيب	10200	
+515651	Oued ezzitoun	وادي الزيتون	540	
+515652	El fejij	الفجيج	669	
+515653	El mehemla	المهاملة	2534	
+515654	Es-saki	السقي	993	
+515655	Rabiaa ouali	ربيعة والي	2704	
+515656	Zoughrata	زقراطة	874	
+515657	Menzel el habib	منزل الحبيب	1886	
+5157	El hamma	الحامة	57856	
+515751	Secteur nord	المنطقة الشمالية	7200	
+515752	El ksar	القصر	13406	
+515753	Secteur est (1)	المنطقة الشرقية 1	8099	
+515754	Secteur est (2)	المنطقة الشرقية 2	9941	
+515755	Secteur sud	المنطقة القبلية	9364	
+515756	Farhat hached	فرحات حشاد	513	
+515757	Chanchou	شانشو	893	
+515763	Secteur ouest	المنطقة الغربية	8440	
+5158	Matmata	مطماطة	3926	
+515851	Matmata	مطماطة	2305	
+515852	Techine	تشين	857	
+515853	Tamazrat	تمزرط	764	
+5159	Nouvelle matmata	مطماطة الجديدة	16779	
+515951	Nouvelle matmata	مطماطة الجديدة	9616	
+515952	Heddaj	هداج	2930	
+515953	Ez-zeraoua	الزراوة	2741	
+515954	Beni aissa	بني عيسى	390	
+515955	Beni zalten	بني زلطن	1102	
+5160	Mareth	مارث	57358	
+516051	Mareth	مارث	13225	
+516052	Mareth nord	مارث الشمالية	11128	
+516053	Sidi touati	سيدي التواتي	2952	
+516054	Zerkine	الزركين	1600	
+516055	Ayoun ez-zerkine	عيون الزركين	3584	
+516056	Ourafinine	واريفين	552	
+516057	Ezzarat	الزارات	7288	
+516058	El alaya	العلاية	2450	
+516059	Arram	عرام	5632	
+516060	Ketana	كتانة	5908	
+516063	Zerig el ghandri	زريق الغندري	3039	
+5161	Dkhilet toujen	دخيلة توجان	9690	
+516151	Toujane	توجان	356	
+516152	Zemarten	زمرتن	1015	
+516153	Ain tounine	عين تونين	2399	
+516154	Dekhilet toujane	دخيلة توجان	5920	
+5162	Ouedhref	وذرف	17931	
+516251	Ouedhref nord	وذرف الشمالية	4379	
+516252	Ouedhref sud	وذرف الجنوبية	7256	
+516253	El hicha	الهيشة	3310	
+516254	El mida	الميدة	2986	
+5163	El hamma ouest	الحامة الغربية	21352	
+516351	El behaier	البحاير	2264	
+516352	Bechima el borj	بشيمة البرج	2229	
+516353	Bechima el kalb	بشيمة القلب	3918	
+516354	Bou attouch	بوعطوش	5749	
+516355	Habib thameur	الحبيب ثامر	7192	
+52	Mednine	مدنين	537255	5
+5251	Medenine nord	مدنين الشمالية	64010	
+525151	Beni ghezail	بني غزيل	1148	
+525152	2 mai	2ماي	9282	
+525153	Mednine ouest	مدنين الغربية	15369	
+525154	20 mars	20 مارس	9286	
+525155	Mednine nord	مدنين الشمالية	22292	
+525156	Oum ettameur ouest	أم التمر الغربية	2796	
+525157	Oum ettameur est	أم التمر الشرقية	2455	
+525158	Koutine	كوتين	1382	
+5252	Medenine sud	مدنين الجنوبية	63911	
+525251	Mednine sud	مدنين الجنوبية	16708	
+525252	Mednine est	مدنين الشرقية	11289	
+525253	El labba	اللبة	8906	
+525254	Hessi amor	حسي عمر	3795	
+525255	Oued esseder	وادي السدر	2252	
+525256	Hessi mednine	حسي مدنين	3818	
+525257	Darghoulia	الدرغولية	5542	
+525258	Souitir	السويطير	1360	
+525259	Nouvelle amra	عمرة الجديدة	3032	
+525260	Bou-ghrara	بوغرارة	7209	
+5253	Beni khedech	بني خداش	26847	
+525351	Beni-khedech	بني خداش	5381	
+525352	Rahala	رحالة	783	
+525353	Eddekhila	الدخيلة	733	
+525354	Ouarjijene	ورجيجن	1423	
+525355	Oued el khil	وادي الخيل	1145	
+525356	Zghaya	زغاية	2109	
+525357	El benaina	البنية	2507	
+525358	El fejij	الفجيج	2803	
+525359	El menzela	المنزلة	1325	
+525360	Zammour	زمور	877	
+525361	El hamaima	الحميمة	2371	
+525362	El behira	البحيرة	1455	
+525363	Ksar el jedid	القصر الجديد	3935	
+5254	Ben guerdane	بنقردان	90504	
+525451	Ben guerdane nord	بنقردان الشمالية	10554	
+525452	Ben guerdane sud	بنقردان الجنوبية	8290	
+525453	Essayah	الصياح	9552	
+525454	Jmilla	جميلة	7347	
+525455	El maamerat	المعمرات	7374	
+525456	El amria	العامرية	9970	
+525457	Ettabai	الطابعي	8373	
+525458	Ourasnia	الوراسنية	10335	
+525459	Jallel	جلال	9008	
+525460	Neffatia	النفاتية	678	
+525461	Chahbania	الشهبانية	2108	
+525462	Chareb errajel	شارب الراجل	6915	
+5255	Zarzis	جرجيس	75708	
+525551	Zarzis	جرجيس	7434	
+525552	2 mars	2مارس	4478	
+525553	Tahar sfar	الطاهر صفر	4369	
+525554	Ejdaria	الجدارية	729	
+525555	El bassatine	البساتين	4838	
+525556	Essouihel	السويحل	9075	
+525557	Oued ettieb	وادي التياب	8553	
+525558	Hassi el jerbi	حسي الجربي	5387	
+525559	Khaoui el ghedir	خوي الغدير	2892	
+525560	Hamadi	حمادي	5858	
+525561	Hichem e l hamadi	هشام الحمادي	5152	
+525562	El ghorabet	الغرابات	1758	
+525563	El grebis	القريبيس	2485	
+525564	Hamadi boutoufaha	حمادي بو تفاحة	6168	
+525565	El ogla	العقلة	3582	
+525566	Chammakh	شماخ	2950	
+5256	Djerba houmet souk	جربة حومة السوق	89228	
+525651	Taourit	طاوريت	9230	
+525652	Bou melel	بوملال	13374	
+525653	El jouamaa	الجوامع	7996	
+525654	Fatou	فاطو	5817	
+525655	Mazraia	مزراية	7296	
+525656	Sedghaiane	صدغيان	7073	
+525657	Oualeg	والغ	4671	
+525658	Essouani	السواني	7831	
+525659	Erriadh	الرياض	11135	
+525660	El hachene	الحشان	4582	
+525661	Mellita	مليتة	10223	
+5257	Djerba midoun	جربة ميدون	74437	
+525751	Midoun	ميدون	20821	
+525752	Arkou	اركو	18503	
+525753	El mahboubine	المحبوبين	8028	
+525754	Beni maaguel	بني معقل	5555	
+525755	Sedouikech	صدويكش	6936	
+525756	Elmay	الماي	9886	
+525757	Robbana	ربانة	4708	
+5258	Djerba ajim	جربة أجيم	24166	
+525851	Ajim	أجيم	9537	
+525852	El khenensa	الخنانسة	1002	
+525853	Mezrene	مزران	1905	
+525854	Guellala	قلالة	6741	
+525855	Oued ezzebib	وادي الزبيب	2369	
+525856	El groa	القرع	2612	
+5259	Sidi makhloulf	سيدي مخلوف	28444	
+525951	Sidi makhlouf	سيدي مخلوف	3941	
+525952	El grine	القرين	1098	
+525953	El maghzaouia	المغراوية	1596	
+525954	El jourf	الجرف	2209	
+525955	Bedoui	بدوي	948	
+525956	Amra	عمرة	4927	
+525957	Er ragouba est	الراقوبة الشرقية	2605	
+525958	Er ragouba ouest	الراقوبة الغربية	3250	
+525959	El ghabai	الغباي	1611	
+525960	El gosba	القصبة	3915	
+525961	Darjaoua	الدرجاوة	2344	
+53	Tataouine	تطاوين	162654	5
+5351	Tataouine nord	تطاوين الشمالية	66986	
+535151	En-nozha	النزهة	5536	
+535152	Ettadhamen	التضامن	10244	
+535153	En-nasr	النصر	4937	
+535154	Oued el gemah	وادي القمح	7805	
+535155	Berourmet	برورمت	11734	
+535156	Telelt	تلالت	1779	
+535157	Oued el ghar	وادي الغار	11440	
+535158	El maouna	المعونة	403	
+535159	Ezzahra	الزهراء	4294	
+535160	Gattoufa	قطوفة	788	
+535161	Khetma	خاتمة	1071	
+535162	Essaada	السعادة	1858	
+535163	El galaa est	القلعة الشرقية	1879	
+535164	El galaa ouest	القلعة الغربية	1996	
+535165	Beni_blel	بني_بلال	1222	
+5352	Tataouine sud	تطاوين الجنوبية	36391	
+535251	Tataouine ville	تطاوين المدينة	4224	
+535252	Tataouine superieure	تطاوين العليا	3597	
+535253	El maztouria sud	المزطورية الجنوبية	2045	
+535254	El maztouria nord	المزطورية الشمالية	2134	
+535255	Gharghar	غرغار	3298	
+535256	Cite el barr	حي البر	3073	
+535257	Ksar el moukabala	قصر المقابلة	3806	
+535258	Nouvelle chnini	شنني الجديدة	469	
+535259	Chenini	شنني	326	
+535260	Eddouiret	الدويرات	479	
+535261	El mesreb	المسرب	3557	
+535262	Erroghba	الرقبة	6729	
+535263	Ras el ouedi	رأس الوادي	326	
+535264	Bir thalathine	بئر الثلاثين	884	
+535265	Beni barka - tounket	بني بركة - تونكت	1444	
+5353	Smar	الصمار	8080	
+535351	Kerchaou	كرشاو	2593	
+535352	Smar	الصمار	4759	
+535353	El ghariani	الغرياني	728	
+5354	Bir lahmar	بئر الأحمر	10772	
+535451	Bir lahmar est	بئر الأحمر الشرقية	2080	
+535452	Bir lahmar ouest	بئر الأحمر الغربية	1813	
+535453	Sened	السند	4074	
+535454	El argoub	العرقوب	115	
+535455	Grager	قراقر	301	
+535456	El medina	المدينة	1004	
+535457	El bassatine	البساتين	1385	
+5355	Ghomrassen	غمراسن	16351	
+535551	Ghomrassen	غمراسن	2411	
+535552	El ouaha	الواحة	2263	
+535553	Ezzouhour	الزهور	2108	
+535554	El ghordhab	القرضاب	1006	
+535555	El ferch	الفرش	1719	
+535556	Guermassa	قرماسة	1281	
+535557	Ksar el haddada	قصر الحدادة	1210	
+535558	Nouvelle medina	المدينة الجديدة	2407	
+535559	Ksar el mourabitine	قصر المرابطين	1422	
+535560	Oued el khil	وادي الخيل	524	
+5356	Dhehiba	ذهيبة	5920	
+535651	Dhehbia est	ذهيبة الشرقية	2784	
+535652	Dhehbia ouest	ذهيبة الغربية	3136	
+5357	Remada	رمادة	9964	
+535751	Remada est	رمادة الشرقية	3454	
+535752	Remada ouest	رمادة الغربية	3987	
+535753	Nekrif	نكريف	936	
+535754	Kenbout	كنبوت	760	
+535755	Bir amir	بئر عمير	569	
+535757	Meghani	مغنى	258	
+5358	Beni mhira	بنى مهيرة	8190	
+535851	Errahech	الرهاش	155	
+535852	El morra	المرة	495	
+535853	Ksar aoun	قصر عون	2582	
+535854	Ksar mehira	قصر مهيرة	3344	
+535855	Beni mehira est	بني مهيرة الشرقية	1614	
+61	Gafsa	قفصة	388776	4
+6151	Gafsa nord	قفصة الشمالية	11657	
+615151	Guetis	قطيس	2759	
+615152	Er-rahiba	الرحيبة	1488	
+615153	Er-rahiba sud	الرحيبة الجنوبية	1538	
+615154	Ksour el akhoua	قصور الأخوة	1305	
+615155	El mouthides	المتكيدس	1278	
+615156	Fej	الفج	1741	
+615157	Menzel mimoun	منزل ميمون	1548	
+6152	Sidi aich	سيدي عيش	12029	
+615251	Sidi aich	سيدي عيش	5478	
+615252	Sidi aich est	سيدي عيش الشرقية	1156	
+615253	El amaima	العمايمية	1262	
+615254	Menzel gamoudi	منزل القمودي	626	
+615255	El karia	القربة	2952	
+615256	Es-souinia	السوينية	555	
+6153	El ksar	القصر	39931	
+615351	El ksar	القصر	6804	
+615352	El ksar est	القصر الشرقية	4522	
+615353	Lala	لالة	7257	
+615354	Cite hached	حي حشاد	8868	
+615355	Amra	عمرة	1543	
+615356	El matar	المطار	10937	
+6154	Gafsa sud	قفصة الجنوبية	118274	
+615451	Gafsa ville	قفصة المدينة	10106	
+615452	Gafsa est	قفصة الشرقية	13346	
+615453	Cite essourour	حي السرور	17775	
+615454	El assala	العسالة	11542	
+615455	Sidi ahmed zarrouk	سيدي أحمد زروق	11715	
+615456	Oued ailou	وادي أيلو	9515	
+615457	El moula	المولى	9448	
+615458	Cite ennour	حي النور	9650	
+615459	Cite ech-chabab	حي الشباب	18822	
+615460	El aguila	العقيلة	2032	
+615461	Kef derbi	كاف دربي	1954	
+615462	En-nadhour	الناظور	2369	
+6155	Oum el araies	أم العرائس	31767	
+615553	Oum el araies centre	ام العرائس المركز	13542	
+615554	Oum el araies gare	ام العرائس المحطة	14185	
+615555	Ech-channoufia	الشنوفية	3455	
+615556	Es-souitir	السويطير	144	
+615557	Daouara	الدوارة	441	
+6156	Redeyef	الرديف	31421	
+615651	Redeyef centre	الرديف المركز	2360	
+615652	Redeyef nord	الرديف الشمالية	3928	
+615653	Redeyef sud	الرديف الجنوبية	7993	
+615654	Redeyef gare	الرديف المحطة	15655	
+615655	Tabdit	تابديت	1485	
+6157	Metlaoui	المتلوي	44547	
+615751	Metlaoui centre	المتلوي المركز	4492	
+615752	Metlaoui gare	المتلوي المحطة	8869	
+615753	El mziraa	المزيرعة	5585	
+615754	Krichet naam	كريشة النعام	207	
+615755	Cite el amel ouest	حي الامل الغربي	4062	
+615756	Cite el amel est	حي الامل الشرقي	7823	
+615757	Thalja	الثالجة	8804	
+615758	Oued el orta	وادي الأرطة	2394	
+615759	El magroun	المقرون	2308	
+615760	Segui sud	السقى القبلي	3	
+6158	Mdhila	المظيلة	16883	
+615851	Mdhila centre	المظيلة المركز 1	6262	
+615852	Cite des travailleurs	الحي العمالي	8027	
+615853	Sahib	صهيب	2440	
+615854	El segui	السقي	154	
+6159	El guetar	القطار	20784	
+615951	El guetar ouest	القطار الغربية	6106	
+615952	El ortos	الأرطس	1183	
+615953	El guetar est	القطار الشرقية	8461	
+615954	El ongue	العنق	3018	
+615955	Es-saket	الساكت	1264	
+615956	Bir saad	بئر سعد	752	
+6160	Belkhir	بلخير	15923	
+616051	El ayaicha	العيايشة	3092	
+616052	Belkhir	بلخير	2867	
+616053	Et-talh est	الطلح الشرقية	1954	
+616054	Et-talh ouest	الطلح الغربية	2566	
+616055	Jbilet ouest	جبيلة الوسط	2694	
+616056	Ouled el hadj	أولاد الحاج	2750	
+6161	Sned	السند	23633	
+616151	Sned	السند	4919	
+616152	Sned-nord	السند الشمالية	8016	
+616156	Majoura	ماجورة	5233	
+616157	Alim	عليم	5465	
+6162	Sidi boubaker	سيدى بوبكر	5402	
+616251	Sidi boubaker	سيدي بوبكر1	2779	
+616252	Oum el aksab	أم الأقصاب 1	2623	
+6163	Zanouche	زانوش	16525	
+616351	Zanouch	زانوش2	5724	
+616352	El jedida	الجديدة	5325	
+616353	Abdessadek	عبد الصادق1	5476	
+62	Tozeur	توزر	120036	4
+6251	Tozeur	توزر	50362	
+625151	Masghouna	مسغونة	1567	
+625152	Ez-zebda	الزبدة	1394	
+625153	El habaila	الهبائلة	1453	
+625154	El haouadef	الهوادف	2583	
+625155	El keitna	القيطنة	2258	
+625156	Ras draa-helba	رأس الذراع حلبة	5070	
+625157	El ezdihar	الإزدهار	9243	
+625158	Cite l'aeroport	حي المطار	13914	
+625159	Ech-chabia	الشابية	5976	
+625160	El-hadher	الحضر	6904	
+6252	Degach	دقاش	24426	
+625251	Degach nord	دقاش الشمالية	3952	
+625252	Degach sud	دقاش الجنوبية	4569	
+625253	Sebaa abar	سبع آبار	4356	
+625254	El mahassen	المحاسن	4388	
+625255	Bou helal	بوهلال	4329	
+625258	Dghoumes	دغومس	2832	
+6253	Tameghza	تمغزة	6904	
+625351	Tameghza	تمغزة	2519	
+625352	Chebika	الشبيكة	1290	
+625353	Midas	ميداس	712	
+625354	Ain el karma	عين الكرمة	1176	
+625355	Soundes foum el khangua	سندس فم الخنقة	598	
+625356	Er-remitha	الرميثة	609	
+6254	Nefta	نفطة	24263	
+625451	Chafai ech-cherif	الشافعي الشريف	4462	
+625452	1er juin	غرة جوان	3217	
+625453	El ouaha	الواحة	3036	
+625454	Es-seni	السنى	2059	
+625455	El ayoun	العيون	2592	
+625456	Ettahir	التحرير	905	
+625457	El-assil	الأصيل	1510	
+625458	El khadar ben houssine	الخضر بن حسين	6482	
+6255	Hazoua	حزوة	6186	
+625551	Hazoua	حزوة	6129	
+625552	Hattem	حطام	57	
+6256	Hammat ejrid	حامة الجريد	7895	
+625651	El hamma	الحامة	4732	
+625652	Chakmou	شاكمو	442	
+625653	En-namlat	النملات	2721	
+63	Kebili	قبلي	183201	5
+6351	Kebili sud	قبلي الجنوبية	35847	
+635151	Kebili sud	قبلي الجنوبية	3374	
+635152	Bazma	بازمة	5835	
+635153	Jemna nord	جمنة الشمالية	4136	
+635154	Jemna sud	جمنة الجنوبية	3679	
+635155	Bechelli	بشلى	4814	
+635156	Jersine	جرسين	3173	
+635157	El blidete	البليدات	3413	
+635158	Beni mehemed	بني محمّد	3387	
+635159	Janoura	جنعورة	4036	
+6352	Kebeli nord	قبلي الشمالية	36132	
+635251	Kebeli nord	قبلي الشمالية	8625	
+635252	El mansoura	المنصورة	3766	
+635253	Errabta	الرابطة	3065	
+635254	Tonbar	طنبار	3830	
+635255	Limagues_estiftimia	ليماقس_اسطفطيمية	3027	
+635256	Telmine	تلمين	2025	
+635257	Tenbib	تنبيت	1705	
+635258	Saidane	سعيدان	1276	
+635259	Gataya	قطعاية	1688	
+635260	Kebeli est	قبلي الشرقية	7125	
+6353	Souk el ahed	سوق الأحد	31468	
+635351	El menchia	المنشية	6157	
+635352	Bou abdellah	بو عبد الله	8327	
+635353	Oum essoumaa	أم الصمعة	5896	
+635354	Ezzaouaia	الزوية	1717	
+635355	Bechri	بشري	3286	
+635356	Fatnassa	فطناسة	2644	
+635357	Negga	نقة	3441	
+6354	Douz nord	دوز  الشمالية	33951	
+635451	Douz est	دوز الشرقية	6421	
+635452	El golaa	القلعة	9095	
+635453	Ouina nord	العوينة الشمالية	5727	
+635454	El aouina sud	العوينة الجنوبية	6261	
+635455	El abadla	العبادلة	6447	
+6355	Douz sud	دوز الجنوبية	21279	
+635551	Douz ouest	دوز الغربية	7326	
+635552	El adhara	العذارة	4995	
+635553	Ghlicia	غليسية	3213	
+635554	Nouil nord	نويل الشمالية	3045	
+635555	Nouil sud	نويل الجنوبية	2700	
+6356	El faouar	الفوار	19875	
+635651	Sabria ouest	الصابرية الغربية	6780	
+635652	Sabria est	الصابرية الشرقية	3356	
+635653	Gharib	غريب	3969	
+635654	Gueidma	غيدمة	3064	
+635657	Bichni - edarjin	بشني - الدرجين	2706	
+6357	Rjim maatoug	رجيم معتوق	4649	
+635751	Rejim maatoug	رجيم معتوق	4526	
+635752	El matrouha	المطروحة	123	
