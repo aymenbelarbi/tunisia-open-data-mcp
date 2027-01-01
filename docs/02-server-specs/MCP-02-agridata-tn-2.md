@@ -10,7 +10,7 @@ tools return, and the dated measurements behind each design choice.
 |---|---|
 | Portal | https://catalog.agridata.tn |
 | Platform | CKAN 2.10.4 with DataStore and xloader |
-| Program | `tn-agridata-mcp`, also one of the four portals of the bundled `tn-opendata-mcp` |
+| Program | `tn-agridata-mcp`, also one of the five portals of the bundled `tn-opendata-mcp` |
 | Server code | `tn-ckan-server`, shared with MCP-01, MCP-04 and MCP-05 and differing from them only by profile; client `tn-ckan-client`, shared with MCP-01 |
 | Tools | 16: MCP-01's eleven generic tools plus the five domain tools below ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
 | Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |
@@ -309,7 +309,7 @@ Errors:
 
 ## Code, configuration and tests
 
-One `tn-ckan-server` serves all four CKAN portals; none of them has a crate of its own. The
+One `tn-ckan-server` serves all five CKAN portals; none of them has a crate of its own. The
 resource-map code is `resource_map.rs`, and the per-subject modules are `agri.rs` and
 `climate.rs`. The tools are `#[tool]` methods on one server type. The current crate inventory
 is [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from

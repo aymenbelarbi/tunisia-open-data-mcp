@@ -914,6 +914,7 @@ pub async fn read_tabular(
             &key,
             || async move {
                 let resource = client.resource_show(&resource_for_refresh).await?;
+                catalog::check_not_withheld(&resource)?;
 
                 // Format is decided before anything is fetched, so an unreadable resource
                 // costs no download at all.
@@ -1338,6 +1339,7 @@ pub async fn read_pdf(
     let (fetching, resource_for_refresh) = (Arc::clone(downloads), resource_id.to_owned());
     let (file, age) = held_download(files, &key, || async move {
         let resource = client.resource_show(&resource_for_refresh).await?;
+        catalog::check_not_withheld(&resource)?;
 
         // Decided before anything is fetched, as with the tabular path: an XLSX
         // sent here should cost no download at all.

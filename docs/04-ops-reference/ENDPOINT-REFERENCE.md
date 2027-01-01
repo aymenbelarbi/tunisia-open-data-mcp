@@ -28,8 +28,9 @@ The rule: no spec may state a base URL that is not listed as verified here.
 | agridata | `https://catalog.agridata.tn/api/3/action/` | 2.10.4 | 1,167 (2026-12-21) |
 | transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 (2026-08-01; not answering since 2026-10-12) |
 | openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 (2026-12-21) |
+| hdx | `https://data.humdata.org/api/3/action/`, always with `groups:"tun"` | 2.11.7 | 161 on Tunisia (2027-01-01) |
 
-Locale prefixes (`/fr/api/3/action/`) work on all four and are unnecessary. `/en/` returns
+Locale prefixes (`/fr/api/3/action/`) work on the four government portals and are unnecessary. `/en/` returns
 404 on data.gov.tn and agridata, because only the `fr` and `ar` locales exist.
 
 ## Hosts that are not APIs: do not use
@@ -180,7 +181,7 @@ already read are kept.
 
 ## DCAT export (data.gov.tn, agridata, openculture, not transport)
 
-`dcat_json_interface` is installed on three of the four CKAN portals.
+`dcat_json_interface` is installed on three of the four government CKAN portals.
 
 DCAT is paginated at 100 datasets per page, so the national catalog still takes about 29
 requests. The sizes below are one page each. Use `?page=N` (1-based); a page past the end

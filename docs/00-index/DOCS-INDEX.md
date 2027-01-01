@@ -79,6 +79,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`MCP-11-finances-gov-tn-11.md`](../02-server-specs/MCP-11-finances-gov-tn-11.md) | The finance ministry's budget and debt workbooks: which files, how a year and its status are read, what is answered. |
 | [`MCP-12-energiemines-gov-tn-12.md`](../02-server-specs/MCP-12-energiemines-gov-tn-12.md) | The energy ministry's monthly report and yearly balances: which files, what a report holds, what is answered as text. |
 | [`MCP-13-onagri-nat-tn-13.md`](../02-server-specs/MCP-13-onagri-nat-tn-13.md) | The agriculture observatory's wholesale prices and daily rainfall: which months and days, how a file is read and checked, what is answered. |
+| [`MCP-19-humanitarian-data-exchange-19.md`](../02-server-specs/MCP-19-humanitarian-data-exchange-19.md) | The Tunisian datasets of the Humanitarian Data Exchange: what is read, how it differs from the government's catalogues, what is left out. |
 | [`DATA-MODEL-REFERENCE.md`](../04-ops-reference/DATA-MODEL-REFERENCE.md) | The data shapes the portals return and the domain models built from them. |
 | [`value-conventions.md`](../07-reference/value-conventions.md) | Per result family: types, nulls, number and date reading, units, each tied to code. |
 | [`value-states.md`](../07-reference/value-states.md) | The five value states, which code emits each, and the fixture that shows it. |

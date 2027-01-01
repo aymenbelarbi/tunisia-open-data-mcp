@@ -461,13 +461,13 @@ the page shows a gap between two pieces of a line. Numbers that ran together, su
 compared on 2026-12-28, only spaces and line breaks differ. The shape is the same, so the change
 is a patch. A client that split a joined string by its own rule reads two numbers instead.
 
-### Kind of publisher in results (#554, planned)
+### Kind of publisher in results (#554, #611)
 
-`source.terms` will gain one field, `publisher_kind`: `public_body`, `international_body`,
+`source.terms` has one more field, `publisher_kind`: `public_body`, `international_body`,
 `civil_society` or `citizen_reports`
 ([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). It is an
-added output field, so a minor change, and it arrives with the first source that needs it. No
-program returns it yet.
+added output field, so a minor change. Every program returns it: `international_body` for the
+Humanitarian Data Exchange, `public_body` for every other source so far.
 
 ### Covered period and declared update frequency (#165)
 
@@ -843,6 +843,11 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   budget to 27,400. The other programs' lists are unchanged.
 - 2026-12-29, #659: `read_publication_table` has an optional argument, `find`, which returns only the rows with these words in their name. Without
   it nothing changes. The list of `tn-publications-mcp` goes from 27,252 to 27,425 bytes, and its budget to 27,600. The other programs' lists are unchanged.
+- 2027-01-01, #611: every answer's `source.terms` has an optional field, `publisher_kind`. `portal` accepts a fifth value, `hdx`, and
+  `get_dataset_metadata` has two optional fields, `stated_source` and `stated_caveats`. `search` asks `hdx`
+  with the other portals, so its answer can hold datasets from there. The lists take 99,211 bytes (`tn-opendata-mcp`), 24,495 (`tn-ins-mcp`),
+  12,532 (`tn-environnement-mcp`), 20,495 (`tn-interieur-mcp`), 27,689 (`tn-publications-mcp`), 78,272 (`tn-agridata-mcp`), 53,395
+  (`tn-datagovtn-mcp`), 63,869 (`tn-transport-mcp`) and 63,860 (`tn-openculture-mcp`); their budgets rose by 88 to 111 bytes above that.
 
 ## Paging
 

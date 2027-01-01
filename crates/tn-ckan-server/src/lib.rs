@@ -1,13 +1,14 @@
 //! The CKAN MCP server, as a library.
 //!
-//! Four portals — the national catalog, agriculture, transport and culture —
+//! Five portals — the national catalog, agriculture, transport, culture and the
+//! Humanitarian Data Exchange —
 //! run the same CKAN software with different configuration. So they get one
 //! implementation and four [`PortalProfile`]s, not four copied crates: a fix to
 //! search behaviour lands once, and the differences between the portals are
 //! visible in a single file instead of diffused across four.
 //!
 //! `servers/` holds only thin binaries over this crate — the bundled
-//! `tn-opendata-mcp` serving all four, and the per-portal binaries serving one
+//! `tn-opendata-mcp` serving all of them, and the per-portal binaries serving one
 //! each.
 //!
 //! # Degrading rather than failing

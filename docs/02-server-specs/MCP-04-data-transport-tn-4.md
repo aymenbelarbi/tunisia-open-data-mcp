@@ -23,7 +23,7 @@ say there is no other portal to try. The evidence and the next step are in:
 |---|---|
 | Portal | https://catalogue-data.transport.tn |
 | Platform | CKAN with DataStore, xloader, tabledesigner and Keycloak |
-| Program | `tn-transport-mcp`, also one of the four portals of the bundled `tn-opendata-mcp` |
+| Program | `tn-transport-mcp`, also one of the five portals of the bundled `tn-opendata-mcp` |
 | Server code | `tn-ckan-server`, shared with MCP-01, MCP-02 and MCP-05; client `tn-ckan-client` |
 | Tools | 13: MCP-01's eleven generic tools (see [`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1) plus `find_transport_stops` and `find_taxi_lines` ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
 | Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |
@@ -220,7 +220,7 @@ Errors:
 
 ## Code, configuration and tests
 
-One `tn-ckan-server` serves all four CKAN portals; none of them has a crate of its own. The
+One `tn-ckan-server` serves all five CKAN portals; none of them has a crate of its own. The
 resource-map code is `resource_map.rs`, and the per-subject modules are `taxi.rs` and
 `places.rs`. The tools are `#[tool]` methods on one server type. There is no `spatialindex.rs`:
 the radius search is a bounds check in `places.rs` over five pinned resources. The current

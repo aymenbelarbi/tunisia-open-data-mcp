@@ -165,6 +165,7 @@
         "period_end": null,
         "period_start": null,
         "producer": "Ministère des Finances",
+        "publisher_kind": "public_body",
         "source_updated_at": null,
         "terms_ref": "finances",
         "terms_refs": [

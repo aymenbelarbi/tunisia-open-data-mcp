@@ -66,6 +66,7 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `quarterly` | `frequency` | An INS series with one value per quarter. The portal form it is read from was not observed by this project. | `docs/07-reference/value-conventions.md` | this project | 2026-12-22 |
 | `monthly` | `frequency` | An INS series with one value per month. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |
 | `measured` | `kind` | A DataStore coverage figure that was counted, with its date. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `account_needed` | `kind` | The portal answers row queries to account holders only, so none is made. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-01 |
 | `unsampled` | `kind` | A DataStore coverage figure that was never measured; no figure is guessed. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `missing` | `value_state` | No field, no row, or a JSON null. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
 | `empty` | `value_state` | Present and blank. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |

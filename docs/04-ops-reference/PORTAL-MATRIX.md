@@ -21,6 +21,7 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 | MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only**, from GitHub's runners through 2026-12-07. **On 2026-12-11 and again on 2026-12-21 every request made answered `IncorrectRequest` and the home page 403** from the development network; `/en/Api` answered 404 on 2026-12-21, and a run on GitHub's runners that evening got the same refusal; requests of any shape are refused, so the cause is at the portal and not in the request, and no network in Tunisia was tried (REVERIFY-2026-12-21 § 2, § 10 and § 11). `tn-ins-mcp` still lists and describes the cubes, from the catalogue recorded on 2026-08-02 | 78 cubes (2026-08-01) | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
 | MCP-04 transport | CKAN (host corrected) | **No, TLS reset after ClientHello since 2026-10-12; last answered 2026-10-05** (#66, re-probed 2026-12-21) | 136 (2026-08-01) | partial | Medium | unreachable; malformed upstream tables | CKAN + local index; tools say there is no fallback |
 | MCP-05 openculture | CKAN 2.11.7 (2.5.3 until 2026) | Yes, **HTTP only** | 328 | partial | Medium | 2016-era API surface; no TLS | CKAN core + capability gates |
+| MCP-19 hdx | CKAN 2.11.7 | Yes | 161 on Tunisia (2027-01-01) | none: row queries need an account | Low | files of 63 datasets cover other countries too | Reuse CKAN core, in `tn-opendata-mcp` only |
 | MCP-06 interieur | Custom CakePHP | **Yes**; the 2026-08-15 failure came from this project's own TLS profile | 210 (2026-08-17, and again 2026-12-21) | none | Medium | TCP resets; HTML drift; a GET path records state | **`tn-interieur-mcp`** (#33) |
 | MCP-07 environnement | TYPO3 static files | Yes | 7 files (2026-12-21) | n/a | Low | parser/file safety | Shared `tabular` crate |
 | MCP-08 industrie | down; cause not observable | **No, HTTP 503** on every path since 2026-08-17 | 0 | n/a | n/a | portal offline | **Parked** |
@@ -51,7 +52,7 @@ could reach is never marked "Live".
 
 ## What the matrix shows
 
-The CKAN portals are data.gov.tn, agridata, transport and openculture. They share one client.
+The CKAN portals are data.gov.tn, agridata, transport, openculture and the Humanitarian Data Exchange. They share one client.
 Transport has not answered since 2026-10-12, so three of them answer. Those three run three
 different CKAN versions (2.9.7, 2.10.4 and 2.11.7; openculture upgraded from 2.5.3 between
 2026-08 and 2026-12-11), and agridata and transport do not report theirs. Capability

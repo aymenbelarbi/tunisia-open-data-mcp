@@ -60,7 +60,7 @@ a copied dataset came from. The next section lists every such place.
 
 ### Where a new CKAN portal is added
 
-A fifth CKAN portal touches each place below. `tests/conformance/tests/portal_places.rs`
+A new CKAN portal touches each place below. `tests/conformance/tests/portal_places.rs`
 fails when a source file names a CKAN portal outside its tests and is missing from this
 table, and when a file or a name in the table no longer exists.
 
@@ -76,7 +76,7 @@ table, and when a file or a name in the table no longer exists.
 | `crates/tn-ckan-server/src/catalog.rs` | `harvested_from` | Its hosts, if the national catalog holds copies of its datasets |
 | `crates/tn-ckan-server/src/agri.rs`, `crates/tn-ckan-server/src/climate.rs`, `crates/tn-ckan-server/src/places.rs`, `crates/tn-ckan-server/src/taxi.rs` | The task tools; each names its portal as `PortalId` | A module for its own task tools, if it has any |
 | `crates/tn-ckan-server/resources/openculture.toml`, `crates/tn-ckan-server/resources/transport.toml` | The pinned resource maps | A map of its own, if a task tool reads pinned resources |
-| `servers/tn-agridata-mcp/src/main.rs`, `servers/tn-openculture-mcp/src/main.rs`, `servers/tn-transport-mcp/src/main.rs`, `servers/tn-datagovtn-mcp/src/main.rs` | One program per portal, each a call to `run_binary` | A program of its own. The bundle `tn-opendata-mcp` serves `PortalId::ALL` and needs no change |
+| `servers/tn-agridata-mcp/src/main.rs`, `servers/tn-openculture-mcp/src/main.rs`, `servers/tn-transport-mcp/src/main.rs`, `servers/tn-datagovtn-mcp/src/main.rs` | One program per portal, each a call to `run_binary` | A program of its own, if people would install it alone. The bundle `tn-opendata-mcp` serves `PortalId::ALL` and needs no change; the Humanitarian Data Exchange is read only there |
 | `tests/conformance/src/lib.rs` | `SINGLE_PORTAL_BINARIES` | The new program's name |
 | `tests/conformance/tests/common/mod.rs` | `BINARIES` | The new program and its portal |
 | `tests/conformance/tests/protocol.rs` | `LIST_BUDGET` | The size budget of the new program's tool list |
@@ -100,8 +100,8 @@ The five share one cache policy, in
 complete-versus-partial publication, and staleness shown as a caveat, never swallowed.
 
 The server layer (layer C in [`repo-architecture.md`](../05-architecture/repo-architecture.md))
-is deliberately not uniform. The four CKAN portals differ only by profile, so one server
-crate serves all four. INS, the two ministries read as HTML and the publishers of files have a single
+is deliberately not uniform. The five CKAN portals differ only by profile, so one server
+crate serves all of them. INS, the two ministries read as HTML and the publishers of files have a single
 consumer each, so their tools live in their own client crate, and no one-portal server crate
 exists for symmetry.
 
@@ -123,7 +123,7 @@ properties you can check:
 
 | Excluded | Evidence |
 |---|---|
-| Microservices | One process per binary. The bundled server reaches four portals from one process, which is what lets its error name a sibling portal to try when one is down. It does not re-run the call there: the caller does ([failure semantics](COMPATIBILITY.md#failure-semantics)) |
+| Microservices | One process per binary. The bundled server reaches five portals from one process, which is what lets its error name a sibling portal to try when one is down. It does not re-run the call there: the caller does ([failure semantics](COMPATIBILITY.md#failure-semantics)) |
 | Dynamic tool registration | Every tool is a typed `#[tool]` with a `JsonSchema` argument struct. The surface is a committed golden file, so a rename shows up as a reviewable diff |
 | Domain logic that depends on the MCP SDK | `agri.rs`, `climate.rs`, `places.rs` and `taxi.rs` contain zero references to `rmcp`; in `tn-ckan-server` the references are in `server.rs`, the boundary, and in one test in `registry.rs` |
 | Transport-bound state | A server value is built per session; nothing a tool returns depends on which transport carried the request |

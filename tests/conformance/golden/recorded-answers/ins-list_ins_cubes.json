@@ -1110,6 +1110,7 @@
         "period_end": null,
         "period_start": null,
         "producer": "Institut National de la Statistique",
+        "publisher_kind": "public_body",
         "source_updated_at": null,
         "terms_ref": "ins",
         "terms_refs": [

@@ -1,17 +1,17 @@
 {
-  "commit": "b9593744a35130239c47404fe900dabf6970e672",
-  "date": "2026-12-28",
+  "commit": "48b223c735730a8e61b2b3adc002490298b2ca32",
+  "date": "2027-01-01",
   "rows": [
     {
       "bytes": {
         "caveats": 286,
-        "data": 1823,
+        "data": 1854,
         "other": 0,
-        "source": 360,
-        "structured": 2853,
-        "text_mirror": 2853,
+        "source": 391,
+        "structured": 2915,
+        "text_mirror": 2915,
         "warnings": 342,
-        "whole_result": 5962
+        "whole_result": 6094
       },
       "server_family": "ckan",
       "tool": "search_tunisian_open_data",
@@ -22,11 +22,11 @@
         "caveats": 659,
         "data": 2547,
         "other": 0,
-        "source": 488,
-        "structured": 4437,
-        "text_mirror": 4437,
+        "source": 519,
+        "structured": 4468,
+        "text_mirror": 4468,
         "warnings": 701,
-        "whole_result": 9190
+        "whole_result": 9256
       },
       "server_family": "ckan",
       "tool": "get_dataset_metadata",
@@ -37,11 +37,11 @@
         "caveats": 34,
         "data": 719,
         "other": 0,
-        "source": 356,
-        "structured": 1256,
-        "text_mirror": 1256,
+        "source": 387,
+        "structured": 1287,
+        "text_mirror": 1287,
         "warnings": 105,
-        "whole_result": 2696
+        "whole_result": 2762
       },
       "server_family": "ckan",
       "tool": "list_themes",
@@ -51,12 +51,12 @@
       "bytes": {
         "caveats": 215,
         "data": 0,
-        "other": 1400,
+        "other": 1431,
         "source": 0,
-        "structured": 1655,
-        "text_mirror": 1655,
+        "structured": 1686,
+        "text_mirror": 1686,
         "warnings": 0,
-        "whole_result": 3480
+        "whole_result": 3546
       },
       "server_family": "ckan",
       "tool": "search",
@@ -82,11 +82,11 @@
         "caveats": 94,
         "data": 18476,
         "other": 0,
-        "source": 338,
-        "structured": 19183,
-        "text_mirror": 19183,
+        "source": 369,
+        "structured": 19214,
+        "text_mirror": 19214,
         "warnings": 233,
-        "whole_result": 40396
+        "whole_result": 40462
       },
       "server_family": "ins",
       "tool": "list_ins_cubes",
@@ -97,11 +97,11 @@
         "caveats": 94,
         "data": 662,
         "other": 0,
-        "source": 338,
-        "structured": 1369,
-        "text_mirror": 1369,
+        "source": 369,
+        "structured": 1400,
+        "text_mirror": 1400,
         "warnings": 233,
-        "whole_result": 2952
+        "whole_result": 3018
       },
       "server_family": "ins",
       "tool": "describe_ins_cube",
@@ -112,11 +112,11 @@
         "caveats": 599,
         "data": 106,
         "other": 0,
-        "source": 338,
-        "structured": 1794,
-        "text_mirror": 1794,
+        "source": 369,
+        "structured": 1825,
+        "text_mirror": 1825,
         "warnings": 709,
-        "whole_result": 3764
+        "whole_result": 3830
       },
       "server_family": "ins",
       "tool": "search_ins_indicators",
@@ -127,11 +127,11 @@
         "caveats": 140,
         "data": 704,
         "other": 490,
-        "source": 337,
-        "structured": 2027,
-        "text_mirror": 2027,
+        "source": 368,
+        "structured": 2058,
+        "text_mirror": 2058,
         "warnings": 297,
-        "whole_result": 4366
+        "whole_result": 4432
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
@@ -142,11 +142,11 @@
         "caveats": 140,
         "data": 1064,
         "other": 490,
-        "source": 337,
-        "structured": 2387,
-        "text_mirror": 2387,
+        "source": 368,
+        "structured": 2418,
+        "text_mirror": 2418,
         "warnings": 297,
-        "whole_result": 5142
+        "whole_result": 5208
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
@@ -157,11 +157,11 @@
         "caveats": 94,
         "data": 1950,
         "other": 490,
-        "source": 337,
-        "structured": 3163,
-        "text_mirror": 3163,
+        "source": 368,
+        "structured": 3194,
+        "text_mirror": 3194,
         "warnings": 233,
-        "whole_result": 6822
+        "whole_result": 6888
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
@@ -171,12 +171,12 @@
       "bytes": {
         "caveats": 0,
         "data": 0,
-        "other": 5413,
+        "other": 5754,
         "source": 0,
-        "structured": 5425,
-        "text_mirror": 5425,
+        "structured": 5766,
+        "text_mirror": 5766,
         "warnings": 0,
-        "whole_result": 11478
+        "whole_result": 12204
       },
       "server_family": "ins",
       "tool": "search",
@@ -187,11 +187,11 @@
         "caveats": 34,
         "data": 1518,
         "other": 0,
-        "source": 426,
-        "structured": 2125,
-        "text_mirror": 2125,
+        "source": 457,
+        "structured": 2156,
+        "text_mirror": 2156,
         "warnings": 105,
-        "whole_result": 4510
+        "whole_result": 4576
       },
       "server_family": "environment",
       "tool": "list_environment_inventories",
@@ -202,11 +202,11 @@
         "caveats": 34,
         "data": 1212,
         "other": 46,
-        "source": 426,
-        "structured": 1882,
-        "text_mirror": 1882,
+        "source": 457,
+        "structured": 1913,
+        "text_mirror": 1913,
         "warnings": 105,
-        "whole_result": 4006
+        "whole_result": 4072
       },
       "server_family": "environment",
       "tool": "read_environment_inventory",
@@ -217,11 +217,11 @@
         "caveats": 34,
         "data": 6469,
         "other": 46,
-        "source": 426,
-        "structured": 7139,
-        "text_mirror": 7139,
+        "source": 457,
+        "structured": 7170,
+        "text_mirror": 7170,
         "warnings": 105,
-        "whole_result": 14704
+        "whole_result": 14770
       },
       "server_family": "environment",
       "tool": "read_environment_inventory",
@@ -232,11 +232,11 @@
         "caveats": 34,
         "data": 36545,
         "other": 46,
-        "source": 426,
-        "structured": 37215,
-        "text_mirror": 37215,
+        "source": 457,
+        "structured": 37246,
+        "text_mirror": 37246,
         "warnings": 105,
-        "whole_result": 75915
+        "whole_result": 75981
       },
       "server_family": "environment",
       "tool": "read_environment_inventory",
@@ -246,12 +246,12 @@
       "bytes": {
         "caveats": 0,
         "data": 0,
-        "other": 645,
+        "other": 676,
         "source": 0,
-        "structured": 657,
-        "text_mirror": 657,
+        "structured": 688,
+        "text_mirror": 688,
         "warnings": 0,
-        "whole_result": 1454
+        "whole_result": 1520
       },
       "server_family": "environment",
       "tool": "search",
@@ -262,11 +262,11 @@
         "caveats": 34,
         "data": 597,
         "other": 0,
-        "source": 546,
-        "structured": 1324,
-        "text_mirror": 1324,
+        "source": 577,
+        "structured": 1355,
+        "text_mirror": 1355,
         "warnings": 105,
-        "whole_result": 2848
+        "whole_result": 2914
       },
       "server_family": "interior",
       "tool": "search_interior_datasets",
@@ -277,11 +277,11 @@
         "caveats": 34,
         "data": 1802,
         "other": 0,
-        "source": 546,
-        "structured": 2529,
-        "text_mirror": 2529,
+        "source": 577,
+        "structured": 2560,
+        "text_mirror": 2560,
         "warnings": 105,
-        "whole_result": 5366
+        "whole_result": 5432
       },
       "server_family": "interior",
       "tool": "search_interior_datasets",
@@ -292,11 +292,11 @@
         "caveats": 34,
         "data": 3421,
         "other": 0,
-        "source": 546,
-        "structured": 4148,
-        "text_mirror": 4148,
+        "source": 577,
+        "structured": 4179,
+        "text_mirror": 4179,
         "warnings": 105,
-        "whole_result": 8738
+        "whole_result": 8804
       },
       "server_family": "interior",
       "tool": "search_interior_datasets",
@@ -307,11 +307,11 @@
         "caveats": 748,
         "data": 56106,
         "other": 0,
-        "source": 594,
-        "structured": 58289,
-        "text_mirror": 58289,
+        "source": 625,
+        "structured": 58320,
+        "text_mirror": 58320,
         "warnings": 799,
-        "whole_result": 119050
+        "whole_result": 119116
       },
       "server_family": "interior",
       "tool": "get_interior_dataset",
@@ -322,11 +322,11 @@
         "caveats": 700,
         "data": 10997,
         "other": 44,
-        "source": 579,
-        "structured": 13120,
-        "text_mirror": 13120,
+        "source": 610,
+        "structured": 13151,
+        "text_mirror": 13151,
         "warnings": 741,
-        "whole_result": 27876
+        "whole_result": 27942
       },
       "server_family": "interior",
       "tool": "get_administrative_divisions",
@@ -367,11 +367,11 @@
         "caveats": 34,
         "data": 4336,
         "other": 157,
-        "source": 442,
-        "structured": 5133,
-        "text_mirror": 5133,
+        "source": 473,
+        "structured": 5164,
+        "text_mirror": 5164,
         "warnings": 105,
-        "whole_result": 10710
+        "whole_result": 10776
       },
       "server_family": "publications",
       "tool": "list_publication_issues",
@@ -382,11 +382,11 @@
         "caveats": 34,
         "data": 1916,
         "other": 224,
-        "source": 456,
-        "structured": 2794,
-        "text_mirror": 2794,
+        "source": 487,
+        "structured": 2825,
+        "text_mirror": 2825,
         "warnings": 105,
-        "whole_result": 6042
+        "whole_result": 6108
       },
       "server_family": "publications",
       "tool": "read_publication_table",
@@ -397,11 +397,11 @@
         "caveats": 34,
         "data": 16295,
         "other": 224,
-        "source": 456,
-        "structured": 17173,
-        "text_mirror": 17173,
+        "source": 487,
+        "structured": 17204,
+        "text_mirror": 17204,
         "warnings": 105,
-        "whole_result": 36150
+        "whole_result": 36216
       },
       "server_family": "publications",
       "tool": "read_publication_table",
@@ -412,11 +412,11 @@
         "caveats": 34,
         "data": 33229,
         "other": 224,
-        "source": 456,
-        "structured": 34107,
-        "text_mirror": 34107,
+        "source": 487,
+        "structured": 34138,
+        "text_mirror": 34138,
         "warnings": 105,
-        "whole_result": 71762
+        "whole_result": 71828
       },
       "server_family": "publications",
       "tool": "read_publication_table",
@@ -427,11 +427,11 @@
         "caveats": 219,
         "data": 13814,
         "other": 148,
-        "source": 435,
-        "structured": 14945,
-        "text_mirror": 14945,
+        "source": 466,
+        "structured": 14976,
+        "text_mirror": 14976,
         "warnings": 270,
-        "whole_result": 30261
+        "whole_result": 30327
       },
       "server_family": "publications",
       "tool": "read_publication_text",
@@ -441,12 +441,12 @@
       "bytes": {
         "caveats": 0,
         "data": 0,
-        "other": 2919,
+        "other": 3043,
         "source": 0,
-        "structured": 2931,
-        "text_mirror": 2931,
+        "structured": 3055,
+        "text_mirror": 3055,
         "warnings": 0,
-        "whole_result": 6188
+        "whole_result": 6452
       },
       "server_family": "publications",
       "tool": "search",

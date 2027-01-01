@@ -86,6 +86,7 @@ pub(crate) const API_HOSTS: &[&str] = &[
     "opendata.interieur.gov.tn",
     "registre.data.gov.tn",
     "www.environnement.gov.tn",
+    "data.humdata.org",
 ];
 
 /// Additional hosts that appear only as **resource download** targets, via harvesting.
@@ -98,7 +99,19 @@ pub(crate) const RESOURCE_HOSTS: &[&str] = &[
     "www.commune-metouia.gov.tn",
     "www.commune-jendouba.gov.tn",
     "www.marchespublics.gov.tn",
+    "s3.us-east-1.amazonaws.com",
+    "firms.modaps.eosdis.nasa.gov",
+    "hot.storage.heigit.org",
 ];
+
+/// Hosts that carry other people's files too, each open below one path only.
+///
+/// `data.humdata.org` answers a download with a redirect into its bucket on Amazon's store.
+/// Anyone can keep a file on that store, so the name alone proves nothing about who wrote it;
+/// the bucket, the first part of the path, does. Measured on 2027-01-01
+/// (`docs/07-reference/RECON-2027-01-01.md`).
+pub(crate) const PATH_BOUND_HOSTS: &[(&str, &str)] =
+    &[("s3.us-east-1.amazonaws.com", "/hdx-production-filestore/")];
 
 /// Public bodies that publish files on their own sites, read by `tn-publications-mcp` alone.
 ///
@@ -307,6 +320,14 @@ impl HostAllowlist {
         if !self.permits(&host) {
             return Err(HttpError::HostNotAllowed { host });
         }
+        // `Url` has already resolved `..`, written plainly or encoded, so the path compared is
+        // the path requested.
+        if PATH_BOUND_HOSTS
+            .iter()
+            .any(|(bound, path)| *bound == host && !url.path().starts_with(path))
+        {
+            return Err(HttpError::HostNotAllowed { host });
+        }
         // `Url::port` is `None` for the scheme's default port, written or not:
         // `https://host:443/` parses to the same URL as `https://host/`.
         // A `host:port` entry naming the scheme's own default port (`localhost:80`)
@@ -481,6 +502,21 @@ mod tests {
             "www.marchespublics.gov.tn",
             "a `.gov.tn` name: the public-procurement portal, named in RECON-2026-08.md",
         ),
+        (
+            "s3.us-east-1.amazonaws.com",
+            "not a government's: where data.humdata.org redirects each download, open for its \
+             own bucket only (PATH_BOUND_HOSTS, RECON-2027-01-01.md)",
+        ),
+        (
+            "firms.modaps.eosdis.nasa.gov",
+            "a `.nasa.gov` name: the United States space agency's fire maps, 36 Tunisian \
+             files of the exchange (RECON-2027-01-01.md)",
+        ),
+        (
+            "hot.storage.heigit.org",
+            "Heidelberg Institute for Geoinformation Technology, which contributes the 20 \
+             Tunisian files the exchange lists on it (RECON-2027-01-01.md)",
+        ),
     ];
 
     #[test]
@@ -525,6 +561,46 @@ mod tests {
         // Even an explicit request to allow it is refused.
         list.allow("www.agridata.tn");
         assert!(!list.permits("www.agridata.tn"));
+    }
+
+    /// #611: the exchange keeps its files in one bucket of a store that anyone can rent a
+    /// bucket in, and redirects each download there. The name alone would let a portal's
+    /// metadata send this client to anybody's file.
+    #[test]
+    fn a_shared_file_store_is_open_for_the_exchanges_bucket_only() {
+        let list = HostAllowlist::portal_family();
+        assert!(list.permits("data.humdata.org"));
+        for ours in [
+            "https://s3.us-east-1.amazonaws.com/hdx-production-filestore/resources/a/b.csv",
+            "https://s3.us-east-1.amazonaws.com/hdx-production-filestore/resources/a/b.csv?X=1",
+        ] {
+            assert!(list.check(&url(ours)).is_ok(), "{ours}");
+        }
+        for other in [
+            "https://s3.us-east-1.amazonaws.com/",
+            "https://s3.us-east-1.amazonaws.com/another-bucket/b.csv",
+            "https://s3.us-east-1.amazonaws.com/hdx-production-filestore-copy/b.csv",
+            "https://s3.us-east-1.amazonaws.com/hdx-production-filestore/../another/b.csv",
+            "https://s3.us-east-1.amazonaws.com/hdx-production-filestore/%2e%2e/another/b.csv",
+            "https://s3.us-east-1.amazonaws.com//hdx-production-filestore/b.csv",
+            "https://another.s3.us-east-1.amazonaws.com/hdx-production-filestore/b.csv",
+            "https://s3.us-east-1.amazonaws.com:8443/hdx-production-filestore/b.csv",
+        ] {
+            assert!(list.check(&url(other)).is_err(), "{other}");
+        }
+        assert!(!HostAllowlist::publishers().permits("data.humdata.org"));
+        assert!(!HostAllowlist::publishers().permits("s3.us-east-1.amazonaws.com"));
+    }
+
+    #[test]
+    fn every_host_bound_to_a_path_is_on_a_list() {
+        for (host, path) in PATH_BOUND_HOSTS {
+            assert!(every_host().any(|h| h == *host), "{host}");
+            assert!(
+                path.starts_with('/') && path.ends_with('/') && path.len() > 2,
+                "{path}"
+            );
+        }
     }
 
     #[test]

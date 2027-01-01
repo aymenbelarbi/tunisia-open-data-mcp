@@ -86,6 +86,7 @@
         "period_end": null,
         "period_start": null,
         "producer": "Institut National du Patrimoine",
+        "publisher_kind": "public_body",
         "source_updated_at": null,
         "terms_ref": "data-gov-tn",
         "terms_refs": [

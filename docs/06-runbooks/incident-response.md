@@ -24,7 +24,7 @@ nine documented endpoints had already drifted or died before any code was writte
 |---|---|---|
 | **SEV1** | Wrong data returned as if correct | Stale rows served as live; a partial crawl presented as complete; a mis-parsed table returned as tidy |
 | **SEV2** | A portal is unavailable | Upstream down, TLS pin expired, endpoint moved |
-| **SEV3** | Degraded but correct | Elevated retries, slow refresh, one of the four CKAN portals unavailable |
+| **SEV3** | Degraded but correct | Elevated retries, slow refresh, one of the five CKAN portals unavailable |
 | **SEC** | A security incident, handled beside the SEV level of its effect | A leaked or misused bearer token, a vulnerable dependency or release, a report received through the advisory channel |
 
 A silent wrong answer ranks above a loud failure. A server that returns nothing is obvious, and

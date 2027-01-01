@@ -10,7 +10,7 @@ what the plaintext transport means for what you send.
 |---|---|
 | Portal | http://www.openculture.gov.tn, HTTP only, no TLS available |
 | Platform | CKAN 2.11.7 since an upgrade between 2026-08 and 2026-12-11; CKAN 2.5.3 (2016-era) with DataStore and datapusher before it |
-| Program | `tn-openculture-mcp`, also one of the four portals of the bundled `tn-opendata-mcp` |
+| Program | `tn-openculture-mcp`, also one of the five portals of the bundled `tn-opendata-mcp` |
 | Server code | `tn-ckan-server`, shared with MCP-01, MCP-02 and MCP-04; client `tn-ckan-client`, whose `CkanClientConfig` carries the action-path prefix (`/api/3/action/` here, as everywhere) |
 | Tools | 13: MCP-01's eleven generic tools (see its § 0.1) plus the two domain tools, which take no `portal` argument ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
 | Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |
@@ -205,7 +205,7 @@ Errors:
 
 ## Code, configuration and tests
 
-One `tn-ckan-server` serves all four CKAN portals; none of them has a crate of its own. The
+One `tn-ckan-server` serves all five CKAN portals; none of them has a crate of its own. The
 resource-map code is `resource_map.rs`, and the per-subject module is `places.rs`. The tools
 are `#[tool]` methods on one server type. The current crate inventory is
 [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
