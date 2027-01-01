@@ -50,16 +50,17 @@ Not read: `/fr/mapalert/`, the register of the reports themselves, and `/fr/mapa
 
 ## 3. What is given, and what is not
 
-- **The observatory's own words.** A post is given as one page of text: how many alerts, how many cuts, protests, leaks and
-  complaints about quality, and the governorates with the most.
-- **The smallest area is the governorate**, because the posts name no smaller one.
-- **No report of a person.** The register has the text that each person wrote and the place they pointed at on a map. The
-  program never asks for it, and nothing is counted from it here.
-- **Each answer says what the figures are.** They count what people reported on this site. They are not a measurement of
-  the network, and a governorate with many alerts can be one where more people know the site.
-- **A picture is not read.** In the posts of February to May 2022 the figures stand in the picture alone.
-- **The title names the month.** The first line of some posts names another, left from an older one.
-- **A feast is not a month.** The posts on Ramadan 2021 and on the feast of 2025 are not listed.
+![Citizens report water cuts on the observatory's site. Their reports go into a register with the text each person wrote and a place on a map. The association publishes a post each month with counts by governorate. The program reads only the posts and labels the figures as citizens' reports. It never asks for the register.](../assets/diagrams/water-posts.svg)
+
+| Point | Rule |
+|---|---|
+| A post | is given as one page of text, in the observatory's own words: how many alerts, cuts, protests, leaks and complaints about quality, and the governorates with the most |
+| The smallest area | is the governorate, because the posts name no smaller one |
+| The register | has the text each person wrote and the place they pointed at on a map. The program never asks for it and counts nothing from it |
+| What each answer says of the figures | they count what people reported on this site. They do not measure the network, and a governorate with many alerts can be one where more people know the site |
+| Figures in a picture | are not read: the posts of February to May 2022 |
+| The month | is the one in the title. The first line of some posts names another, left from an older one |
+| Posts on a feast | are not listed: Ramadan 2021 and the feast of 2025 |
 
 ## 4. Data model
 

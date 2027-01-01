@@ -15,6 +15,8 @@ where it stops. It is written for the person who builds it or reviews it.
 | Evidence | [`RECON-2027-01-01.md` § 2](../07-reference/RECON-2027-01-01.md#2-the-humanitarian-data-exchange-datahumdataorg) |
 | Recorded answers | `fixtures/ckan/hdx/` |
 
+![A search in English goes to the Humanitarian Data Exchange with a fixed filter, the group of Tunisia. A dataset outside that filter is answered as not found. Inside it, a file marked as records of persons or held back by the exchange is not opened. A CSV, Excel or PDF file is read. Maps and images are named with their address.](../assets/diagrams/hdx-scope.svg)
+
 ## Contents
 
 - [1. Who asks what](#1-who-asks-what)
@@ -137,8 +139,8 @@ Nothing to configure. A deployment that filters outgoing traffic adds the four h
 
 ## 12. What is not read
 
-- **Maps and images.** 417 of the 1,082 files are GeoTIFF; shapefiles, GeoPackage and GeoJSON are not read
-  either. The dataset's page and the file's address are given.
-- **Files on other hosts**, such as `data.worldpop.org` (300 files, images) and
-  `production-raw-data-api.s3.amazonaws.com` (92, map data).
-- **HDX's own query service, HAPI**, which needs an identifier for each application.
+| Not read | How many | What is given instead |
+|---|---|---|
+| Maps and images: GeoTIFF, shapefiles, GeoPackage, GeoJSON | 417 of the 1,082 files are GeoTIFF | the dataset's page and the file's address |
+| Files on other hosts | `data.worldpop.org` 300, images; `production-raw-data-api.s3.amazonaws.com` 92, map data | the same |
+| HDX's own query service, HAPI | | nothing: it needs an identifier for each application |

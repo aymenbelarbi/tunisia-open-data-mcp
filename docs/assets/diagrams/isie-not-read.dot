@@ -1,0 +1,19 @@
+// title: Why the election reports are not read by the program
+// alt: The election authority publishes its reports as PDF files. Its robots file asks every automated program to leave the folder that holds them alone. The project's rule is that a publisher that asks not to be read is not read, so the program stops there. A person can still open the reports in a browser.
+digraph isie_not_read {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.35;
+
+  rep [kind=portal label=<<B>Twelve election reports</B><BR/><small>2011 to 2024</small>>];
+  rob [kind=decision label=<Does the site let<BR/>programs read that<BR/>folder?>];
+  rule [kind=stop label=<<B>Not read</B><BR/><small>a publisher that asks not to<BR/>be read is not read</small>>];
+  man [kind=actor label=<<B>A person</B><BR/><small>opens them in a browser</small>>];
+  later [kind=step label=<<B>One adapter</B><BR/><small>if the authority agrees</small>>];
+
+  rep -> rob;
+  rob -> rule [label="no" kind=no];
+  rob -> later [label="if it says yes one\nday" kind=back];
+  rep -> man;
+}

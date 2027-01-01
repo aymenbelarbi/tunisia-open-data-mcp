@@ -14,6 +14,8 @@ answers and where it stops. It is written for the person who builds it or review
 | Evidence | [`RECON-2026-12-27.md` § 3](../07-reference/RECON-2026-12-27.md#3-the-agriculture-observatory-wwwonagrinattn), [§ 6](../07-reference/RECON-2026-12-27.md#6-the-tables-in-the-pdf-reports-can-be-read-exactly) and [§ 7](../07-reference/RECON-2026-12-27.md#7-the-monthly-files-of-wholesale-prices) |
 | Recorded files | [`fixtures/publications/onagri/`](../../fixtures/publications/README.md) |
 
+![The observatory publishes two series. Wholesale prices stand on a list of months, where an entry links an HTML file or a page that links it, and each row is kept when its printed change follows from its two values. Daily rainfall is found with the site's search by month. A full report becomes a table of stations and regions, and a list of the last 24 hours becomes text.](../assets/diagrams/onagri-two-series.svg)
+
 ## Contents
 
 - [1. Who asks what](#1-who-asks-what)
@@ -59,26 +61,19 @@ An entry links its file, or a page of the site that links it:
 | February 2020 to June 2021, in Arabic | `تطور التزويد والأسعار لشهر مارس 2021` | 22 pages, 21 of them with PDF files |
 | 2014 to 2019, in French | `Mercuriale Bir El Kassaa de Mars 2018` | 113 pages. The ten opened hold pictures |
 
-**The months that can be read** are the 46 with an HTML file: July to December 2021, April to August 2022,
-August 2023 to July 2024, September 2024 to July 2026. The page of August 2024 links an address inside the
-observatory's own network, which nobody outside can open. Each file also gives the same month of the year
+**Which months can be read.** The 46 with an HTML file: July to December 2021, April to August 2022,
+August 2023 to July 2024, September 2024 to July 2026. Each file also gives the same month of the year
 before, so a figure exists for each month from July 2020 to July 2026 but January to March of 2021 and of 2022.
 
-**The period** comes from the title. The month and the year in the file must be the same, or the file is
-refused. Titles are written in several ways: `لشهرأفريل 2022` in one word, `اوت` and `أوت`, `اكتوبر` and `أكتوبر`.
-
-**Half months are left out.** Five titles of 2021 end in a number of days, such as `(15 يوما)`. Their files count
-the first half of a month that has a file of its own.
-
-**Two entries for one month.** January and February 2026 stand on the list as a file and as a page. The files are the
-same. The first on the list is read.
-
-**The links** name four hosts for one site: `www.onagri.nat.tn`, `www.onagri.tn`, both also with `http`, or none at
-all. The path is the same, so every one of them is read from `https://www.onagri.nat.tn`. A link to any other host is
-not followed.
-
-**Fewer entries than expected.** Each page says which entries it shows (`Affichage de 1 à 100 sur 190`). When it has
-fewer titles than that, or no such line, it has changed: the program says so and gives no list.
+| Point | Rule |
+|---|---|
+| The period | comes from the title. The month and the year in the file must be the same, or the file is refused |
+| How titles are written | in several ways: `لشهرأفريل 2022` in one word, `اوت` and `أوت`, `اكتوبر` and `أكتوبر` |
+| August 2024 | its page links an address inside the observatory's own network, which nobody outside can open |
+| Half months | are left out. Five titles of 2021 end in a number of days, such as `(15 يوما)`, and count the first half of a month that has a file of its own |
+| Two entries for one month | January and February 2026 stand on the list as a file and as a page. The files are the same, and the first on the list is read |
+| The links | name four hosts for one site: `www.onagri.nat.tn`, `www.onagri.tn`, both also with `http`, or none at all. The path is the same, so all are read from `https://www.onagri.nat.tn`. A link to any other host is not followed |
+| Fewer entries than expected | each page says which entries it shows (`Affichage de 1 à 100 sur 190`). With fewer titles than that, or no such line, the page has changed: the program says so and gives no list |
 
 ### Daily rainfall
 
@@ -98,19 +93,13 @@ https://www.onagri.nat.tn/search_3/fr/181?limit=100&titre=2026&page=2
 | A title without its day | one, `Pluviometrie du 10 Mai 202`. 10 May 2020 is therefore not found |
 | Days with two entries | 13. The first is read, and the answer gives the address of the other |
 
-**The order.** The newest uploads come first, then the reports of 2014 and upward. The newest report is the latest day on the
-first page. Any other is found by the search.
-
-**The search** finds words that stand side by side in a title, whatever the accents and capitals. `1 mars 2026` also
-finds the 21st and the 31st, so the program searches for the month and reads the days from the titles. September is searched under its French name, then under the English one. A
-search that finds nothing says so in a row of its own (`App.no_results_found`). An empty page without that row has
-changed, and is an error.
-
-**A day without a report.** The refusal names the nearest day before and the nearest after. When one of them is not
-in the same month, the month beside it is searched. That is three requests at most, one more in September.
-
-**The day in a title** is not always right. Six days of November 2014 stand on the list a second time, with a report of
-December. 17 December 2014 has a report of July.
+| Point | Rule |
+|---|---|
+| The order | The newest uploads come first, then the reports of 2014 and upward. The newest report is the latest day on the first page. Any other is found by the search |
+| The search | finds words that stand side by side in a title, whatever the accents and capitals. `1 mars 2026` also finds the 21st and the 31st, so the program searches for the month and reads the days from the titles. September is searched under its French name, then under the English one |
+| A search that finds nothing | says so in a row of its own (`App.no_results_found`). An empty page without that row has changed, and is an error |
+| A day without a report | The refusal names the nearest day before and the nearest after. When one of them is in another month, that month is searched too: three requests at most, one more in September |
+| The day in a title | is not always right. Six days of November 2014 stand on the list a second time, with a report of December. 17 December 2014 has a report of July |
 
 ## 3. What a price file holds
 
@@ -175,11 +164,23 @@ Two documents have the same title, and only the file tells which it is.
 All 151 entries of 2026 were opened on 2026-12-28. The size does not tell the two apart: the full
 reports have 359 to 431 kB, and 12 of the lists have more.
 
-**Which day a report covers.** The 24 hours to 7 in the morning of its own day. A full report prints both: `الوضعية الوقتية
-للأمطار الى غاية 24 ديسمبر 2026`, "rain up to 24 December", and `نشرية يوم 25 ديسمبر الساعة 7 صباحا`, "bulletin of 25 December, 7 in
-the morning". In all 73 full reports opened the second is the day after the first. The title has the bulletin's day, but
-in 8 of the 26 of 2026 it has the other one, which the answer says. Of the 125 lists of 2026, 108 print the day of their title, 7 the
-day after, one the day but one after, 6 the year 2025, and 3 none that is read.
+**Which day a report covers.** The 24 hours to 7 in the morning of its own day. A full report prints both:
+
+| On the page | Means |
+|---|---|
+| `الوضعية الوقتية للأمطار الى غاية 24 ديسمبر 2026` | rain up to 24 December |
+| `نشرية يوم 25 ديسمبر الساعة 7 صباحا` | bulletin of 25 December, 7 in the morning |
+
+In all 73 full reports opened the second is the day after the first. The title has the bulletin's day, but in 8 of the
+26 of 2026 it has the other one, which the answer says. The 125 lists of 2026 print another day than their title more often:
+
+| The day a list prints | Lists |
+|---|---|
+| the day of its title | 108 |
+| the day after | 7 |
+| the day but one after | 1 |
+| the year 2025 | 6 |
+| none that is read | 3 |
 
 **The columns of a full report**, numbered on the page from right to left, in millimetres and percent:
 
@@ -215,25 +216,38 @@ The averages are the observatory's. This program adds none and corrects none. A 
 report does not say, so it is held against their range and not against their mean. The last season's month and season are
 judged together, since they come from one sheet.
 
-**What this gives.** In the 65 reports, 127,765 figures are printed. A second reader, Poppler, has the same value for every one that is given: 125,957.
-The other 1,808 are left out: 1,471 averages of groups and 300 figures of regions, almost all of last season, and 37 figures of
-stations. No line is left out. `#DIV/0!`, printed 252 times where last season had no rain, is a gap with the reason `source_error`.
+**What this gives.** In the 65 reports, 127,765 figures are printed. 125,957 are given, and a second reader, Poppler,
+has the same value for every one of them. The other 1,808 are left out:
 
-**What the observatory prints wrong.** The averages of last season were not brought up to date from August to November 2026 and in January 2025: a
-group whose stations had 604 mm on average has 14.5, and many have 0.0. In the seven reports of 4 October to 1 November 2026 the
-regions' figures of last season are the same, whatever the day. In the report of 19 July 2026, 37 shares of last season do not follow from the amounts beside them.
+| Left out | Figures |
+|---|---|
+| averages of groups | 1,471 |
+| regions, almost all of last season | 300 |
+| stations | 37 |
 
-**How the names of the lists are read.** 94 of the 125 lists of 2026 draw the names of their stations with fonts of the family
-Sultan, whose files store Arabic letters under Latin signs: `íè÷çÖ]` for `الولاية`. A table of the letters of these fonts stands in `tn-tabular`, and all 125
-lists can be read since 2026-12-29 ([evidence](../07-reference/RECON-2026-12-27.md#the-letters-of-the-sultan-fonts-read-on-2026-12-29)). In 27 of the others some words
-lack a letter (`�`), and the answer counts them. A list with a font that names no letters and is not of this family is refused with the reason and the
-file's address, because an amount without its station is no answer.
+No line is left out. `#DIV/0!`, printed 252 times where last season had no rain, is a gap with the reason `source_error`.
 
-**A letter the observatory prints wrong.** In ten lists of 2026 `خ` stands for `ط` in the names of some stations: `خبربة` for `طبربة`, `مطماخة` for
-`مطماطة`. The page shows it so, and the text gives what the page shows.
+**What the observatory prints wrong**
 
-**What a reader gets wrong.** The rain of a day is in the report of the next morning; a governorate's name stands before its
-stations; the usual value is that of the same day of the season, not of the year. The report does not say over which years the usual value is taken.
+| Where | What is wrong |
+|---|---|
+| Averages of last season, from August to November 2026 and in January 2025 | not brought up to date: a group whose stations had 604 mm on average has 14.5, and many have 0.0 |
+| The seven reports of 4 October to 1 November 2026 | the regions' figures of last season are the same, whatever the day |
+| The report of 19 July 2026 | 37 shares of last season do not follow from the amounts beside them |
+| Ten lists of 2026 | `خ` stands for `ط` in the names of some stations: `خبربة` for `طبربة`, `مطماخة` for `مطماطة`. The text gives what the page shows |
+
+**How the names of the lists are read.** 94 of the 125 lists of 2026 draw the names of their stations with fonts of the
+family Sultan, whose files store Arabic letters under Latin signs: `íè÷çÖ]` for `الولاية`. A table of the letters of these
+fonts stands in `tn-tabular`, and all 125 lists can be read since 2026-12-29
+([evidence](../07-reference/RECON-2026-12-27.md#the-letters-of-the-sultan-fonts-read-on-2026-12-29)). In 27 of the others
+some words lack a letter (`�`), and the answer counts them. A list with a font that names no letters and is not of this
+family is refused with the reason and the file's address, because an amount without its station is no answer.
+
+**What a reader gets wrong**
+
+- The rain of a day is in the report of the next morning.
+- A governorate's name stands before its stations.
+- The usual value is that of the same day of the season, not of the year. The report does not say over which years it is taken.
 
 ## 4. Data model
 
@@ -322,9 +336,13 @@ adding, averaging or converting prices; a price for a shop; giving a figure of t
 
 ## 9. Code layout
 
-In `crates/tn-html-crawl`, `table.rs` turns an HTML table into rows whose cells know their column. In
-`crates/tn-publications`, `onagri.rs` reads the lists, the search and an entry's page, `market_prices.rs` pins the headings and
-reads the rows of a price file, and `rain_report.rs` the columns and the stations of a rainfall report. `issues.rs`, `registry.rs` and the tools are shared.
+| File | What it does |
+|---|---|
+| `crates/tn-html-crawl`: `table.rs` | turns an HTML table into rows whose cells know their column |
+| `crates/tn-publications`: `onagri.rs` | reads the lists, the search and an entry's page |
+| `market_prices.rs` | pins the headings and reads the rows of a price file |
+| `rain_report.rs` | the columns and the stations of a rainfall report |
+| `issues.rs`, `registry.rs` and the tools | shared with the other publishers |
 
 ## 10. Tests
 

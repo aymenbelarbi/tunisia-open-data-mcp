@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+### Added
+
+- The website has a page of all 17 sources by publisher, with a table that finds the source for a subject (#795).
+
 ### Changed
 
 - Dependencies updated, among them `rmcp` 3.17.1, `calamine` 0.41, `tokio` 1.55 and `flate2` 1.2. `quick-xml` stays on 0.42, the line `calamine` uses (#650, #652, #786, #791).

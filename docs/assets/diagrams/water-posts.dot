@@ -1,0 +1,21 @@
+// title: What the water observatory's posts say, and what is never asked for
+// alt: Citizens report water cuts on the observatory's site. Their reports go into a register with the text each person wrote and a place on a map. The association publishes a post each month with counts by governorate. The program reads only the posts and labels the figures as citizens' reports. It never asks for the register.
+digraph water_posts {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.35;
+
+  c [kind=actor label=<<B>Citizens</B><BR/><small>report a cut or a leak</small>>];
+  reg [kind=store label=<<B>Register</B><BR/><small>text and place of each person</small>>];
+  post [kind=portal label=<<B>Monthly post</B><BR/><small>counts by governorate</small>>];
+  prog [kind=program label=<<B>tn-publications-mcp</B>>];
+  ans [kind=ok label=<<B>The observatory's words</B><BR/><small>marked as citizens' reports</small>>];
+  never [kind=stop label=<<B>Never asked for</B>>];
+
+  c -> reg;
+  reg -> post [label="the association\ncounts"];
+  reg -> never [kind=no];
+  post -> prog;
+  prog -> ans;
+}

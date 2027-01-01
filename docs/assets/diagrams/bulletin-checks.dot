@@ -1,0 +1,26 @@
+// title: What a bulletin's table must pass before it is given
+// alt: A table of a monthly bulletin passes four gates. Its column marks must be known and agree with the title. Most sums of each column must hold. No year may be compared with a later one. At most one figure in ten may be left out. A table that fails one gate is refused. A single figure that fails its sum is left out and named.
+digraph bulletin_checks {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  t [kind=doc label=<<B>A table of the bulletin</B>>];
+  marks [kind=decision label=<Column marks known,<BR/>and fit the title?>];
+  sums [kind=decision label=<Do most sums of<BR/>each column hold?>];
+  years [kind=decision label=<Are the years<BR/>compared in the<BR/>right order?>];
+  few [kind=decision label=<At most one figure<BR/>in ten left out?>];
+  given [kind=ok label=<<B>Table given</B><BR/><small>figures left out are named</small>>];
+  ref [kind=stop label=<<B>Table refused</B><BR/><small>with the reason and the<BR/>file's address</small>>];
+
+  t -> marks;
+  marks -> sums [label="yes"];
+  sums -> years [label="yes"];
+  years -> few [label="yes"];
+  few -> given [label="yes"];
+  marks -> ref [label="no" kind=no];
+  sums -> ref [label="no" kind=no];
+  years -> ref [label="no" kind=no];
+  few -> ref [label="no" kind=no];
+}

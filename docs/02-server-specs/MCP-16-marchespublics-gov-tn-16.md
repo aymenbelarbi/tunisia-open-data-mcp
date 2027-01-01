@@ -53,14 +53,18 @@ The two lists answer JSON only with the header `X-Requested-With: XMLHttpRequest
 
 ## 3. What is given, and what is not
 
-- **A tender:** its id, subject, buyer, day of publication, last day for offers, and its page.
-- **A result:** the same without the last day, with the tender it belongs to, the lot, and how it ended: awarded,
-  unsuccessful or cancelled.
-- **With `award`:** the amount without and with taxes, and the company that won, with its number in the register,
-  nationality, region and whether it is a small firm.
-- **A person who won is not named.** The answer says that the name was left out.
-- **A field nobody has looked at** is not passed on. The answer names it.
-- **No total.** Amounts are not in the list.
+![A search with words and dates returns calls for tenders, each with its buyer and last day for offers. The same search on results returns how each tender ended. Asking for one result returns the amounts and the winning company. When the winner is a person, the name is left out and the answer says so.](../assets/diagrams/tender-to-award.svg)
+
+| | A tender | A result | With `award` |
+|---|---|---|---|
+| Id, subject, buyer, day of publication, page | yes | yes | yes |
+| Last day for offers | yes | no | no |
+| The tender it belongs to, the lot, how it ended | no | yes | yes |
+| Amount without and with taxes | no | no | yes |
+| The company that won: register number, nationality, region, small firm or not | no | no | yes |
+| **A person who won** | | | **not named**, and the answer says so |
+
+A field nobody has looked at is not passed on, and the answer names it. No total is given: amounts are not in the list.
 
 ## 4. Data model
 

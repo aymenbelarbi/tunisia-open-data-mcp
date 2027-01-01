@@ -1,0 +1,25 @@
+// title: How a table of the Central Bank is asked for and turned round
+// alt: The assistant names one of nine tables and a date. The program asks the bank's export for that table and period. The export must hold two tables and the number of cells its indicators ask for. If it does, dates become columns and indicators become rows. If it does not, the answer refuses. From abroad the site answers with an error, which the answer says.
+digraph bank_export {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.35;
+
+  ask [kind=actor label=<<B>The assistant</B><BR/><small>a table and a date</small>>];
+  prog [kind=program label=<<B>tn-publications-mcp</B><BR/><small>builds the address of the<BR/>export</small>>];
+  bank [kind=portal label=<<B>Central Bank's export</B><BR/><small>nine tables</small>>];
+  fit [kind=decision label=<Two tables, and the<BR/>right number of<BR/>cells?>];
+  turn [kind=step label=<<B>Turn the table round</B><BR/><small>dates become columns,<BR/>indicators become rows</small>>];
+  ok [kind=ok label=<<B>Rates or amounts</B><BR/><small>with unit and date</small>>];
+  ref [kind=stop label=<<B>Refused</B><BR/><small>what was expected</small>>];
+  out [kind=stop label=<<B>Not reachable</B><BR/><small>it answers inside Tunisia</small>>];
+
+  ask -> prog;
+  prog -> bank;
+  bank -> fit [label="inside Tunisia"];
+  bank -> out [label="from abroad" kind=no];
+  fit -> turn [label="yes"];
+  fit -> ref [label="no" kind=no];
+  turn -> ok;
+}

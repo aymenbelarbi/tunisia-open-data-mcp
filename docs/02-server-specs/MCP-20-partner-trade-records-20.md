@@ -49,18 +49,17 @@ https://comtradeapi.un.org/public/v1/preview/C/<A or M>/HS?reporterCode=<number>
 
 ## 3. How a record is given
 
-- **The direction is named by where the goods go.** `from_tunisia` asks the partner for its imports. The words `export` and
-  `import` are refused: an assistant asked what Spain imported from Tunisia sent `import`, and read what Spain sells to
-  Tunisia as the answer ([the run](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)).
-- **Units stay the source's:** hundreds of kilograms and euros at Eurostat, kilograms and US dollars at UN Comtrade.
-- **The note of every answer** says why two records differ: freight and insurance in the value of an import, the time a
-  ship takes, goods sold on through a third country, and the product code each customs service chose.
-- **No difference, no total and no average** is computed, and no record is called wrong.
-- **A whole and its parts are not mixed.** UN Comtrade can give a country's figure again by way of transport, by customs
-  regime or by second partner. Only the whole is given.
-- **An estimate is marked.** `quantity_estimated` is UN Comtrade's own mark.
-- **Countries have other numbers there:** France 251, India 699, Norway 579, Switzerland 757, the United States 842. The
-  answer gives the number of ISO 3166-1. Greece is `EL` at Eurostat.
+![Goods leave Tunisia for Spain. Tunisia's statistics institute records them as an export. Spain records them as an import, which Eurostat publishes. UN Comtrade does the same for other countries. The program gives each record with its own unit and says why the two differ. It computes no difference and calls neither record wrong.](../assets/diagrams/trade-two-records.svg)
+
+| Point | Rule |
+|---|---|
+| The direction | is named by where the goods go: `from_tunisia` asks the partner for its imports. The words `export` and `import` are refused, because an assistant asked what Spain imported from Tunisia sent `import` and read what Spain sells to Tunisia as the answer ([the run](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)) |
+| Units | stay the source's: hundreds of kilograms and euros at Eurostat, kilograms and US dollars at UN Comtrade |
+| Why two records differ, in the note of every answer | freight and insurance in the value of an import, the time a ship takes, goods sold on through a third country, and the product code each customs service chose |
+| What is never computed | a difference, a total or an average. No record is called wrong |
+| A whole and its parts | are not mixed. UN Comtrade can give a country's figure again by way of transport, by customs regime or by second partner. Only the whole is given |
+| An estimate | is marked `quantity_estimated`, UN Comtrade's own mark |
+| Country numbers | differ there: France 251, India 699, Norway 579, Switzerland 757, the United States 842. The answer gives the number of ISO 3166-1. Greece is `EL` at Eurostat |
 
 ## 4. Data model
 
