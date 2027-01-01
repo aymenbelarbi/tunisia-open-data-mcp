@@ -1,0 +1,13 @@
+// title: The answer to a climate question
+// alt: A class diagram. Observations holds the station, the count that matched, the next offset, the measurements of the station, and how many values and dates could not be read, with the oldest observation that was read. It has many Observation rows: when it was observed, what was measured, the unit and the value as a number.
+digraph climate_answer {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.9;
+
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Observations</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>station</code><BR/><code>matched, next_offset</code><BR/><code>measurements</code><BR/><code>unparseable_values</code><BR/><code>unreadable_dates</code><BR/><code>oldest_observation_read</code><BR/><code>window_start_reached</code></TD></TR></TABLE>>];
+  b [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Observation</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>observed_at: String</code><BR/><code>measurement: String</code><BR/><code>unit: String</code><BR/><code>value: f64</code></TD></TR></TABLE>>];
+
+  a -> b [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+}

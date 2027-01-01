@@ -216,6 +216,8 @@ stays out: drafts, presentations and annexes of a law, notes, citizen budgets, a
 A second program reads the same issue in each of the 261 titles of the three lists. Two uploads with one
 title are one document: the later file is read and the other address stands in `also_at`.
 
+![A class diagram. A PublicationText has the publication, the issue, the pages where the words were found, how many pages the file has and the next page to ask for. It has one or more PageText: the number of the page in the file, and its text.](../assets/diagrams/publication-text-type.svg)
+
 **The text.** The worker process extracts it page by page. Arabic is put in the order it is read, and a
 number keeps its columns apart. There is no OCR. What cannot be read is refused with the file's address:
 
@@ -236,14 +238,15 @@ number keeps its columns apart. There is no OCR. What cannot be read is refused 
 
 ## 4. Data model
 
-One shape for every publication, described in
-[#567](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/567): a header per column, a
-place per row, and each value under its year and status, such as `"2025 result": -9249.05999999999`.
-The column's letter and the row's number give the cell.
+![A class diagram. A PublicationTable belongs to a publication and an issue, and has a unit, a note, known faults and what was left out. It has columns, each with a label, a year, the months it covers, a status and its place in the file. It has rows, each with a label, a unit, the row it is a share of, its place, and values that stand under the label of their column.](../assets/diagrams/publication-table-type.svg)
+
+One shape serves every publication ([#567](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/567)). A
+value stands under its year and status, such as `"2025 result": -9249.05999999999`, and the column's letter with
+the row's number gives its cell.
 
 | Choice | Why |
 |---|---|
-| Each value names its year | The values were a plain list at first, and an assistant counting along it took the wrong year or status in 8 of 3,580 cells ([the measurement](../07-reference/ASSISTANT-QUESTIONS.md#why-each-value-names-its-year)) |
+| Each value names its year | An assistant that counts along a plain list takes the wrong year or status: 8 of 3,580 cells when it was measured ([the measurement](../07-reference/ASSISTANT-QUESTIONS.md#why-each-value-names-its-year)) |
 | The stored number, not the rounded one | Excel shows the deficit of 2025 as −9,249.06 and the file holds −9249.05999999999. The figures on this page are rounded |
 
 | Field | Values here |
@@ -266,6 +269,8 @@ The column's letter and the row's number give the cell.
 | in a bulletin, January to the end of a month | the month alone. The difference between two bulletins is not the month either when the ministry corrected the earlier one: of 6,663 figures that several of the 35 bulletins hold, 5,376 are the same in all |
 
 ## 5. Query patterns
+
+![A sequence between an assistant, tn-publications-mcp, its worker process and a publisher's site. The assistant asks for a table of an issue. The program reads the page that lists the files, then downloads the one it needs. The worker reads the file under limits of time and memory. The program checks the sums. If they hold it answers with the rows, the unit and the source. If they do not it refuses the table and gives the address of the file. A second question about the same file costs no request.](../assets/diagrams/publication-question.svg)
 
 One call answers a usual question. Without `first_year` it returns the five latest years.
 
@@ -316,14 +321,13 @@ properties of a file, which name an employee.
 
 ## 7. Access, pace and security
 
-- HTTPS only. The certificate comes from TunTrust Services CA. The ordinary certificate store
-  refuses the host, and the anchor this project already carries accepts it. The certificate is due
-  for renewal on 2027-01-12.
-- No account and no key. One request a second.
-- The files are untrusted input. A workbook is parsed in the worker process with its time and
-  memory limits, and so is a bulletin, like every legacy XLS file and every PDF
-  ([`parser-worker.md`](../05-architecture/parser-worker.md)).
-- Only `www.finances.gov.tn` may be reached. A link to another host is not followed.
+| Subject | Rule |
+|---|---|
+| Transport | HTTPS only. The certificate comes from TunTrust Services CA, which the ordinary store refuses and the anchor this project carries accepts. It is due for renewal on 2027-01-12 |
+| Access | no account, no key |
+| Pace | one request a second |
+| Files | not trusted: workbooks and bulletins are read in the worker process, with limits of time and memory ([`parser-worker.md`](../05-architecture/parser-worker.md)) |
+| Hosts | `www.finances.gov.tn` only. A link to another host is not followed |
 
 ## 8. Errors
 
@@ -409,10 +413,9 @@ other programs. No setting is needed.
 
 **In this specification.**
 
-- **The laws that cannot be read**: 15 of 32. Reading them needs OCR, which this project does not do.
-- **The bulletins before 2018**: they are read as text, and the layouts of their tables have not been looked at.
-- **`Act`**, the second header of 2012 in the indicators file: the file does not explain it. The debt
-  under it, 31,420.3 million dinars, is the result of 2012 in the debt file, so it probably marks a
-  result. The answer keeps `not_stated`, and the ministry has not been asked.
-- **The rhythm of the workbooks**: on 2026-12-28 they had last changed between 2026-07-31 and
-  2026-09-01. How often they change is not known.
+| | |
+|---|---|
+| The laws that cannot be read | 15 of 32. Reading them needs OCR, which this project does not do. |
+| The bulletins before 2018 | They are read as text, and the layouts of their tables have not been looked at. |
+| `Act` | The second header of 2012 in the indicators file: the file does not explain it. The debt under it, 31,420.3 million dinars, is the result of 2012 in the debt file, so it probably marks a result. The answer keeps `not_stated`, and the ministry has not been asked. |
+| The rhythm of the workbooks | On 2026-12-28 they had last changed between 2026-07-31 and 2026-09-01. How often they change is not known. |

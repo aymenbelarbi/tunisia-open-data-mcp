@@ -23,8 +23,10 @@ what they are and why no program of this project reads them. It is written for t
 
 ## 1. Who would ask what
 
-- How many votes did each list get in my district in 2014?
-- What was the turnout of the presidential election of 2019, by governorate?
+| A user would ask | Today |
+|---|---|
+| How many votes did each list get in my district in 2014? | open the report in a browser (section 2) |
+| What was the turnout of the presidential election of 2019, by governorate? | the same |
 
 ## 2. Base URLs and files
 
@@ -66,11 +68,12 @@ on elections.
 
 ## 5. What a build would take
 
-The body's word that programs may read its reports, or a `robots.txt` without that line. Then one adapter, by the rule of
-[ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md): a table where every printed total holds, and text where
-not. Candidates' names are part of a result and public.
-
-Forbidden in any build: predictions, swings, and comparing two elections.
+| Needed | |
+|---|---|
+| The right to read | the body's word, or a `robots.txt` without that line |
+| One adapter | by the rule of [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md): a table where every printed total holds, text where not |
+| Names of candidates | part of a result, and public |
+| Never | a prediction, a swing, or a comparison of two elections |
 
 ## 6. What is still open
 

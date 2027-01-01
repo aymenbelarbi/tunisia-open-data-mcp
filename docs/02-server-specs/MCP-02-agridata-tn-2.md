@@ -1,10 +1,8 @@
 # MCP-02 — agridata.tn Agriculture, Water, Fisheries Open Data
 
-`catalog.agridata.tn` is the Tunisian agriculture portal. It publishes datasets on crop
-production, livestock, irrigation, climate stations, water resources, fisheries and
-agricultural cooperatives, and `tn-agridata-mcp` reads it. This page tells a reviewer or
-contributor what the portal holds, which endpoints the program calls, what its five domain
-tools return, and the dated measurements behind each design choice.
+`catalog.agridata.tn` publishes the data of Tunisian agriculture: crops, livestock, irrigation, climate
+stations, water, fisheries and cooperatives. `tn-agridata-mcp` reads it. This page is for a reviewer or a
+contributor: what the portal holds, what the program calls, and why its five domain tools are as they are.
 
 | | |
 |---|---|
@@ -31,241 +29,162 @@ tools return, and the dated measurements behind each design choice.
 
 ## 0.1 Tools: what the spec asked for and what ships
 
-Status of 2026-08-03, corrected through 2026-12-18. The program is built and merged. See
-[`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1 for the mapping of the generic tool
-names. The five domain tools are specific to this portal and none takes a `portal` argument.
+The program is built. The generic tools are those of
+[`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1. Five more belong to this portal, and take no
+`portal` argument.
 
 | § 5 asked for | Shipped as | Notes |
 |---|---|---|
-| `getclimateobservations` | `list_climate_stations` + `get_climate_observations` | Split in two: the station identifiers are 60-character portal slugs no caller can guess, so listing them is a requirement, not a nicety |
+| `getclimateobservations` | `list_climate_stations` + `get_climate_observations` | Two tools, because a station's name on the portal has 60 characters and nobody can guess it |
 | `getcropproduction` | `find_crop_production_data` | Returns which tables are queryable, with their real columns, rather than normalised records (see "Why crop and water return tables rather than records") |
 | `getwaterresources` | `find_water_resource_data` | Same shape, same reasoning |
-| `listagriculturalcooperatives` | `find_agricultural_cooperatives` | Built 2026-08-17, after a refusal that rested on a wrong count (see "Why the cooperatives tool ships") |
+| `listagriculturalcooperatives` | `find_agricultural_cooperatives` | See "Why the cooperatives tool ships" |
 
-Measured here and nowhere else: 284 of 455 sampled resources are DataStore-active (62%), the
-best row-query coverage in the family. Every value is typed as text upstream, the numbers
-included.
+284 of 455 sampled resources can be queried as rows (62%), the best share in the family. The portal types every
+value as text, numbers included.
 
 ### How the climate and table tools read the portal
 
+![An activity diagram. The tool reads the newest 2,000 rows of the station. Without a start date it answers from them. With one it reads older pages, until it meets a row older than the start, the station has no more rows, or five pages are read. After five pages it says that the window was not reached.](../assets/diagrams/climate-pages.svg)
+
+| `get_climate_observations` | |
+|---|---|
+| A window the five pages did not reach | `window_start_reached: false`, `oldest_observation_read`, and a caveat. Never shown as complete (#188). The five is provisional |
+| A value that is not a number | left out, and counted in `unparseable_values` over the rows of the window (#283) |
+| A `Date` that is not a date | counted in `unreadable_dates` |
+| `from` and `to` | compared as dates, not as text (#314) |
+| The time zone | not known: neither the portal nor a recorded answer states one. Times are compared as written. A final `Z` is accepted, not converted, and named in a caveat (#283) |
+| The list of stations | one request of 100 datasets. If the portal holds more, both climate tools say so, and so does a "station not found" error (#283) |
+
+| The table finders and `list_climate_stations` | |
+|---|---|
+| Read | one DataStore resource per item, each kept for 10 minutes |
+| Together | at most 4 at once, 20 seconds in all. The 4 is provisional (#144) |
+| If a read fails | the call returns what came, and names each read that did not with its kind of failure (#160) |
+| Return | at most `limit` tables (1 to 25, 10 unasked), then page by `offset`. They stop once they have `limit` |
+
 The code is in `crates/tn-ckan-server/src/climate.rs` and `agri.rs`.
-
-`get_climate_observations` reads one page of the newest 2,000 rows when `from` is absent.
-With `from` it reads older pages by `offset` until one of three things happens: a row older
-than `from` is read, the station has no more rows, or 5 pages (10,000 rows) are read. It
-reports `oldest_observation_read` and `window_start_reached`. A window the ceiling did not
-reach is flagged `false` with a `window_not_reached` caveat and is never presented as
-complete (#188). The ceiling of 5 pages is provisional.
-
-Values the portal stores as non-numeric text are excluded and counted in
-`unparseable_values`. Rows whose `Date` is not a readable date are counted in
-`unreadable_dates`. `unparseable_values` counts only rows inside the window, and its caveat
-states the rows of the window as the denominator (#283). `from` and `to` are compared as
-dates, not as text (#314).
-
-The time zone of the station `Date` values is not established. No recorded fixture or portal
-document states it, and the values carry no offset. Bounds are compared as the clock time
-written. A trailing `Z` is accepted and not converted, and the answer carries a caveat. This
-was chosen over refusing `Z` so that callers who pass it keep working. Reconsider if a live
-check settles the zone (#283).
-
-The station search is one request of 100 datasets. When the portal's reported total is
-larger, both climate tools add a partial-coverage caveat, and a "station not found" error
-says the index was cut (#283).
-
-`list_climate_stations`, `find_crop_production_data`, `find_water_resource_data` and
-`find_agricultural_cooperatives` read one DataStore resource per item. Those reads share a
-cache (10 minutes fresh, no grace period) with single-flight, never more than 4 in flight,
-and a 20-second budget. A call returns what answered and names each read that did not, with
-its failure kind (#160). The 4 is provisional until the fan-out budget decision (#144).
-
-The table finders return at most `limit` tables (1 to 25, 10 unasked) and page by `offset`
-over resources. They stop reading schemas once `limit` tables are collected.
 
 ### Why the climate tools need no resource map
 
-A survey of 183 queryable resources found 151 distinct schemas, more than openculture. But
-the datasets named `station-climatique-*` all share exactly one schema,
-`Date, nom_ar, nom_fr, unite, valeur`, with every column typed `text`. One schema means
-stations resolve at call time from the name prefix, and a pinned map would be a file to
-maintain for no benefit.
+183 queryable resources have 151 different schemas. The datasets named `station-climatique-*` all have one:
+`Date, nom_ar, nom_fr, unite, valeur`, every column typed `text`. So a station is found by its name when the
+tool is called, and no list of stations has to be kept.
 
 ### One schema is not one vocabulary
 
-One schema does not mean one set of measurement names, and the stations differ in the names.
-Measured on 2026-08-03 across every station that answers:
+The stations use the same columns and different names. Measured on 2026-08-03 over every station that answered:
 
 | | |
 |---|---|
-| Distinct measurements | 27 |
+| Different measurements | 27 |
 | Per station | 2 to 13 |
-| Stations a twelve-entry constant, taken from one station's first 500 rows, described correctly | 1 of 17 |
-| Real measurements that constant refused | 15, including `Air pressure`, `Température`, `Rayonnement solaire` |
+| Stations that say `Température` / `HC Air temperature` / both | 8 / 5 / 0 |
+| Stations that a list of twelve names, taken from one of them, described correctly | 1 of 17 |
+| Real measurements that list would have refused | 15, among them `Air pressure`, `Température`, `Rayonnement solaire` |
 
-The stations are two firmware families with no shared measurement name: eight report
-`Température`, five report `HC Air temperature`, and none report both. A fallback that folded
-accents and mapped the French name onto the English one made a station whose entire output is
-temperature return a successful result with zero rows.
-
-So the vocabularies are read per station from its own rows, with
-`datastore_search?fields=nom_fr,unite&distinct=true`. That request answers in 12 rows out of
-30,768, so guessing never saved a read. An unrecognised name is passed through rather than
-rejected: "no rows for that here" is a claim this code can make, and "the portal does not
-record that" is not. This was #40, closed as completed.
-
-Three names carry more than one unit upstream: `Température` and `Point de Rosée` appear as
-both `°C` and `°c`, and `Pression atmosphérique` as both `hPa` and `mm/j`, which is a
-rainfall unit and cannot be a pressure. Every unit a station reports for a name is returned,
-so the contradiction is visible and nothing resolves it arbitrarily.
+| So | |
+|---|---|
+| Names are read from the station's own rows | `datastore_search?fields=nom_fr,unite&distinct=true` answers in 12 rows out of 30,768 |
+| A name nobody knows is passed on, not refused | "no rows for that here" is something the code can know; "the portal does not record that" is not (#40) |
+| Every unit of a name is returned | `Température` and `Point de Rosée` come in `°C` and `°c`; `Pression atmosphérique` in `hPa` and `mm/j`, a unit of rain. The reader sees the contradiction |
 
 ### Why crop and water return tables rather than records
 
-§ 5 of the original spec asks for normalised `CropProductionRecord` and `WaterResourceRecord`.
-The corpus those would be built from does not support that. Measured on 2026-08-03 across
-every DataStore-active resource matching `production`, `eau`, `barrage` or `peche`:
+The spec asked for one `CropProductionRecord` and one `WaterResourceRecord`. Measured on 2026-08-03 over every
+queryable resource matching `production`, `eau`, `barrage` or `peche`:
 
 | | |
 |---|---|
 | Resources | 360 |
-| Distinct schemas | 309 |
-| Largest cluster | 12 resources, 187 rows |
+| Different schemas | 309 |
+| Largest group with one schema | 12 resources, 187 rows |
+| Crop and unit | written in column names: `Production lait bovin (tonne)`, `Amande_production_tonne`, `lmsHt lmbdhwr@ mn lqmH lSlb` |
+| Years | as columns, in several tables |
 
-Nine in ten resources share a schema with nothing else. The crop and the unit are written
-into column names (`Production lait bovin (tonne)`, `Amande_production_tonne`,
-`lmsHt lmbdhwr@ mn lqmH lSlb`), several tables are pivots with years as columns, and some are
-transliterated Arabic. A normalised record would need 309 mappings, most covering one
-resource, and would silently drop whatever it failed to map.
+One record would need 309 mappings, most of them for one resource, and would drop in silence what it could not
+map. So the two tools return the tables that can be queried, with their real columns and row counts, and
+`query_tabular_dataset` reads the one you pick.
 
-So `find_crop_production_data` and `find_water_resource_data` return which tables are
-queryable, with their real columns and row counts, for `query_tabular_dataset` to read. The
-filter keeps a resource that is DataStore-active, non-empty and carries a resolvable period
-and area column: 178 of the 360, a figure pinned by a test over the recorded fixture.
+| A table is offered when it is | |
+|---|---|
+| queryable and not empty | |
+| has a column for the period and one for the area | 178 of the 360, held by a test on the recorded file |
 
-No resource map is pinned. The top fifteen resources cover barely half the rows, and keyword
-classification is unreliable: `la-production-des-cereales` lands in "water" on a naive title
-match, because its columns mention irrigation.
+No list of resources is pinned: the fifteen largest hold barely half the rows, and a title is a poor guide
+(`la-production-des-cereales` would be filed under water, because its columns mention irrigation).
 
 ### Why the cooperatives tool ships
 
-`listagriculturalcooperatives` ships as `find_agricultural_cooperatives`. It was first refused
-on a number that came from a search on the wrong word. The refusal read: the portal holds one
-cooperative dataset, Sociétés Coopératives de Services Agricoles, Gouvernorat de Jendouba,
-covering one governorate of 24, and a nationally named tool over a single governorate is a
-confident answer from one sample.
+| Question | Answer |
+|---|---|
+| Which word finds them? | `mutuelle`, not `cooperative`: the portal calls them SMSA, Sociétés Mutuelles de Services Agricoles |
+| How many? | 14 datasets over 13 of 24 governorates on 2026-08-17; 16 with the four words the tool uses |
+| Is it national? | no, and every result says so and names the body behind each table |
+| What is left out? | `GDA`, Groupements de Développement Agricole: another legal form, which would take 16 datasets to 37 |
 
-The premise was wrong. `cooperative` finds one dataset because the portal titles them
-`mutuelle`: SMSA, Sociétés Mutuelles de Services Agricoles. Re-measured on 2026-08-17, the
-subject is 14 datasets across 13 of 24 governorates, and 16 under the tool's four-term
-union.
-
-`decisions_live.rs` re-runs the counts that close decisions instead of quoting them. See #61
-and [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) § MCP-02.
-
-Coverage is regional rather than national, and the tool says so in a caveat on every result,
-naming the producing organisation on each table. `GDA`, Groupements de Développement
-Agricole, is excluded on purpose: it is a different legal form, and adding it takes the
-subject from 16 datasets to 37, which is a different question.
+`decisions_live.rs` counts again what these decisions rest on (#61,
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) § MCP-02).
 
 ### Evidence
 
-- `fixtures/ckan/agridata_datastore_schemas.json`: the climate corpus.
-- `fixtures/ckan/agridata_domain_schemas.json`: the crop and water corpus.
+| File | Holds |
+|---|---|
+| `fixtures/ckan/agridata_datastore_schemas.json` | the climate tables |
+| `fixtures/ckan/agridata_domain_schemas.json` | the crop and water tables |
 
-Regenerate both with `./scripts/survey-portal.sh agridata` or the `agridata_survey` live
-test.
+`./scripts/survey-portal.sh agridata`, or the live test `agridata_survey`, makes both again.
 
 ## What the portal publishes
 
-The portal publishes datasets on crop production, livestock, irrigation, climate stations,
-water resources, fisheries and agricultural cooperatives. The program exposes climate
-observations, crop production by governorate and year, water-resource exploitation data,
-cooperative and directory-like reference data, and the generic CKAN search and metadata tools.
+| A user asks | The tool |
+|---|---|
+| What was olive production in this governorate that year? | `find_crop_production_data`, then `query_tabular_dataset` |
+| Rainfall at this station? | `list_climate_stations`, then `get_climate_observations` |
+| Irrigated areas by delegation? Water volumes of a region? | `find_water_resource_data`, then `query_tabular_dataset` |
+| Which datasets concern fisheries? | `search_tunisian_open_data` |
 
-Questions it is built to answer:
-
-- What was olive production in governorate X in year Y?
-- Give rainfall observations for station Z.
-- List irrigated perimeters by delegation.
-- What water-resource volumes exist for region Y?
-- Which datasets relate to fisheries and aquaculture?
-
-What it does not do:
-
-- It performs no write operation.
-- It does no image parsing. PDF text is read only through `read_pdf_resource`, and a scanned
-  PDF is refused.
-- It makes no real-time weather guarantee.
+| It does not | |
+|---|---|
+| write to the portal | |
+| read pictures | a PDF is read only if it has text; a scan is refused |
+| promise weather in real time | |
 
 ## Endpoints and hosts
 
-The canonical base is `https://catalog.agridata.tn/api/3/action/`.
-`https://catalog.agridata.tn/fr/api/3/action/` also answers 200, and `/en/` returns a 404 CKAN
-error page.
+| Address | Result |
+|---|---|
+| `https://catalog.agridata.tn/api/3/action/` | the one to use |
+| `https://catalog.agridata.tn/fr/api/3/action/` | 200 as well |
+| `https://catalog.agridata.tn/en/api/3/action/` | 404 |
+| `http://www.agridata.tn/api/3/action/` | not an API: this site answers HTTP 200 with HTML for every path, even one that does not exist. Worse than a 404, because a client sees a success |
+| `https://agridata.tn` | TLS fails: its certificate covers `www.` only |
 
-Do not use `www.agridata.tn`. `http://www.agridata.tn/api/3/action/` is not an API. That host
-is a marketing and CMS front end that returns HTTP 200 with HTML for every path, including
-nonexistent ones. That is more dangerous than a 404, because a naive client sees a success
-and a body that is not JSON. The apex `https://agridata.tn` fails TLS: its certificate covers
-`www.` only.
-
-The program calls these CKAN endpoints:
-
-- `package_search`
-- `package_show`
-- `resource_show`
-- `organization_list`
-- `organization_show`
-- `group_list`
-- `group_show`
-- `datastore_search`
-
-`datastore_search_sql` is never called; see [MCP-01](./MCP-01-data-gov-tn.md) § 2.
-
-Theme discovery uses `group_list`. Dataset discovery uses `package_search` with organization
-and theme filters. Climate rows come from `datastore_search` (the station's `Date`, `nom_fr`,
-`unite` and `valeur` columns), and so do the crop, water and cooperative tables, on the
-resources whose schema the finder tools read at call time.
+| CKAN action | For |
+|---|---|
+| `package_search`, `package_show`, `resource_show` | datasets and resources |
+| `organization_list`, `organization_show` | publishers |
+| `group_list`, `group_show` | themes |
+| `datastore_search` | climate rows (`Date`, `nom_fr`, `unite`, `valeur`), and the crop, water and cooperative tables |
+| `datastore_search_sql` | never called: [MCP-01](./MCP-01-data-gov-tn.md) § 2 |
 
 ## What the program returns
 
-The shared types are `Package`, `Resource`, `Organization`, `Group` and `DatastoreSearchResult`.
+![A class diagram. Observations holds the station, the count that matched, the next offset, the measurements of the station, and how many values and dates could not be read, with the oldest observation that was read. It has many Observation rows: when it was observed, what was measured, the unit and the value as a number.](../assets/diagrams/climate-answer.svg)
 
-A climate reading is one long-format row, because the stations share no measurement
-vocabulary (see "One schema is not one vocabulary"):
+| Point | Rule |
+|---|---|
+| A climate reading | one row for one measurement, because the stations share no vocabulary. One wide row with temperature, humidity and wind was specified and is not what ships |
+| Crop and water | tables and their columns. `CropProductionRecord` and `WaterResourceRecord` do not exist |
+| A number stored as text | becomes a number; the rest are counted |
+| Resource map | none for this portal. Schemas are read when a tool is called, and a column that cannot be matched is named in a caveat |
+| Cache | climate rows, metadata and DataStore rows are read each time. Only the schemas and vocabularies read by the finders are kept, for 10 minutes |
 
-```rust
-pub struct Observation {
-    pub observed_at: String,
-    pub measurement: String,
-    pub unit: String,
-    pub value: f64,
-}
-```
-
-`Observations` wraps the rows with `station`, `matched`, `next_offset`, `measurements`,
-`unparseable_values`, `unreadable_dates`, `oldest_observation_read` and
-`window_start_reached` (`crates/tn-ckan-server/src/climate.rs`). A wide `ClimateObservation`
-(temperature, humidity, precipitation and wind columns) was specified and is not what ships.
-`CropProductionRecord` and `WaterResourceRecord` were specified and do not exist: the finder
-tools return tables and their columns.
-
-No `resources.toml` exists for this portal. Raw field names vary by resource, and the tools
-read each schema from the portal at call time rather than pinning a map. The committed
-resource maps are the openculture and transport ones (`crates/tn-ckan-server/resources/`). A
-mapping a tool cannot resolve is reported in its caveat.
-
-The climate tool converts a numeric text value to a number and counts the rest. Climate rows
-are read live on every call. Catalogue metadata and DataStore rows are not cached; only the
-per-item schema and vocabulary reads of the fan-outs are, for 10 minutes.
+The records of the catalogue itself are those of [MCP-01](./MCP-01-data-gov-tn.md#3-data-model).
 
 ## What the portal holds, measured on 2026-08-01
 
-The survey of every queryable resource is recorded in
-`fixtures/ckan/agridata_datastore_schemas.json` and `fixtures/ckan/agridata_domain_schemas.json`.
-It led to the design above, not to a `resources.toml`.
-
-DataStore is live and returns readings timestamped the same day. Three resources were
-confirmed:
+Readings of the same day were there. Three resources were checked:
 
 | Resource id | Content |
 |---|---|
@@ -273,67 +192,40 @@ confirmed:
 | `858f385d-88dc-43c5-864f-de2774efb856` | Température, °c |
 | `8db5d2d8-586a-4dd3-bedd-9690295b6fe3` | Solar radiation, W/m2 |
 
-Climate tables use a uniform long format: `_id, Date, nom_ar, nom_fr, unite, valeur`, with
-all values typed `text`. Normalisation parses numbers from strings and does not rely on
-DataStore types.
+| | |
+|---|---|
+| Climate tables | `_id, Date, nom_ar, nom_fr, unite, valeur`, every value typed `text` |
+| Datasets by word | `production` 387, `eau` 104, `pluviometrie` 92, `barrage` 77, `peche` 66, `climat` 17 |
+| Files by format | XLSX 775, CSV 168, XLS 143, PDF 66, GeoJSON 11 |
+| Publishers | 24 regional `crda-*` units, and national directorates: `dgacta`, `dgre`, `dgf`, `dgeda`, `avfa`, fisheries, production |
+| Themes | `donnees-climatiques`, `pluviometrie`, `barrages`, `eau-potable`, `production-agricole`, `foret` and others |
+| Rows | not everywhere: the three CSV files of `station-climatique-sousse-chott-meriam-dgacta` have `datastore_active: false`. Check before a query |
 
-Theme volumes: `q=production` 387, `q=eau` 104, `q=pluviometrie` 92, `q=barrage` 77,
-`q=peche` 66, `q=climat` 17. Formats: XLSX 775, CSV 168, XLS 143, PDF 66, GeoJSON 11.
-
-Organizations are 24 regional `crda-*` units plus national directorates (`dgacta`, `dgre`,
-`dgf`, `dgeda`, `avfa`, fisheries, production). Groups include `donnees-climatiques`,
-`pluviometrie`, `barrages`, `eau-potable`, `production-agricole` and `foret`.
-
-DataStore coverage is per resource, not universal. For example
-`station-climatique-sousse-chott-meriam-dgacta` has three CSVs, all with
-`datastore_active: false`. Check before querying.
+The survey is in the two files named under [Evidence](#evidence).
 
 ## Limits, security and errors
 
-The source is public and read-only, and needs no API key.
+| Subject | Rule |
+|---|---|
+| Access | public, read-only, no key |
+| Rate | 5 req/s, burst 10. Measured on 2026-08-15 and left there (`crates/tn-http/src/rate.rs`) |
+| Hosts | `catalog.agridata.tn`, and the shared list for files (`crates/tn-http/src/allowlist.rs`). `www.agridata.tn` and `agridata.tn` are refused by name |
 
-- Rate limit: 5 req/s, burst 10, the conservative default. The portal was measured on
-  2026-08-15 and left there (`crates/tn-http/src/rate.rs`).
-- No metadata or row cache. The fan-out read cache is described under 0.1.
-- The outbound host is restricted to `catalog.agridata.tn`. Resource hosts are the shared
-  allowlist in `crates/tn-http/src/allowlist.rs`. `www.agridata.tn` and `agridata.tn` are
-  denied by name, because the first is a CMS that answers every path with HTTP 200 HTML.
-
-Errors:
-
-- A station or measurement that matches more than one candidate is an error that lists them.
-- A table whose period or area column cannot be resolved is left out of the finder tools'
-  answer, not guessed.
-- An empty dataset is not an error.
-- Upstream schema drift must be surfaced.
+| Situation | Outcome |
+|---|---|
+| A station or a measurement matches several | an error that lists them |
+| The period or the area column cannot be told | the table is left out, not guessed |
+| An empty dataset | not an error |
+| The schema changed on the portal | said in the answer |
 
 ## Code, configuration and tests
 
-One `tn-ckan-server` serves all five CKAN portals; none of them has a crate of its own. The
-resource-map code is `resource_map.rs`, and the per-subject modules are `agri.rs` and
-`climate.rs`. The tools are `#[tool]` methods on one server type. The current crate inventory
-is [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
-`Cargo.toml`.
-
-No environment variable is offered for this portal. `TNAGRIDATA_RPS`,
-`TNAGRIDATA_CACHE_TTL_SECS` and `TNAGRIDATA_RESOURCE_MAP_PATH` were asked for in the original
-spec and do not exist. The decision, per variable, is in
-[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer):
-a portal hostname is a security control rather than configuration, and a rate or TTL knob
-added before anyone reports a problem is a knob tuned by guessing. The variables this family
-does read are listed in
-[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment), and a conformance guard
-fails the build if the code reads one that is not documented.
-
-Tests:
-
-- Client tests with fixtures (`fixtures/ckan/agridata*`).
-- Schema-survey tests over the recorded crop, water and climate corpora.
-- Live integration tests behind the `live-tests` feature, among them `agridata_survey`.
-
-The program is a static binary, speaks stdio by default and needs no database. Cache and
-refresh behaviour is in
-[`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md).
+| Subject | |
+|---|---|
+| Code | `tn-ckan-server` serves all five CKAN portals. `agri.rs` and `climate.rs` hold this portal's subjects. Inventory: [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4 |
+| Variables | none for this portal. `TNAGRIDATA_RPS`, `TNAGRIDATA_CACHE_TTL_SECS` and `TNAGRIDATA_RESOURCE_MAP_PATH` were asked for and do not exist ([why](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)). Those that exist: [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment) |
+| Tests | recorded answers (`fixtures/ckan/agridata*`), the surveys of the crop, water and climate tables, and live tests behind `live-tests`, `agridata_survey` among them |
+| Deployment | one static program, over stdio unless told otherwise, with no database. Cache: [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) |
 
 <!-- refuted-endpoint-documented: this file references endpoints that live probing
      proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

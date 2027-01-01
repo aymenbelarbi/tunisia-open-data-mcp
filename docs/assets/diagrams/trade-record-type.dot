@@ -1,0 +1,13 @@
+// title: Lines of foreign trade
+// alt: A class diagram. TradeLines says the product, the direction and the units. It has any number of TradeLine rows: the partner country with its code, the period, the quantity, the value, and whether the quantity is an estimate.
+digraph trade_record_type {
+  // @style
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.9;
+
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TradeLines</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>product, flow</code><BR/><code>quantity_unit</code><BR/><code>value_unit</code></TD></TR></TABLE>>];
+  b [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TradeLine</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>partner, partner_code</code><BR/><code>period</code><BR/><code>quantity, value</code><BR/><code>quantity_estimated</code></TD></TR></TABLE>>];
+
+  a -> b [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+}

@@ -1,10 +1,8 @@
 # MCP-01 — data.gov.tn National Open Data Portal
 
-`catalog.data.gov.tn` is the national open-data catalogue of Tunisia. It aggregates datasets
-from ministries and public agencies and offers discovery, metadata and row queries over
-tables, and `tn-datagovtn-mcp` reads it. This page tells a reviewer or contributor which
-endpoints the program calls, which tools it serves, how those tools map to the names the
-original spec asked for, and the dated measurements behind each design choice.
+`catalog.data.gov.tn` is the national open-data catalogue: datasets of ministries and public agencies.
+`tn-datagovtn-mcp` reads it. This page is for a reviewer or a contributor: what the program calls, which tools
+it serves, and the measurements behind each choice.
 
 | | |
 |---|---|
@@ -36,11 +34,8 @@ original spec asked for, and the dated measurements behind each design choice.
 
 ## 0.1 Tools: what the spec asked for and what ships
 
-Status of 2026-08-03, corrected through 2026-12-18. The program is built and merged, as
-`tn-datagovtn-mcp` and as one of the five portals in the bundled `tn-opendata-mcp`. The first
-column holds the names § 5 asked for, which are the design intent. The second column holds
-what `tools/list` returns. `tn-datagovtn-mcp` serves eleven tools: the rows of the first
-table that are built, and those in the second table. The golden list is
+The program is built, on its own and as one of the five portals of `tn-opendata-mcp`. It serves eleven tools:
+those built from the names the spec asked for (§ 5), and three more. The checked list is
 [`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt).
 
 | § 5 asked for | Shipped as | Notes |
@@ -52,10 +47,10 @@ table that are built, and those in the second table. The golden list is
 | `readtabularresource` | `read_tabular_resource` | XLSX, XLS and CSV; reaches most of the rest; says when it guessed a separator or character set, cut cells, or found a number or date it cannot read one way |
 | `listthemes` | `list_themes` | Backed by `group_list`, never `national_theme` |
 | none | `list_portals` | Not in the spec. Added because a model needs to know which portals answered before it chooses one |
-| `listorganizations` | `list_organizations` | Refused once on the grounds that search covered it. It does not: search matches dataset text, not publisher, and there was no way to learn a slug. Measured: 220 bodies nationally, 55 on agriculture. Built 2026-08-15; this row said *not built* until 2026-08-16 |
-| `getdownloadlink` | *not built* | The URL is already on every resource in `get_dataset_metadata`; a tool returning one field of another tool's output is a round trip for nothing |
+| `listorganizations` | `list_organizations` | Search matches the text of a dataset, not its publisher, so a caller needs this list to learn a publisher's name: 220 bodies nationally, 55 on agriculture |
+| `getdownloadlink` | *not built* | `get_dataset_metadata` already gives the address of every resource |
 
-The spec did not name these tools, and `tn-datagovtn-mcp` serves them as well:
+Tools the spec did not name:
 
 | Tool | What it does |
 |---|---|
@@ -63,38 +58,23 @@ The spec did not name these tools, and `tn-datagovtn-mcp` serves them as well:
 | `search` | One-argument search for clients that can call only `search` and `fetch`; a failed or timed-out portal is named in `source_status` and `caveats`, and an answer from no portal is a retryable error |
 | `fetch` | Reads one document by an `id` from `search`: a dataset, or a resource as rows or PDF pages |
 
-Renaming to `snake_case` was deliberate and applies family-wide: the conformance suite
-asserts it, so the catalogue reads as one surface rather than three.
+Every tool of the family has a `snake_case` name, and the conformance suite checks it.
 
 ## 1. Who asks what
 
-A user of this portal asks questions such as these:
+| A user asks | The program answers with |
+|---|---|
+| Which datasets exist on a subject? | `search_tunisian_open_data`: by text, organization, theme or format |
+| Which tables and files belong to this dataset? | `get_dataset_metadata`, with the address of every file |
+| Which columns does this resource have? | `get_resource_schema` |
+| Show the rows where governorate = Tunis | `query_tabular_dataset`, or `read_tabular_resource` for a file |
+| Who publishes, on which themes? | `list_organizations`, `list_themes` |
 
-- What datasets exist on topic X?
-- What tables and files belong to dataset Y?
-- What columns does resource Z contain?
-- Show rows from table Z where governorate = Tunis.
-- Give me the raw download URL for a file resource.
+It never:
 
-The spec asked the program to do six things:
-
-- search datasets by free text, organization, theme or format;
-- retrieve dataset metadata and the attached resources;
-- retrieve schema information for DataStore-enabled resources;
-- query rows from DataStore-enabled resources;
-- list organizations and themes;
-- fetch download links for resources that are not in the DataStore.
-
-No tool was built for the last one, because `get_dataset_metadata` already carries the URL of
-every resource (§ 0.1).
-
-The program excludes four things:
-
-- write operations;
-- file parsing outside `tn-tabular`, which works under the host allowlist, size caps and
-  format allowlist named in § 4;
-- hidden mutation;
-- proxying arbitrary external URLs.
+- writes to the portal
+- reads a file outside `tn-tabular` and its limits (§ 4)
+- fetches an address that a caller makes up
 
 ## 2. The portal and its endpoints
 
@@ -108,125 +88,87 @@ The program excludes four things:
 
 ### TLS: the portal serves a broken certificate chain
 
-The certificate chain this portal serves does not validate against any standard trust store.
-The leaf `CN=*.data.gov.tn` is issued by `Sectigo Public Server Authentication CA DV R36`,
-but the server presents the unrelated legacy `Sectigo RSA Domain Validation Secure Server CA`
-as its intermediate.
+| Point | Fact |
+|---|---|
+| The fault | `CN=*.data.gov.tn` was issued by `Sectigo Public Server Authentication CA DV R36`, and the server presents another intermediate, `Sectigo RSA Domain Validation Secure Server CA` |
+| Why a browser works | it follows the address of the right intermediate inside the certificate. rustls does not |
+| What the client does | it pins the right intermediate as one more trust anchor: `http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt`, valid to 2036 |
 
-Browsers succeed only because they follow the leaf's Authority Information Access extension.
-rustls does not implement AIA fetching, so the Rust client must pin the correct intermediate
-as an extra trust anchor. The intermediate is obtainable from
-`http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt` and is valid to 2036.
-
-**Certificate verification must never be disabled.** See
-[`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 2.2 for the evidence and the verified
-workaround.
+**Certificate verification must never be disabled.** Evidence:
+[`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 2.2.
 
 ### CKAN Action API endpoints used
 
-The API prefix is `/api/3/action/`. These actions are used:
+The prefix is `/api/3/action/`.
 
-- `package_search`
-- `package_show`
-- `resource_show`
-- `organization_list`
-- `organization_show`
-- `group_list`
-- `group_show`
-- `status_show`
-- `datastore_search`
-
-`package_search` serves listing and faceted discovery, `package_show` full dataset metadata,
-`resource_show` resource-level metadata and `datastore_search` safe table queries.
-`status_show` is used for capability detection.
+| Action | For |
+|---|---|
+| `package_search` | listing and search with facets |
+| `package_show` | a dataset in full |
+| `resource_show` | one resource |
+| `organization_list`, `organization_show` | publishers |
+| `group_list`, `group_show` | themes |
+| `datastore_search` | rows of a table |
+| `status_show` | what the portal can do |
 
 ### Catalogue export (DCAT)
 
-`dcat_json_interface` is installed. These paths return 200 and standards-compliant DCAT
-metadata:
+| Path | Answers |
+|---|---|
+| `/catalog.jsonld` (612 KB), `/catalog.xml`, `/catalog.ttl`, `/dcat.json` (194 KB) | 200, with DCAT metadata |
+| `/api/3/action/dcat_datasets_list` | 200 |
+| `/catalog.json` | 500: do not use it |
 
-- `/catalog.jsonld` (612 KB), `/catalog.xml`, `/catalog.ttl` and `/dcat.json` (194 KB);
-- `/api/3/action/dcat_datasets_list`.
-
-They are paginated at 100 datasets per page (`?page=N`, 1-based), so a full catalogue sync
-still takes about 29 requests, the same as `package_search`. Use DCAT for interoperability,
-not to reduce the request count.
-
-`/catalog.json` returns 500. Do not use it.
+Each page holds 100 datasets (`?page=N`, from 1), so the whole catalogue takes about 29 requests, as many as
+with `package_search`. DCAT is useful for exchange and saves no request.
 
 ### Excluded endpoints
 
-- Every CKAN write action, and any authenticated write operation. The full list is
-  `FORBIDDEN` in
-  [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs), which
-  is executable. This section once listed seven of the nine, and this portal supports both of
-  the two it omitted.
-- `datastore_search_sql`, which is refused by design and not for being broken. The next
-  heading gives the reason. See also
-  [`ENDPOINT-REFERENCE.md`](../04-ops-reference/ENDPOINT-REFERENCE.md).
+| Excluded | Where it is held |
+|---|---|
+| Every CKAN write action and every signed-in write | `FORBIDDEN` in [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs) |
+| `datastore_search_sql` | the next heading, and [`ENDPOINT-REFERENCE.md`](../04-ops-reference/ENDPOINT-REFERENCE.md) |
 
 ### `datastore_search_sql` is refused and must not be implemented
 
-Arbitrary SQL composed by a model is an injection surface, and this family opens none. Row
-access goes through `datastore_search` filters only.
+SQL written by a model is a way in for an attacker, and this family opens none. Rows are read with the filters
+of `datastore_search` only.
 
-This section was corrected on 2026-08-17. It used to say the endpoint was unusable: live
-probing on 2026-08-01 returned HTTP 500 with a 39 KB HTML error page in place of a JSON
-error. Re-tested on 2026-08-17, `?sql=SELECT 1` answered HTTP 200 with `"success": true` and
-a real result set, three times running. The decision never rested on the endpoint being
-broken, so it stands. The reason recorded here had to change, because a refusal justified by
-a defect that has since been fixed is a refusal someone reverses.
+The endpoint works: on 2026-08-17 `?sql=SELECT 1` answered HTTP 200 with `"success": true` three times. It is
+refused for what it allows, not for a fault.
 
 ## 3. Data model
 
-The shared CKAN types are Package, Resource, Organization, Group, Tag, DatastoreSearchResult
-and DatastoreField.
+![An entity-relationship diagram. An Organization publishes many Packages, which are the datasets. A Package has many Resources, and any number of Groups and Tags. A Resource may have one DataStore table, which has many fields and rows.](../assets/diagrams/ckan-records.svg)
 
 ### Normalized Rust types
 
-```rust
-pub struct CkanResponse<T> {
-    pub help: Option<String>,
-    pub success: bool,
-    pub result: T,
-    pub error: Option<CkanError>,
-}
+`tn-ckan-client` has one Rust type for each record above, and two around them:
 
-pub struct PackageSearchResult { pub count: u64, pub results: Vec<Package>, }
-pub struct Package { pub id: String, pub name: String, pub title: String, /* ... */ }
-pub struct Resource { pub id: String, pub format: Option<String>, pub url: String, /* ... */ }
-```
+| Type | Fields |
+|---|---|
+| `CkanResponse<T>` | `help`, `success`, `result: T`, `error` |
+| `PackageSearchResult` | `count`, `results: Vec<Package>` |
 
 ### Fields beyond the CKAN base schema (ckanext-scheming)
 
-Packages on this portal carry fields beyond the CKAN base schema. These are verified present,
-and they make real spatial and temporal filtering possible:
+| Fields | What they hold, and how to read them |
+|---|---|
+| `spatial_geoLevel`, `spatial_geoName`, `spatial_locationType`, `spatial_locationValue` | the place: filters by place work |
+| `temporal_startDate`, `temporal_endDate`, `temporal_frequency` | the period: filters by period work |
+| `rating`, `ratings_count`, `reuses_list` | use of the dataset |
+| `title_ar`, `notes_ar`, `tag_string_ar`, `tag_string_fr` | the second language, in plain text. `title` and `notes` are plain text too, and the `*_translated` fields are null in every package sampled |
+| `national_theme` | raw UUIDs and test data (`ntheme_test` on 151 datasets, `AAAAX-BBBBX-00015`). Never a facet: themes come from `group_list` |
 
-```
-spatial_geoLevel  spatial_geoName  spatial_locationType  spatial_locationValue
-temporal_startDate  temporal_endDate  temporal_frequency  rating  ratings_count  reuses_list
-```
-
-Arabic content lives in flat sibling fields, not in language dictionaries: `title_ar`,
-`notes_ar`, `tag_string_ar` and `tag_string_fr`. `ckanext-fluent` is installed, yet `title`
-and `notes` are plain strings and the `*_translated` fields are null across all sampled
-packages. Parse them as strings.
-
-The portal fills `title_ar` and `notes_ar` with French text on harvested records (the
-recorded record of 2026-12-11 holds the French title and notes in both). The server returns
-the text as published and labels it: `title_ar_script` and `notes_ar_script` give the script
-of the letters (`arabic`, `latin`, `mixed` or `other`), and a result whose field has no Arabic
-letter carries a caveat saying so. `fetch` prints the second title and the second description
-only when they differ from the first.
-
-`national_theme` must not be used as a facet. Its values are raw UUIDs and literal test data:
-`ntheme_test` appears on 151 datasets, alongside `AAAAX-BBBBX-00015` and comma-joined
-multi-values. Use `group_list` for theme navigation, which returns clean slugs.
+On harvested records the portal puts French text in `title_ar` and `notes_ar`. The server returns it as
+published and names its script in `title_ar_script` and `notes_ar_script` (`arabic`, `latin`, `mixed` or
+`other`), with a caveat when it has no Arabic letter. `fetch` prints the second title and description only when
+they differ from the first.
 
 ### Field normalization rule
 
-The program must preserve raw CKAN fields in generic responses and expose normalized
-higher-level structs only where the schema is stable and known.
+Generic answers keep the raw CKAN fields. A normalised field is added only where the schema is known and
+stable.
 
 ## 4. How data is found and read
 
@@ -239,33 +181,40 @@ higher-level structs only where the schema is stable and known.
 
 ### DataStore coverage is sparse
 
-215 of 5,241 resources (4.1%) are `datastore_active`. The count covers every resource on the
-portal, enumerated on 2026-12-21, and is not a sample. A tool must check each resource and
-degrade to a download link when the resource is not queryable. That is the common path,
-not an edge case.
+![One bar for the 5,241 resources of the national catalogue on 21 December 2026. 215 of them, 4.1 percent, can be queried as rows. The other 5,026 are files that have to be downloaded and read.](../assets/diagrams/national-rows-share.svg)
+
+215 of 5,241 resources (4.1%) are `datastore_active`, counted over every resource on 2026-12-21. So a tool
+checks each resource, and a file is the usual case, not the exception.
 
 ### Files dominate the catalogue
 
-By format, the catalogue holds 1,212 XLSX, 1,203 CSV, 492 XLS, 419 PDF and 62 GeoJSON, so a
-DataStore-only design reaches under a tenth of the datasets. Row access to the rest goes
-through `tn-tabular`.
+| Format | In the catalogue |
+|---|---|
+| XLSX | 1,212 |
+| CSV | 1,203 |
+| XLS | 492 |
+| PDF | 419 |
+| GeoJSON | 62 |
+
+Rows of these files are read through `tn-tabular`.
 
 ## 5. The tools the spec asked for
 
-These names are the design intent. § 0.1 gives the name each one ships under.
+§ 0.1 gives the name each one ships under.
 
-- `searchdatasets`: free text plus organization, group, format, spatial and temporal filters
-- `getdatasetdetails`
-- `getresourceschema`
-- `queryresourcerows`: DataStore; reached 4.1% of resources on 2026-12-21
-- `readtabularresource`: downloads and parses XLSX, XLS and CSV; reaches the rest
-- `listorganizations` (220 organizations)
-- `listthemes`: backed by `group_list`, never `national_theme`
-- `getdownloadlink`
+| Name in the spec | Asked for |
+|---|---|
+| `searchdatasets` | free text, with filters by organization, group, format, place and period |
+| `getdatasetdetails` | a dataset in full |
+| `getresourceschema` | the columns of a table |
+| `queryresourcerows` | rows from the DataStore, which reached 4.1% of resources on 2026-12-21 |
+| `readtabularresource` | rows from XLSX, XLS and CSV files: the rest |
+| `listorganizations` | the 220 organizations |
+| `listthemes` | themes from `group_list`, never `national_theme` |
+| `getdownloadlink` | the address of a file |
 
-Each tool must expose JSON Schema definitions of its input and output, a stable name and a
-deterministic result order. The tools that ship are described in
-[`TOOL-REFERENCE.md`](../04-ops-reference/TOOL-REFERENCE.md).
+Each tool has a JSON Schema for its input and its output, a fixed name and a fixed order of results
+([`TOOL-REFERENCE.md`](../04-ops-reference/TOOL-REFERENCE.md)).
 
 ## 6. Limits and security
 
@@ -278,15 +227,13 @@ deterministic result order. The tools that ship are described in
 | Outbound hosts | Restricted to the compiled allowlist in `crates/tn-http/src/allowlist.rs`. Anything outside the list is refused |
 | TLS | Pin the correct Sectigo intermediate; never disable certificate verification |
 
-The allowlist holds the nine portal API hosts, `catalog.data.gov.tn` among them, plus the
-resource hosts the national catalogue harvests: `data.transport.tn`, `s3-data.transport.tn`
-and three municipal or ministry hosts. They are on the list because resource download URLs
-legitimately point at other portals. `openbaladiati.tn` and `app.openbaladiati.tn` were taken
-off the list in #209: one now serves an unrelated blog and the other does not resolve.
+A file of this catalogue often lies on another public site, so the allowlist also holds `data.transport.tn`,
+`s3-data.transport.tn` and three hosts of municipalities and ministries. `openbaladiati.tn` and
+`app.openbaladiati.tn` are not on it (#209): one serves an unrelated blog, the other does not resolve.
 
 ## 7. Errors
 
-The spec asks for these outcomes:
+What a caller gets:
 
 | Situation | Outcome |
 |---|---|
@@ -297,48 +244,44 @@ The spec asks for these outcomes:
 
 ## 8. Code layout
 
-This section records the M0 plan, not the tree. It is kept because the plan is part of the
-record. The current inventory is
-[`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
-`Cargo.toml`.
+The tools are `#[tool]` methods of one server type in `crates/tn-ckan-server/src/server.rs`. The inventory
+taken from the tree is [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4.
 
-| Planned | What became of it |
+| Crate | Does |
 |---|---|
-| `tn-datagovtn-mcp` | Exists |
-| `tn-ckan-client` | Exists |
-| `tn-mcp-common` | Exists |
-| `tn-http`, which owns the pinned TLS intermediate, retry and backoff, and rate limiting | Exists |
-| `tabular`, XLSX and CSV reading for the ~96% of resources not in the DataStore | Shipped as `tn-tabular` |
-| `cache` | Shipped as `tn-cache` |
-| `client` | Never a crate |
-| `tools/*` | Never a crate. The tools are `#[tool]` methods on one server type in `crates/tn-ckan-server/src/server.rs` |
+| `tn-datagovtn-mcp` | the program |
+| `tn-ckan-server` | the tools |
+| `tn-ckan-client` | the CKAN API |
+| `tn-tabular` | XLSX, XLS, CSV and PDF files |
+| `tn-cache` | the cache |
+| `tn-http` | the pinned certificate, retries, waits and request rates |
+| `tn-mcp-common` | what every server shares |
 
-There is no `sqlguard` crate. `datastore_search_sql` is never called, so there is no SQL
-surface to guard. The endpoint works (§ 2), so that is not the reason.
+There is no `sqlguard` crate: no SQL is ever sent (§ 2).
 
 ### Environment variables the spec asked for
 
-None of these exist: `TNDATAGOVTN_BASE_URL`, `TNDATAGOVTN_RPS`, `TNDATAGOVTN_CACHE_TTL_SECS`
-and `TNDATAGOVTN_LOG_LEVEL`. The spec asked for them here and the family does not offer them.
-A portal hostname is a security control rather than configuration, and a rate or TTL knob
-added before anyone reports a problem is a knob tuned by guessing. The decision for each
-variable is in
-[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer).
+| Asked for, not offered | Why |
+|---|---|
+| `TNDATAGOVTN_BASE_URL` | the address of a portal is a security control, not a setting |
+| `TNDATAGOVTN_RPS`, `TNDATAGOVTN_CACHE_TTL_SECS`, `TNDATAGOVTN_LOG_LEVEL` | nobody has reported a need, so a value would be a guess |
 
-The variables this family does read are listed in
-[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment). A conformance guard fails
-the build if the code reads one that is not documented.
+The decision on each:
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer).
+The variables that exist: [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment). A test fails when
+the code reads one that is not listed there.
 
 ## 9. Tests
 
-- Unit tests for client serialization and schema models.
-- Fixture tests for known CKAN envelopes.
-- A conformance test that fails if any code names `datastore_search_sql` or a CKAN write
-  action (`tests/conformance/tests/read_only.rs`).
-- Mocked HTTP tests.
-- Live integration tests behind the `live-tests` feature, which no default command enables.
+| Kind | What it holds |
+|---|---|
+| Unit | reading and writing of the CKAN types |
+| Recorded answers | known CKAN replies |
+| Conformance | no code names `datastore_search_sql` or a CKAN write action (`tests/conformance/tests/read_only.rs`) |
+| Loopback HTTP | the client against a server on the same machine |
+| Live | behind the `live-tests` feature, which no default command turns on |
 
 ## 10. Deployment
 
-The program ships as a static binary, speaks stdio by default and needs no external database.
-Example client configurations are in the [README](../../README.md).
+One static program, over stdio unless told otherwise, with no database. Configurations for each client:
+[README](../../README.md).

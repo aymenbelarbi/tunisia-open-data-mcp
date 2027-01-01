@@ -75,6 +75,8 @@ https://www.bct.gov.tn/bct/siteprod/stat_mens_csv.jsp?pilote=PL<table>&cat='0','
 
 ## 4. Data model
 
+![A class diagram. A PublicationTable belongs to a publication and an issue, and has a unit, a note, known faults and what was left out. It has columns, each with a label, a year, the months it covers, a status and its place in the file. It has rows, each with a label, a unit, the row it is a share of, its place, and values that stand under the label of their column.](../assets/diagrams/publication-table-type.svg)
+
 `BankTable` says the code, the indicators, how often a line comes and how rows are named. An answer is the program's
 `Series`: columns with a date, rows with a name, values or nothing.
 

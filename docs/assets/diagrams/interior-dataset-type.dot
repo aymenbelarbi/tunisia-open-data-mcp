@@ -1,0 +1,15 @@
+// title: A dataset of the interior ministry
+// alt: A class diagram. InteriorDatasetDetail has the slug, the title, the metadata, the totals the page prints and the source page. It has any number of PublishedTable, with an index, columns, the count of rows and the rows, and any number of PublishedFile, with an address and a format.
+digraph interior_dataset_type {
+  // @style
+  rankdir=LR;
+  nodesep=0.35;
+  ranksep=0.9;
+
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>InteriorDatasetDetail</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>slug, title</code><BR/><code>metadata</code><BR/><code>published_totals</code><BR/><code>next_offset</code><BR/><code>source_page</code></TD></TR></TABLE>>];
+  b [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>PublishedTable</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>index</code><BR/><code>columns</code><BR/><code>rows_total, rows</code></TD></TR></TABLE>>];
+  c [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>PublishedFile</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>url</code><BR/><code>format</code></TD></TR></TABLE>>];
+
+  a -> b [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+  a -> c [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+}

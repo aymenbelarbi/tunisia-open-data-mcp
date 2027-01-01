@@ -68,6 +68,8 @@ A field nobody has looked at is not passed on, and the answer names it. No total
 
 ## 4. Data model
 
+![A class diagram. Notices has how many came back and how many match. It has any number of Notice lines: number, subject, buyer, closing date and outcome. When one result is asked for it has one Award, with the amount before and with tax, and the Award has any number of Winner: company, register number, whether it is a small firm, nationality and region.](../assets/diagrams/tender-record-type.svg)
+
 `Notice` is a line of a list, `Award` a page, `Winner` a company.
 
 ## 5. Query patterns

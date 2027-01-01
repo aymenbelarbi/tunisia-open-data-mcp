@@ -102,6 +102,8 @@ has, or whether a total agrees.
 
 ## 5. Data model
 
+![A class diagram. TradeLines says the product, the direction and the units. It has any number of TradeLine rows: the partner country with its code, the period, the quantity, the value, and whether the quantity is an estimate.](../assets/diagrams/trade-record-type.svg)
+
 `TradeYear` keeps a year as numbers: product, country, direction, month, quantity, value, 40 bytes a line.
 `TradeNames` keeps the two lists. `TradeLine` is what an answer gives. A workbook becomes the same pages of text as a PDF.
 

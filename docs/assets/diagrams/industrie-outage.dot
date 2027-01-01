@@ -1,0 +1,21 @@
+// title: The industry portal since August 2026
+// alt: A timeline of data.industrie.gov.tn. 1 August 2026: HTTP 500, its database does not answer. 17 August: HTTP 503 on every path. 11 and 21 December: still 503. 1 January 2027: 503 in Tunis as well.
+digraph industrie_outage {
+  // @style
+  layout=neato; inputscale=72; splines=line; overlap=true;
+  a0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="0,0!"];
+  a1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="540,0!"];
+  a0 -> a1;
+  d1 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="0.0,0!"];
+  c1 [kind=stop pos="0.0,46!" label=<<B>HTTP 500</B><BR/><small>1 August 2026, no<BR/>database</small>>];
+  d1 -> c1 [arrowhead=none];
+  d2 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="64.8,0!"];
+  c2 [kind=stop pos="64.8,-46!" label=<<B>HTTP 503</B><BR/><small>17 August, on every<BR/>path</small>>];
+  d2 -> c2 [arrowhead=none];
+  d3 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="475.2,0!"];
+  c3 [kind=stop pos="475.2,46!" label=<<B>HTTP 503</B><BR/><small>11 and 21 December</small>>];
+  d3 -> c3 [arrowhead=none];
+  d4 [class="k-plain" shape=circle style=solid fixedsize=true width=0.13 height=0.13 label="" pos="540.0,0!"];
+  c4 [kind=stop pos="540.0,-46!" label=<<B>HTTP 503 in</B><BR/><B>Tunis</B><BR/><small>1 January 2027</small>>];
+  d4 -> c4 [arrowhead=none];
+}
