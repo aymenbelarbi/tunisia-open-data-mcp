@@ -285,7 +285,7 @@ def home(lang):
     for f in C.FAMILIES:
         own = [p for p in C.SOURCES if p["family"] == f["key"]]
         fams.append(f"""<li class="fam"><i class="mk"></i><a href="{url("sources", lang)}#{f["key"]}"><b>{len(own)}</b><span>{m(f["name"][lang], lang)}<em>{m(f["kind"][lang], lang)}</em></span>{ICONS["arrow-right"]}</a>
-<ul class="strip">{"".join(f"<li>{logo(p, lang)}</li>" for p in own)}</ul></li>""")
+<ul class="names">{"".join(f'<li><a href="{url("sources", lang)}#{p["key"]}"><b>{m(p["name"][lang], lang)}</b><span>{m(p["about"][lang], lang)}</span></a></li>' for p in own)}</ul></li>""")
     papers = "".join(f'<li><a href="{url("examples", lang)}#{p["key"]}"><span class="kick">{m(p["topic"][lang], lang)}</span><b>{m(p["ask"][lang], lang)}</b>{ICONS["arrow-right"]}</a></li>' for p in C.PAPERS)
     trust = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["trust"][lang])
     start = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["start"][lang])
