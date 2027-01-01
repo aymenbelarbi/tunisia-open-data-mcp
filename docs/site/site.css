@@ -175,6 +175,7 @@ h3.ask{font-size:clamp(1.65rem,6vw,2.6rem);letter-spacing:-.032em;line-height:1.
 
 /* The families of sources, on the home page */
 .fam{position:relative;padding-block:1.5rem;border-block-end:1px solid var(--line);padding-inline-start:1.4rem}
+.fam{isolation:isolate}.fam::before{content:"";position:absolute;inset-block:0;inset-inline:1.4rem 0;background:var(--bg);z-index:-1}
 .fam .mk{inset-block-start:calc(1.5rem + 1.05rem)}
 .fam:hover .mk{background:var(--accent);transform:scale(1.8)}
 .fam>a{display:flex;align-items:baseline;gap:.9rem;min-height:44px;text-decoration:none}
@@ -184,8 +185,11 @@ h3.ask{font-size:clamp(1.65rem,6vw,2.6rem);letter-spacing:-.032em;line-height:1.
 .fam>a svg{align-self:center;color:var(--text-2);transition:transform .45s var(--out),color .2s}
 .fam>a:hover svg{color:var(--accent);transform:translateX(4px)}
 [dir=rtl] .fam>a svg{transform:scaleX(-1)}[dir=rtl] .fam>a:hover svg{transform:scaleX(-1) translateX(4px)}
-.strip{display:flex;flex-wrap:wrap;gap:.5rem;margin-block-start:.9rem}
-.strip .logo{width:74px;height:44px;padding:5px 7px;border-radius:10px}.strip .logo img{max-height:32px}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:.6rem;margin-block-start:.9rem}
+.names a{display:block;height:100%;min-height:44px;padding:.8rem 1rem .85rem;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);text-decoration:none;transition:border-color .2s,background .2s}
+.names a:hover{border-color:var(--text-2);background:var(--surface-2)}
+.names b{display:block;font-weight:600;font-size:1rem;line-height:1.35;text-wrap:balance}
+.names span{display:block;margin-block-start:.2rem;font-size:.875rem;line-height:1.4;color:var(--text-2)}
 
 /* The page of sources */
 .tree{margin-block-start:1.8rem}
@@ -458,7 +462,7 @@ body{font-size:1.125rem}
 #ask .stage{height:min(84dvh,46rem);margin:0}
 .chat{margin-block-start:2rem;padding:1.4rem}
 .tall .wrap{align-items:start;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
-.tall .words>.body{max-width:40ch}
+.tall .words>.body{max-width:36ch}
 .tall .words{position:sticky;inset-block-start:calc(var(--top) + 2vh)}
 #portals .stage{height:min(38dvh,22rem)}
 .family .stage{height:min(44dvh,25rem)!important}
