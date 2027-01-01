@@ -1,0 +1,27 @@
+// title: When an answer comes from the cache
+// alt: Rows, metadata and statistics are always asked of the portal. Lists and parsed files may be in the cache. A fresh one is served with its real age. An old one is refreshed from the portal. If that fails and the grace period is not over, the old one is served and marked stale. Otherwise the call fails. Nothing else is stored.
+digraph adr_0010_cache_or_portal {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  q [kind=actor label=<<B>A call</B>>];
+  k [kind=decision label=<Can it be cached,<BR/>and is it fresh?>];
+  c [kind=ok label=<<B>Served with its real age</B>>];
+  p [kind=portal label=<<B>Ask the portal</B>>];
+  a [kind=decision label=<Did it answer?>];
+  n [kind=ok label=<<B>Served new</B>>];
+  g [kind=decision label=<Still within the<BR/>grace period?>];
+  s [kind=step label=<<B>Served, marked </B><code>stale</code>>];
+  e [kind=stop label=<<B>The call fails</B>>];
+
+  q -> k;
+  k -> c [label="yes"];
+  k -> p [label="no"];
+  p -> a;
+  a -> n [label="yes"];
+  a -> g [label="no"];
+  g -> s [label="yes"];
+  g -> e [label="no" kind=no];
+}

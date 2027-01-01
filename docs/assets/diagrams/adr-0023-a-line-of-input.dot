@@ -1,0 +1,24 @@
+// title: How each line on standard input is answered
+// alt: A line longer than 16 MiB is discarded and answered with error -32600. A line that is not JSON is answered with -32700. JSON that is not a message is answered with -32600. A message goes to the server. In every case there is one answer and the session goes on. When the input ends, the program stops within ten seconds.
+digraph adr_0023_a_line_of_input {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  l [kind=actor label=<<B>A line</B>>];
+  s [kind=decision label=<Longer than 16 MiB?>];
+  j [kind=decision label=<Is it JSON?>];
+  m [kind=decision label=<Is it a message?>];
+  ok [kind=ok label=<<B>Handled by the server</B>>];
+  e1 [kind=stop label=<<code>-32700</code>>];
+  e2 [kind=stop label=<<code>-32600</code><BR/><small>with its id when one can be<BR/>read</small>>];
+
+  l -> s;
+  s -> e2 [label="yes" kind=no];
+  s -> j [label="no"];
+  j -> e1 [label="no" kind=no];
+  j -> m [label="yes"];
+  m -> e2 [label="no" kind=no];
+  m -> ok [label="yes"];
+}

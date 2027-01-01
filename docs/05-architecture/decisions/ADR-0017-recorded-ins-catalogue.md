@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12. Reopens one point [ADR-0010](ADR-0010-caching-persistence-and-history.md) left to be reconsidered |
 | Decision issue | [#502](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/502) |
 
+![A catalogue read in the last 24 hours is used from the cache. Otherwise the institute's portal is asked and given 20 seconds. If it answers, the new catalogue is used. If it refuses, a catalogue read less than 36 hours ago is used. With none, the recording of 2 August 2026 inside the program is used, and the answer gives its date. Figures are never recorded.](../../assets/diagrams/adr-0017-recorded-catalogue.svg)
+
 ## Context and problem
 
 `dataportal.ins.tn` served its API to GitHub's runners on 2026-12-07 and refused the
@@ -37,23 +39,11 @@ its grace period while people still need its data.
 
 ## Options considered
 
-### Option A: ship the recorded catalogue inside the program (chosen)
-
-The catalogue this project recorded from the portal on 2026-08-02 is compiled into the
-program. It is used only when the portal refuses or does not answer and no cached catalogue is
-left.
-
-Works on a fresh installation, writes nothing, and needs no setting. The catalogue is as old
-as the recording, and says so.
-
-### Option B: keep the last catalogue on disk with no expiry
-
-An installation that ran before the outage keeps answering. A fresh one does not, and the program would write to disk by default, which
-[ADR-0010](ADR-0010-caching-persistence-and-history.md) and the privacy page say it does not.
-
-### Option C: change nothing
-
-Every tool fails until INS repairs the portal. The failure is honest and useless.
+| Option | What it means | Taken |
+|---|---|---|
+| A. Ship the recorded catalogue inside the program | The catalogue this project recorded from the portal on 2026-08-02 is compiled into the program. It is used only when the portal refuses or does not answer and no cached catalogue is left. Works on a fresh installation, writes nothing, and needs no setting. The catalogue is as old as the recording, and says so | **yes** |
+| B. Keep the last catalogue on disk with no expiry | An installation that ran before the outage keeps answering. A fresh one does not, and the program would write to disk by default, which [ADR-0010](ADR-0010-caching-persistence-and-history.md) and the privacy page say it does not | no |
+| C. Change nothing | Every tool fails until INS repairs the portal. The failure is honest and useless | no |
 
 ## Decision
 

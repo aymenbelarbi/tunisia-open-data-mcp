@@ -9,6 +9,8 @@
 | Questions | Q061 and Q065 of the audit of 2026-12-12, for this one source |
 | Decision issue | [#593](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/593) |
 
+![The assistant gives a product of six digits and a direction, and may give a country and a month. All are matched exactly. Lines that have the keys are given as they stand, without a total. A key the file does not have is refused with what it has nearby.](../../assets/diagrams/adr-0029-exact-keys.svg)
+
 ## Context and problem
 
 The statistics institute puts its trade figures on its site as one CSV file a year: some 300,000 lines and 10 MB, by
@@ -25,9 +27,11 @@ source and computes nothing itself. This source has no filter: it is a file.
 
 ## Options considered
 
-- **A: a window of rows, like every other table.** No new rule. Useless for 300,000 rows.
-- **B (chosen): read the file once and find lines by exact keys.** One small filter, no total.
-- **C: a local query engine.** Groups and sums, a large dependency, and figures that no publisher printed.
+| Option | Taken |
+|---|---|
+| A. A window of rows, like every other table. No new rule. Useless for 300,000 rows | no |
+| B. Read the file once and find lines by exact keys. One small filter, no total | **yes** |
+| C. A local query engine. Groups and sums, a large dependency, and figures that no publisher printed | no |
 
 ## Decision
 

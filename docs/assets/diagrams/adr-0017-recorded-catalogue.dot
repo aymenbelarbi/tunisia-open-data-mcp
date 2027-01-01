@@ -1,0 +1,26 @@
+// title: Where the list of statistics tables comes from
+// alt: A catalogue read in the last 24 hours is used from the cache. Otherwise the institute's portal is asked and given 20 seconds. If it answers, the new catalogue is used. If it refuses, a catalogue read less than 36 hours ago is used. With none, the recording of 2 August 2026 inside the program is used, and the answer gives its date. Figures are never recorded.
+digraph adr_0017_recorded_catalogue {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  q [kind=actor label=<<B>Which tables exist?</B>>];
+  c [kind=decision label=<Catalogue in the<BR/>cache, under 24<BR/>hours old?>];
+  p [kind=portal label=<<B>Ask the portal</B><BR/><small>20 seconds</small>>];
+  a [kind=decision label=<Did it answer?>];
+  n [kind=ok label=<<B>The new catalogue</B>>];
+  k [kind=ok label=<<B>The cached one</B><BR/><small>with its age</small>>];
+  g [kind=decision label=<One under 36 hours<BR/>old?>];
+  r [kind=doc label=<<B>The recording</B><BR/><small>2 August 2026, and the answer<BR/>says so</small>>];
+
+  q -> c;
+  c -> k [label="yes"];
+  c -> p [label="no"];
+  p -> a;
+  a -> n [label="yes"];
+  a -> g [label="no"];
+  g -> k [label="yes"];
+  g -> r [label="no"];
+}

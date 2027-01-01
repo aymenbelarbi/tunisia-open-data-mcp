@@ -11,15 +11,17 @@
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q009, Q010, Q011, Q012, Q013, Q014, Q015, Q087, Q089, Q096, Q097, Q099, Q136, Q137, Q138, Q174, Q184 |
 | Decision issue | [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas |
 
+![A change that breaks a working call, by removing or renaming something, changing its meaning or accepting less, is a major version. Something new and optional is a minor version. A change in what a portal publishes is not a version change. A new capability beyond tools needs a security decision and a test first.](../../assets/diagrams/adr-0011-what-number-changes.svg)
+
 ## Context and problem
 
-The tool surface is declared the public API and is versioned with semantic-versioning rules: a renamed or removed tool, a new required input, a removed or retyped output field and a removed enum variant are major changes; a new tool, optional field or enum variant is minor (`docs/01-program/COMPATIBILITY.md:149-185`). A four-step breaking-change procedure is documented: land the new beside the old, mark the old deprecated in its description, ship at least one minor release with both, then remove in the next major with a migration note (`docs/01-program/COMPATIBILITY.md:342-352`). Change detection uses golden files in `tests/conformance/golden/`, compared by `tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record` and `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record`. Each server's tool list has a byte budget enforced by `tests/conformance/tests/protocol.rs::every_tool_list_fits_its_budget`. The surface is static and marked cacheable for five minutes; no server declares `listChanged` (`docs/01-program/COMPATIBILITY.md:60-67`).
+The tool surface is declared the public API and is versioned with semantic-versioning rules: a renamed or removed tool, a new required input, a removed or retyped output field and a removed enum variant are major changes; a new tool, optional field or enum variant is minor. A four-step breaking-change procedure is documented: land the new beside the old, mark the old deprecated in its description, ship at least one minor release with both, then remove in the next major with a migration note. Change detection uses golden files in `tests/conformance/golden/`, compared by `tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record` and `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record`. Each server's tool list has a byte budget enforced by `tests/conformance/tests/protocol.rs::every_tool_list_fits_its_budget`. The surface is static and marked cacheable for five minutes; no server declares `listChanged`.
 
-Gaps in what is versioned: the document identifier grammar (`crates/tn-mcp-common/src/id.rs:20-30`) and the meaning of query arguments have no row in the versioning table, and a description rewording is a patch, so a semantic change can ship as a patch (Q096). No deprecation marker exists in code and none has been exercised; no release has been published, so the policy has never run against a published baseline (Q097; [#55](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/55)). Schema goldens cover four of the binaries; the single-portal binaries are pinned by name only (Q099, CR-063).
+Gaps in what is versioned: the document identifier grammar and the meaning of query arguments have no row in the versioning table, and a description rewording is a patch, so a semantic change can ship as a patch. No deprecation marker exists in code and none has been exercised; no release has been published, so the policy has never run against a published baseline (Q097; [#55](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/55)). Schema goldens cover four of the binaries; the single-portal binaries are pinned by name only (Q099, CR-063).
 
-Capability surface: servers are organised source first (one binary per source family), with generic operations inside, nine portal-bound task tools, and a generic `search` and `fetch` pair; no document states this as a principle, a granularity rule or a naming vocabulary (Q009 to Q012). The bundled server is near its tool-list budget, and no growth policy says whether to split, page or defer when it is reached (Q184).
+Capability surface: servers are organised source first (one binary per source family), with generic operations inside, nine portal-bound task tools, and a generic `search` and `fetch` pair; no document states this as a principle, a granularity rule or a naming vocabulary. The bundled server is near its tool-list budget, and no growth policy says whether to split, page or defer when it is reached.
 
-MCP features: every server prefers protocol revision 2026-07-28 and serves older revisions from 2024-11-05 through `initialize`, a preference rather than a floor (`crates/tn-mcp-common/src/identity.rs:9-19`); HTTP with server-sent events is closed by documented decision (`docs/01-program/TRANSPORTS.md:33-37`; Q087). Only the tools capability is declared (`crates/tn-mcp-common/src/identity.rs:96`); resources, prompts, completions, tasks, sampling, elicitation and roots are absent, and unadvertised list methods answer method-not-found (Q089, Q014). Item 23 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) (protocol floor and whether moving validation failures from protocol errors to tool results is minor or major) is unticked. Epic [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82) lists resources, prompts and completions, with no owner decision recorded. No rule says what security review a new capability or material change needs (Q136, Q174).
+MCP features: every server prefers protocol revision 2026-07-28 and serves older revisions from 2024-11-05 through `initialize`, a preference rather than a floor; HTTP with server-sent events is closed by documented decision (`docs/01-program/TRANSPORTS.md:33-37`; Q087). Only the tools capability is declared; resources, prompts, completions, tasks, sampling, elicitation and roots are absent, and unadvertised list methods answer method-not-found. Item 23 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) (protocol floor and whether moving validation failures from protocol errors to tool results is minor or major) is unticked. Epic [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82) lists resources, prompts and completions, with no owner decision recorded. No rule says what security review a new capability or material change needs.
 
 The problem: the versioning policy is strong where it exists, but its edges (identifiers, semantics, deprecation, protocol floor), the design rules for the capability surface, and the rule for adopting new MCP features are undecided, so the next change is decided by precedent (R-16, R-21).
 
@@ -38,39 +40,33 @@ The problem: the versioning policy is strong where it exists, but its edges (ide
 
 ## Options considered
 
-**Versioning scope (Q096, Q097, Q099).**
+**Versioning scope**
 
-- Option V1: complete the existing table with rows for the identifier grammar (adding a portal or kind is minor; changing segment shape is major) and query semantics (a changed meaning of an existing argument is major even when the schema is unchanged); mechanise the deprecation text and a release-time check that golden differences against the previous tag have changelog entries; extend schema goldens to every binary. Proposed in the records.
-- Option V2: per-tool contract version fields. Cheaper to check per call; duplicates the package version. Not proposed.
+| Option | Taken |
+|---|---|
+| V1. Complete the existing table with rows for the identifier grammar (adding a portal or kind is minor; changing segment shape is major) and query semantics (a changed meaning of an existing argument is major even when the schema is unchanged); mechanise the deprecation text and a release-time check that golden differences against the previous tag have changelog entries; extend schema goldens to every binary | **yes** |
+| V2. Per-tool contract version fields. Cheaper to check per call; duplicates the package version | no |
 
-**Capability-surface principles (Q009 to Q013, Q184).**
+**Capability-surface principles**
 
-- Option S1: record the existing layered principle (source binary, generic operations, evidence-gated task tools, search and fetch adapter), granularity criteria, the verb vocabulary and the reuse boundary; add a new-tool overlap checklist; prefer splitting servers over raising the size budget. Proposed.
-- Option S2: a flat cross-source namespace. Reduces duplication but renames tools, which is a major change; deferred until evaluation evidence exists.
+| Option | Taken |
+|---|---|
+| S1. Record the existing layered principle (source binary, generic operations, evidence-gated task tools, search and fetch adapter), granularity criteria, the verb vocabulary and the reuse boundary; add a new-tool overlap checklist; prefer splitting servers over raising the size budget | **yes** |
+| S2. A flat cross-source namespace. Reduces duplication but renames tools, which is a major change; deferred until evaluation evidence exists | no, until a client evaluation shows a benefit |
 
-**Optional MCP features (Q014, Q015, Q089).**
+**Optional MCP features**
 
-- Option F1: tools only for v1, written down, with a protocol-feature table showing what a client observes. Lowest risk.
-- Option F2: add resource templates for datasets and statistics cubes, a few workflow prompts and argument completions, additively. Gains stable dataset identifiers and guided workflows; costs test burden, a new security surface (Q137) and uneven client support.
-- The choice between F1 and F2 is the Product Owner's.
+| Option | Taken |
+|---|---|
+| F1. Tools only for v1, written down, with a protocol-feature table showing what a client observes. Lowest risk | **yes** |
+| F2. Add resource templates for datasets and statistics cubes, a few workflow prompts and argument completions, additively. Gains stable dataset identifiers and guided workflows; costs test burden, a new security surface and uneven client support | no |
 
-**Protocol floor (Q087).** Keep "preference, no floor", or set a floor revision and a retirement rule. The owner's choice (item 23 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)).
+| Other point | Choices |
+|---|---|
+| Protocol floor | Keep "preference, no floor", or set a floor revision and a retirement rule. The owner's choice (item 23 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)) |
+| New-capability rule | Require a security decision and a tripwire test before any new MCP capability, and define review by change class; or rely on existing CI checks only |
 
-**New-capability rule (Q136 to Q138, Q174).** Require a security decision and a tripwire test before any new MCP capability, and define review by change class; or rely on existing CI checks only.
-
-## Proposed decision and rationale
-
-The decision taken is in the next section. This section is the proposal the audit made, kept as written.
-
-Proposed for the Technical Lead, with the Product Owner and Security Owner deciding their parts:
-
-1. Adopt option V1: add the identifier-grammar and query-semantics rows to the versioning table ([#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139)); mechanise deprecation and the release-time changelog check ([#202](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/202)); extend goldens to all binaries ([#201](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/201)).
-2. Adopt option S1 as the written capability-surface principle, with a catalogue-growth policy that prefers splitting servers over raising the budget ([#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139)); add the overlap checklist and a consistency test between `search`/`fetch` and the typed tools ([#217](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/217)).
-3. The Product Owner decides between F1 and F2 and records the v1 feature boundary, with written criteria for tool versus resource versus prompt ([#140](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/140), [#140](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/140), [#140](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/140)). The records lean towards recording F1 for v1 and evaluating F2 under [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82).
-4. The repository owner decides the protocol floor and revision-retirement rule (item 23 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)), and the Technical Lead records it ([#141](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/141)).
-5. The Security Owner records the rule that any new MCP capability (resources, prompts, subscriptions, sampling, elicitation, roots) needs a security decision and a tripwire test ([#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142), [#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142), [#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142)), and the security review required before releasing new capabilities or material changes ([#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142)).
-
-Rationale: the policy and its golden-file gate already work; extending them to identifiers and meaning closes the route by which a breaking change can ship as a patch. Writing down the surface principle costs little and gives the next tool a rule.
+Why: the policy and its golden files work. Extending them to identifiers and meaning closes the way by which a breaking change could ship as a patch.
 
 ## Decision
 
@@ -94,30 +90,28 @@ Status: ACCEPTED. All five parts are decided (V1, S1, F1, no protocol floor, cap
 
 ## Consequences and trade-offs
 
-Positive:
-
-- Semantic and identifier changes become visible in version numbers.
-- Deprecations become machine-checkable before the first release.
-- Feature adoption is deliberate and tested.
-
-Negative:
-
-- More goldens raise review cost on each accepted change.
-- Classifying semantic changes as major may force major releases more often.
-- Staying tools-only forgoes stable resource identifiers and argument completion until F2 is approved.
+| Gained | Given up |
+|---|---|
+| Semantic and identifier changes become visible in version numbers. | More goldens raise review cost on each accepted change. |
+| Deprecations become machine-checkable before the first release. | Classifying semantic changes as major may force major releases more often. |
+| Feature adoption is deliberate and tested. | Staying tools-only forgoes stable resource identifiers and argument completion until F2 is approved. |
 
 ## Affected components, contracts, questions and data domains
 
-- Components: `crates/tn-mcp-common` (identity, surface, identifiers), `tests/conformance/` (goldens, protocol tests), every binary under `servers/`.
-- Contracts: `docs/01-program/COMPATIBILITY.md`, the golden files, `CHANGELOG.md`.
-- Data domains: none directly.
+| What | Which |
+|---|---|
+| Components | `crates/tn-mcp-common` (identity, surface, identifiers), `tests/conformance/` (goldens, protocol tests), every binary under `servers/`. |
+| Contracts | `docs/01-program/COMPATIBILITY.md`, the golden files, `CHANGELOG.md`. |
+| Data domains | None directly. |
 
 ## Security, privacy, performance, migration, compatibility and Tunisia-specific implications
 
-- Security: new capabilities add method and identifier attack surface; the new-capability rule exists to gate it.
-- Compatibility: the core of this record; the first published release becomes the baseline for every later check.
-- Performance: the tool-list size budget is a context-cost control; the growth policy keeps it.
-- Migration: none until the first release; afterwards the four-step procedure applies.
+| Concern | Effect |
+|---|---|
+| Security | New capabilities add method and identifier attack surface; the new-capability rule exists to gate it. |
+| Compatibility | The core of this record; the first published release becomes the baseline for every later check. |
+| Performance | The tool-list size budget is a context-cost control; the growth policy keeps it. |
+| Migration | None until the first release; afterwards the four-step procedure applies. |
 
 ## Validation
 
@@ -135,8 +129,10 @@ Negative:
 
 ## Related work
 
-- Gaps: [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#140](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/140), [#140](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/140), [#141](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/141), [#140](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/140), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142), [#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142), [#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142), [#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142), [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#202](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/202), [#201](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/201), [#217](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/217), [#174](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/174).
-- Risks: R-16, R-21, R-14.
-- Code review and debt: CR-063, TD-023, TD-022.
-- Existing issues: [#55](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/55), [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68), [#77](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/77), [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82).
-- Related records: [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md), [ADR-0009](ADR-0009-handling-untrusted-portal-content.md).
+| Kind | Links |
+|---|---|
+| Gaps | [#139](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/139), [#140](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/140), [#141](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/141), [#142](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/142), [#202](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/202), [#201](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/201), [#217](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/217), [#174](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/174). |
+| Risks | R-16, R-21, R-14. |
+| Code review and debt | CR-063, TD-023, TD-022. |
+| Existing issues | [#55](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/55), [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68), [#77](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/77), [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82). |
+| Related records | [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md), [ADR-0009](ADR-0009-handling-untrusted-portal-content.md). |

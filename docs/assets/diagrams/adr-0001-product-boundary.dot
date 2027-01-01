@@ -1,0 +1,19 @@
+// title: What the product does and where it stops
+// alt: The servers read public Tunisian sources when asked and return a bounded fragment with its source and caveats. The assistant interprets it for a person. Three things are outside the product: writing to a portal, interpretation by the server, and analysis that combines sources.
+digraph adr_0001_product_boundary {
+  // @style
+  rankdir=TB;
+  nodesep=0.4;
+  ranksep=0.4;
+
+  src [kind=portal label=<<B>Public sources</B><BR/><small>read when asked</small>>];
+  srv [kind=program label=<<B>The servers</B><BR/><small>return values as published</small>>];
+  frag [kind=ok label=<<B>A bounded fragment</B><BR/><small>with its source and caveats</small>>];
+  ai [kind=actor label=<<B>The assistant</B><BR/><small>interprets it for a person</small>>];
+  w [kind=stop label=<<B>Not in the product</B><BR/><small>writing to a portal,<BR/>interpreting, analysis across<BR/>sources</small>>];
+
+  src -> srv;
+  srv -> frag;
+  frag -> ai;
+  srv -> w [kind=no];
+}

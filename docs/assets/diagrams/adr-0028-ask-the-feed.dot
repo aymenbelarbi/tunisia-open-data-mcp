@@ -1,0 +1,19 @@
+// title: How public tenders are read
+// alt: The list page of the procurement portal holds no lines, because a browser fills it from a feed. The program asks the same feed for what one person asked, at most once a second. It does not copy the list, which would take some 1,550 requests and be old the next morning. Companies that won are named, and people are not.
+digraph adr_0028_ask_the_feed {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  q [kind=actor label=<<B>One question</B><BR/><small>words and dates</small>>];
+  pg [kind=stop label=<<B>The HTML page</B><BR/><small>holds no lines</small>>];
+  fd [kind=portal label=<<B>The feed behind it</B>>];
+  cp [kind=stop label=<<B>A copy of the whole list</B><BR/><small>1,550 requests, old the next<BR/>day</small>>];
+  ok [kind=ok label=<<B>Ten notices a call</B><BR/><small>companies named, people left<BR/>out</small>>];
+
+  q -> fd;
+  q -> pg [kind=no];
+  q -> cp [kind=no];
+  fd -> ok;
+}

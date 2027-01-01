@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#555](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/555) |
 
+![The assistant uses one set of tools. The program looks the publication up in a registry, which names the adapter of its publisher. The adapter knows the pages, titles and table layouts. It never opens a connection or a file itself: the shared web client fetches and the separate reader process parses. A new publisher adds an adapter and no tool.](../../assets/diagrams/adr-0025-one-program.svg)
+
 ## Context and problem
 
 [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) admits publishers that put files on their

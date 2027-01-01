@@ -9,6 +9,8 @@
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#482](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/482) Rename the project and the repository; [#483](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/483) Renumber the version history |
 
+![Versions 0.1.0 to 0.6.0 keep their numbers. The versions once called 1.0.0 to 1.10.0 become 0.7.0 to 0.17.0, in the same order. Version 1.0.0 is then the first one published. No number names two versions, and the order of the numbers is the order of the dates.](../../assets/diagrams/adr-0016-numbers.svg)
+
 ## Context and problem
 
 Until 2026-12-21 the project had no name of its own. It was called `tn-gov-data-mcp`, after its repository.
@@ -30,21 +32,11 @@ Two questions follow. Which number does each existing version take? And which id
 
 ## Options considered
 
-### Option A: continue the 0.x series that exists (chosen)
-
-0.1.0 to 0.6.0 keep their numbers. 1.0.0 to 1.10.0 become 0.7.0 to 0.17.0, in order. The step each version took is kept: 1.5.1 was a fix release on 1.5.0 and becomes 0.12.1 on 0.12.0.
-
-No identifier ever names two versions. A commit message of August that says v0.4.0 stays right. The order of the numbers is the order of the dates. The cost is a series that reaches 0.17.0.
-
-### Option B: restart from 0.0.1
-
-Either all eighteen versions become 0.0.1 to 0.0.18, or the six early ones become 0.0.1 to 0.0.6 and the twelve later ones 0.1.0 to 0.11.0.
-
-In the second form, 0.1.0 to 0.6.0 would each name two different versions: the one cut in August or September, which commit messages and the changelog of that time call by that number, and a different one cut in December. That is the confusion the renumbering exists to end. The first form avoids it and flattens the history: a feature release and a fix release can no longer be told apart.
-
-### Option C: keep 1.x and launch as 2.0.0
-
-The brief rules it out: the launch is 1.0.0.
+| Option | What it means | Taken |
+|---|---|---|
+| A. Continue the 0.x series that exists | 0.1.0 to 0.6.0 keep their numbers. 1.0.0 to 1.10.0 become 0.7.0 to 0.17.0, in order. The step each version took is kept: 1.5.1 was a fix release on 1.5.0 and becomes 0.12.1 on 0.12.0. No identifier ever names two versions. A commit message of August that says v0.4.0 stays right. The order of the numbers is the order of the dates. The cost is a series that reaches 0.17.0 | **yes** |
+| B. Restart from 0.0.1 | Either all eighteen versions become 0.0.1 to 0.0.18, or the six early ones become 0.0.1 to 0.0.6 and the twelve later ones 0.1.0 to 0.11.0. In the second form, 0.1.0 to 0.6.0 would each name two different versions: the one cut in August or September, which commit messages and the changelog of that time call by that number, and a different one cut in December. That is the confusion the renumbering exists to end. The first form avoids it and flattens the history: a feature release and a fix release can no longer be told apart | no |
+| C. Keep 1.x and launch as 2.0.0 | The brief rules it out: the launch is 1.0.0 | no |
 
 ## Decision
 

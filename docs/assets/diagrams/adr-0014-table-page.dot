@@ -1,0 +1,21 @@
+// title: Who sees the table page, and what it may do
+// alt: The tool that reads a table returns the same rows to every client. A client that supports MCP Apps also shows one fixed page with those rows. The page can sort them and ask the assistant to open the source address. It cannot call a tool or load anything.
+digraph adr_0014_table_page {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  t [kind=program label=<<code>read_tabular_resource</code>>];
+  r [kind=ok label=<<B>The rows</B><BR/><small>the same for every client</small>>];
+  q [kind=decision label=<Does the client<BR/>support MCP Apps?>];
+  p [kind=step label=<<B>One fixed page</B><BR/><small>sorts the rows, opens the<BR/>source</small>>];
+  n [kind=step label=<<B>The assistant writes the</B><BR/><B>table</B>>];
+  x [kind=stop label=<<B>Calls a tool or loads</B><BR/><B>anything</B>>];
+
+  t -> r;
+  r -> q;
+  q -> p [label="yes"];
+  q -> n [label="no"];
+  p -> x [kind=no];
+}

@@ -1,0 +1,22 @@
+// title: The life of a session of an earlier protocol revision
+// alt: An initialize request opens a session when fewer than 256 are open, and is refused with 503 otherwise. Each later request names the session. An unknown, ended or foreign session gets 404. A session ends when the client deletes it, after 300 seconds in which it served nothing, after three unanswered pings, or when the server stops. Revision 2026-07-28 never has a session.
+digraph adr_0022_session_life {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  i [kind=actor label=<<code>initialize</code>>];
+  d [kind=decision label=<Fewer than 256<BR/>open?>];
+  b [kind=stop label=<<B>Refused</B><BR/><small>503, try again later</small>>];
+  o [kind=step label=<<B>Session open</B><BR/><small>belongs to the credential<BR/>that opened it</small>>];
+  r [kind=ok label=<<B>Requests served</B><BR/><small>each names the session</small>>];
+  e [kind=stop label=<<B>Ended</B><BR/><small>later requests get 404</small>>];
+
+  i -> d;
+  d -> b [label="no" kind=no];
+  d -> o [label="yes"];
+  o -> r;
+  r -> o [label="stays open" kind=back];
+  o -> e [label="deleted, 300 seconds\nidle, or 3 missed\npings" kind=no];
+}

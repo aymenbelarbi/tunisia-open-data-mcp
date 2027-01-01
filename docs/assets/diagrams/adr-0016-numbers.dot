@@ -1,0 +1,18 @@
+// title: How the earlier version numbers map to the new ones
+// alt: Versions 0.1.0 to 0.6.0 keep their numbers. The versions once called 1.0.0 to 1.10.0 become 0.7.0 to 0.17.0, in the same order. Version 1.0.0 is then the first one published. No number names two versions, and the order of the numbers is the order of the dates.
+digraph adr_0016_numbers {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.5;
+
+  a [kind=doc label=<<B>0.1.0 to 0.6.0</B><BR/><small>August and September</small>>];
+  b [kind=doc label=<<B>1.0.0 to 1.10.0</B><BR/><small>December, never published</small>>];
+  a2 [kind=ok label=<<B>0.1.0 to 0.6.0</B>>];
+  b2 [kind=ok label=<<B>0.7.0 to 0.17.0</B>>];
+  c [kind=program label=<<B>1.0.0</B><BR/><small>the first version published</small>>];
+
+  a -> a2 [label="keep their numbers"];
+  b -> b2 [label="renumbered, same\norder"];
+  b2 -> c [label="next"];
+}

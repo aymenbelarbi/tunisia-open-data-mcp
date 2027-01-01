@@ -1,0 +1,23 @@
+// title: How a place name finds its governorate
+// alt: A place name is folded, so that accents and Arabic letter variants do not count, and looked up in the list of 24 governorates of the statistics institute. It can match by code, by name, by alias or by whole words. Two matches are reported as ambiguous. A name found only inside a longer word never matches. The answer gives the institute's code and the ISO code as two fields.
+digraph adr_0003_place_name {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  n [kind=actor label=<<B>A place name</B><BR/><small>Arabic, French or English</small>>];
+  f [kind=step label=<<B>Fold it</B><BR/><small>accents and letter variants<BR/>do not count</small>>];
+  g [kind=store label=<<B>24 governorates</B><BR/><small>from the statistics institute</small>>];
+  q [kind=decision label=<How many match, as<BR/>whole words?>];
+  one [kind=ok label=<<B>One</B><BR/><small><code>ins_code</code> and <code>iso_code</code>,<BR/>and how it matched</small>>];
+  two [kind=step label=<<B>Ambiguous</B><BR/><small>the candidates are named</small>>];
+  none [kind=stop label=<<B>None</B><BR/><small>Tunisie does not match Tunis</small>>];
+
+  n -> f;
+  f -> g;
+  g -> q;
+  q -> one [label="one"];
+  q -> two [label="several"];
+  q -> none [label="none" kind=no];
+}

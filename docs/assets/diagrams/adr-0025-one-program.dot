@@ -1,0 +1,29 @@
+// title: One program, one adapter for each publisher
+// alt: The assistant uses one set of tools. The program looks the publication up in a registry, which names the adapter of its publisher. The adapter knows the pages, titles and table layouts. It never opens a connection or a file itself: the shared web client fetches and the separate reader process parses. A new publisher adds an adapter and no tool.
+digraph adr_0025_one_program {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.35;
+
+  t [kind=actor label=<<B>The assistant</B><BR/><small>one set of tools</small>>];
+  p [kind=program label=<<B>tn-publications-mcp</B>>];
+  r [kind=store label=<<B>Registry</B><BR/><small>names each publication</small>>];
+  a [kind=step label=<<B>Finance</B><BR/><small>adapter</small>>];
+  b [kind=step label=<<B>Energy</B><BR/><small>adapter</small>>];
+  c [kind=step label=<<B>Agriculture</B><BR/><small>adapter</small>>];
+  n [kind=step label=<<B>Next publisher</B><BR/><small>one more adapter</small>>];
+  h [kind=step label=<<B>Shared web client</B><BR/><small>the only one to connect</small>>];
+  w [kind=step label=<<B>Reader process</B><BR/><small>the only one to parse</small>>];
+
+  t -> p;
+  p -> r;
+  r -> a;
+  r -> b;
+  r -> c;
+  r -> n [kind=back];
+  a -> h;
+  b -> h;
+  c -> h;
+  h -> w;
+}
