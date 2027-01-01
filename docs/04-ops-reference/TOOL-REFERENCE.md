@@ -17,7 +17,7 @@ and the exact input and output schema of every tool is recorded under
 `tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that
 schema's description of `limit`.
 
-The five servers list 41 tools between them, under 33 distinct names: `search` and `fetch`
+The five servers list 43 tools between them, under 35 distinct names: `search` and `fetch`
 are on every server, so a client that connects to all five sees each of those two names five
 times.
 
@@ -42,7 +42,7 @@ tool list for five minutes.
 - [`tn-ins-mcp` (6 tools)](#tn-ins-mcp--national-statistics-6-tools)
 - [`tn-environnement-mcp` (4 tools)](#tn-environnement-mcp--environment-ministry-4-tools)
 - [`tn-interieur-mcp` (5 tools)](#tn-interieur-mcp--interior-ministry-5-tools)
-- [`tn-publications-mcp` (6 tools)](#tn-publications-mcp--state-budget-public-debt-and-energy-6-tools)
+- [`tn-publications-mcp` (8 tools)](#tn-publications-mcp--public-figures-from-publishers-own-sites-8-tools)
 - [The single-portal programs](#the-single-portal-programs)
 
 ## Which question, which tool
@@ -83,6 +83,9 @@ tool list for five minutes.
 | "How much tax did the state collect from January to November 2025?" | `read_publication_table` with `issue` | Finance ministry |
 | "For which months is there a budget bulletin?" | `list_publication_issues` | Finance ministry |
 | "What does article 18 of the finance law of 2027 say?" | `read_publication_text` with `issue` and `find` | Finance ministry |
+| "How much olive oil did Tunisia export to Spain in January 2026?" | `get_foreign_trade` | Statistics institute; `eurostat/trade` has what Spain recorded |
+| "What was the euro worth on 23 December 2026?" | `read_publication_table` with `bct/daily-rates` and `issue` | Central Bank |
+| "Which public tenders for insurance are open?" | `search_public_procurement` | Procurement portal |
 
 Ask in any language. The search itself runs in French or Arabic, because the portals match
 words and their titles are French and Arabic: on 2026-12-11 the national catalog found
@@ -311,11 +314,13 @@ this table to the file.
 | `tn-opendata-mcp` | `search` | composes | 5 | per-item |
 | `tn-opendata-mcp` | `search_tunisian_open_data` | single-entity | 2 | whole |
 | `tn-publications-mcp` | `fetch` | single-entity | 2 | whole |
+| `tn-publications-mcp` | `get_foreign_trade` | single-entity | 3 | whole |
 | `tn-publications-mcp` | `list_publication_issues` | single-entity | 30 | whole |
 | `tn-publications-mcp` | `list_publications` | single-entity | 0 | whole |
 | `tn-publications-mcp` | `read_publication_table` | single-entity | 31 | whole |
 | `tn-publications-mcp` | `read_publication_text` | single-entity | 31 | whole |
 | `tn-publications-mcp` | `search` | single-entity | 0 | whole |
+| `tn-publications-mcp` | `search_public_procurement` | single-entity | 1 | whole |
 
 ## Conventions and exceptions
 
@@ -423,7 +428,7 @@ and a climate `station` are copied from the listing that names them.
 | `fetch` on `tn-ins-mcp` | **`id`** | none | no `limit` | one document | none; the document is one cube description, whole |
 | `fetch` on `tn-interieur-mcp` | **`id`** | none | no `limit` | one document | none; the document is one dataset page, whole |
 | `fetch` on `tn-opendata-mcp` | **`id`** | none | no `limit` | one document | none; a long table or PDF resource returns its default window and the document says how to read the rest |
-| `fetch` on `tn-publications-mcp` | **`id`** | none | no `limit` | one series, one table of the newest bulletin, or the first ten pages of the newest law, report or brochure | none; the document of a series holds the five latest years, and a caveat names the call that reads the rest |
+| `fetch` on `tn-publications-mcp` | **`id`** | none | no `limit` | one series, one table of the newest bulletin, the first ten pages of the newest law, report or brochure, or for trade, tenders, census and survey the question to ask | none; the document of a series holds the five latest years, and a caveat names the call that reads the rest |
 | `find_agricultural_cooperatives` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_crop_production_data` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_cultural_events` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
@@ -434,6 +439,7 @@ and a climate `station` are copied from the listing that names them.
 | `get_administrative_divisions` | `governorate`, `include_delegation_names` | none | no `limit` | the spine dataset's order of the 24 governorates | none; the answer is whole |
 | `get_climate_observations` | `from`, `limit`, `measurement`, `offset`, **`station`**, `to` | `limit` 1–500, default 100 | readings (one row per measurement per hour) | oldest first within the window read | `next_offset` |
 | `get_dataset_metadata` | **`dataset`**, `portal` | none | no `limit` | the portal's order of resources | none |
+| `get_foreign_trade` | **`flow`**, `limit`, `month`, `offset`, `partner`, **`product`**, **`publication`**, **`year`** | `limit` 1–200, default 24 | lines of the record | the order of the source: month after month, then by country | `next_offset` |
 | `get_ins_observations` | `availability_only`, `cube`, `filters`, `frequency`, `from_year`, **`indicators`**, `limit`, `offset`, `region`, `to_year` | `limit` 1–1000, default 500 | values summed across series; a page also stops at 40 series | series and values as the portal sent them | `next_offset`, a position in the values across series |
 | `get_interior_dataset` | `limit`, `offset`, **`slug`**, `table` | `limit` 1–5000, default 1000 | data rows of each table returned; `offset` skips rows of each table | the page's order | `next_offset`, absent when no table was cut |
 | `get_resource_schema` | `portal`, **`resource_id`** | none | no `limit` | the table's column order | none |
@@ -453,6 +459,7 @@ and a climate `station` are copied from the listing that names them.
 | `read_tabular_resource` | `limit`, `offset`, `portal`, **`resource_id`**, `sheet` | `limit` 1–500, default 50 | rows of one sheet | the sheet's row order | `next_offset` |
 | `search_ins_indicators` | `cube`, `dimension`, `limit`, `parent`, `query` | `limit` 1–50, default 10 | indicator hits, up to the cap | best match first, then shortest name; with `parent` and no `query`, the portal's order | none: a narrower query, not a longer list |
 | `search_interior_datasets` | `category`, `dataset_type`, `limit`, `offset`, `producer`, `query` | `limit` 1–200, default 25 | datasets returned | the catalogue's order | `next_offset` |
+| `search_public_procurement` | `award`, `limit`, `offset`, **`publication`**, `published_from`, `published_to`, `query` | `limit` 1–50, default 10 | notices | the site's order, the newest first | `next_offset` |
 | `search_tunisian_open_data` | `datastore_only`, `format`, `limit`, `offset`, `organization`, `portal`, `query`, `spatial_level`, `spatial_name`, `tags`, `temporal_frequency`, `theme` | `limit` 1–50, default 10 | datasets returned | the portal's own ranking; no sort is sent | `next_offset` |
 | `search` on `tn-environnement-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
 | `search` on `tn-ins-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
@@ -484,6 +491,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `get_administrative_divisions` | `deeper_levels`, `disagreements`, `governorates`, `sources`, `sources_unavailable`, `total_governorates` | `delegations_counted_total`, `delegations_listed_total`, `imadas_total` | none |
 | `get_climate_observations` | `matched`, `measurements`, `observations`, `station`, `unparseable_values`, `unreadable_dates` | none | `next_offset`, `oldest_observation_read`, `value_states`, `window_start_reached` |
 | `get_dataset_metadata` | `id`, `name`, `page_url`, `portal`, `queryable_resource_count`, `resources`, `tags`, `themes`, `title` | none | `created`, `last_modified`, `license`, `notes`, `notes_ar`, `notes_ar_script`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `stated_caveats`, `stated_source`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `title_ar`, `title_ar_script` |
+| `get_foreign_trade` | `flow`, `lines`, `product`, `publication`, `quantity_unit`, `returned`, `total_lines`, `value_unit` | none | `next_offset`, `note`, `product_name` |
 | `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `outcome`, `series` | none | `available_years`, `declared_period`, `frequencies`, `next_offset`, `source_status`, `stratified_by` |
 | `get_interior_dataset` | `files`, `metadata`, `published_totals`, `slug`, `source_page`, `tables`, `title` | none | `next_offset` |
 | `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | none |
@@ -503,6 +511,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `read_tabular_resource` | `columns`, `format`, `header_confidence`, `portal`, `resource_id`, `returned`, `rows`, `source_url`, `total_rows_parsed` | none | `next_offset`, `sheet`, `sheets` |
 | `search_ins_indicators` | `cube`, `dimension`, `dimension_size`, `matches`, `total_matched` | none | none |
 | `search_interior_datasets` | `available_categories`, `available_producers`, `available_types`, `datasets`, `matched`, `returned`, `source_page`, `total_in_catalogue` | none | `next_offset`, `stated_total` |
+| `search_public_procurement` | `notices`, `publication`, `returned`, `total` | none | `award`, `next_offset`, `note` |
 | `search_tunisian_open_data` | `datasets`, `portal`, `returned`, `total_matched` | none | `next_offset`, `spellings_searched` |
 | `search` on `tn-environnement-mcp` | `results` | none | `caveats`, `source_status` |
 | `search` on `tn-ins-mcp` | `results` | none | `caveats`, `source_status` |
@@ -564,6 +573,7 @@ classification instead.
 | `get_administrative_divisions` | `deeper_levels`, `delegations_counted_total`, `delegations_listed_total`, `disagreements`, `governorates`, `imadas_total`, `sources`, `sources_unavailable`, `total_governorates` | none | `governorates[]` is merged by this product; each figure in it is one source dataset's value: see [nested ownership](#get_administrative_divisions-nested-ownership) |
 | `get_climate_observations` | `matched`, `next_offset`, `observations`, `oldest_observation_read`, `unparseable_values`, `unreadable_dates`, `value_states`, `window_start_reached` | `measurements`, `station` | `observations[].measurement`, `observed_at`, `raw_value` and `unit` are the portal's; `observations[].value` is the number read from `raw_value` (declared in `field_classes`); `oldest_observation_read` is a portal timestamp, as written, chosen by this product as the oldest date read; `measurements` and `window_start_reached` are computed here and `value_states` counts the returned readings whose unit cell was null, blank or a marker (all declared in `field_classes`) |
 | `get_dataset_metadata` | `page_url`, `portal`, `queryable_resource_count`, `resources`, `notes_ar_script`, `title_ar_script` | `created`, `id`, `last_modified`, `license`, `name`, `notes`, `notes_ar`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `stated_caveats`, `stated_source`, `tags`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `themes`, `title`, `title_ar` | `resources[].id`, `name`, `format`, `size_bytes`, `url` and `datastore_active` are the portal's; `resources[].access`, `page_url` and `portal` are ours |
+| `get_foreign_trade` | `next_offset`, `note`, `publication`, `returned`, `total_lines` | `flow`, `lines`, `product`, `product_name`, `quantity_unit`, `value_unit` | quantities, values and names are the source's; `lines[].partner`, `partner_code` and `period` are written in one way whoever recorded the line (declared `transformed`); `flow` is Tunisia's direction, so a partner's import is `export` |
 | `get_ins_observations` | `count`, `cube`, `frequencies`, `indicator_dimension`, `next_offset`, `outcome`, `series`, `source_status`, `stratified_by` | `available_years`, `declared_period` | the points and the indicator are the portal's; the grouping, the period bounds, the currency and the codes are ours: see [nested ownership](#get_ins_observations-nested-ownership) |
 | `get_interior_dataset` | `files`, `metadata`, `next_offset`, `published_totals`, `source_page`, `tables` | `slug`, `title` | `files[].url` and `format`, `metadata[].label` and `value`, `tables[].columns` and `rows` and `published_totals` are the page's, cell by cell; `tables[].index` and `rows_total` are ours |
 | `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | `fields[].name`, `datastore_type`, `label` and `notes` are the portal's; `resource` is as in `get_dataset_metadata` |
@@ -588,6 +598,7 @@ classification instead.
 | `search` on `tn-publications-mcp` | `caveats`, `results`, `source_status` | none | the list searched is this product's; `results[].url` is the ministry's page |
 | `search_ins_indicators` | `cube`, `dimension_size`, `matches`, `total_matched` | `dimension` | `matches[].key`, `name`, `path`, `unit` and `attribution` are the portal's; `children` and `aggregate` are ours, and the codes are the gazetteer's: see [nested ownership](#search_ins_indicators-nested-ownership) |
 | `search_interior_datasets` | `available_categories`, `available_producers`, `available_types`, `datasets`, `matched`, `next_offset`, `returned`, `source_page`, `stated_total`, `total_in_catalogue` | none | `datasets[]` (`slug`, `title`, `title_ar`, `category`, `dataset_type`, `producer`, `published`, `temporal_coverage`) and the values listed in `available_*` are the catalogue's; `datasets[].title_ar_script` is ours |
+| `search_public_procurement` | `next_offset`, `note`, `publication`, `returned` | `award`, `notices`, `total` | the site's words, dates and amounts as it writes them; `notices[].page` and `notices[].outcome` are made from its ids and codes, and `award.withheld` names what was left out (declared `transformed`) |
 | `search_tunisian_open_data` | `datasets`, `next_offset`, `portal`, `returned`, `spellings_searched` | `total_matched` | `datasets[].id`, `name`, `title`, `title_ar`, `notes`, `organization`, `spatial_name`, `temporal_frequency`, `last_modified`, `formats` and `themes` are the portal's; `datasets[].datastore_resource_count`, `resource_count`, `page_url`, `portal`, `title_ar_script` and `terms` are ours |
 
 ### Nested ownership, row by row
@@ -699,6 +710,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `get_administrative_divisions` | Joins four ministry datasets by governorate name, counts delegations two ways, sums totals, attaches each governorate's capital coordinates and lists every disagreement with the dataset that states each figure. A dataset that cannot be read is left out and named in `sources_unavailable`. [The join](#get_administrative_divisions-the-join). | Each figure as its dataset states it, beside the dataset's slug. | `crates/tn-html-crawl/src/divisions.rs#assemble`, `crates/tn-html-crawl/src/divisions.rs#key_of`, `crates/tn-html-crawl/src/interieur_server.rs#get_administrative_divisions` |
 | `get_climate_observations` | Pages the station's DataStore rows, matches the measurement name, applies `from` and `to` to the rows read, reads the portal's text `valeur` into a number and orders oldest first. [Windowing and parsing](#get_climate_observations-windowing-and-parsing). | `raw_value` is the portal's text beside the number; `unit` and `observed_at` as published, `unit` is `null` when the row states none. | `crates/tn-ckan-server/src/climate.rs#observation_from_row`, `crates/tn-ckan-server/src/climate.rs#resolve_measurement`, `crates/tn-ckan-server/src/climate.rs#within`, `crates/tn-ckan-server/src/climate.rs#oldest_read` |
 | `get_dataset_metadata` | Maps the package record to named fields (the portal's extras to `spatial_*` and `temporal_*`), lists each resource with an `access` sentence naming the next tool and counts the DataStore-queryable ones; links are re-serialised. | Every metadata value as published, including `license` and the dates. | `crates/tn-ckan-server/src/server.rs#get_dataset_metadata`, `crates/tn-ckan-server/src/catalog.rs#summarise_resource`, `crates/tn-ckan-server/src/catalog.rs#access_hint`, `crates/tn-mcp-common/src/routing.rs#next_step`, `crates/tn-ckan-server/src/catalog.rs#link` |
+| `get_foreign_trade` | For the institute, downloads the file of the year and the two lists of names and keeps the lines whose product, direction, country and month are those asked for. For Eurostat and UN Comtrade, asks for those lines alone. A product or a country the source does not have is refused with what is near it. Nothing is added up. | Quantities, values and the product's name as the source gives them, with its units. | `crates/tn-publications/src/server.rs#get_foreign_trade`, `crates/tn-publications/src/trade.rs#TradeYear`, `crates/tn-publications/src/trade.rs#read_eurostat`, `crates/tn-publications/src/trade.rs#read_comtrade` |
 | `get_ins_observations` | Builds the selection, expands a region that stratifies the cube and says so in `stratified_by`, groups observations into series, adds period bounds and currency fields, reads the value as a number and ends a page at 40 series. A series with no attribution is refused. [The steps](#get_ins_observations-building-the-series). | `period` as sent, `unit` as sent, `raw_value` when the value is not a number, `attribution`, coordinates and their labels. | `crates/tn-ins-client/src/observations.rs#build`, `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#chronological`, `crates/tn-ins-client/src/server.rs#get_ins_observations`, `crates/tn-ins-client/src/server.rs#window` |
 | `get_interior_dataset` | Parses the dataset page into metadata pairs, files, data tables and the separate totals table the ministry prints beside the data; an unknown slug is refused. | Column names and cells exactly as printed; `published_totals` cell by cell. A cell that spans rows or columns is repeated into each position it covers, and a caveat says so: [spanning cells](#get_interior_dataset-spanning-cells). | `crates/tn-html-crawl/src/interieur.rs#parse_detail`, `crates/tn-html-crawl/src/interieur_server.rs#get_interior_dataset` |
 | `get_resource_schema` | Reads the DataStore field list; a resource with no DataStore entry is reported as `has_schema: false` with the tool that can read it. | Field names, types, `label` and `notes` as the portal supplies them. | `crates/tn-ckan-server/src/server.rs#get_resource_schema` |
@@ -723,6 +735,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `search` on `tn-publications-mcp` | Compares the query's words with a fixed list of French, Arabic and English words for each series, rarest words first. | None: the hits are this product's own list. | `crates/tn-publications/src/server.rs#search`, `crates/tn-publications/src/registry.rs#search` |
 | `search_ins_indicators` | Searches the indicator tree ignoring case and accents and ranks hits (exact name, name prefix, name contains, full name contains; measurable leaves before headings; shorter names first); returns the path through the tree and, for the indicator dimension, the attribution the portal states; caps the list. | `key`, `name`, `unit` and `attribution` as the portal states them. | `crates/tn-ins-client/src/elements.rs#search_under`, `crates/tn-ins-client/src/elements.rs#children_of`, `crates/tn-ins-client/src/server.rs#search_ins_indicators` |
 | `search_interior_datasets` | Parses the catalogue pages into datasets, filters by title, type, category and producer, lists the values each filter accepts and pages. A difference between the index and the stated total is a `partial_coverage` caveat. [The index and its counts](#search_interior_datasets-the-index-and-its-counts). | Titles, dates and coverage text as the catalogue prints them. | `crates/tn-html-crawl/src/interieur.rs#parse_listing`, `crates/tn-html-crawl/src/interieur_server.rs#search_interior_datasets` |
+| `search_public_procurement` | Asks the portal's own list for the words and days given, or reads the page of one award. The name of a person who won is left out, and so is every field of the page this program does not know; both are named. | Subjects, buyers, dates and amounts as the portal writes them. | `crates/tn-publications/src/server.rs#search_public_procurement`, `crates/tn-publications/src/procurement.rs#read_lines`, `crates/tn-publications/src/procurement.rs#read_award` |
 | `search_tunisian_open_data` | Turns the arguments into the portal's search query and filters (a format name is resolved against the formats the portal holds, an accented query is searched in both spellings and `spellings_searched` says which); reduces each package to a summary with resource counts and a `terms` block. Ranking is the portal's. | Titles, descriptions, tags, organisation and dates as published; `title_ar` and `notes_ar` beside the French. | `crates/tn-ckan-server/src/catalog.rs#search`, `crates/tn-ckan-server/src/catalog.rs#build_filters`, `crates/tn-ckan-server/src/catalog.rs#split_accented`, `crates/tn-ckan-server/src/catalog.rs#resolve_format`, `crates/tn-ckan-server/src/catalog.rs#summarise` |
 
 ### `get_administrative_divisions`: the join
@@ -1340,14 +1353,16 @@ Four facts about the portal shape these tools.
 - A wrong address looks like a page. The portal answers HTTP 200 with its home page for any
   address it does not recognise. That is detected on every response and refused.
 
-## `tn-publications-mcp` — state budget, public debt, energy, food prices and rainfall (6 tools)
+## `tn-publications-mcp` — public figures from publishers' own sites (8 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_publications` | What this server reads. From the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service), the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. From the energy ministry: the monthly energy report, ten tables of it and all of it as text, and the yearly energy balances. From the agriculture observatory: the wholesale prices of fruit, vegetables and fish, month by month, and the daily rainfall reports, two tables of the full ones and all of them as text. Each with what it holds, the tool that reads it, its first year and the publisher's page. | none |
-| `list_publication_issues` | The bulletins, laws, reports, balances, brochures, months of food prices or days of rainfall, latest first: the period each covers, its title, its file and whether its tables are read. With `year`, those of one year. Rainfall is always listed one year at a time, the newest without `year`. | **`publication`**, `year`, `limit` (1–200, default 12), `offset` |
+| `get_foreign_trade` | The lines of Tunisia's foreign trade for one product, by country and month: quantity and value. `ins/trade` is what Tunisia recorded, from 2020, in kilograms and dinars. `eurostat/trade` is what a country of the European Union recorded, and `comtrade/trade` what any other did. | **`publication`**, **`product`** (`150920`, or for `ins/trade` a French word), **`flow`** (`export` or `import`, always Tunisia's), **`year`**, `partner` (`Espagne`, `Spain`, `إسبانيا`, `ES` or `724`), `month`, `limit` (1–200, default 24), `offset` |
+| `list_publications` | What this server reads. From the Ministry of Finance: six yearly series (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service), the monthly budget bulletin with its seven tables, and as text the finance laws, the half-yearly budget reports and the debt brochures. From the energy ministry: the monthly energy report, ten tables of it and all of it as text, and the yearly energy balances. From the agriculture observatory: the wholesale prices of fruit, vegetables and fish, month by month, and the daily rainfall reports, two tables of the full ones and all of them as text. From the Central Bank: exchange rates by day, month and year, three interest rates, monetary operations, external payments and external debt. From the statistics institute: foreign trade, and the files of the census of 2024 and the household survey of 2021. What Eurostat and UN Comtrade recorded of the same trade. Public tenders and their results. Each with what it holds, the tool that reads it, its first year and the publisher's page. | none |
+| `list_publication_issues` | The bulletins, laws, reports, balances, brochures, months of food prices or days of rainfall, latest first: the period each covers, its title, its file and whether its tables are read. For the census and the survey, every file by its name. With `year`, those of one year. Rainfall is always listed one year at a time, the newest without `year`. | **`publication`**, `year`, `limit` (1–200, default 12), `offset` |
 | `read_publication_table` | Reads one table. A yearly series has for each year the budget as voted, the amended budget where there is one, and the result, with the unit and the cell of every value; the five latest years unless `first_year` asks for more, from 1986. A bulletin has the figures from January to the end of a month beside the same months of the year before, the budget law and earlier results. The energy report has its energy balance, trade, crude oil, gas, petroleum products and electricity in the same way. The yearly energy balance has a row for each use and a column for each form of energy. A month of food prices has a row for each product, with its price and quantity in that month and a year before. A full rainfall report has a row for each region, or for each station, with the rain of the day, the month and the season beside the usual. Each value stands under its year and status, such as `2025 result` or `January-November 2025 provisional`, in a yearly energy balance under its form of energy, in a month of food prices under a name such as `price 2026`, and in a rainfall report under one such as `season % of usual`. | **`publication`** (for example `finances/tax-revenue`), `issue` (a month such as `2025-11`, the year of an energy balance, or a day such as `2026-12-25`), `table`, `first_year`, `find` (a row's name: `TVA`, `جندوبة`), `limit` (1–500, default 50), `offset` |
-| `read_publication_text` | A few pages of a finance law, a half-yearly report, a debt brochure, a monthly bulletin, a monthly energy report, a yearly energy balance or a daily rainfall report, as text. Without `issue` it reads the newest. | **`publication`** (for example `finances/finance-laws`), `issue` (`2027`, `2021-amending`, a month such as `2024-12`, or a day such as `2026-12-25`), `find` (`الفصل 18`), `from_page`, `pages` (1–10, default 3) |
+| `read_publication_text` | A few pages of a finance law, a half-yearly report, a debt brochure, a monthly bulletin, a monthly energy report, a yearly energy balance or a daily rainfall report, as text. Without `issue` it reads the newest. A workbook of the census or the household survey, sheet by sheet; `issue` names it. | **`publication`** (for example `finances/finance-laws`), `issue` (`2027`, `2021-amending`, a month such as `2024-12`, or a day such as `2026-12-25`), `find` (`الفصل 18`), `from_page`, `pages` (1–10, default 3) |
+| `search_public_procurement` | Calls for public tenders, or the results of past ones, the newest first. With `award`, the amounts of one result and the company that won. | **`publication`** (`marchespublics/tenders` or `marchespublics/awards`), `query` in French or Arabic, `published_from`, `published_to` (each a day, a month or a year), `award` (`Award-209019`), `limit` (1–50, default 10), `offset` |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -1451,6 +1466,28 @@ In a daily rainfall report (`onagri/daily-rainfall`):
 - **A day without a report** gives `not_found` with the nearest days that have one. A list whose stations cannot be read
   gives `unsupported_resource` with the file's address.
 
+In a table of the Central Bank (`bct/…`):
+
+- **`issue`** is a day, a month or a year, and `first_year` asks for more years. Without either, the newest lines.
+- **A row is an indicator**, such as `Euro` for one euro or `Yen (1000)` for a thousand yen. `find` picks one.
+- **A day without a rate**, such as a Sunday, gives the last day before it that has one, and a caveat names both.
+- **External payments count from January**, and the reserves are those at the end of the month.
+- **External debt** is that of the whole country, companies included. The State's own is in `finances/debt-service`
+  and the debt brochures.
+
+In a line of trade (`get_foreign_trade`):
+
+- **Nothing is added up.** Two lines can have the same product, country and month. No line is not a zero.
+- **Whose record it is** stands in `publication`. The two sides of one sale differ, because of freight, of the time
+  a ship takes and of goods sold on through a third country, and the program does not say which is right.
+- **Units** are `quantity_unit` and `value_unit`. They differ between the three records.
+- **`quantity_estimated`** is UN Comtrade's own mark for a weight it worked out.
+
+In a notice (`search_public_procurement`):
+
+- **The list has no amounts.** Ask for one result with `award`.
+- **A person who won is not named**, and `award.withheld` says so.
+
 In a text (`read_publication_text`):
 
 - **The year of a law** is the year it sets the budget for. The finance law of 2027 was voted in
@@ -1459,6 +1496,8 @@ In a text (`read_publication_text`):
   article 18. The answer has the pages with the words side by side or, when there is none, those with each
   word somewhere, and `found_on` lists them all. Accents, vowel signs and the forms of alef do not count,
   and a number is found whole.
+- **A workbook** is cut in pages of 50 rows or 6,000 letters. Each line starts with the number of its row, and the rows
+  above the first figure stand on every page.
 - **The page** is the page of the file, not the number printed on it. The source address opens the
   PDF there.
 - **Quote the page itself** when the exact words of a law matter. The text can lack a vowel sign or
@@ -1469,8 +1508,12 @@ In a text (`read_publication_text`):
 
 A workbook or a page that does not fit the rules is refused with its address. The rules are in
 [MCP-11](../02-server-specs/MCP-11-finances-gov-tn-11.md#3-how-a-workbook-is-read) for the finance ministry,
-[MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#2-the-page-and-its-files) for the energy ministry and
-[MCP-13](../02-server-specs/MCP-13-onagri-nat-tn-13.md#3-what-a-price-file-holds) for the agriculture observatory.
+[MCP-12](../02-server-specs/MCP-12-energiemines-gov-tn-12.md#2-the-page-and-its-files) for the energy ministry,
+[MCP-13](../02-server-specs/MCP-13-onagri-nat-tn-13.md#3-what-a-price-file-holds) for the agriculture observatory,
+[MCP-14](../02-server-specs/MCP-14-ins-tn-14.md#3-trade) for the statistics institute,
+[MCP-15](../02-server-specs/MCP-15-bct-gov-tn-15.md#3-how-a-table-is-read) for the Central Bank,
+[MCP-16](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md#3-what-is-given-and-what-is-not) for procurement and
+[MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md#3-how-a-record-is-given) for the partners' records.
 
 ## The single-portal programs
 

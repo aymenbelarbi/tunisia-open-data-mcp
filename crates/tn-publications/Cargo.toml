@@ -15,6 +15,7 @@ scraper.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+csv.workspace = true
 tn-cache.workspace = true
 tn-html-crawl.workspace = true
 # `mcp`: the transport's own refusals become tool failures that say a retry will not help.

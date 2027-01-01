@@ -1,5 +1,5 @@
 {
-  "commit": "48b223c735730a8e61b2b3adc002490298b2ca32",
+  "commit": "f2dce8e1a11e7b52ffd6d4b96769257f84328236",
   "date": "2027-01-01",
   "rows": [
     {
@@ -350,13 +350,13 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 12202,
+        "data": 23891,
         "other": 0,
         "source": 214,
-        "structured": 12435,
-        "text_mirror": 12435,
+        "structured": 24124,
+        "text_mirror": 24124,
         "warnings": 0,
-        "whole_result": 25716
+        "whole_result": 49780
       },
       "server_family": "publications",
       "tool": "list_publications",
@@ -439,14 +439,44 @@
     },
     {
       "bytes": {
+        "caveats": 34,
+        "data": 536,
+        "other": 152,
+        "source": 434,
+        "structured": 1320,
+        "text_mirror": 1320,
+        "warnings": 105,
+        "whole_result": 2850
+      },
+      "server_family": "publications",
+      "tool": "get_foreign_trade",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 2880,
+        "other": 148,
+        "source": 467,
+        "structured": 3693,
+        "text_mirror": 3693,
+        "warnings": 105,
+        "whole_result": 7780
+      },
+      "server_family": "publications",
+      "tool": "search_public_procurement",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
         "caveats": 0,
         "data": 0,
-        "other": 3043,
+        "other": 4639,
         "source": 0,
-        "structured": 3055,
-        "text_mirror": 3055,
+        "structured": 4651,
+        "text_mirror": 4651,
         "warnings": 0,
-        "whole_result": 6452
+        "whole_result": 9776
       },
       "server_family": "publications",
       "tool": "search",

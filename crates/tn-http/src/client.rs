@@ -222,6 +222,16 @@ impl std::fmt::Debug for PortalClient {
     }
 }
 
+/// What goes out with a request besides its address.
+enum Ask {
+    /// Nothing.
+    Page,
+    /// The header by which a site knows its own page's script.
+    Feed,
+    /// A body, and its type.
+    Post(&'static str, String),
+}
+
 impl PortalClient {
     /// Build a client for `host`, with **both** its TLS profile and its rate
     /// limit taken from measured portal behaviour.
@@ -366,6 +376,22 @@ impl PortalClient {
         self.get_bytes_with_type(url).await.map(|(b, _, _)| b)
     }
 
+    /// GET the data that a page of the site loads for itself.
+    ///
+    /// The procurement site answers the same address with a page for a person and with the lines of
+    /// its table for the page's own script. It tells them apart by the header
+    /// `X-Requested-With`, which every browser library sends and which names no one
+    /// (ADR-0028). Everything else is as in [`Self::get_bytes`].
+    ///
+    /// # Errors
+    ///
+    /// See [`HttpError`].
+    pub async fn get_feed(&self, url: &Url) -> Result<Vec<u8>, HttpError> {
+        self.send_with_retry(url, Ask::Feed)
+            .await
+            .map(|(b, _, _, _)| b)
+    }
+
     /// POST a body and return the raw response, subject to the same caps,
     /// rate limiting, retries and allowlist as a GET.
     ///
@@ -396,7 +422,7 @@ impl PortalClient {
                 path: url.path().to_owned(),
             });
         }
-        self.send_with_retry(url, Some((content_type, body)))
+        self.send_with_retry(url, Ask::Post(content_type, body))
             .await
             .map(|(b, _, _, _)| b)
     }
@@ -430,13 +456,13 @@ impl PortalClient {
         &self,
         url: &Url,
     ) -> Result<std::collections::BTreeMap<String, String>, HttpError> {
-        self.send_with_retry(url, None)
+        self.send_with_retry(url, Ask::Page)
             .await
             .map(|(_, _, _, headers)| headers)
     }
 
     async fn get_bytes_with_type(&self, url: &Url) -> Result<(Vec<u8>, String, String), HttpError> {
-        self.send_with_retry(url, None)
+        self.send_with_retry(url, Ask::Page)
             .await
             .map(|(b, c, h, _)| (b, c, h))
     }
@@ -449,7 +475,7 @@ impl PortalClient {
     async fn send_with_retry(
         &self,
         url: &Url,
-        body: Option<(&'static str, String)>,
+        ask: Ask,
     ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
         // One stage for the whole request, attempts, waits and rate-limit queue included;
         // the retries inside log their own lines. Named by host, never by path (#170).
@@ -457,7 +483,7 @@ impl PortalClient {
         tn_observability::staged(
             "upstream_fetch",
             Some(&host),
-            self.send_with_retry_inner(url, body),
+            self.send_with_retry_inner(url, ask),
         )
         .await
     }
@@ -465,7 +491,7 @@ impl PortalClient {
     async fn send_with_retry_inner(
         &self,
         url: &Url,
-        body: Option<(&'static str, String)>,
+        ask: Ask,
     ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
         let host = self.allowlist.check(url)?;
 
@@ -531,7 +557,7 @@ impl PortalClient {
 
             let observer = self.config.observer.as_deref();
             let outcome = if waited.is_ok() {
-                tokio::time::timeout_at(deadline, self.attempt(url, &host, attempt, body.as_ref()))
+                tokio::time::timeout_at(deadline, self.attempt(url, &host, attempt, &ask))
                     .await
                     .unwrap_or_else(|_| Err(exhausted(attempt)))
             } else {
@@ -599,16 +625,20 @@ impl PortalClient {
         url: &Url,
         host: &str,
         attempt: u32,
-        body: Option<&(&'static str, String)>,
+        ask: &Ask,
     ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
         // GET rather than HEAD throughout: opendata.interieur.gov.tn resets HEAD requests.
-        let request = match body {
-            Some((content_type, payload)) => self
+        let request = match ask {
+            Ask::Post(content_type, payload) => self
                 .inner
                 .post(url.clone())
                 .header(reqwest::header::CONTENT_TYPE, *content_type)
                 .body(payload.clone()),
-            None => self.inner.get(url.clone()),
+            Ask::Feed => self
+                .inner
+                .get(url.clone())
+                .header("X-Requested-With", "XMLHttpRequest"),
+            Ask::Page => self.inner.get(url.clone()),
         };
 
         let response = request.send().await.map_err(|source| {

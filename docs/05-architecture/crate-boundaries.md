@@ -55,7 +55,7 @@ This table states the rules and does not repeat the list.
 |---|---|
 | `00-index/` | The documentation index, `DOCS-INDEX.md`: the one list of documents |
 | `01-program/` | Cross-family policy: architecture, security model, compatibility, transports, testing strategy |
-| `02-server-specs/` | One spec per portal, `MCP-01` … `MCP-13` |
+| `02-server-specs/` | One spec per source, `MCP-01` … `MCP-20`, with gaps |
 | `04-ops-reference/` | Deployment, observability, release, known limitations |
 | `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md`: the layout, crate boundaries, dependency rules, cache policy and the decision records |
 | `06-runbooks/` | Procedures a human executes |

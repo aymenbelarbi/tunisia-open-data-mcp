@@ -176,6 +176,7 @@ tenants and billing is missing.
 | `get_administrative_divisions` | `crawled pages` |
 | `get_climate_observations` | `climate readings` |
 | `get_dataset_metadata` | `catalogue records` |
+| `get_foreign_trade` | `lines of trade` |
 | `get_ins_observations` | `ins observations` |
 | `get_interior_dataset` | `crawled pages` |
 | `get_resource_schema` | `catalogue records` |
@@ -200,6 +201,7 @@ tenants and billing is missing.
 | `search` on `tn-publications-mcp` | `documents` |
 | `search_ins_indicators` | `ins catalogue` |
 | `search_interior_datasets` | `crawled pages` |
+| `search_public_procurement` | `procurement notices` |
 | `search_tunisian_open_data` | `catalogue records` |
 
 ## The families
@@ -255,6 +257,32 @@ count of its returned cells in each state; a blank cell is `empty` there (see
 | Precision and rounding | None applied: the double the workbook stores, not the rounded number it shows. The deficit of 2025 is `-9249.05999999999` where the sheet shows −9,249.06. | implemented | `crates/tn-publications/src/finances.rs#figure` | `crates/tn-publications/tests/finances_workbooks.rs#every_number_is_served_or_named_as_not_served` |
 | Dates and periods | `columns[].year` is a calendar year read from the header, and `label` is the header as written. `status` says what the figure is: `budget_law`, `amended_budget_law`, `result`, `provisional` or `not_stated`. `months` names the months a bulletin's column covers, always from January, and is absent for a whole year. | implemented | `crates/tn-publications/src/finances.rs#read_columns` | `crates/tn-publications/tests/finances_workbooks.rs#sixty_three_columns_from_1986_to_the_budget_law_of_2026` |
 | Unit and scale | `million TND`, `fraction of GDP` (`0.055` is 5.5%) or `fraction`, read from the sheet and written out in English. Nothing is converted or scaled. | implemented | `crates/tn-publications/src/finances.rs#unit_of` | `crates/tn-publications/tests/finances_workbooks.rs#units_come_from_the_sheet` |
+
+### `lines of trade`
+
+`get_foreign_trade`. What one source recorded of Tunisia's trade in one product: [MCP-14](../02-server-specs/MCP-14-ins-tn-14.md) for the institute's record, [MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md) for the partners'.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A line has a country and its number, a period, a quantity and a value. Both are numbers, and their units are stated once for the answer. | implemented | `crates/tn-publications/src/trade.rs#TradeLine` | `crates/tn-publications/tests/trade.rs#a_line_of_the_institute_is_given_as_it_stands` |
+| Null and empty | A quantity or a value that the source leaves empty is `null`. A country without a line traded nothing that the source recorded, and no line of zero is made for it. | implemented | `crates/tn-publications/src/trade.rs#figure`, `crates/tn-publications/src/trade.rs#read_comtrade` | `crates/tn-publications/tests/trade.rs#a_line_that_is_not_there_is_not_found` |
+| Decimal and thousands | The institute's file has a comma for decimals and no thousands: `1340600,405` is read as 1340600.405. The two others send JSON numbers. A figure written in another way makes the file one that changed, and no line of it is given. | implemented | `crates/tn-publications/src/trade.rs#figure` | `crates/tn-publications/tests/trade.rs#another_file_than_the_known_one_is_refused` |
+| Precision and rounding | None applied. | implemented | `crates/tn-publications/src/trade.rs#TradeLine` | `crates/tn-publications/tests/trade.rs#a_hundred_lines_are_those_of_the_file` |
+| Dates and periods | `period` is a month, `2026-01`, or a year, `2024`, written in one way whoever recorded it. | implemented | `crates/tn-publications/src/trade.rs#read_eurostat`, `crates/tn-publications/src/trade.rs#read_comtrade` | `crates/tn-publications/tests/trade.rs#comtrade_gives_a_year_or_a_month_of_one_country_or_all` |
+| Unit and scale | `quantity_unit` and `value_unit`: kilograms and dinars for the institute, 100 kilograms and euros for Eurostat, kilograms and US dollars for UN Comtrade. Nothing is converted, so two records are not added up. | implemented | `crates/tn-publications/src/trade.rs#Records` | `crates/tn-publications/tests/trade.rs#a_member_state_s_record_is_given_with_why_it_differs` |
+
+### `procurement notices`
+
+`search_public_procurement`. Lines of the procurement portal's own lists, and the page of one award, read by the rules of [MCP-16](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md).
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | Every field of a notice is text, except `small_firms_only`, which is true or false. | implemented | `crates/tn-publications/src/procurement.rs#Notice` | `crates/tn-publications/tests/procurement.rs#every_notice_of_an_answer_is_given_as_it_stands` |
+| Null and empty | What the site leaves empty is absent from the notice. What is left out on purpose is named in `award.withheld`. | implemented | `crates/tn-publications/src/procurement.rs#read_lines`, `crates/tn-publications/src/procurement.rs#read_award` | `crates/tn-publications/tests/procurement.rs#a_person_who_won_is_not_named` |
+| Decimal and thousands | An amount is the text of the page and is not read as a number. | implemented | `crates/tn-publications/src/procurement.rs#read_award` | `crates/tn-publications/tests/procurement.rs#an_award_gives_its_amounts_and_its_firm` |
+| Precision and rounding | None applied: no amount is calculated. | implemented | `crates/tn-publications/src/procurement.rs#read_award` | `crates/tn-publications/tests/procurement.rs#an_award_gives_its_amounts_and_its_firm` |
+| Dates and periods | `published` and `closes` are as the site writes them. `published_from` and `published_to` take a day, a month or a year and go to the site. | implemented | `crates/tn-publications/src/procurement.rs#lines_at` | `crates/tn-publications/tests/procurement.rs#a_search_goes_to_the_site_with_its_words_and_days` |
+| Unit and scale | The page states the currency beside the amount, and it stays there. | implemented | `crates/tn-publications/src/procurement.rs#read_award` | `crates/tn-publications/tests/procurement.rs#an_award_gives_its_amounts_and_its_firm` |
 
 ### `ins observations`
 

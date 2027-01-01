@@ -10,7 +10,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 `tests/conformance/golden/tool-surface.txt`. Do not edit them by hand.
 
 <!-- derived-stamp:start -->
-Derived from the tree: 12 crates, 9 binaries, 41 tools,
+Derived from the tree: 12 crates, 9 binaries, 43 tools,
 26 scripts, 8 workflows, 97 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
@@ -110,7 +110,7 @@ server publishes is § 6.
 | `tn-interieur-mcp` | 5 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 | `tn-openculture-mcp` | 13 | `tn-ckan-server` |
 | `tn-opendata-mcp` | 20 | `tn-ckan-server` |
-| `tn-publications-mcp` | 6 | `tn-mcp-remote`, `tn-observability`, `tn-publications`, `tn-tabular` |
+| `tn-publications-mcp` | 8 | `tn-mcp-remote`, `tn-observability`, `tn-publications`, `tn-tabular` |
 | `tn-transport-mcp` | 13 | `tn-ckan-server` |
 <!-- derived-binaries:end -->
 
@@ -143,7 +143,8 @@ their own binary because they share no client with the CKAN four: `tn-ins-mcp`
 (`dataportal.ins.tn`), `tn-environnement-mcp` (`www.environnement.gov.tn`) and
 `tn-interieur-mcp` (`opendata.interieur.gov.tn`). `tn-publications-mcp` is the one binary for
 public bodies that put files on their own sites, whoever they are; it reads
-`www.finances.gov.tn` and `www.energiemines.gov.tn` so far.
+the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal and the
+statistics institute's own site, and what Eurostat and UN Comtrade recorded of the trade with Tunisia.
 
 The bundle does more than save an install. The national catalogue harvests the sector
 portals, so when one portal is down its error can name the national catalogue as a place to
@@ -163,7 +164,7 @@ which fails CI on any rename, and the counts are asserted against the README.
 | `tn-ins-mcp` | `describe_ins_cube`, `fetch`, `get_ins_observations`, `list_ins_cubes`, `search`, `search_ins_indicators` |
 | `tn-interieur-mcp` | `fetch`, `get_administrative_divisions`, `get_interior_dataset`, `search`, `search_interior_datasets` |
 | `tn-opendata-mcp` | `fetch`, `find_agricultural_cooperatives`, `find_crop_production_data`, `find_cultural_events`, `find_cultural_sites`, `find_taxi_lines`, `find_transport_stops`, `find_water_resource_data`, `get_climate_observations`, `get_dataset_metadata`, `get_resource_schema`, `list_climate_stations`, `list_organizations`, `list_portals`, `list_themes`, `query_tabular_dataset`, `read_pdf_resource`, `read_tabular_resource`, `search`, `search_tunisian_open_data` |
-| `tn-publications-mcp` | `fetch`, `list_publication_issues`, `list_publications`, `read_publication_table`, `read_publication_text`, `search` |
+| `tn-publications-mcp` | `fetch`, `get_foreign_trade`, `list_publication_issues`, `list_publications`, `read_publication_table`, `read_publication_text`, `search`, `search_public_procurement` |
 <!-- derived-tools:end -->
 
 Portal-specific tools stay in their owning crate. The culture, transport and climate
@@ -327,7 +328,7 @@ fixtures/
 ├── offline/  4 files
 ├── pdf/      1 file
 ├── portals/  3 files
-├── publications/ 72 files
+├── publications/ 102 files
 ├── tls/      12 files
 ├── tsv/      1 file
 └── xlsx/     2 files

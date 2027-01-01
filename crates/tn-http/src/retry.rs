@@ -66,31 +66,41 @@ impl Default for RetryPolicy {
 
 /// Hosts whose measured failure mode the default does not fit, and the evidence.
 ///
-/// One entry. A second should be added only with a dated measurement, because a retry
+/// Four entries. Another should be added only with a dated measurement, because a retry
 /// budget chosen by guessing is a knob tuned by guessing — the objection this project
 /// records against offering per-portal `_RPS` and `_CACHE_TTL_SECS` settings.
 ///
 /// `PER_HOST` is checked against the allowlist by
 /// `a_host_with_its_own_retry_budget_is_one_this_family_contacts`, so an entry for a host
 /// nothing may contact fails the build rather than sitting here unread.
-const PER_HOST: &[(&str, u32, Duration)] = &[(
-    // Measured 502 on ~10 consecutive attempts during reconnaissance, and re-measured
-    // 2026-08-17 at ~17% availability **in correlated bursts**. Correlation is the part
-    // that matters: when failures cluster, more attempts inside one burst buy nothing and
-    // a longer window buys everything. So this raises `max_backoff` as well as the count,
-    // which is the change that actually spans a burst.
-    //
-    // Eight attempts with a 20s ceiling sleeps for at most ~32s before the last try, and
-    // full jitter halves that in expectation. Bounded deliberately: this host holds six
-    // records, three of them test data, so it is not worth minutes of an assistant's time.
-    //
-    // **Unvalidated against the live host.** Nothing in this workspace fetches
-    // `registre.data.gov.tn` — it is an API host with no client, and the number below
-    // follows from the recorded failure shape rather than from a run that got through.
-    "registre.data.gov.tn",
-    8,
-    Duration::from_secs(20),
-)];
+const PER_HOST: &[(&str, u32, Duration)] = &[
+    // From abroad every request was answered with HTTP 500 and a page of maintenance, on
+    // 2027-01-01 and in the days before, while the same address answered 200 in Tunis
+    // (REVERIFY-2027-01-01.md). A second attempt is for a passing fault; more would make
+    // everyone abroad wait for the same answer.
+    ("www.bct.gov.tn", 2, Duration::from_secs(2)),
+    // The same of these two, which reset the connection from abroad instead.
+    ("www.marchespublics.gov.tn", 2, Duration::from_secs(2)),
+    ("www.ins.tn", 2, Duration::from_secs(2)),
+    (
+        // Measured 502 on ~10 consecutive attempts during reconnaissance, and re-measured
+        // 2026-08-17 at ~17% availability **in correlated bursts**. Correlation is the part
+        // that matters: when failures cluster, more attempts inside one burst buy nothing and
+        // a longer window buys everything. So this raises `max_backoff` as well as the count,
+        // which is the change that actually spans a burst.
+        //
+        // Eight attempts with a 20s ceiling sleeps for at most ~32s before the last try, and
+        // full jitter halves that in expectation. Bounded deliberately: this host holds six
+        // records, three of them test data, so it is not worth minutes of an assistant's time.
+        //
+        // **Unvalidated against the live host.** Nothing in this workspace fetches
+        // `registre.data.gov.tn` — it is an API host with no client, and the number below
+        // follows from the recorded failure shape rather than from a run that got through.
+        "registre.data.gov.tn",
+        8,
+        Duration::from_secs(20),
+    ),
+];
 
 impl RetryPolicy {
     /// The policy for `host`.
@@ -236,6 +246,15 @@ const DEFAULT_BUDGET_CONSIDERED: &[(&str, &str)] = &[
         "every request answered on 2026-12-27 and 2026-12-28. No failure has been recorded \
          that five attempts do not fit.",
     ),
+    (
+        "ec.europa.eu",
+        "every request answered in under two seconds on 2027-01-01.",
+    ),
+    (
+        "comtradeapi.un.org",
+        "its one refusal is HTTP 403 when the questions of an address are used up, which is not \
+         retried: its message says when to ask again.",
+    ),
 ];
 
 impl RetryPolicy {
@@ -337,8 +356,7 @@ mod tests {
     fn a_host_with_its_own_retry_budget_is_one_this_family_contacts() {
         for host in RetryPolicy::hosts_with_their_own_budget() {
             assert!(
-                crate::allowlist::API_HOSTS.contains(&host)
-                    || crate::allowlist::RESOURCE_HOSTS.contains(&host),
+                crate::allowlist::every_host().any(|known| known == host),
                 "`{host}` carries a retry budget of its own and is on neither host list, \
                  so nothing can ever reach it and the budget is unread. Remove the entry \
                  or add the host."

@@ -5,9 +5,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Fetch a budget, debt, energy, food price or rainfall document"
+      "title": "Fetch a document that `search` found"
     },
-    "description": "Read one document returned by `search`, as text: the five latest years of a yearly series, a table of the newest monthly report, or the first ten pages of the newest law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Read one document returned by `search`, as text: the five latest years of a yearly series, a table of the newest monthly report, the newest rates or notices, or the first ten pages of the newest law, report or brochure. Takes an `id` from a `search` result, copied exactly. An id that was guessed is refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -203,7 +203,409 @@
       ],
       "type": "object"
     },
-    "title": "Fetch a budget, debt, energy, food price or rainfall document"
+    "title": "Fetch a document that `search` found"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Look up foreign trade by product and country"
+    },
+    "description": "Gives what Tunisia exported or imported of one product, by country and month: quantity and value, line by line. `ins/trade` is the statistics institute's own record since 2020. `eurostat/trade` and `comtrade/trade` are what the other country recorded of the same trade since 1988, to set beside it; the two differ, and the answer says why. No total, share or difference is computed. The product is six digits of the harmonised system; a French word lists the codes that fit. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "flow": {
+          "description": "`export` out of Tunisia, `import` into it.\n\nValues: `export` — Out of Tunisia; `import` — Into Tunisia.",
+          "enum": [
+            "export",
+            "import"
+          ],
+          "type": "string"
+        },
+        "limit": {
+          "default": 24,
+          "description": "Lines to return, 1–200. Defaults to 24. A value outside 1 to 200 is brought into range, and the result says so.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "month": {
+          "description": "The month, 1–12. Omitted, every month, or for UN Comtrade the year's figure.",
+          "maximum": 12,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Lines to skip.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "partner": {
+          "description": "The other country, by name or code: `France`, `ليبيا`, `ES`. Omitted, every country, or for\nEurostat the Union as a whole.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product": {
+          "description": "Six digits of the harmonised system, such as `150920` in its edition of 2022-01. For\n`ins/trade` also a French word: the matching codes are then listed. The others take two to\nsix digits.",
+          "maxLength": 256,
+          "type": "string"
+        },
+        "publication": {
+          "description": "`ins/trade` is Tunisia's own record. `eurostat/trade` is that of a European Union country,\n`comtrade/trade` that of any other.",
+          "enum": [
+            "ins/trade",
+            "eurostat/trade",
+            "comtrade/trade"
+          ],
+          "type": "string"
+        },
+        "year": {
+          "description": "The year: from 2020 for `ins/trade`, from 1988 for the others.",
+          "maximum": 2100,
+          "minimum": 1988,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "publication",
+        "product",
+        "flow",
+        "year"
+      ],
+      "type": "object"
+    },
+    "name": "get_foreign_trade",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "transformed_text",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "flow": {
+              "enum": [
+                "export",
+                "import"
+              ],
+              "type": "string"
+            },
+            "lines": {
+              "items": {
+                "properties": {
+                  "partner": {
+                    "type": "string"
+                  },
+                  "partner_code": {
+                    "maximum": 65535,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "period": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "quantity_estimated": {
+                    "type": "boolean"
+                  },
+                  "value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "partner",
+                  "partner_code",
+                  "period",
+                  "quantity",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "next_offset": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "product": {
+              "type": "string"
+            },
+            "product_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "publication": {
+              "type": "string"
+            },
+            "quantity_unit": {
+              "type": "string"
+            },
+            "returned": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "total_lines": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "value_unit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "publication",
+            "product",
+            "flow",
+            "lines",
+            "returned",
+            "total_lines",
+            "quantity_unit",
+            "value_unit"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Look up foreign trade by product and country"
   },
   {
     "annotations": {
@@ -213,7 +615,7 @@
       "readOnlyHint": true,
       "title": "List the issues of a publication"
     },
-    "description": "Lists the documents of a publication, the latest first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy balances, months of food prices or days of rainfall, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Rainfall is listed one year at a time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists the documents of a publication, the latest first: monthly bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy balances, months of food prices, days of rainfall or the files of the census, each with its period, its title and its file. To read one you can name, call the reading tool with `issue` at once. The finance ministry has no search, so `year` reads its whole list, which can take half a minute the first time. Rainfall is listed one year at a time. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -245,7 +647,10 @@
             "energiemines/monthly-report",
             "energiemines/annual-balance",
             "onagri/wholesale-prices",
-            "onagri/daily-rainfall"
+            "onagri/daily-rainfall",
+            "ins/census-2024",
+            "ins/census-2024-themes",
+            "ins/household-survey-2021"
           ],
           "type": "string"
         },
@@ -307,6 +712,12 @@
                   },
                   "issue": {
                     "type": "string"
+                  },
+                  "not_read": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "period_end": {
                     "type": "string"
@@ -564,9 +975,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "List budget, debt, energy, food price and rainfall publications"
+      "title": "List the publications this server reads"
     },
-    "description": "Lists what this server reads from the sites of Tunisia's ministries of finance and of energy and of its agriculture observatory. As tables: six yearly series since 1986 (deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure, debt service), the monthly budget bulletin since 2018, the main tables of the monthly energy report, yearly energy balances, monthly wholesale food prices and rainfall by region and station. As text: finance laws, half-yearly budget reports, debt brochures, the whole energy report and the rainfall reports. Each entry gives what it holds, the tool that reads it, the unit, the first year and the publisher's page. The list asks the publishers nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists what this server reads from the sites of Tunisian public bodies. As tables: the budget since 1986 (deficit, debt, taxes, borrowing, expenditure) and month by month since 2018, energy reports and balances, wholesale food prices, rainfall, and the Central Bank's exchange rates, interest rates, current account, currency reserves and external debt. As text: finance laws, budget reports, debt brochures, energy and rainfall reports, the census of 2024, the household survey of 2021. With tools of their own: public tenders and foreign trade. Each entry gives what it holds, the tool that reads it, the unit, the first year and the publisher's page. The list asks the publishers nothing. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -621,7 +1032,9 @@
                       "yearly",
                       "half_yearly",
                       "monthly",
-                      "daily"
+                      "quarterly",
+                      "daily",
+                      "once"
                     ],
                     "type": "string"
                   },
@@ -887,7 +1300,7 @@
       ],
       "type": "object"
     },
-    "title": "List budget, debt, energy, food price and rainfall publications"
+    "title": "List the publications this server reads"
   },
   {
     "annotations": {
@@ -895,9 +1308,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Read a budget, debt, energy, food price or rainfall table"
+      "title": "Read a table of a publication"
     },
-    "description": "Returns one budget, debt, energy, food price or rainfall table as it is published, with the unit and the place of every value. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. `energiemines/annual-balance` is the year `issue` names, with a column for each form of energy, `onagri/wholesale-prices` the month it names, and `onagri/daily-rainfall` the report of its day, by region or by station. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns one table as it is published, with the unit and the place of every value: budget, debt, energy, food prices, rainfall, exchange and interest rates, external accounts. A yearly series has for each year the budget law, the amended law where there is one, and the result; the five latest years are shown unless `first_year` is given. `finances/monthly-budget` and `energiemines/monthly-report` have tables chosen by `table`, with the figures from January to the end of the month `issue` names, or of the newest month. `energiemines/annual-balance` is the year `issue` names, with a column for each form of energy, `onagri/wholesale-prices` the month it names, and `onagri/daily-rainfall` the report of its day, by region or by station. The Central Bank's `bct/...` tables take a day, a month or a year as `issue`, or `first_year`; without either the newest are given, and a day without a rate gets the one before it. A table whose layout is not known is refused with its file's address, not guessed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -920,7 +1333,7 @@
           ]
         },
         "issue": {
-          "description": "The month a report runs to, as `2025-11`: its figures are those from January. For a yearly\nenergy balance, its year; for food prices, the month they are of; for rainfall, the day of the\nreport, as `2026-12-25`. Omitted, the newest is read.",
+          "description": "The month a report runs to, as `2025-11`: its figures are those from January. For a yearly\nenergy balance, its year; for food prices, the month they are of; for rainfall, the day of the\nreport, as `2026-12-25`; for the Central Bank, a day, a month or a year. Omitted, the newest\nis read.",
           "maxLength": 256,
           "type": [
             "string",
@@ -957,7 +1370,16 @@
             "energiemines/monthly-report",
             "energiemines/annual-balance",
             "onagri/wholesale-prices",
-            "onagri/daily-rainfall"
+            "onagri/daily-rainfall",
+            "bct/daily-rates",
+            "bct/monthly-rates",
+            "bct/yearly-rates",
+            "bct/money-market-rate",
+            "bct/policy-rate",
+            "bct/savings-rate",
+            "bct/monetary-operations",
+            "bct/external-payments",
+            "bct/external-debt"
           ],
           "type": "string"
         },
@@ -1130,6 +1552,12 @@
                 },
                 "issue": {
                   "type": "string"
+                },
+                "not_read": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "period_end": {
                   "type": "string"
@@ -1553,7 +1981,7 @@
       ],
       "type": "object"
     },
-    "title": "Read a budget, debt, energy, food price or rainfall table"
+    "title": "Read a table of a publication"
   },
   {
     "annotations": {
@@ -1561,9 +1989,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Read a law, report, brochure or rainfall bulletin"
+      "title": "Read a law, a report or a census file"
     },
-    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget or energy report, a yearly energy balance or a daily rainfall report, page by page as the file has it. Give `issue`, such as `2027` for the finance law of 2027, `2026-10` for energy to the end of October 2026 or `2026-12-25` for the rain reported that day; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Returns the text of a few pages of a finance law, a half-yearly budget report, a debt brochure, a monthly budget or energy report, a yearly energy balance or a daily rainfall report, page by page as the file has it, or of a workbook of the census or the household survey, sheet by sheet with its row numbers. Give `issue`, such as `2027` for the finance law of 2027, `2026-10` for energy to the end of October 2026 or `2026-12-25` for the rain reported that day; without it the newest document is read. `find` returns only the pages with your words. For figures, prefer `read_publication_table` where a table has them. A document that is only pictures is refused: this server does no OCR. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1586,7 +2014,7 @@
           ]
         },
         "issue": {
-          "description": "Which document: a year such as `2027` for a finance law, `2021-amending` for the law that\namended it, `2025` for an energy balance and `2025-report` for the report on it; a month\nsuch as `2024-12` for the others. Omitted, the newest is read.",
+          "description": "Which document: a year such as `2027` for a finance law, `2021-amending` for the law that\namended it, `2025` for an energy balance and `2025-report` for the report on it; a month\nsuch as `2024-12` for the others. For the census and the survey, the name of a file or words\nof its title: `taux analphabetisme`. Omitted, the newest is read.",
           "maxLength": 256,
           "type": [
             "string",
@@ -1610,7 +2038,10 @@
             "finances/debt-brochures",
             "energiemines/monthly-report",
             "energiemines/annual-balance",
-            "onagri/daily-rainfall"
+            "onagri/daily-rainfall",
+            "ins/census-2024",
+            "ins/census-2024-themes",
+            "ins/household-survey-2021"
           ],
           "type": "string"
         }
@@ -1672,6 +2103,12 @@
                 },
                 "issue": {
                   "type": "string"
+                },
+                "not_read": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "period_end": {
                   "type": "string"
@@ -1947,7 +2384,7 @@
       ],
       "type": "object"
     },
-    "title": "Read a law, report, brochure or rainfall bulletin"
+    "title": "Read a law, a report or a census file"
   },
   {
     "annotations": {
@@ -1955,9 +2392,9 @@
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": true,
-      "title": "Search budget, debt, energy, food price and rainfall publications"
+      "title": "Search what this server reads"
     },
-    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the budget and debt series, laws, energy reports, food prices and rainfall of three Tunisian public bodies by words in French, Arabic or English. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_publications`, which returns more. Finds the series, tables, laws, reports and notices of Tunisian public bodies that this server reads, by words in French, Arabic or English: budget, debt, energy, food prices, rainfall, exchange and interest rates, public tenders, census, trade. It looks in what they are about, not in their text. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2203,6 +2640,496 @@
       ],
       "type": "object"
     },
-    "title": "Search budget, debt, energy, food price and rainfall publications"
+    "title": "Search what this server reads"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Search public tenders and their results"
+    },
+    "description": "Searches the calls for tenders of Tunisian public bodies and their results on the national procurement portal, newest first: what is bought, by whom, when it was published, until when offers are taken, and how a tender ended. The site's own search finds the words, in French or Arabic. With `award`, gives the amount of one award, with and without taxes, and the firm that won; a person who won is not named. Amounts are not in the list, so totals by buyer or firm cannot be made. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "award": {
+          "description": "An award's id from the list, such as `Award-209019`: gives its amounts and the firm.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "default": 10,
+          "description": "Notices to return, 1–50. Defaults to 10. A value outside 1 to 50 is brought into range, and the result says so.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Notices to skip.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "publication": {
+          "description": "`marchespublics/tenders` or `marchespublics/awards`.",
+          "enum": [
+            "marchespublics/tenders",
+            "marchespublics/awards"
+          ],
+          "type": "string"
+        },
+        "published_from": {
+          "description": "First day of publication: `2026-12-01`, `2026-12` or `2026`.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "published_to": {
+          "description": "Last day of publication, in the same forms.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "Words of the subject, in French or Arabic: `assurance`, `تأمين`, not `insurance`. Omitted,\nall.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "publication"
+      ],
+      "type": "object"
+    },
+    "name": "search_public_procurement",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "transformed_text",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "award": {
+              "properties": {
+                "before_tax": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "buyer": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lot": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "outcome": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "published": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "subject": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tender": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "winners": {
+                  "items": {
+                    "properties": {
+                      "company": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "nationality": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "region": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "registry_number": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "small_firm": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "with_tax": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "withheld": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "winners"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "next_offset": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "notices": {
+              "items": {
+                "properties": {
+                  "buyer": {
+                    "type": "string"
+                  },
+                  "closes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "lot": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "outcome": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "page": {
+                    "type": "string"
+                  },
+                  "published": {
+                    "type": "string"
+                  },
+                  "small_firms_only": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "tender": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "published",
+                  "subject",
+                  "buyer",
+                  "page"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "publication": {
+              "type": "string"
+            },
+            "returned": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "total": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "publication",
+            "notices",
+            "returned",
+            "total"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Search public tenders and their results"
   }
 ]

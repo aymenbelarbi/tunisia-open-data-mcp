@@ -12,6 +12,11 @@ number each one carried before.
 
 ### Added
 
+- The Central Bank's tables: exchange rates by day, month and year, the policy, money market and savings rates, monetary operations, external payments and the external debt by sector and term. `read_publication_table` takes `publication="bct/daily-rates"` and eight others, with a day, a month or a year as `issue`. The site answers only inside Tunisia (#600).
+- Public tenders and their results: the new tool `search_public_procurement` finds them by words and days, and with `award` gives the amount and the company that won. A person who won is not named. The site answers only inside Tunisia (#601, #602).
+- Tunisia's foreign trade by product, country and month since January 2020, from the statistics institute's own files: the new tool `get_foreign_trade`, with the product's code or a French word, and the country in English, French or Arabic (#593, #595).
+- What partner countries recorded of the same trade, from Eurostat and UN Comtrade, with the same tool. Each answer says whose record it is and why two records differ (#612).
+- The files of the census of 2024 and of the household survey of 2021: `list_publication_issues` lists them by name and `read_publication_text` gives a workbook sheet by sheet. No workbook of them has been opened by this project, because the site answers only inside Tunisia (#594, #596).
 - `scripts/probe-from-tunisia.py` asks each source from a network in Tunisia and from France, and prints which answered (#553).
 - The Humanitarian Data Exchange: 161 datasets on Tunisia from the United Nations, the World Bank and others, such as refugees since 1951, rainfall by area and daily port traffic. `tn-opendata-mcp` reads it as `portal="hdx"`, and `search` covers it. Its texts are English, so search in English (#611).
 - Every result says what kind of publisher it comes from, in `source.terms.publisher_kind` (#611).
@@ -23,6 +28,7 @@ number each one carried before.
 
 ### Fixed
 
+- A hidden sheet of a workbook is no longer given to a reader who asks for the text of a publication, and the first page names it (#594).
 - A Tunisian site that gives no answer is no longer reported as if it were down. The error says that some sites answer only inside Tunisia: on 2027-01-01 the national catalogue, the statistics, environment and energy sites and the finance ministry's answered a probe in Tunis and none abroad ([measured](docs/07-reference/REVERIFY-2027-01-01.md)) (#553).
 - README, known limitations, portal matrix, specifications, runbooks and website said of such sites that they refuse or do not answer. They now say from where. The transport portal does not answer in Tunis either (OA-22) (#553).
 - PDFs whose Arabic is drawn in a font of the family Sultan can be read. These fonts store Arabic letters under Latin signs, so `الولاية` came as `íè÷çÖ]`. Every program that reads PDFs gains from it: 94 of the 125 short rainfall lists of 2026 had no names of stations before (#657).

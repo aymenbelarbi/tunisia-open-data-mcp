@@ -8,6 +8,7 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
+| Amended by | [ADR-0029](ADR-0029-lines-of-trade-by-exact-key.md), 2027-01-01: the trade file of the statistics institute is filtered here, by exact keys and with no total |
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q051, Q060, Q061, Q064, Q065, Q067, Q069, Q070, Q071, Q072, Q074, Q075, Q077, Q188, Q189, Q199, Q200, Q201, Q204, Q205, Q217, Q230 |
 | Decision issue | [#111](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine |
 

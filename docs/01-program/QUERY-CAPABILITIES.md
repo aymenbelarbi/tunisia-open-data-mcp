@@ -67,6 +67,8 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `get_administrative_divisions` | | `governorate` | | | `include_delegation_names` | | | server: four datasets are joined here | none |
 | `list_publications` | | | | | | | | server: its own fixed list, no request | none |
 | `list_publication_issues` | `publication` | | | | | `year` | `limit`, `offset` | server: the publisher's list is read page by page from the newest on; `year` reads it whole | `limit` ≤ 200 (default 12); at most 30 pages of the list |
+| `get_foreign_trade` | `publication`, `product`, `partner`, `flow` | | words of a product, for the institute's record | | | `year`, `month` | `limit`, `offset` | server for the institute's record: the file of the year is downloaded and its lines are matched by exact keys; for Eurostat and UN Comtrade the source picks the lines | `limit` ≤ 200 (default 24) |
+| `search_public_procurement` | `publication`, `award` | | `query` | | | `published_from`, `published_to` | `limit`, `offset` | portal: its own list finds the words and the days | `limit` ≤ 50 (default 10) |
 | `read_publication_table` | `publication`, `issue`, `table` | | `find` | | | `first_year`, for a yearly series | `limit`, `offset` | server: the file is downloaded and parsed, then the columns of a yearly series are cut at `first_year`, the rows picked by their name with `find`, and windowed | `limit` ≤ 500 (default 50); five years of columns unless `first_year` is given |
 | `read_publication_text` | `publication`, `issue` | | `find` | | | | `from_page`, `pages` | server: the document is found in the publisher's list, downloaded and its text extracted; the pages that have the words are kept, then windowed | `pages` ≤ 10 (default 3) |
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
@@ -74,7 +76,8 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 
 ## The monthly and yearly reports: what is read, and what is planned
 
-`tn-publications-mcp` reads reports in PDF and prices in web pages.
+`tn-publications-mcp` reads reports in PDF and prices in web pages. The tables of the Central Bank are read by day, month,
+quarter or year, and the census and the survey as text ([tool reference](../04-ops-reference/TOOL-REFERENCE.md)).
 [ADR-0026](../05-architecture/decisions/ADR-0026-tables-in-pdf-reports.md) fixes what each PDF gives:
 
 | Publication | As a table | As text only |

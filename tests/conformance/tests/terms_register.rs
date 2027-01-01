@@ -34,6 +34,10 @@ fn served_sources() -> BTreeSet<String> {
             "finances",
             "energiemines",
             "onagri",
+            "bct",
+            "marchespublics",
+            "eurostat",
+            "comtrade",
         ]
         .map(str::to_owned),
     );
@@ -143,8 +147,7 @@ fn removing_an_entry_fails_the_check() {
     );
 
     let mut r = register().clone();
-    r.entries
-        .retain(|e| e.id != "host:www.marchespublics.gov.tn");
+    r.entries.retain(|e| e.id != "marchespublics");
     let found = problems(&r);
     assert!(
         found

@@ -35,7 +35,7 @@ ADR-0021, ADR-0022 and ADR-0023 were written and decided the same day, to meet t
 that comparison still listed: OAuth, sessions over HTTP, and the edges of a stdio session and
 of a result.
 ADR-0024 was decided by the owner on 2026-12-27, and ADR-0025 and ADR-0026 by the agent the day after,
-on the owner's instruction to go ahead with the plan for publishers of files. ADR-0027 was decided by
+on the owner's instruction to go ahead with the plan for publishers of files. ADR-0027, ADR-0028 and ADR-0029 were decided by
 the agent on 2027-01-01, on the owner's instruction to ship the rest of that plan.
 
 Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
@@ -91,6 +91,8 @@ overlaps, so that a decision is taken once and recorded in both places.
 | [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md) | One program for publishers of files | ACCEPTED | Technical Lead | None from the audit | [#555](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/555) |
 | [ADR-0026](ADR-0026-tables-in-pdf-reports.md) | Tables in PDF reports | ACCEPTED | Technical Lead | None from the audit | [#557](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/557) |
 | [ADR-0027](ADR-0027-international-sources-link-or-read.md) | International sources: link or read | ACCEPTED | Technical Lead | None from the audit | [#610](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/610) |
+| [ADR-0028](ADR-0028-public-procurement.md) | Public procurement | ACCEPTED | Technical Lead | None from the audit | [#601](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/601) |
+| [ADR-0029](ADR-0029-lines-of-trade-by-exact-key.md) | Lines of trade by exact key | ACCEPTED | Technical Lead | Q061 and Q065, for one source | [#593](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/593) |
 
 Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
 `unknown` when it cannot be established) and its `Decision owner` role.

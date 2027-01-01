@@ -74,11 +74,13 @@ diff to review.
 | interior | `get_interior_dataset` | recorded answer | 119116 | 58320 | 58320 | 56106 | 625 | 748 | 799 | 0 |
 | interior | `get_administrative_divisions` | recorded answer | 27942 | 13151 | 13151 | 10997 | 610 | 700 | 741 | 44 |
 | interior | `search` | recorded answer | 840 | 374 | 374 | 0 | 0 | 349 | 0 | 2 |
-| publications | `list_publications` | recorded answer | 25716 | 12435 | 12435 | 12202 | 214 | 0 | 0 | 0 |
+| publications | `list_publications` | recorded answer | 49780 | 24124 | 24124 | 23891 | 214 | 0 | 0 | 0 |
 | publications | `list_publication_issues` | recorded answer | 10776 | 5164 | 5164 | 4336 | 473 | 34 | 105 | 157 |
 | publications | `read_publication_table` | first_year 2026 | 6108 | 2825 | 2825 | 1916 | 487 | 34 | 105 | 224 |
 | publications | `read_publication_table` | first_year 2016 | 36216 | 17204 | 17204 | 16295 | 487 | 34 | 105 | 224 |
 | publications | `read_publication_table` | first_year 1986 | 71828 | 34138 | 34138 | 33229 | 487 | 34 | 105 | 224 |
 | publications | `read_publication_text` | recorded answer | 30327 | 14976 | 14976 | 13814 | 466 | 219 | 270 | 148 |
-| publications | `search` | recorded answer | 6452 | 3055 | 3055 | 0 | 0 | 0 | 0 | 3043 |
+| publications | `get_foreign_trade` | recorded answer | 2850 | 1320 | 1320 | 536 | 434 | 34 | 105 | 152 |
+| publications | `search_public_procurement` | recorded answer | 7780 | 3693 | 3693 | 2880 | 467 | 34 | 105 | 148 |
+| publications | `search` | recorded answer | 9776 | 4651 | 4651 | 0 | 0 | 0 | 0 | 4639 |
 <!-- response-sizes:end -->
