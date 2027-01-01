@@ -502,7 +502,8 @@ async fn each_tool_sends_to_the_one_that_reads_the_publication() {
     for publication in &list.publications {
         let id = publication.publication.as_str();
         let of_files = id.starts_with("ins/census") || id.starts_with("ins/household");
-        let tool = if of_files || [LAWS, REPORTS, BROCHURES].contains(&id) {
+        let of_posts = id == "watchwater/monthly-alerts";
+        let tool = if of_files || of_posts || [LAWS, REPORTS, BROCHURES].contains(&id) {
             "read_publication_text"
         } else if publication.publication.starts_with("marchespublics/") {
             "search_public_procurement"

@@ -165,7 +165,7 @@ ownership, not as dead.
 
 Publishers' own websites are on a third list, `HostAllowlist::publishers`: `www.finances.gov.tn`,
 `www.energiemines.gov.tn`, `www.onagri.nat.tn`, `www.bct.gov.tn`, `www.marchespublics.gov.tn`, `www.ins.tn`,
-`ec.europa.eu` and `comtradeapi.un.org` (#564, #600, #602, #595, #612,
+`ec.europa.eu`, `comtradeapi.un.org` and `www.watchwater.tn` (#564, #600, #602, #595, #612, #606,
 [ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). The list is
 kept apart so that neither side can lead to the other: an address in a portal's metadata still
 cannot send a program to a ministry's website, and a link on a ministry's page cannot send the

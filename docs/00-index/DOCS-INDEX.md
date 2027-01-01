@@ -82,6 +82,8 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`MCP-14-ins-tn-14.md`](../02-server-specs/MCP-14-ins-tn-14.md) | The statistics institute's own site: foreign trade by product and country, the files of the census of 2024 and of the household survey. |
 | [`MCP-15-bct-gov-tn-15.md`](../02-server-specs/MCP-15-bct-gov-tn-15.md) | The Central Bank's tables: exchange and interest rates, external payments, external debt, and how the export is read. |
 | [`MCP-16-marchespublics-gov-tn-16.md`](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md) | Public tenders and their results: what is given, and why a person who won is not named. |
+| [`MCP-17-watchwater-tn-17.md`](../02-server-specs/MCP-17-watchwater-tn-17.md) | Water cuts that citizens reported, month by month: what the figures count and what they do not. |
+| [`MCP-18-isie-tn-18.md`](../02-server-specs/MCP-18-isie-tn-18.md) | Election results: which reports exist, and why no program reads them. |
 | [`MCP-19-humanitarian-data-exchange-19.md`](../02-server-specs/MCP-19-humanitarian-data-exchange-19.md) | The Tunisian datasets of the Humanitarian Data Exchange: what is read, how it differs from the government's catalogues, what is left out. |
 | [`MCP-20-partner-trade-records-20.md`](../02-server-specs/MCP-20-partner-trade-records-20.md) | What Eurostat and UN Comtrade recorded of the trade with Tunisia, and how the records are kept apart. |
 | [`DATA-MODEL-REFERENCE.md`](../04-ops-reference/DATA-MODEL-REFERENCE.md) | The data shapes the portals return and the domain models built from them. |

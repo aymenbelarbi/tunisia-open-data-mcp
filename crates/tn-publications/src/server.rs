@@ -35,7 +35,7 @@ use super::table::{
 use super::trade::{
     self, Flow, NotKnown, PartnerAsked, PartnerLines, Records, TradeLine, TradeNames, TradeYear,
 };
-use super::workbook;
+use super::{water, workbook};
 use tn_html_crawl::CrawlError;
 
 /// The program's name.
@@ -54,7 +54,8 @@ of a day, a month and a season at each station and in each region, for most days
 From the Central Bank, `bct/...`: exchange rates, interest rates, external payments and currency \
 reserves, external debt. From the national procurement portal: calls for tenders and their results \
 since 2010. From the statistics institute, `ins/...`: foreign trade by product and country since \
-2020, the census of 2024 and the household survey of 2021.
+2020, the census of 2024 and the household survey of 2021. Not official: `watchwater/monthly-alerts`, \
+the water cuts that citizens reported to an association.
 
 `list_publications` says what each holds. `read_publication_table` reads one: a yearly series, by \
 default its five latest years, or one `table` of the report of a month, by default the newest. \
@@ -104,6 +105,9 @@ A `bct/...` table takes a day, a month or a year as `issue`, or `first_year`. A 
 no rate: the one before it is given, and the answer says so. `bct/external-payments` counts from \
 January, like the budget. `bct/external-debt` is the whole country's debt abroad, companies included; \
 the State's own is in `finances/...`.
+
+`watchwater/monthly-alerts` is read with `read_publication_text`; `issue` is a month, or a year such \
+as `2025` for its summary. Say that these are reports by citizens, not measurements.
 
 `search_public_procurement` finds tenders and results by words, in French or Arabic, and by date. The \
 amount and the firm stand on one award's page: pass `award`. Do not add awards up: the list has no \
@@ -390,8 +394,8 @@ pub struct ReadTextArgs {
     #[schemars(transform = text_ids)]
     pub publication: String,
     /// Which document: a year such as `2027` for a finance law, `2021-amending` for the law that
-    /// amended it, `2025` for an energy balance and `2025-report` for the report on it; a month
-    /// such as `2024-12` for the others. For the census and the survey, the name of a file or words
+    /// amended it, `2025` for an energy balance and `2025-report` for the report on it, or for the
+    /// water alerts of a year; a month such as `2024-12` for the others. For the census and the survey, the name of a file or words
     /// of its title: `taux analphabetisme`. Omitted, the newest is read.
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
@@ -990,7 +994,8 @@ impl PublicationsMcpServer {
                         Kind::Bulletin
                         | Kind::DebtBrochure
                         | Kind::EnergyReport
-                        | Kind::MarketPrices => HowOften::Monthly,
+                        | Kind::MarketPrices
+                        | Kind::WaterAlerts => HowOften::Monthly,
                         Kind::DailyRainfall => HowOften::Daily,
                     },
                 },
@@ -1031,7 +1036,7 @@ impl PublicationsMcpServer {
         ),
         description = "Lists the documents of a publication, the latest first: monthly \
             bulletins, finance laws, half-yearly reports, debt brochures, energy reports, energy \
-            balances, months of food prices, days of rainfall or the files of the census, each with its period, its title and \
+            balances, months of food prices, days of rainfall, months of reported water cuts or the files of the census, each with its period, its title and \
             its file. To read one you can name, call the reading tool with `issue` at once. The \
             finance ministry has no search, so `year` reads its whole list, which can take half a \
             minute the first time. Rainfall is listed one year at a time."
@@ -1394,7 +1399,8 @@ impl PublicationsMcpServer {
         ),
         description = "Returns the text of a few pages of a finance law, a half-yearly budget \
             report, a debt brochure, a monthly budget or energy report, a yearly energy balance or \
-            a daily rainfall report, page by page as the file has it, or of a workbook of the census or \
+            a daily rainfall report, page by page as the file has it, of a month's post on the water cuts that \
+            citizens reported, or of a workbook of the census or \
             the household survey, sheet by sheet with its row numbers. Give `issue`, such as `2027` for \
             the finance law of 2027, `2026-10` for energy to the end of October 2026 or `2026-12-25` \
             for the rain reported that day; without it the newest document is read. `find` returns only the pages with your words. For figures, \
@@ -1961,6 +1967,7 @@ impl PublicationsMcpServer {
         ))?;
         let client = self.client(publication)?.clone();
         let url = issue.url.clone();
+        let is_post = publication.kind() == Some(Kind::WaterAlerts);
         tn_mcp_common::progress::phase("downloading and reading the document");
         let text = self
             .documents
@@ -1972,6 +1979,14 @@ impl PublicationsMcpServer {
                     held.holding(bytes.len());
                     let file_at = tn_mcp_security::redact_url(&url);
                     let format = workbook::format_of(&url);
+                    if is_post {
+                        return tn_mcp_common::off_the_workers("reading the post", move || {
+                            let _held = held;
+                            water::read_post(&String::from_utf8_lossy(&bytes))
+                                .map_err(|e| failure(&e))
+                        })
+                        .await;
+                    }
                     tn_mcp_common::off_the_workers("reading the document", move || {
                         let _held = held;
                         let limits = IngestLimits::default();
@@ -3113,6 +3128,11 @@ impl Asked {
                 | Kind::MarketPrices => {
                     format!("`issue` is a month such as `2025-11`, not `{issue}`.")
                 }
+                Kind::WaterAlerts => {
+                    format!(
+                        "`issue` is a month such as `2026-11`, or a year such as `2025`, not `{issue}`."
+                    )
+                }
                 Kind::DailyRainfall => format!(
                     "`issue` is a day such as `2026-12-25`, not `{issue}`. \
                      `list_publication_issues` with `year` lists the days of a year that have a \
@@ -3128,6 +3148,8 @@ impl Asked {
             })
         };
         let last = match kind {
+            // Its post on a whole year is not that of December.
+            Kind::WaterAlerts if year(issue).is_some() => year(issue),
             Kind::FinanceLaw => year(issue.strip_suffix("-amending").unwrap_or(issue)),
             Kind::EnergyBalance => match issue.strip_suffix("-report") {
                 Some(of) => year(of),
@@ -3139,7 +3161,8 @@ impl Asked {
             | Kind::HalfYearReport
             | Kind::DebtBrochure
             | Kind::EnergyReport
-            | Kind::MarketPrices => {
+            | Kind::MarketPrices
+            | Kind::WaterAlerts => {
                 let end = tn_mcp_common::date::read_date(issue)
                     .map_err(|_| wrong())?
                     .end();

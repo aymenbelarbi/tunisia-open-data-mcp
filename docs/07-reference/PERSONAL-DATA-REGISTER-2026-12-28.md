@@ -36,7 +36,7 @@ author's e-mail address (*no personal data* for those fields). Records carry ide
 address: *organisational contact*. The exchange marks files of records of persons `microdata`. None of the
 1,082 is marked, and the servers refuse to open one that is. The content of the files: *unknown*.
 
-## Addition of 2027-01-01: Central Bank, procurement, statistics institute, Eurostat, UN Comtrade
+## Addition of 2027-01-01: Central Bank, procurement, statistics institute, Eurostat, UN Comtrade, water observatory
 
 | Where | Class | What it is |
 |---|---|---|
@@ -46,6 +46,8 @@ address: *organisational contact*. The exchange marks files of records of person
 | Trade files of the institute, answers of Eurostat and UN Comtrade | no personal data | product, country, month, amounts |
 | Workbooks of the census and the survey | *unknown* | none was opened. Their titles are tables of counts |
 | Archives of the census and the survey | *unknown*, answers of households by their titles | not opened, and the program does not read them |
+| Monthly posts of the water observatory | no personal data | counts by governorate. The line with the account that wrote a post is left out |
+| The observatory's register of reports | natural persons | the words each person wrote and the place they marked. The program never asks for it, and nothing of it is kept here |
 
 ## What follows for the design
 

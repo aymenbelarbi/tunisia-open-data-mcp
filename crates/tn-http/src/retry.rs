@@ -251,6 +251,10 @@ const DEFAULT_BUDGET_CONSIDERED: &[(&str, &str)] = &[
         "every request answered in under two seconds on 2027-01-01.",
     ),
     (
+        "www.watchwater.tn",
+        "every request of some 170 answered on 2027-01-01.",
+    ),
+    (
         "comtradeapi.un.org",
         "its one refusal is HTTP 403 when the questions of an address are used up, which is not \
          retried: its message says when to ask again.",

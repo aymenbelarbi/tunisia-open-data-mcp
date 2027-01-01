@@ -2130,18 +2130,18 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 49780,
+          "response_bytes": 51876,
           "rows_read": null,
-          "rows_returned": 31,
+          "rows_returned": 32,
           "upstream_requests": 0
         },
         "repeat_on_same_server": {
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 49780,
+          "response_bytes": 51876,
           "rows_read": null,
-          "rows_returned": 31,
+          "rows_returned": 32,
           "upstream_requests": 0
         }
       },
@@ -2183,18 +2183,18 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 50316,
+          "response_bytes": 52412,
           "rows_read": null,
-          "rows_returned": 31,
+          "rows_returned": 32,
           "upstream_requests": 0
         },
         "repeat_on_same_server": {
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 50316,
+          "response_bytes": 52412,
           "rows_read": null,
-          "rows_returned": 31,
+          "rows_returned": 32,
           "upstream_requests": 0
         }
       },
@@ -3522,18 +3522,18 @@
     {
       "counts": {
         "bytes_down": 78924,
-        "response_bytes": 66832,
+        "response_bytes": 68928,
         "rows_read": 18,
-        "rows_returned": 49,
+        "rows_returned": 50,
         "steps": [
           {
             "counts": {
               "bytes_down": 0,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 49780,
+              "response_bytes": 51876,
               "rows_read": null,
-              "rows_returned": 31,
+              "rows_returned": 32,
               "upstream_requests": 0
             },
             "tool": "list_publications"
@@ -3579,18 +3579,18 @@
     {
       "counts": {
         "bytes_down": 78924,
-        "response_bytes": 67904,
+        "response_bytes": 70000,
         "rows_read": 18,
-        "rows_returned": 49,
+        "rows_returned": 50,
         "steps": [
           {
             "counts": {
               "bytes_down": 0,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 50316,
+              "response_bytes": 52412,
               "rows_read": null,
-              "rows_returned": 31,
+              "rows_returned": 32,
               "upstream_requests": 0
             },
             "tool": "list_publications"

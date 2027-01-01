@@ -18,7 +18,7 @@ The rule: no spec may state a base URL that is not listed as verified here.
 - [Transport security per host](#transport-security-per-host)
 - [Maintainer note](#maintainer-note)
 
-![Five server programs cover the seven portals and the own sites of eight publishers. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, and what Eurostat and UN Comtrade recorded of Tunisia's trade. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of nine publishers. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Verified CKAN bases
 
@@ -280,7 +280,7 @@ The shared client may reach these three hosts since #564, over HTTPS only and at
 second: the finance ministry through the TunTrust anchor, the two others through the ordinary store.
 A request may take 60 seconds, and 120 on the energy site.
 
-### Central Bank, procurement, statistics institute, Eurostat, UN Comtrade
+### Central Bank, procurement, statistics institute, Eurostat, UN Comtrade, water observatory
 
 Read by `tn-publications-mcp` since 1.9.0. Verified on 2027-01-01, the first three from Tunis only
 ([RECON-2027-01-01](../07-reference/RECON-2027-01-01.md#3-the-central-bank-wwwbctgovtn)).
@@ -294,12 +294,13 @@ https://www.ins.tn/sites/default/files-ftp3/files/commerce_exterieur/data/commer
 https://www.ins.tn/enquetes/<page of the census or the survey>
 https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?…
 https://comtradeapi.un.org/public/v1/preview/C/<A or M>/HS?…
+https://www.watchwater.tn/fr/blog/publications/?page=<n>     and the posts it links
 ```
 
 One request a second to each, over HTTPS. The procurement site goes through the TunTrust anchor, the others through the ordinary
 store. A request to the institute may take 120 seconds, because a year of trade weighs 10 MB. The full parameters are in
 [MCP-14](../02-server-specs/MCP-14-ins-tn-14.md#2-base-urls-and-files) to
-[MCP-16](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md#2-base-urls-and-endpoint) and
+[MCP-17](../02-server-specs/MCP-17-watchwater-tn-17.md#2-base-urls-and-pages) and
 [MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md#2-base-urls-and-endpoints).
 
 ### Register: `registre.data.gov.tn`

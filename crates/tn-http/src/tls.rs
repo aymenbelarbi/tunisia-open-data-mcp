@@ -855,6 +855,11 @@ mod tests {
             TlsProfile::Standard,
             "live 2027-01-01: ordinary chain",
         ),
+        (
+            "www.watchwater.tn",
+            TlsProfile::Standard,
+            "live 2027-01-01, from Tunis and from abroad: Let's Encrypt, ordinary chain",
+        ),
     ];
 
     #[test]
@@ -988,6 +993,7 @@ mod tests {
             "www.ins.tn",
             "ec.europa.eu",
             "comtradeapi.un.org",
+            "www.watchwater.tn",
         ] {
             assert!(
                 would_downgrade("http", host, TlsProfile::Standard),

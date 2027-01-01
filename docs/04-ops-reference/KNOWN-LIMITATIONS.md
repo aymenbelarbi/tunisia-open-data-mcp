@@ -740,6 +740,21 @@ The counts are in
 - **The raw answers of households** (`.rar`) are listed and not read.
 - **The employment survey** is published as archives only and is not listed.
 
+### Water cuts: what citizens reported, not what happened
+
+`watchwater/monthly-alerts` is the word of an association, not of the water company or a ministry.
+
+- **A cut that nobody reported is not in the figures.** They do not say how long a cut lasted or how many people it touched.
+- **The smallest area is the governorate,** and a post names only those with the most alerts.
+- **Four months have no post:** November 2021, December 2022, March 2023 and July 2023.
+- **February to May 2022 have their figures in a picture,** which is not read.
+- **The first line of some posts names the wrong month.** The title is right.
+
+### Election results are not read
+
+The elections authority asks automated programs to leave its files alone. A person can open the reports
+([list](../02-server-specs/MCP-18-isie-tn-18.md#2-base-urls-and-files)).
+
 ### Three CKAN versions, two of which do not report their version
 
 The portals run 2.11.7 (openculture), 2.9.7 (data.gov.tn) and 2.10.4 (agridata).
@@ -785,7 +800,7 @@ sites are closed to foreign networks, and the reason is not known.
 
 ### Certificates of the publishers of files, and when they expire
 
-Read on 2026-12-28, and the last five on 2027-01-01. No program accepts an expired certificate, so from its date a site that was not
+Read on 2026-12-28, and the last six on 2027-01-01. No program accepts an expired certificate, so from its date a site that was not
 renewed answers `portal_unavailable` with that reason.
 
 | Site | Issued by | Valid until |
@@ -798,6 +813,7 @@ renewed answers `portal_unavailable` with that reason.
 | `www.ins.tn` | Sectigo | 2027-04-30 |
 | `ec.europa.eu` | GlobalSign | 2027-02-15 |
 | `comtradeapi.un.org` | DigiCert, GeoTrust | 2027-05-30 |
+| `www.watchwater.tn` | Let's Encrypt | 2027-02-01 |
 
 ### MCP-02 agridata — expired certificate since 2026-12-26
 

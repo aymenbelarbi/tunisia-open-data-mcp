@@ -853,6 +853,9 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   `issue`. `list_publication_issues` and `read_publication_text` accept the census and the household survey, whose `issue` is the name of a
   file. `how_often` can be `quarterly` and `once`, and an issue has an optional field, `not_read`. Nothing that was accepted before is
   refused. The list of `tn-publications-mcp` goes from 27,689 to 39,311 bytes, and its budget to 39,400. The other programs' lists are unchanged.
+- 2027-01-01, #606: `list_publication_issues` and `read_publication_text` accept `watchwater/monthly-alerts`, whose `issue` is a month or a
+  year. `source.terms.publisher_kind` is `citizen_reports` for it, a value that was defined and not used before. Nothing else changes.
+  The list goes from 39,311 to 39,536 bytes, and its budget to 39,650.
 
 ## Paging
 

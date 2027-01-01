@@ -40,6 +40,8 @@ The repository must contain these spec files in `docs/02-server-specs/`:
 - `MCP-14-ins-tn-14.md`
 - `MCP-15-bct-gov-tn-15.md`
 - `MCP-16-marchespublics-gov-tn-16.md`
+- `MCP-17-watchwater-tn-17.md`
+- `MCP-18-isie-tn-18.md`
 - `MCP-19-humanitarian-data-exchange-19.md`
 - `MCP-20-partner-trade-records-20.md`
 

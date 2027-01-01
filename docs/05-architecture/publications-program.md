@@ -5,8 +5,8 @@ their own sites. It is for the person who changes or reviews it. **It reads the 
 ministry**, with its six yearly workbooks, its monthly bulletins, and the text of its laws, reports and debt
 brochures, **the energy ministry**, with its monthly reports, as text and as ten tables, and its yearly balances, **and the
 agriculture observatory**, with its monthly wholesale prices and its daily rainfall reports, as tables and as text. Since 2027-01-01 it also
-reads **the Central Bank**, **the procurement portal**, **the statistics institute's own site**, and what **Eurostat** and **UN
-Comtrade** recorded of the trade with Tunisia. All eight tools exist. What is planned is marked so;
+reads **the Central Bank**, **the procurement portal**, **the statistics institute's own site**, what **Eurostat** and **UN
+Comtrade** recorded of the trade with Tunisia, and **the water observatory**'s posts on what citizens reported. All eight tools exist. What is planned is marked so;
 [roadmap #551](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/551) gives the order of
 work. Why it is one program is decided in
 [ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md), and which sources it may read in
@@ -158,6 +158,7 @@ On an empty cache, from the measurements of 2026-12-27 and 2026-12-28:
 | Lines of trade from the institute | 1 to 3 | the file of the year, and the two lists of names, which are kept |
 | Lines of trade from Eurostat or UN Comtrade | 1 | the source picks them |
 | A file of the census or the survey | 2 | the page and the file |
+| The water alerts of a month | 2 to 30 | the observatory's list has 29 pages of six posts and no search; the newest month is on the first |
 | The rainfall reports of one year | 2 to 4 | the search takes a year, a hundred reports a page |
 
 ## When something goes wrong

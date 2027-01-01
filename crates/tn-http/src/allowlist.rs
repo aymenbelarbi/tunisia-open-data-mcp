@@ -130,6 +130,8 @@ pub(crate) const PUBLISHER_HOSTS: &[&str] = &[
     // Not Tunisian: what partner countries recorded of their trade with Tunisia (ADR-0027).
     "ec.europa.eu",
     "comtradeapi.un.org",
+    // An association's site, with what citizens reported (ADR-0024).
+    "www.watchwater.tn",
 ];
 
 /// Every host any program of this project may contact.
@@ -426,6 +428,7 @@ mod tests {
                 "www.ins.tn",
                 "ec.europa.eu",
                 "comtradeapi.un.org",
+                "www.watchwater.tn",
             ]
         );
         // The procurement site is both: portals link files on it.

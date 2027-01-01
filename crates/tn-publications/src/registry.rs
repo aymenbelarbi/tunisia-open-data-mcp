@@ -241,6 +241,13 @@ const AWARDS_NOTE: &str = "Amounts stand on the page of each award, not in the l
 /// The first year of both databases in the harmonised system.
 const PARTNERS_SINCE: u16 = 1988;
 
+/// Said with every answer of the water observatory: its figures are counted from reports.
+const ALERTS_NOTE: &str = "These figures count what citizens reported on the observatory's site. They are \
+    not a measurement of the network: a cut that nobody reported is not in them, and a governorate with \
+    many alerts can be one where more people know the site. Say so with any figure. The title names the \
+    month; the first line of some posts names another. In 2022 the figures of February to May stand in a \
+    picture, which is not read.";
+
 const FILES_NOTE: &str = "Each file is a workbook or a leaflet on one subject. A page of text is a part of a \
     sheet: the number before each row is the row's own in the sheet, and the rows above the figures \
     stand on every page. Names of places are the institute's. Say which file and sheet a figure is from.";
@@ -936,6 +943,27 @@ pub(crate) const PUBLICATIONS: &[Publication] = &[
                 الأمم المتحدة الشريك التجارة الواردات الصادرات الدولار العالم",
         known_faults: &[],
         note: Some(PARTNER_NOTE),
+        withheld: None,
+    },
+    Publication {
+        id: "watchwater/monthly-alerts",
+        publisher: Publisher::WaterObservatory,
+        title: "Water cuts and other water problems that citizens reported, by month",
+        title_fr: "Carte de la soif",
+        holds: "How many alerts an association received in the month from citizens: cuts and \
+                disturbances, leaks, water of bad quality and protests, with the governorates that had \
+                the most. Also one post for each whole year from 2020. Not official figures.",
+        unit: "as the text states",
+        first_year: 2021,
+        page: "fr/blog/publications/",
+        source: Source::Texts(Kind::WaterAlerts),
+        words: "water cut cuts outage shortage thirst map alerts alert reported citizens leak leaks \
+                quality protest protests governorate drinking tap \
+                carte de la soif coupure coupures eau potable perturbation pénurie fuite fuites qualité \
+                signalement signalements alerte alertes citoyennes mouvements protestation robinet \
+                خريطة العطش انقطاع انقطاعات الماء مياه الشرب اضطراب تسربات جودة تبليغ احتجاج احتجاجات",
+        known_faults: &[],
+        note: Some(ALERTS_NOTE),
         withheld: None,
     },
 ];

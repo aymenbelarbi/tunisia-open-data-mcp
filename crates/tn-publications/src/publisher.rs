@@ -13,7 +13,7 @@ use super::onagri;
 use super::procurement::{self, Award, Lines, List};
 use super::table::Series;
 use super::trade::{self, PartnerAsked, PartnerLines, Records, TradeNames, TradeYear};
-use super::workbook;
+use super::{water, workbook};
 
 /// A public body that puts files on its own site.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,11 +35,13 @@ pub enum Publisher {
     Eurostat,
     /// The United Nations' trade database, for the same of other countries.
     Comtrade,
+    /// The water observatory of the association Nomad 08, which collects citizens' reports (ADR-0024).
+    WaterObservatory,
 }
 
 impl Publisher {
     /// Every one of them.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Finances,
         Self::Energy,
         Self::Agriculture,
@@ -48,6 +50,7 @@ impl Publisher {
         Self::Statistics,
         Self::Eurostat,
         Self::Comtrade,
+        Self::WaterObservatory,
     ];
 
     /// The host, for the allowlist and the terms register.
@@ -62,6 +65,7 @@ impl Publisher {
             Self::Statistics => "www.ins.tn",
             Self::Eurostat => "ec.europa.eu",
             Self::Comtrade => "comtradeapi.un.org",
+            Self::WaterObservatory => "www.watchwater.tn",
         }
     }
 
@@ -77,6 +81,7 @@ impl Publisher {
             Self::Statistics => "https://www.ins.tn/",
             Self::Eurostat => "https://ec.europa.eu/",
             Self::Comtrade => "https://comtradeapi.un.org/",
+            Self::WaterObservatory => "https://www.watchwater.tn/",
         }
     }
 
@@ -93,6 +98,7 @@ impl Publisher {
             Self::Statistics => "ins",
             Self::Eurostat => "eurostat",
             Self::Comtrade => "comtrade",
+            Self::WaterObservatory => "watchwater",
         }
     }
 
@@ -107,6 +113,7 @@ impl Publisher {
             Self::Statistics => "the statistics institute's page",
             Self::Eurostat => "Eurostat's answer",
             Self::Comtrade => "UN Comtrade's answer",
+            Self::WaterObservatory => "the water observatory's page",
         }
     }
 }
@@ -123,6 +130,7 @@ impl std::fmt::Display for Publisher {
             Self::Statistics => "Institut National de la Statistique",
             Self::Eurostat => "Eurostat",
             Self::Comtrade => "UN Comtrade",
+            Self::WaterObservatory => "Observatoire Tunisien de l'Eau",
         })
     }
 }
@@ -272,16 +280,24 @@ impl PublisherClient {
     /// As [`read_list`]: a page that holds fewer documents than it must has changed.
     pub async fn list(&self, first: &Url, number: usize) -> Result<ListPage, CrawlError> {
         let mut page = first.clone();
-        // The observatory counts its pages from 1.
+        // Both observatories count their pages from 1.
         let shown = match self.publisher {
-            Publisher::Agriculture => Some(number + 1),
+            Publisher::Agriculture | Publisher::WaterObservatory => Some(number + 1),
             _ => Some(number).filter(|number| *number > 0),
         };
         if let Some(shown) = shown {
             page.query_pairs_mut()
                 .append_pair("page", &shown.to_string());
         }
-        let html = self.html(&page).await?;
+        let html = match self.html(&page).await {
+            // Its list does not say where it ends: the page after a full last one is not there.
+            Err(CrawlError::Http(tn_http::HttpError::UpstreamClientError {
+                status: 404, ..
+            })) if self.publisher == Publisher::WaterObservatory && number > 0 => {
+                return Ok(water::past_the_end(number));
+            }
+            html => html?,
+        };
         let publisher = self.publisher;
         let mut read =
             tn_mcp_common::off_the_workers_keeping("parsing the publisher's list", move || {
@@ -290,6 +306,7 @@ impl PublisherClient {
                     Publisher::Energy => energy::read_page(&html, &page),
                     Publisher::Agriculture => onagri::read_list(&html, &page, number),
                     Publisher::Statistics => workbook::read_page(&html, &page),
+                    Publisher::WaterObservatory => water::read_list(&html, &page, number),
                     _ => Err(CrawlError::InvalidArgument {
                         what: "this publisher has no list of documents".to_owned(),
                     }),

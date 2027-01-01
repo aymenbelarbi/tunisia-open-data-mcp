@@ -490,6 +490,19 @@ The assistant lists them with `list_publication_issues` and reads one with `read
   rows as text, without an explanation of the columns.
 - **The answers of single households** exist as archives. The program lists them and does not open them.
 
+## Water cuts that citizens reported
+
+An association, Nomad 08, collects reports of water cuts and counts them each month, in every release from version 1.9.0.
+
+> How many water cuts did people report in November 2026, and where?
+
+The assistant reads the month with `read_publication_text`: 141 alerts, 121 of them cuts or disturbances, with Médenine first
+at 26.
+
+- **These are reports, not measurements.** The answer says so each time. A region can have many because more people there
+  know the site.
+- **Ask for a year** to get its own summary: 3,064 alerts in 2025.
+
 ## What international organisations publish about Tunisia
 
 The Humanitarian Data Exchange holds 161 datasets on Tunisia (counted on 2027-01-01), from UN agencies, the
