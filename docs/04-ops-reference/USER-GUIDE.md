@@ -1,16 +1,17 @@
 # User guide
 
-This guide is for you if you have installed a server and want to understand what it does
-with your question. It explains what MCP is, why the servers read files, and follows one
-question from start to finish; it ends with how to cite what you found. To install a server
-and connect it, follow the steps in the [README](../../README.md). For each tool's arguments
-and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
+For you if you have installed a server and want to know what it does with your question. To install one, follow the
+[README](../../README.md). Each tool's arguments, and what every answer carries, are in
+[`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
+
+![A use-case diagram. A person asks an assistant, and the assistant uses the programs of this project for six things: find a dataset, read a file or a table, get the figure of a year, a month or a day, ask both sides about the same trade, look for a public tender, and cite the source of an answer. The programs only read.](../assets/diagrams/use-cases.svg)
 
 ## Contents
 
 - [What MCP is](#what-mcp-is)
 - [Why these servers read files](#why-these-servers-read-files)
 - [A worked example](#a-worked-example)
+- [Which program answers which question](#which-program-answers-which-question)
 - [Energy figures](#energy-figures)
 - [Food prices at the wholesale market](#food-prices-at-the-wholesale-market)
 - [Rain, day by day](#rain-day-by-day)
@@ -26,35 +27,24 @@ and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
 
 ## What MCP is
 
-An AI assistant on its own can only use what it was trained on: it cannot look anything up.
-MCP, the Model Context Protocol, is an open standard for plugging tools into an assistant so
-that it can. An **MCP server** is one of the things you plug in. This repository is a set of
-MCP servers for Tunisian government data.
+An AI assistant on its own can only use what it was trained on. MCP, the Model Context Protocol, is an open standard for
+plugging tools into an assistant so that it can look things up. An **MCP server** is one of the things you plug in. This
+repository is a set of MCP servers for Tunisian public data.
 
-The server runs on your own computer. Your assistant starts the program and talks to it over
-a pipe. The project runs no service, and the program sends nothing to its authors. It runs
-with your own rights, like any program you install, whether you installed it from an
-archive, built it, or opened a one-file bundle ([`BUNDLES.md`](BUNDLES.md)).
-
-You need no account and no API key. Every portal the servers read is public.
-
-The server cannot change or delete government data. The code contains no write operation,
-so there is none for a setting to turn on.
+| Question | Answer |
+|---|---|
+| Where does it run? | On your own computer, with your own rights, like any program you install. Your assistant starts it and talks to it over a pipe ([bundles](BUNDLES.md)) |
+| Who sees what you ask? | The project runs no service, and the program sends nothing to its authors |
+| What does it need? | No account and no API key: every portal it reads is public |
+| Can it change government data? | No. The code contains no write operation |
 
 ### How a question becomes an answer
 
 ![You ask a question in your language. The assistant calls search on the server. The server asks the portal and gives back the datasets with their source. The assistant calls query_table, the server reads the rows, and the assistant answers you with the figure, its source and its date.](../assets/diagrams/question-to-answer.svg)
 
-You type a question. Your assistant decides which tool can answer it and calls the program.
-The program asks the government portal, puts what comes back into one shape, and returns it
-with the source, the terms the source states and any caveats. Your assistant writes the
-answer from that.
-
-The assistant and the program talk over a pipe on your machine (MCP over stdio). The program
-reaches the portal over HTTPS, or over plain HTTP for the two portals that have no HTTPS.
-
-The assistant does not make up the figures. It asks the program, and the program asks the
-portal. If the portal is down, the answer says the portal is down.
+The assistant does not make up the figures: it asks the program, and the program asks the portal, over HTTPS or over
+plain HTTP for the two portals that have no HTTPS. What comes back has one shape, with the source, the terms the source
+states and any caveats. If the portal is down, the answer says so.
 
 ### Where to learn more about MCP
 
@@ -76,31 +66,28 @@ Which clients have been tested, and what each needs, is in
 
 ## Why these servers read files
 
-CKAN, the software behind four of the portals, has a "DataStore" that makes a resource's
-rows queryable like a database table. Most Tunisian resources are not in it: on the national
-catalog, 215 of 5,241 resources were (4.1%, every resource counted on 2026-12-21). The rest
-are files, mostly XLSX, CSV, XLS and PDF. The breakdown is in
-[`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md#most-of-the-national-catalog-is-not-row-queryable).
+![One bar for the 5,241 resources of the national catalogue on 21 December 2026. 215 of them, 4.1 percent, can be queried as rows. The other 5,026 are files that have to be downloaded and read.](../assets/diagrams/national-rows-share.svg)
 
-A server that only queried the DataStore would answer "no data" for the rest, which is
-false. So `read_tabular_resource` downloads the file and parses it, and `read_pdf_resource`
-extracts a PDF's text. You see three consequences in the answers:
+CKAN, the software behind four of the portals, has a "DataStore" that makes a resource's rows queryable like a database
+table. On the national catalog, 215 of 5,241 resources were in it (4.1%, every resource counted on 2026-12-21). The rest
+are files, mostly XLSX, CSV, XLS and PDF
+([breakdown](KNOWN-LIMITATIONS.md#most-of-the-national-catalog-is-not-row-queryable)). So `read_tabular_resource`
+downloads the file and parses it, and `read_pdf_resource` extracts a PDF's text.
 
-- Column types are inferred from the data, because nothing upstream declares them.
-- When the header row cannot be identified with confidence, the answer carries an
-  `uncertain_header` caveat.
-- Files are capped in size and rows, and a cut is always reported.
+| What you see | Why |
+|---|---|
+| Column types are inferred | nothing upstream declares them |
+| An `uncertain_header` caveat | the header row could not be identified with confidence |
+| A cut is always reported | files are capped in size and rows |
 
 ## A worked example
 
-This is the path the servers exist for: find a dataset, learn that its rows are not
-queryable, and read the spreadsheet anyway.
+![A sequence. You ask for datasets about archaeological sites. The assistant searches, and the national catalogue returns three datasets whose rows cannot be queried. The assistant reads the description of one and learns that its file is on the culture portal. It asks for the file, the program downloads it from the culture portal, reads 190 rows and five columns, and the assistant answers you with the source.](../assets/diagrams/worked-example.svg)
 
-The session was run against the live portals on 2026-08-03 with `tn-opendata-mcp`, and this
-is a record of that day. Responses are shortened where marked; nothing is invented. The
-portals' data may have changed since, and answers carry more fields today:
-[what has been added](#what-answers-carry-today-that-this-record-does-not-show) is listed
-after the example.
+This is the path the servers exist for: find a dataset, learn that its rows are not queryable, and read the spreadsheet
+anyway. The session was run against the live portals on 2026-08-03 with `tn-opendata-mcp`. Responses are shortened where
+marked; nothing is invented. The data may have changed since, and answers carry
+[more fields today](#what-answers-carry-today-that-this-record-does-not-show).
 
 ### Step 1: you ask
 
@@ -267,27 +254,38 @@ do not merge the two, so you can see that they are two records.
 
 ### What answers carry today that this record does not show
 
-The fields above are still returned. Since 2026-08-03 answers also carry:
+| On | You also get |
+|---|---|
+| every answer | `source.url`, the call or file it came from, and `source.terms`, what the source states about producer, licence, period covered and update frequency |
+| every dataset and resource | `portal` and `page_url` |
+| every search hit | its own `terms` |
+| the place listings | `map_validated_at` and `next_offset` |
+| a dataset the national catalog copied from another portal | a `partial_coverage` caveat that names the original |
+| values this software merged, calculated or transformed | `field_classes`, which names those fields |
 
-- `source.url`, the call or the file the answer came from, and `source.terms`, what the
-  source states about producer and licence;
-- on every dataset and resource, `portal` and `page_url`; on every search hit, its own
-  `terms`;
-- on the place listings, `map_validated_at` and `next_offset`;
-- on a dataset the national catalog copied from another portal, a `partial_coverage` caveat
-  naming the original;
-- in `source.terms`, the period the dataset covers and its declared update frequency, where
-  the record states them;
-- `field_classes`, on an answer that holds values this software merged, calculated or
-  transformed (the place listings here), naming those fields.
+Each is described in [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md#what-every-result-carries). A current answer is in the
+README, under [How to read an answer](../../README.md#how-to-read-an-answer). To run the session yourself, use
+[`examples/prompts/flagship-path.md`](../../examples/prompts/flagship-path.md) or
+[`examples/cli/`](../../examples/cli/).
 
-Each is described in
-[`TOOL-REFERENCE.md`](TOOL-REFERENCE.md#what-every-result-carries). A current answer is shown
-in the README, under [How to read an answer](../../README.md#how-to-read-an-answer).
+## Which program answers which question
 
-To run the session yourself, use the prompts in
-[`examples/prompts/flagship-path.md`](../../examples/prompts/flagship-path.md) or the
-command-line requests in [`examples/cli/`](../../examples/cli/).
+Ask in any language. The assistant picks the tool and passes the publication.
+
+| You want | Program | In releases from | Reads from |
+|---|---|---|---|
+| Any dataset of the national catalogue, culture, transport, agriculture | `tn-opendata-mcp` | 1.0.0 | anywhere |
+| [Energy this year](#energy-figures), each month and year | `tn-publications-mcp` | 1.7.0 | anywhere |
+| [The budget](#budget-figures), its bulletins and the finance laws | `tn-publications-mcp` | 1.5.0, bulletins and laws 1.6.0 | anywhere |
+| [Food prices](#food-prices-at-the-wholesale-market) and [rain](#rain-day-by-day) | `tn-publications-mcp` | 1.9.0 | anywhere |
+| [Exchange rates, interest, external debt](#exchange-rates-interest-rates-and-the-external-debt) | `tn-publications-mcp` | 1.9.0 | Tunisia |
+| [Trade by product and country](#what-tunisia-sells-and-buys-abroad) | `tn-publications-mcp` | 1.9.0 | Tunisia for the institute's file, anywhere for the partners' records |
+| [Public tenders](#public-tenders) | `tn-publications-mcp` | 1.9.0 | Tunisia |
+| [The census of 2024](#the-census-of-2024) | `tn-publications-mcp` | 1.9.0 | Tunisia |
+| [Reported water cuts](#water-cuts-that-citizens-reported) | `tn-publications-mcp` | 1.9.0 | anywhere |
+| [Datasets of UN agencies and others](#what-international-organisations-publish-about-tunisia) | `tn-opendata-mcp` | 1.9.0 | anywhere |
+
+![Ten Tunisian sites that the programs read were asked. Four answered in Tunis and abroad. Five answered in Tunis and gave no answer to any place abroad that asked, among them the national catalogue and the statistics portal. One, the transport catalogue, answered nowhere.](../assets/diagrams/reach-inside-abroad.svg)
 
 ## Energy figures
 
@@ -324,12 +322,12 @@ This is in the table `electricity`, in GWh. From January to October 2026 the nat
 sun, independent producers 523 and producers for their own use 910, of a national production of 18,936. The other
 tables are `electricity-sales`, `crude-oil`, `gas`, `gas-demand` and `petroleum-products`.
 
-- **The figures run from January to the month of the report.** They are not those of the month alone.
-- **The deficit has two values.** The other, 6,474, leaves out the gas that Algeria hands over as a royalty for
-  its pipeline. Say which one you quote.
-- **The text gives the other tables line by line.** Open the page at the source address before you quote a
-  figure from it.
-- **The site is slow on some days.** If the answer says it did not respond, ask again later.
+| | |
+|---|---|
+| The figures run from January to the month of the report | They are not those of the month alone. |
+| The deficit has two values | The other, 6,474, leaves out the gas that Algeria hands over as a royalty for its pipeline. Say which one you quote. |
+| The text gives the other tables line by line | Open the page at the source address before you quote a figure from it. |
+| The site is slow on some days | If the answer says it did not respond, ask again later. |
 
 > Who uses the most energy in Tunisia: industry, transport or homes?
 
@@ -337,9 +335,11 @@ The energy balance of each year from 2010 to 2025 is there too, with a column fo
 transport used 2,806 thousand tonnes of oil equivalent, industry 1,877 and homes 1,826, of 7,846 in all. The assistant
 passes `publication="energiemines/annual-balance"` and the year as `issue`.
 
-- **Some of it is an estimate,** such as biomass and how much diesel went to farms. The answer says so.
-- **Do not set it beside the monthly report.** The two count the gas of the Algerian pipeline differently.
-- **Older copies exist.** Those of 2015 and 2016 in the national catalogue were corrected since.
+| | |
+|---|---|
+| Some of it is an estimate | Such as biomass and how much diesel went to farms. The answer says so. |
+| Do not set it beside the monthly report | The two count the gas of the Algerian pipeline differently. |
+| Older copies exist | Those of 2015 and 2016 in the national catalogue were corrected since. |
 
 ## Food prices at the wholesale market
 
@@ -357,11 +357,12 @@ thousand millimes are a dinar.
 
 The same answer has every product of the month. Tomatoes (`طماطم`) went from 880 millimes to 682 in July 2026.
 
-- **These are not shop prices.** A shop asks more.
-- **Look at the month.** The newest file on 2026-12-28 was that of July 2026.
-- **The file names products in Arabic only.** The assistant translates them. Ask it for the Arabic name if a figure matters.
-- **Do not put two files side by side.** Each gives a month and the same month a year before; the observatory often
-  changes the older figure. Compare the two years of one file.
+| | |
+|---|---|
+| These are not shop prices | A shop asks more. |
+| Look at the month | The newest file on 2026-12-28 was that of July 2026. |
+| The file names products in Arabic only | The assistant translates them. Ask it for the Arabic name if a figure matters. |
+| Do not put two files side by side | Each gives a month and the same month a year before; the observatory often changes the older figure. Compare the two years of one file. |
 
 ## Rain, day by day
 
@@ -379,16 +380,14 @@ against 170.3 mm usually: 47%.
 Without a day the assistant gets the newest full report. On 2026-12-28 that was the one of 25 December: 60.6 mm in the whole country since 1
 September, 63% of the usual amount.
 
-- **Look at the day.** Most reports of 2026 are short lists of the last 24 hours, without the season. Of the 151, 26 have the full
-  tables, so the newest can be some days old. The answer says which day it is of.
-- **A place may be missing.** The table has some 120 stations, named in Arabic. When none has the name asked for, the assistant gets the list of
-  those there are. A town without a station has no figure, and the next station is not its own.
-- **Some figures of last season are left out,** because the observatory had not brought its averages up to date. The answer says which.
-- **Some names are printed wrong.** Ten short lists of 2026 have `خ` for `ط`: `خبربة` is Tebourba, `طبربة`. The assistant gets the name as the
-  page has it.
-- **A short list may be refused,** when its font hides the names of the stations. None of 2026 is. The assistant then gets the
-  file's address. Ask it to try the days around that one.
-- **Some days have no report.** The answer names the nearest days that have one.
+| | |
+|---|---|
+| Look at the day | Most reports of 2026 are short lists of the last 24 hours, without the season. Of the 151, 26 have the full tables, so the newest can be some days old. The answer says which day it is of. |
+| A place may be missing | The table has some 120 stations, named in Arabic. When none has the name asked for, the assistant gets the list of those there are. A town without a station has no figure, and the next station is not its own. |
+| Some figures of last season are left out | Because the observatory had not brought its averages up to date. The answer says which. |
+| Some names are printed wrong | Ten short lists of 2026 have `خ` for `ط`: `خبربة` is Tebourba, `طبربة`. The assistant gets the name as the page has it. |
+| A short list may be refused | When its font hides the names of the stations. None of 2026 is. The assistant then gets the file's address. Ask it to try the days around that one. |
+| Some days have no report | The answer names the nearest days that have one. |
 
 **Dam levels are not in this program.** The agriculture catalogue has them as `Situation journalière des barrages`, last
 changed on 13 October 2025, and `tn-opendata-mcp` reads that catalogue. Its certificate expired on 26 December 2026, so the
@@ -397,39 +396,38 @@ there is not known.
 
 ## Budget figures
 
-The finance ministry keeps six yearly tables on its own site, and `tn-publications-mcp` reads them:
-deficit and debt ratios, tax revenue, non-tax revenue, borrowing, expenditure and debt service. It
-is in every release from version 1.5.0 and has its own entry. The monthly bulletins and the texts of the laws
-below are in every release from 1.6.0. Ask in any language:
+![A state diagram of the figure for one year. It starts as a plan, in the budget law voted in the December before. An amended law can change it during the year. After the year it becomes a result. The ministry does not say when a result is final, so a citation gives the date it was read.](../assets/diagrams/budget-figure-kinds.svg)
+
+`tn-publications-mcp` reads six yearly tables of the finance ministry: deficit and debt ratios, tax revenue, non-tax
+revenue, borrowing, expenditure and debt service. It is in every release from version 1.5.0 and has its own entry. The
+monthly bulletins and the texts of the laws are in every release from 1.6.0.
 
 > How large was the state budget deficit in 2025, and what does the 2026 budget plan?
 
-The assistant calls `read_publication_table` once. The file read on 2026-12-28 gives, in millions
-of dinars, −10,150.0 for the budget law of 2025, −9,249.06 for its result and −11,365.0 for the
-budget law of 2026.
+The assistant calls `read_publication_table` once. In the file read on 2026-12-28:
 
-Ask which of the three a figure is. A budget law is a plan, an amended law changes it during the
-year, and a result is what happened. The ministry does not say when a result is final, so quote the
-date you read it.
+| Figure | Million dinars |
+|---|--:|
+| Budget law of 2025 | −10,150.0 |
+| Result of 2025 | −9,249.06 |
+| Budget law of 2026 | −11,365.0 |
 
-Each month the ministry also publishes a bulletin. Ask for a month:
+Ask which of the three a figure is. The ministry does not say when a result is final, so quote the date you read it.
 
 > How much tax did the state collect from January to November 2025, and how much a year earlier?
 
-The assistant calls `read_publication_table` with `issue` set to `2025-11` and `table` to `tax-revenue`.
-The figures run from January to the end of the month; the ministry does not print the month alone. They
-are provisional, and the next bulletins correct some of them. Months of 2026 were not published yet on
-2026-12-28. To see which months exist, ask for the list of bulletins.
-
-The text of the finance laws, of the half-yearly budget reports and of the debt brochures can be read too:
+This comes from the monthly bulletin: `issue` is `2025-11` and `table` is `tax-revenue`.
 
 > Que dit l'article 18 de la loi de finances 2027 ?
 
-The assistant calls `read_publication_text` with `issue` set to `2027` and `find` to `الفصل 18`: a finance law is named after the
-year it sets the budget for, although it is voted in the December before. The law is in Arabic, and the
-assistant translates what it quotes. 15 of the 32 laws, most of them before 2018, cannot be read, and the
-answer then gives the address of the file
-([which ones](KNOWN-LIMITATIONS.md#finance-laws-half-yearly-reports-and-debt-brochures-text-only)).
+This comes from the text of the law: `read_publication_text` with `issue` set to `2027` and `find` to `الفصل 18`.
+
+| Keep in mind | |
+|---|---|
+| A bulletin runs from January to the end of its month | The ministry does not print the month alone. The figures are provisional, and the next bulletins correct some |
+| The newest months may be missing | Months of 2026 were not published yet on 2026-12-28. Ask for the list of bulletins |
+| A finance law is named after the year it sets the budget for | It is voted in the December before. It is in Arabic, and the assistant translates what it quotes |
+| 15 of the 32 laws cannot be read | Most are from before 2018. The answer gives the address of the file ([which ones](KNOWN-LIMITATIONS.md#finance-laws-half-yearly-reports-and-debt-brochures-text-only)) |
 
 ## Exchange rates, interest rates and the external debt
 
@@ -445,28 +443,35 @@ answer is 3.31348 dinars.
 
 With `bct/external-payments` and `issue="2026-09"`: 91 days, and 23,679.2 million dinars.
 
-- **A Sunday has no rate.** You get that of the last working day before it, and the answer says so.
-- **External payments count from January** to the month. The reserves are those of the month's last day.
-- **External debt** is that of the State, the banks and the companies together. For the State's alone, ask for the public debt.
+| | |
+|---|---|
+| A Sunday has no rate | You get that of the last working day before it, and the answer says so. |
+| External payments run from January to the month | The reserves are those of the month's last day. |
+| External debt is not the State's alone | It is that of the State, the banks and the companies together. For the State's alone, ask for the public debt. |
 
 ## What Tunisia sells and buys abroad
 
+![Goods leave Tunisia for Spain. Tunisia's statistics institute records them as an export. Spain records them as an import, which Eurostat publishes. UN Comtrade does the same for other countries. The program gives each record with its own unit and says why the two differ. It computes no difference and calls neither record wrong.](../assets/diagrams/trade-two-records.svg)
+
 The tool is `get_foreign_trade`, in every release from version 1.9.0. Ask for one product, one country and a period:
 
-> How much extra virgin olive oil did Tunisia export to Spain in January 2026?
+> How much extra virgin olive oil did Tunisia export to Spain in January 2026? And what did Spain record?
 
-The statistics institute's file has 12,892 tonnes for 145.7 million dinars, at code `150920`. Spain recorded 6,379 tonnes
-for 23.8 million euros in the same month. Ask for both:
+| Who recorded it | Tonnes, January 2026 | Value |
+|---|--:|--:|
+| Tunisia's statistics institute, code `150920` | 12,892 | 145.7 million dinars |
+| Spain | 6,379 | 23.8 million euros |
 
-> And what did Spain record?
-
-- **Neither figure is wrong because the other differs.** A ship that leaves in January can arrive in February, the buyer's
-  value includes freight, and goods can be sold on. Compare a year or more, not a month.
-- **Ask for the code if a product is broad.** The assistant gets the codes that match a French word and asks you which.
-- **Totals are the assistant's own.** The tool gives lines. If you need a sum, ask how many lines it added.
-- **The institute's file is read only from Tunisia.** What other countries recorded can be read from anywhere.
+| Keep in mind | |
+|---|---|
+| Neither figure is wrong because the other differs | A ship that leaves in January can arrive in February, the buyer's value includes freight, and goods can be sold on. Compare a year or more, not a month |
+| A broad product has several codes | The assistant gets those that match a French word and asks you which |
+| Totals are the assistant's own | The tool gives lines. If you need a sum, ask how many lines it added |
+| The institute's file is read only from Tunisia | What other countries recorded can be read from anywhere |
 
 ## Public tenders
+
+![A search with words and dates returns calls for tenders, each with its buyer and last day for offers. The same search on results returns how each tender ended. Asking for one result returns the amounts and the winning company. When the winner is a person, the name is left out and the answer says so.](../assets/diagrams/tender-to-award.svg)
 
 `search_public_procurement` reads the national procurement portal, from a computer in Tunisia, in every release from
 version 1.9.0.
@@ -480,8 +485,10 @@ offers.
 
 The page names ZITOUNA TAKAFUL, for 703,713.02 dinars before tax.
 
-- **The list has no amounts,** so the assistant cannot tell you what a town spent in a year without opening each result.
-- **A person who won is not named.** The answer says that the name was left out, and links the page.
+| | |
+|---|---|
+| The list has no amounts | The assistant cannot tell you what a town spent in a year without opening each result. |
+| A person who won is not named | The answer says that the name was left out, and links the page. |
 
 ## The census of 2024
 
@@ -492,11 +499,14 @@ Tunisia, with version 1.9.0 or later:
 
 The assistant lists them with `list_publication_issues` and reads one with `read_publication_text`.
 
-- **Check the first figures against the file.** This project has not been able to open these workbooks. The assistant gets their
-  rows as text, without an explanation of the columns.
-- **The answers of single households** exist as archives. The program lists them and does not open them.
+| | |
+|---|---|
+| Check the first figures against the file | This project has not been able to open these workbooks. The assistant gets their rows as text, without an explanation of the columns. |
+| The answers of single households are not opened | They exist as archives, and the program lists them. |
 
 ## Water cuts that citizens reported
+
+![Citizens report water cuts on the observatory's site. Their reports go into a register with the text each person wrote and a place on a map. The association publishes a post each month with counts by governorate. The program reads only the posts and labels the figures as citizens' reports. It never asks for the register.](../assets/diagrams/water-posts.svg)
 
 An association, Nomad 08, collects reports of water cuts and counts them each month, in every release from version 1.9.0.
 
@@ -505,9 +515,10 @@ An association, Nomad 08, collects reports of water cuts and counts them each mo
 The assistant reads the month with `read_publication_text`: 141 alerts, 121 of them cuts or disturbances, with Médenine first
 at 26.
 
-- **These are reports, not measurements.** The answer says so each time. A region can have many because more people there
-  know the site.
-- **Ask for a year** to get its own summary: 3,064 alerts in 2025.
+| | |
+|---|---|
+| These are reports, not measurements | The answer says so each time. A region can have many because more people there know the site. |
+| A year has its own summary | Ask for the year: 3,064 alerts in 2025. |
 
 ## What international organisations publish about Tunisia
 
@@ -520,10 +531,11 @@ World Bank, mapping groups and others. Ask for it by name:
 The assistant searches with `portal: "hdx"`, in English, because its texts are in English. It then reads the
 dataset's file. Three things to know:
 
-- **It is not the Tunisian state.** Each dataset names who published it, and the answer says
-  `international_body`. Where a ministry publishes the same subject, ask for both and compare them yourself.
-- **63 of the 161 datasets cover other countries too.** The answer says so. Ask for the rows of Tunisia.
-- **Maps are not read.** You get the address of the file.
+| | |
+|---|---|
+| It is not the Tunisian state | Each dataset names who published it, and the answer says `international_body`. Where a ministry publishes the same subject, ask for both and compare them yourself. |
+| 63 of the 161 datasets cover other countries too | The answer says so. Ask for the rows of Tunisia. |
+| Maps are not read | You get the address of the file. |
 
 ## Comparing Tunisia with other countries
 

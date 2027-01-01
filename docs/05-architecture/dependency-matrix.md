@@ -25,6 +25,26 @@ there are and how many tools each crate serves is in
 
 ## Matrix
 
+Read a row from left to right: a dot means that the crate on the left depends on the one above. Every dot is left of the
+crate's own column, so there is no cycle.
+
+| Depends on → | mcp-security | observability | cache | mcp-common | http | tabular | ckan-client | mcp-remote | html-crawl |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **tn-mcp-security** |  |  |  |  |  |  |  |  |  |
+| **tn-observability** | ● |  |  |  |  |  |  |  |  |
+| **tn-cache** | ● | ● |  |  |  |  |  |  |  |
+| **tn-mcp-common** | ● | ● |  |  |  |  |  |  |  |
+| **tn-http** | ● | ● |  | ● |  |  |  |  |  |
+| **tn-tabular** | ● |  |  | ● |  |  |  |  |  |
+| **tn-ckan-client** | ● |  |  | ● | ● |  |  |  |  |
+| **tn-mcp-remote** |  | ● |  |  | ● |  |  |  |  |
+| **tn-html-crawl** | ● | ● | ● | ● | ● | ● |  |  |  |
+| **tn-ins-client** | ● | ● | ● | ● | ● |  |  |  |  |
+| **tn-ckan-server** | ● | ● | ● | ● | ● | ● | ● | ● |  |
+| **tn-publications** | ● | ● | ● | ● | ● | ● |  |  | ● |
+
+The same edges, with their reasons:
+
 | Crate | Depends on (internal) | Notes |
 |---|---|---|
 | `tn-observability` | `tn-mcp-security` | Logging, metrics, drift signals. Everything may depend on it. Its one edge is for the single definition of hidden formatting characters, which the human log format escapes (#222). |
@@ -37,7 +57,7 @@ there are and how many tools each crate serves is in
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
 | `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
-| `tn-publications` | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server of six tools for publishers of files. From `tn-html-crawl` it takes the reading of links and the wording of failures. |
+| `tn-publications` | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server of eight tools for publishers of files. From `tn-html-crawl` it takes the reading of links and the wording of failures. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; five portals share it by profile. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 

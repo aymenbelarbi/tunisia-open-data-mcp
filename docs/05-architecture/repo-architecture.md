@@ -1,13 +1,11 @@
 # Tunisia Open Data MCP Architecture Map
 
-This page maps the repository: its layout, crates, binaries, tools, tests, fixtures, scripts,
-workflows and branches. A contributor reads it to find where a change belongs.
+This page maps the repository: its layout, crates, binaries, tools, tests, fixtures, scripts, workflows and branches. A
+contributor reads it to find where a change belongs.
 
-The lists below are derived from the tree. Each one is a transcription of what exists, not a
-plan. When the document and the tree disagree, the tree is right and this file is a bug.
-Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
-`crates/*/Cargo.toml`, `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and
-`tests/conformance/golden/tool-surface.txt`. Do not edit them by hand.
+The lists are derived from the tree by `./scripts/regenerate-inventories.sh`, which reads `crates/*/Cargo.toml`,
+`servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and `tests/conformance/golden/tool-surface.txt`. Do not edit them
+by hand. When the document and the tree disagree, the tree is right and this file is a bug.
 
 <!-- derived-stamp:start -->
 Derived from the tree: 12 crates, 9 binaries, 43 tools,
@@ -134,23 +132,19 @@ MCP-06 (interior) is built: `tn-interieur-mcp` landed in M5. No binary exists fo
 
 ## 5. Binary strategy
 
-Both shapes ship, from one workspace. `tn-opendata-mcp` bundles the five CKAN portals and
-is the default artifact. `tn-datagovtn-mcp` (`catalog.data.gov.tn`), `tn-agridata-mcp`
-(`catalog.agridata.tn`), `tn-transport-mcp` (`catalogue-data.transport.tn`) and
-`tn-openculture-mcp` (`www.openculture.gov.tn`) are the same implementation pinned to one
-portal each, for debugging and specialist installs. The three other portals each have
-their own binary because they share no client with the CKAN four: `tn-ins-mcp`
-(`dataportal.ins.tn`), `tn-environnement-mcp` (`www.environnement.gov.tn`) and
-`tn-interieur-mcp` (`opendata.interieur.gov.tn`). `tn-publications-mcp` is the one binary for
-public bodies that put files on their own sites, whoever they are; it reads
-the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal and the
-statistics institute's own site, what Eurostat and UN Comtrade recorded of the trade with Tunisia, and
-the posts of an association's water observatory.
+One workspace ships two shapes: one program for several portals, and one program for one source.
 
-The bundle does more than save an install. The national catalogue harvests the sector
-portals, so when one portal is down its error can name the national catalogue as a place to
-try, which a single-portal binary cannot. The server does not re-run the call there; the
-caller does ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)).
+| Program | Reads | For |
+|---|---|---|
+| `tn-opendata-mcp` | the five CKAN portals | the default. It can name the national catalogue as a place to try when a sector portal is down, because that catalogue harvests the others; the caller makes the call ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)) |
+| `tn-datagovtn-mcp` | `catalog.data.gov.tn` | the same code pinned to one portal, for debugging and specialist installs |
+| `tn-agridata-mcp` | `catalog.agridata.tn` | the same |
+| `tn-transport-mcp` | `catalogue-data.transport.tn` | the same |
+| `tn-openculture-mcp` | `www.openculture.gov.tn` | the same |
+| `tn-ins-mcp` | `dataportal.ins.tn` | its own client: the portal is not CKAN |
+| `tn-environnement-mcp` | `www.environnement.gov.tn` | the same |
+| `tn-interieur-mcp` | `opendata.interieur.gov.tn` | the same |
+| `tn-publications-mcp` | public bodies that put files on their own sites: the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal, the statistics institute's own site, Eurostat and UN Comtrade, and an association's water observatory | one program for all of them ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)) |
 
 ## 6. Tool surface
 

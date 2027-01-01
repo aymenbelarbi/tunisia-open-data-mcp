@@ -1,18 +1,10 @@
 # Repository layout and crate boundaries
 
-This document answers one question for a contributor: where does a file go, and when does
-code earn a crate of its own? It owns the rules. The inventories (the tree, the crate list,
-the directory layout) are generated into [`repo-architecture.md`](./repo-architecture.md)
-from the tree itself, so a copy kept here would go stale.
+Where does a file go, and when does code earn a crate of its own? This document owns the rules. The inventories (the
+tree, the crates, the directory layout) are generated into [`repo-architecture.md`](./repo-architecture.md), and the list
+of documents is [`DOCS-INDEX.md`](../00-index/DOCS-INDEX.md).
 
-The repository is a monorepo for the Tunisia open-data MCP family. It keeps source code,
-documentation, fixtures, test assets and release automation apart.
-
-## Where the top-level tree is listed
-
-The top-level layout is [`repo-architecture.md`](./repo-architecture.md) § 2, regenerated
-from the tree. Build output goes to `target/` and release archives to `dist/`; neither is
-committed and neither is a project directory.
+![A decision tree for a new file. Code that one program needs goes in its server folder or its own crate. Code that two consumers need, or a boundary that must be enforced, goes in a shared crate under crates. A document goes under docs, in the folder of its purpose, and is named in the index. A recorded answer goes under fixtures. Build output goes to target or dist and is not committed.](../assets/diagrams/where-a-file-goes.svg)
 
 ## Which files stay in the root
 
@@ -20,19 +12,6 @@ The highest-visibility files stay in the repository root: `README.md`, `LICENSE`
 `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CODEOWNERS`,
 `CLAUDE.md`, `.gitignore`, `.editorconfig`. Everything else that is design, specification,
 build, operations or reference material lives under `docs/`.
-
-## Where the docs layout is listed
-
-The directory layout is [`repo-architecture.md`](./repo-architecture.md) § 2 and § 11,
-regenerated from the tree. The file list is [`DOCS-INDEX.md`](../00-index/DOCS-INDEX.md),
-enforced in both directions by `scripts/check-docs.sh`. This document owns the rules that
-follow.
-
-## Which document goes where
-
-[`docs/00-index/DOCS-INDEX.md`](../00-index/DOCS-INDEX.md) is the single list, and
-`scripts/check-docs.sh` enforces it in both directions: an index entry with no file, and a
-file with no index entry.
 
 ## The rule for each source folder
 
@@ -69,48 +48,32 @@ derived inventories are marked regions inside the documents that need them, rewr
 
 ## Rules for file placement
 
-- Stable human-facing docs go under `docs/`, and every one of them must be named in
-  `docs/00-index/DOCS-INDEX.md`. `scripts/check-docs.sh` fails both an index entry with no
-  file and a file with no index entry.
-- A superseded document is removed, not archived. Git history keeps it, and the index's
-  Removed documents table names the commit to read it from. No directory is exempt from the
-  index check.
-- Build output goes to `target/` and `dist/`, neither committed.
-- The root stays minimal and high-trust.
-- Per-MCP specs are never buried inside portal code folders.
+| Rule | Held by |
+|---|---|
+| A document for people goes under `docs/` and is named in `docs/00-index/DOCS-INDEX.md` | `scripts/check-docs.sh` fails an index entry with no file and a file with no entry. No directory is exempt |
+| A superseded document is removed, not archived | git history keeps it, and the index's Removed documents table names the commit |
+| Build output goes to `target/`, release archives to `dist/` | neither is committed |
+| The root stays minimal and high-trust | the list above |
+| A server's specification is never inside portal code | `docs/02-server-specs/` |
 
 ## Why each shared crate exists
 
 ![The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
 
 The crate list, with each crate's responsibility and its dependency edges, is
-[`repo-architecture.md`](./repo-architecture.md) § 4.1, regenerated from the tree. Four
-crates exist for a measured reason.
+[`repo-architecture.md`](./repo-architecture.md) § 4.1. Four crates exist for a measured reason.
 
-`tn-tabular` reads XLSX and CSV resources. Only 4.1% of the national catalog was
-DataStore-queryable on 2026-12-21, so reading those files is the primary row-access path, not a fallback,
-and the crate is a core dependency rather than a Tier-3 concern.
+| Crate | Reason |
+|---|---|
+| `tn-tabular` | Only 4.1% of the national catalog was DataStore-queryable on 2026-12-21, so reading files is the main way to rows |
+| `tn-http` | The pinned intermediates, the retry policy for flaky hosts and the plaintext exception for two portals would drift if each client held them |
+| `tn-ckan-server` | Five portals differ only by address, capabilities and notes, so the tools are written once and a profile sets the rest. It is in `crates/` so that the programs can depend on it |
+| `tn-mcp-remote` | Streamable HTTP, edge authentication and health probes are the same in every program. Whether authentication can be turned off must never vary by server |
 
-`tn-http` owns the pinned intermediates, the retry policy for the measurably flaky hosts,
-and the deliberate plaintext-HTTP exception for the two portals that serve no TLS. Spread
-across portal clients, those decisions would drift.
+| There is no | Because |
+|---|---|
+| `tn-validation` crate | input sanitation and identifier shapes are in `tn-mcp-security`, next to the redaction and budget code that shares its threat model |
+| `sqlguard` crate | `datastore_search_sql` is never called, so there is no SQL surface to guard |
 
-`tn-ckan-server` serves five portals that differ only by base URL, capability set and notes,
-so the tool surface is written once and parameterised by a profile. It lives in `crates/`
-rather than `servers/` so the binaries can depend on it.
-
-`tn-mcp-remote` holds Streamable HTTP, edge authentication and health probes, which are
-identical across every binary. Whether authentication can be turned off must never vary by
-server.
-
-There is no `tn-validation` crate: input sanitation and identifier shapes are in
-`tn-mcp-security`, next to the redaction and budget code that shares its threat model. There
-is no `sqlguard` crate either, because `datastore_search_sql` is never called, so no SQL
-surface exists to guard. Not opening a surface is a stronger position than guarding one.
-
-Three design rules apply to a shared crate:
-
-- It contains no portal-specific business rules; portal-specific data shapes belong in the
-  server crates.
-- It exposes a small, stable API.
-- A rule that applies to more than one MCP and is stable belongs in a shared crate.
+Three design rules apply to a shared crate: it contains no portal-specific business rules; it exposes a small, stable
+API; and a stable rule for more than one MCP belongs in it.
