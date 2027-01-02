@@ -186,8 +186,10 @@ async fn plaintext_only_portals_are_reachable() {
 
     assert_eq!(client.tls_profile(), TlsProfile::PlaintextHttp);
 
-    let url = Url::parse("http://www.openculture.gov.tn/api/3/action/status_show").unwrap();
-    let body: serde_json::Value = match client.get_json(&url).await {
+    // The robots file, because it is the page that says what may be read: this catalogue
+    // closes `/api/`, and its programs read the open pages (ADR-0040).
+    let url = Url::parse("http://www.openculture.gov.tn/robots.txt").unwrap();
+    let body = match client.get_bytes(&url).await {
         Ok(body) => body,
         Err(error) if error.is_outage() => {
             println!("openculture did not answer ({error}); skipping rather than failing");
@@ -195,12 +197,11 @@ async fn plaintext_only_portals_are_reachable() {
         }
         Err(error) => panic!("openculture should respond: {error}"),
     };
-    let version = body
-        .pointer("/result/ckan_version")
-        .and_then(serde_json::Value::as_str)
-        .expect("status_show should report ckan_version");
-    // 2.5.3 when this was written; 2.11.7, behind Caddy, by 2026-12-11 (REVERIFY-2026-12-11).
-    assert_eq!(version, "2.11.7", "openculture CKAN version drifted");
+    let rules = String::from_utf8_lossy(&body);
+    assert!(
+        rules.lines().any(|line| line.trim() == "Disallow: /api/"),
+        "openculture no longer closes `/api/`: ADR-0040 is to be reviewed. Its rules now:\n{rules}"
+    );
 }
 
 /// Plain HTTP against a TLS-capable host must be refused, not silently downgraded.

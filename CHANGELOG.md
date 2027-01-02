@@ -44,9 +44,11 @@ number each one carried before.
 - Ten decision records for geographic data and the way to it (ADR-0030 to ADR-0039), the evidence on 87 sources that are open to everyone, a page of questions for a lawyer, and a runbook for the recorded tables (#665 to #682).
 - `scripts/probe-from-tunisia.py --ladder` says from which networks a site answers, and a runbook explains each outcome (#687).
 - A record of which portals the weekly live run reached, which open routes the three catalogues leave, and what became of the sites that answered from nowhere (#689, #690, #692).
+- `scripts/record-tunisian-sites.py` reads 83 Tunisian public sites from a computer in Tunisia, by the rules of each, so that their terms and layers can be judged abroad. Running it is OA-62 (#688).
 
 ### Changed
 
+- The culture catalogue is read by the pages its robots file leaves open, and no longer by the interface that file closes. Its tools keep their names and arguments. A search runs in a list the program holds, checked with one page after an hour, so it also answers while the portal is down; the answer carries the day of the list. A file's columns have no labels or notes any more, a dataset's licence is the address it links instead of an id and a title, and `list_portals` no longer names the version of this portal. The reader of those pages has a fuzz target (#811, ADR-0040).
 - Dependencies updated, among them `rmcp` 3.17.1, `calamine` 0.41, `tokio` 1.55 and `flate2` 1.2. `quick-xml` stays on 0.42, the line `calamine` uses (#650, #652, #786, #791).
 - `within_km` is at most 1,000 km in `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`. A larger radius is brought down to it, and a caveat says so (#716).
 - A place is accepted up to longitude 13.7, which was 12.5: the offshore petroleum blocks the state publishes reach 13.64 (#715).

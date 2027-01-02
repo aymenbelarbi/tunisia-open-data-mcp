@@ -27,6 +27,7 @@ The targets below look for the next such inputs.
 | `geo_grid_file` | `tn_geo_grid` from the first bytes of a file to the cell of a point: the reader asks for parts, the target gives it those of the input (#753) | the small grids of `fixtures/geo/grids/` |
 | `geo_grid_block` | one block in a good file: the input picks one of six small grids and a cell, and its other bytes take the place of the first block (#753) | `fuzz/seeds/geo_grid_block/`: a block of six of those grids |
 | `relay_request` | what the relay makes of a caller's request: `tn_relay::sites::read_request`, then `Sites::admit`. An address that is admitted is on a site of the recorded lists and is the address the client would ask for (#699) | `fuzz/seeds/relay_request/`: a page, a part of a file, a query of the statistics portal, and addresses written to look like a site of the list |
+| `catalogue_page` | a page of a catalogue's list and a search in it: the linked-data reader, what it changes in the list a program holds, and the search language. No dataset is found twice, and each has a number (#811) | `fuzz/seeds/catalogue_page/`: a dataset that changed, one that is new, one that was removed, the page of one dataset, a deep search, and a record that points at itself. `list.json` is the list the target starts from |
 
 ## What counts as a finding
 

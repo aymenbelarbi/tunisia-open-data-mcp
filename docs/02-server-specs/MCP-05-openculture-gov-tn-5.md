@@ -9,10 +9,10 @@ or a contributor.
 | Portal | http://www.openculture.gov.tn, HTTP only, no TLS available |
 | Platform | CKAN 2.11.7 on 2026-12-11, with DataStore |
 | Program | `tn-openculture-mcp`, also one of the five portals of the bundled `tn-opendata-mcp` |
-| Server code | `tn-ckan-server`, shared with MCP-01, MCP-02 and MCP-04; client `tn-ckan-client`, whose `CkanClientConfig` carries the action-path prefix (`/api/3/action/` here, as everywhere) |
+| Server code | `tn-ckan-server`, shared with MCP-01, MCP-02 and MCP-04; client `tn-ckan-client`, which reads this portal by its open pages and the others by their interface |
 | Tools | 13: MCP-01's eleven generic tools (see its § 0.1) plus the two domain tools, which take no `portal` argument ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
-| Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |
-| Scale | 328 datasets (2026-08-01) |
+| Endpoints verified | 2027-01-02, see [`WAYS-IN-2027-01-02.md`](../07-reference/WAYS-IN-2027-01-02.md#3-what-a-change-of-route-would-cost) |
+| Scale | 330 datasets with 785 files, 422 of them loaded as tables (2027-01-02) |
 
 ![find_cultural_sites and find_cultural_events read the resources pinned in openculture.toml. Each row is placed using the map: a fallback name column and degrees-minutes-seconds coordinates are read. Rows with no usable name, no usable coordinates or coordinates outside Tunisia are dropped and counted in a caveat. The merged listing is held for a short time, unless a resource did not answer, and the answer carries the dataset each row came from.](../assets/diagrams/culture-place-listing.svg)
 
@@ -36,7 +36,8 @@ The program is built. The generic tools are those of MCP-01 (§ 0.1). Two more b
 
 ### Why the tools read a pinned resource map
 
-87 resources can be queried, and they have 87 different schemas. Most are tables of subsidies or statistics that
+422 of the 785 files can be queried as tables, under 318 different sets of column names (2027-01-02). A survey of
+87 of them, found by their subject in August 2026, showed what most are: tables of subsidies or statistics that
 name no place. Nine answer "where is it, and what is it called". Two more do, the national lists of cultural centres
 and of public libraries, which the search terms of that survey do not find. Those eleven are pinned in
 [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), checked against the portal on
@@ -90,13 +91,33 @@ It sells no ticket, passes on no picture or film, and writes nothing.
 
 ## Endpoints and hosts
 
-| Address | Result |
-|---|---|
-| `http://www.openculture.gov.tn/api/3/action/` | the one to use |
-| `/api/action/` and `/fr/api/3/action/` on the same host, and the host without `www.` | 200 as well |
-| `http://www.openculture.gov.tn/apiaction/status_show` | 404: this prefix does not exist |
+The robots file of the portal closes `/api/`, the interface of CKAN, to every program. The file leaves these pages open,
+and the program reads them
+([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)):
 
-`CkanClientConfig::action_path_prefix` is `/api/3/action/` for every portal, and an operator cannot change it.
+| Page | For |
+|---|---|
+| `http://www.openculture.gov.tn/catalog.jsonld?page=N` | the list of datasets, 100 a page |
+| `http://www.openculture.gov.tn/dataset/<number>.jsonld` | one dataset and its files |
+| `http://www.openculture.gov.tn/datastore/dump/<file>?format=json&limit=N&offset=N` | the rows of a table |
+| `http://www.openculture.gov.tn/dataset/<number>/resource/<file>/download/<name>` | a file as it was published |
+
+The interface itself answers at `http://www.openculture.gov.tn/api/3/action/`. Nothing in this repository asks for it.
+`http://www.openculture.gov.tn/apiaction/status_show` answers 404: this prefix does not exist.
+
+### What the program does itself
+
+The open pages leave out what the interface gave, so the client puts it back:
+
+| Missing in the page | Where the client takes it from |
+|---|---|
+| A dataset's name, its themes and which files are tables | the list recorded with the program, `crates/tn-ckan-client/recorded/openculture.json` |
+| A search | the same list, searched in memory. It is checked with one page of the portal's list after an hour |
+| The number of rows that match, a wrong column by its name | the whole table, filtered in memory |
+
+A dataset published after the recording has its number for a name and no theme, and the answer says so. To record the list
+again: `python3 scripts/record-open-catalogue.py WORK_FOLDER`. It takes about two and a half hours, because it asks for
+one page every ten seconds, as the robots file wants.
 
 ### No HTTPS: plaintext only
 
@@ -116,21 +137,15 @@ See [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md).
 
 The portal ran CKAN 2.5.3, of 2016, in August 2026 and CKAN 2.11.7 on 2026-12-11
 ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)). The upgrade broke nothing, because the
-client asks each portal what it can do and does not assume a version.
-
-### CKAN endpoints used
-
-| Action | For |
-|---|---|
-| `package_search`, `package_show`, `resource_show` | datasets and resources |
-| `organization_list`, `organization_show` | publishers |
-| `group_list`, `group_show` | themes |
-| `datastore_search` | rows |
+client asks each portal what it can do and does not assume a version. The open pages do not say the version, so
+`list_portals` no longer does.
 
 ### Denylisted endpoints
 
 | Excluded | Where it is held |
 |---|---|
+| Everything under `/api/` | `crates/tn-ckan-client/tests/open_routes.rs`, and the client refuses it before it connects |
+| The search pages `/dataset?…` and `/<language>/dataset`, `/dataset/*/history`, `/dataset/rate/`, `/revision/` | the robots file closes them, and no address of the program is under them |
 | Every CKAN action that writes or deletes | `FORBIDDEN` in [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs) |
 | `datastore_search_sql` | [`ENDPOINT-REFERENCE.md`](../04-ops-reference/ENDPOINT-REFERENCE.md) |
 
@@ -146,7 +161,7 @@ itself are those of [MCP-01](./MCP-01-data-gov-tn.md#3-data-model).
 | Subject | Rule |
 |---|---|
 | Access | public, read-only, no key |
-| Rate | 5 req/s, burst 10. The portal took 24 requests at once on 2026-08-06 and had answered 503 before, so the rate stayed low (`crates/tn-http/src/rate.rs`) |
+| Rate | 5 req/s, burst 10, for what a question needs. The pages of the list are 10 seconds apart or more, as the robots file asks. The portal took 24 requests at once on 2026-08-06 and had answered 503 before, so the rate stayed low (`crates/tn-http/src/rate.rs`) |
 | Hosts | `www.openculture.gov.tn` and `openculture.gov.tn` (`crates/tn-http/src/allowlist.rs`) |
 | Writing | refused |
 
@@ -155,14 +170,15 @@ itself are those of [MCP-01](./MCP-01-data-gov-tn.md#3-data-model).
 | A pinned column is gone | it is named, with what it probably became and which list loses what |
 | A row cannot be placed | left out and counted, never guessed |
 | A resource did not answer | named in a caveat, and the list is not kept |
+| The portal did not answer a search | the list of the last reading is searched, and the answer carries its day. With a `stale` caveat when that is more than an hour |
 
 ## Code, configuration and tests
 
 | Subject | |
 |---|---|
-| Code | `tn-ckan-server` serves all five CKAN portals. `resource_map.rs` and `places.rs` hold this portal's subjects. Inventory: [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4 |
+| Code | `tn-ckan-server` serves all five CKAN portals. `resource_map.rs` and `places.rs` hold this portal's subjects. `open_routes` of `tn-ckan-client` reads its pages. Inventory: [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4 |
 | Variables | none for this portal. `TN_OPENCULTURE_BASE_HOST`, `TN_OPENCULTURE_ACTION_PATH_PREFIX`, `TN_OPENCULTURE_RPS` and `TN_OPENCULTURE_CACHE_TTL_SECS` were asked for and do not exist ([why](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)). Those that exist: [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment) |
-| Tests | the refused actions (`tests/conformance/tests/read_only.rs`); the resource map, and `resource_map_live` against the portal; degrees, counting, paging and the kept list; live tests behind `live-tests` (`culture_live.rs`) |
+| Tests | every question of the client against a portal that fails on a closed path (`crates/tn-ckan-client/tests/open_routes.rs`); the refused actions (`tests/conformance/tests/read_only.rs`); the resource map, and `resource_map_live` against the portal; degrees, counting, paging and the kept list; live tests behind `live-tests` (`culture_live.rs`) |
 | Deployment | one static program, over stdio unless told otherwise. Each portal is checked at start, and one that is silent does not stop the server |
 
 <!-- refuted-endpoint-documented: this file references endpoints that live probing

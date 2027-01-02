@@ -160,7 +160,7 @@ logo = "culture"
 light = true
 reach = "all"
 prog = "tn-opendata-mcp"
-checked = 2027-01-01
+checked = 2027-01-02
 name.en = "Open Culture, Ministry of Cultural Affairs"
 name.fr = "Open Culture, ministère des Affaires culturelles"
 name.ar = "بوابة Open Culture، وزارة الشؤون الثقافية"
@@ -170,12 +170,12 @@ about.ar = "الثقافة والتراث"
 what.en = "Museums, festivals, heritage and libraries"
 what.fr = "Musées, festivals, patrimoine et bibliothèques"
 what.ar = "المتاحف والمهرجانات والتراث والمكتبات"
-n.en = "328 datasets"
-n.fr = "328 jeux de données"
-n.ar = "328 مجموعة بيانات"
-d.en = "21 December 2026"
-d.fr = "21 décembre 2026"
-d.ar = "21 ديسمبر 2026"
+n.en = "330 datasets"
+n.fr = "330 jeux de données"
+n.ar = "330 مجموعة بيانات"
+d.en = "2 January 2027"
+d.fr = "2 janvier 2027"
+d.ar = "2 جانفي 2027"
 
 [[source]]
 key = "interior"

@@ -69,6 +69,7 @@ mod capabilities;
 mod client;
 mod error;
 pub mod models;
+mod open_routes;
 
 /// Conversion into the MCP tool-error taxonomy. Enabled by the `mcp` feature.
 #[cfg(feature = "mcp")]
@@ -84,3 +85,4 @@ pub use models::{
     CkanEnvelope, DatastoreField, DatastoreSearchResult, Group, Organization, Package,
     PackageSearchResult, Resource, Tag,
 };
+pub use open_routes::{ListState, Reading, RecordedCatalogue, THEMES_NOT_STATED};

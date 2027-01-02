@@ -348,9 +348,9 @@ as well as the status code.
 
 | Check | What is right |
 |---|---|
-| The host | transport's API is `catalogue-data.transport.tn`, not `data.transport.tn`. Openculture's prefix is `/api/3/action/`, not `/apiaction/` |
+| The host | transport's API is `catalogue-data.transport.tn`, not `data.transport.tn`. Openculture's interface is closed by its robots file, and the programs do not call it ([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)) |
 | An `/en/` locale | data.gov.tn and agridata serve only `fr` and `ar`, so `/en/api/3/action/` returns 404. Use the bare `/api/3/action/` |
-| Openculture's CKAN version | it reported 2.11.7 on 2026-12-11 and again on 2026-12-21. It once ran 2.5.3, which lacks parts of the modern Action API: check the detected capability |
+| Openculture's CKAN version | it reported 2.11.7 on 2026-12-11 and again on 2026-12-21. The programs no longer ask for it |
 
 ### Connection reset on port 443
 

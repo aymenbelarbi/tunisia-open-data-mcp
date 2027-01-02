@@ -5,7 +5,7 @@
 | Status | ACCEPTED |
 | Date | 2027-01-01 |
 | Decided | 2027-01-01. The owner decided three points: a site that serves only plain HTTP can be admitted, the three catalogues whose robots files close their API stay until an alternative is found, and a restricted source does not enter the repository. The AI agent working on this repository decided the rest under the owner's instruction to implement the plan; the owner can reverse it |
-| Amended | 2027-01-02: the terms of a site are read for a clause on automatic access (decision 5) |
+| Amended | 2027-01-02: the terms of a site are read for a clause on automatic access (decision 5). 2027-01-02: the culture catalogue left the exceptions of decision 3, because [ADR-0040](ADR-0040-a-catalogue-read-by-its-open-pages.md) reads it by its open pages |
 | Decision owner | Product Owner |
 | Questions | Q057 and Q247 of the audit of 2026-12-12, for access |
 | Decision issue | [#681](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/681), [#686](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/686) |
@@ -51,11 +51,12 @@ a site has to be tested, and what to do without HTTPS.
    `Crawl-delay`.
 2. **A path that the group `User-agent: *` closes is not read,** by a probe, by the recording of reference data, or by a
    program at run time. A host that closes every path is not added. A missing file closes nothing.
-3. **Exceptions, by name:** the national, agriculture and culture catalogues (the owner's decision of 2027-01-01), and the
+3. **Exceptions, by name:** the national and agriculture catalogues (the owner's decision of 2027-01-01), and the
    Humanitarian Data Exchange, admitted on the same day by
    [#611](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/611) for its documented interface.
-   [#692](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/692) looks for another way to the three
-   catalogues. No host is added to this list without the owner.
+   The culture catalogue was one of them until [ADR-0040](ADR-0040-a-catalogue-read-by-its-open-pages.md) found another
+   way; [#820](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/820) does the same for agriculture. No host is
+   added to this list without the owner.
 4. **A group that names other programs,** such as the crawlers of AI companies, does not speak to this one. The servers
    send their own name and ask for what a person asked.
 

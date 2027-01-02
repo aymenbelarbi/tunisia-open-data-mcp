@@ -185,6 +185,7 @@ the current facts.
 | [`ADR-0037`](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes, when a site counts as unreachable, and when plain HTTP is allowed. |
 | [`ADR-0038`](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md) | Whose outlines of governorates and delegations are used, and which words describe them. |
 | [`ADR-0039`](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md) | In which order a site is asked directly, through a relay in Tunisia and from a dated copy, and what the relay never does. |
+| [`ADR-0040`](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md) | How the culture catalogue is read without the interface its robots file closes, and how its list stays right. |
 
 ## Change the code
 

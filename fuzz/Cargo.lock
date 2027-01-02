@@ -2522,11 +2522,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "tn-ckan-client"
+version = "1.9.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tn-http",
+ "tn-mcp-common",
+ "tn-mcp-security",
+ "tokio",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "tn-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "serde_json",
+ "tn-ckan-client",
  "tn-geo",
  "tn-geo-grid",
  "tn-html-crawl",

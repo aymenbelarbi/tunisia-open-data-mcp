@@ -1,0 +1,2 @@
+res_format:"CSV"
+[{"@id":"_:a","@type":["http://www.w3.org/ns/dcat#Dataset"],"http://purl.org/dc/terms/publisher":[{"@id":"_:a"}],"http://www.w3.org/ns/dcat#distribution":[{"@id":"_:a"},{"@id":"_:a"}]}]

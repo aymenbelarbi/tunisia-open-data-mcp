@@ -1,5 +1,5 @@
 // title: What a server does when it starts
-// alt: A server that serves CKAN portals reads its configuration from environment variables, checks the pinned certificate, then answers initialize and tools/list at once. In the background it checks each portal with status_show, records the capabilities and compares them with the baseline, and marks the portal available, or unavailable with a reason and checks it again later. A server that does not serve CKAN portals makes no request at startup and discovers on first use.
+// alt: A server that serves CKAN portals reads its configuration from environment variables, checks the pinned certificate, then answers initialize and tools/list at once. In the background it checks each portal with one call, status_show or for the culture catalogue a page of its list, records the capabilities and compares them with the baseline, and marks the portal available, or unavailable with a reason and checks it again later. A server that does not serve CKAN portals makes no request at startup and discovers on first use.
 digraph startup_sequence {
   // @style
   rankdir=TB;
@@ -10,7 +10,7 @@ digraph startup_sequence {
   lazy   [kind=step label=<<B>No request at startup</B><BR/><small>discovers on first use</small>>];
   cert   [kind=step label=<<B>Check the pinned certificate</B>>];
   serve  [kind=ok label=<<B>Answer at once</B><BR/><small><code>initialize</code>, <code>tools/list</code></small>>];
-  probe  [kind=step label=<<B>Check each portal, in the background</B><BR/><small><code>status_show</code>, one call each</small>>];
+  probe  [kind=step label=<<B>Check each portal, in the background</B><BR/><small>one call each: <code>status_show</code>,<BR/>or a page of the culture list</small>>];
   caps   [kind=step label=<<B>Record the capabilities</B><BR/><small>compare with the baseline</small>>];
   q_ans  [kind=decision label=<Does the portal answer?>];
   up     [kind=ok label=<<B>available</B>>];

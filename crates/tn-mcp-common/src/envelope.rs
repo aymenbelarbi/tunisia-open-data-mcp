@@ -904,7 +904,7 @@ mod tests {
 
         let with_url = serde_json::to_value(
             Provenance::new("openculture", 0)
-                .from_url("http://www.openculture.gov.tn/api/3/action/status_show"),
+                .from_url("http://www.openculture.gov.tn/catalog.jsonld"),
         )
         .unwrap();
         assert!(with_url.get("url").is_some());

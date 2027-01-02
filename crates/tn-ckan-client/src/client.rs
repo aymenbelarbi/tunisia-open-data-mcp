@@ -13,6 +13,7 @@ use crate::error::CkanError;
 use crate::models::{
     CkanEnvelope, DatastoreSearchResult, Group, Organization, Package, PackageSearchResult,
 };
+use crate::open_routes::{ListState, OpenRoutes, Reading, RecordedCatalogue};
 
 /// How to reach one CKAN portal.
 ///
@@ -38,6 +39,8 @@ pub struct CkanClientConfig {
     /// loaded into it. Both are taken back here, so no answer sends a caller to a query that
     /// would be refused.
     pub rows_need_account: bool,
+    /// Whether the portal is read by its Action API or by the pages its robots file leaves open.
+    pub reading: Reading,
 }
 
 /// The one CKAN group a client reads on a portal that holds more than it may show.
@@ -98,6 +101,7 @@ impl CkanClientConfig {
             allowlist: HostAllowlist::portal_family(),
             scope: None,
             rows_need_account: false,
+            reading: Reading::Interface,
         })
     }
 
@@ -134,10 +138,14 @@ impl CkanClientConfig {
     /// **Plain HTTP**: this portal resets connections on port 443, so there is no TLS to
     /// negotiate. Traffic is in the clear.
     ///
+    /// Its robots file closes `/api/`, so it is read by its open pages ([`Reading`]).
+    ///
     /// # Errors
-    /// As [`Self::new`].
+    /// As [`Self::new`], and [`CkanError::Recorded`] when the recorded list is damaged.
     pub fn openculture() -> Result<Self, CkanError> {
-        Self::new("http://www.openculture.gov.tn")
+        let mut config = Self::new("http://www.openculture.gov.tn")?;
+        config.reading = Reading::OpenRoutes(Arc::new(RecordedCatalogue::openculture()?));
+        Ok(config)
     }
 }
 
@@ -245,6 +253,8 @@ pub struct CkanClient {
     portal: String,
     /// Datasets already seen inside the scope, so a file's dataset is asked once.
     checked: Arc<Mutex<BTreeSet<String>>>,
+    /// The portal's open pages, on a client that reads those instead of the Action API.
+    open: Option<OpenRoutes>,
 }
 
 impl CkanClient {
@@ -310,13 +320,39 @@ impl CkanClient {
             .unwrap_or("<unknown host>")
             .to_owned();
         let capabilities = offered(&config, capabilities);
+        let open = match &config.reading {
+            Reading::Interface => None,
+            Reading::OpenRoutes(recorded) => {
+                Some(OpenRoutes::new(&config.base_url, &portal, recorded))
+            }
+        };
         Self {
             http,
             config,
             capabilities: CapabilityCell::new(capabilities, CapabilityRefresh::default(), None),
             portal,
             checked: Arc::default(),
+            open,
         }
+    }
+
+    /// This client as it answers while its portal is silent: a search, the themes and the
+    /// publishers from the list it holds, asking the portal for nothing, and every one of them
+    /// said to be stale. `None` for a client that holds no list.
+    #[must_use]
+    pub fn without_asking(&self) -> Option<Self> {
+        let open = Some(self.open.as_ref()?.without_asking());
+        Some(Self {
+            open,
+            ..self.clone()
+        })
+    }
+
+    /// How old the list of datasets is that searches, themes and publishers are answered from,
+    /// on a client that holds one. `None` when each of those asks the portal.
+    #[must_use]
+    pub fn list_state(&self) -> Option<ListState> {
+        self.open.as_ref().map(OpenRoutes::state)
     }
 
     /// Detected capabilities, as of the last probe. Prefer these over any version
@@ -488,6 +524,14 @@ impl CkanClient {
         action: &'static str,
         query: &[(&str, &str)],
     ) -> Result<T, CkanError> {
+        // The last gate before the network: a portal that closes its Action API to programs
+        // gets no such request, whatever is written above this line later.
+        if self.open.is_some() {
+            return Err(CkanError::Unsupported {
+                portal: self.portal.clone(),
+                capability: "its Action API, which its robots file closes to programs",
+            });
+        }
         let url = self.action_url(action, query)?;
         let envelope: CkanEnvelope<T> = self.http.get_json(&url).await?;
 
@@ -520,6 +564,9 @@ impl CkanClient {
     /// # Errors
     /// See [`CkanError`].
     pub async fn status_show(&self) -> Result<StatusShow, CkanError> {
+        if let Some(open) = &self.open {
+            return open.status(&self.http).await;
+        }
         self.call("status_show", &[]).await
     }
 
@@ -534,19 +581,21 @@ impl CkanClient {
         query: &SearchQuery,
     ) -> Result<PackageSearchResult, CkanError> {
         query.check()?;
-        let owned = match &self.config.scope {
+        let mut limited = query.clone();
+        if let Some(scope) = &self.config.scope {
             // First, so that it stands whatever the caller's own clauses say: clauses are
             // joined with AND, each in its own parentheses.
-            Some(scope) => {
-                let mut limited = query.clone();
-                let clause = FilterClause::new(format!("groups:\"{}\"", scope.group))?;
-                limited.filters.insert(0, clause);
-                limited.params()
-            }
-            None => query.params(),
+            let clause = FilterClause::new(format!("groups:\"{}\"", scope.group))?;
+            limited.filters.insert(0, clause);
+        }
+        let mut page: PackageSearchResult = if let Some(open) = &self.open {
+            open.search(&self.http, &limited, (MAX_PAGE_ROWS, MAX_OFFSET))
+                .await?
+        } else {
+            let owned = limited.params();
+            let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            self.call("package_search", &params).await?
         };
-        let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        let mut page: PackageSearchResult = self.call("package_search", &params).await?;
         for package in &mut page.results {
             self.close_rows(&mut package.resources);
         }
@@ -593,7 +642,10 @@ impl CkanClient {
     /// otherwise see [`CkanError`].
     pub async fn package_show(&self, id: &str) -> Result<Package, CkanError> {
         checked_id(tn_mcp_security::validate::ckan_name_or_uuid(id))?;
-        let mut package: Package = self.call("package_show", &[("id", id)]).await?;
+        let mut package: Package = match &self.open {
+            Some(open) => open.dataset(&self.http, id).await?,
+            None => self.call("package_show", &[("id", id)]).await?,
+        };
         if let Some(scope) = &self.config.scope {
             if !scope.holds(&package) {
                 return Err(self.out_of_scope(id, scope));
@@ -618,8 +670,10 @@ impl CkanClient {
     /// limited to; otherwise see [`CkanError`].
     pub async fn resource_show(&self, id: &str) -> Result<crate::models::Resource, CkanError> {
         checked_id(tn_mcp_security::validate::ckan_uuid(id))?;
-        let mut resource: crate::models::Resource =
-            self.call("resource_show", &[("id", id)]).await?;
+        let mut resource: crate::models::Resource = match &self.open {
+            Some(open) => open.file(&self.http, id).await?,
+            None => self.call("resource_show", &[("id", id)]).await?,
+        };
         if let Some(scope) = &self.config.scope {
             // A file's record names its dataset and not its groups.
             let Some(dataset) = resource.package_id.as_deref() else {
@@ -649,6 +703,10 @@ impl CkanClient {
         if let Some(scope) = &self.config.scope {
             return Ok(vec![scope.group.clone()]);
         }
+        if let Some(open) = &self.open {
+            let themes = open.themes(&self.http).await;
+            return Ok(themes.into_iter().map(|theme| theme.name).collect());
+        }
         self.call("group_list", &[]).await
     }
 
@@ -668,6 +726,10 @@ impl CkanClient {
     pub async fn organization_list(&self) -> Result<Vec<String>, CkanError> {
         if self.config.scope.is_some() {
             return self.distinct_values("organization").await;
+        }
+        if let Some(open) = &self.open {
+            let publishers = open.publishers(&self.http).await;
+            return Ok(publishers.into_iter().map(|body| body.name).collect());
         }
         self.call("organization_list", &[]).await
     }
@@ -704,8 +766,12 @@ impl CkanClient {
                 capability: "datastore_search",
             });
         }
-        let limit = limit.min(MAX_PAGE_ROWS).to_string();
-        let offset = offset.min(MAX_OFFSET).to_string();
+        let limit = limit.min(MAX_PAGE_ROWS);
+        let offset = offset.min(MAX_OFFSET);
+        if let Some(open) = &self.open {
+            return open.rows(&self.http, resource_id, limit, offset).await;
+        }
+        let (limit, offset) = (limit.to_string(), offset.to_string());
         let outcome = self
             .call(
                 "datastore_search",
@@ -744,6 +810,13 @@ impl CkanClient {
                 portal: self.portal.clone(),
                 capability: "datastore_search",
             });
+        }
+
+        if let Some(open) = &self.open {
+            let mut bounded = query.clone();
+            bounded.limit = bounded.limit.min(MAX_PAGE_ROWS);
+            bounded.offset = bounded.offset.min(MAX_OFFSET);
+            return open.query(&self.http, resource_id, &bounded).await;
         }
 
         // # A column name containing a comma cannot go in `fields`

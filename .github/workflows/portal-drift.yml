@@ -12,8 +12,8 @@ name: Portal drift
 #
 # WHY IT EXISTS AT ALL
 #
-# Fourteen resource ids are pinned in committed maps — nine in
-# `openculture.toml`, five in `transport.toml`. Whether CKAN resource ids
+# Resource ids are pinned in two committed maps, `openculture.toml` and
+# `transport.toml`. Whether CKAN resource ids
 # survive an xloader re-run is an open unknown in `KNOWN-LIMITATIONS.md`, and
 # if they do not, the maps drift *silently*: the file still parses, the tests
 # still pass, and `find_cultural_sites` returns fewer places than it should
@@ -415,8 +415,8 @@ jobs:
             const body = [
               '`resource_map_live` failed on its weekly run.',
               '',
-              'That test checks the 14 resource ids pinned in `openculture.toml` (9) and',
-              '`transport.toml` (5) against the live portals. A failure means either a',
+              'That test checks the resource ids pinned in `openculture.toml` and',
+              '`transport.toml` against the live portals. A failure means either a',
               'portal was unreachable — check the log before assuming otherwise — or a',
               'pinned resource id has changed, which is the silent failure the schedule',
               'exists to catch: the map still parses, the tests still pass, and the tools',

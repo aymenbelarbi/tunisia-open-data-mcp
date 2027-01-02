@@ -1,0 +1,22 @@
+// title: One question to the culture catalogue
+// alt: A flowchart of one question to the culture catalogue. A question about the list is answered from the list the program holds. If that list is less than an hour old it is used as it is; if it is older, one page of the portal's list is read first, and if the portal is silent the answer comes from the held list and says how old it is. A question about one dataset or file reads that dataset's own page. A question about rows reads the whole table and filters it in the program.
+digraph adr_0040_open_pages {
+  // @style
+  rankdir=TB;
+  nodesep=0.25;
+  ranksep=0.4;
+
+  q [kind=decision label=<What is asked?>];
+  l [kind=decision label=<Was the held list<BR/>right within the hour?>];
+  p [label=<<B>Read one page</B><BR/><small>of the portal's list,<BR/>last changes first</small>>];
+  a [kind=ok label=<<B>Search the held list</B><BR/><small>and say how old it is</small>>];
+  d [kind=ok label=<<B>Read its own page</B><BR/><small>/dataset/&lt;number&gt;.jsonld</small>>];
+  r [kind=ok label=<<B>Read the table</B><BR/><small>/datastore/dump/&lt;file&gt;,<BR/>filter and count here</small>>];
+
+  q -> l [label="a search, the themes,\nthe publishers"];
+  q -> d [label="one dataset\nor one file"];
+  q -> r [label="rows"];
+  l -> a [label="yes"];
+  l -> p [label="no"];
+  p -> a [label="with or without\nan answer"];
+}

@@ -22,7 +22,7 @@ On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 | MCP-02 agridata | CKAN 2.10.4 | **No, its certificate expired on 2026-12-26** (last asked 2027-01-01); answered on 2026-12-21 | 1,167 (2026-12-21) | 62% (2026-08) | Medium | resource-map drift | Reuse CKAN core |
 | MCP-03 INS | Prognoz POX/XML | **In Tunisia its pages answer, over HTTP only; whether its data requests do was not tried** (2027-01-01). **Abroad, no**: every request was refused from 2026-12-11 on, and none was answered on 2027-01-01 (REVERIFY-2026-12-21 § 2, § 10, § 11; REVERIFY-2027-01-01 § 1). `tn-ins-mcp` then lists and describes the cubes, from the catalogue recorded on 2026-08-02 | 78 cubes (2026-08-01) | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
 | MCP-04 transport | CKAN (host corrected) | **No, TLS reset after ClientHello since 2026-10-12; last answered 2026-10-05** (#66); no answer in Tunis either on 2027-01-01 | 136 (2026-08-01) | partial | Medium | unreachable; malformed upstream tables | CKAN + local index; tools say there is no fallback |
-| MCP-05 openculture | CKAN 2.11.7 (2.5.3 until 2026) | Yes, **HTTP only** | 328 | partial | Medium | 2016-era API surface; no TLS | CKAN core + capability gates |
+| MCP-05 openculture | CKAN 2.11.7 (2.5.3 until 2026), read by its open pages | Yes, **HTTP only** | 330 | partial | Medium | No TLS; its robots file closes the interface | CKAN core + [open pages](ENDPOINT-REFERENCE.md#the-open-pages-of-the-culture-catalogue) |
 | MCP-19 hdx | CKAN 2.11.7 | Yes | 161 on Tunisia (2027-01-01) | none: row queries need an account | Low | files of 63 datasets cover other countries too | Reuse CKAN core, in `tn-opendata-mcp` only |
 | MCP-06 interieur | Custom CakePHP | **Yes**; the 2026-08-15 failure came from this project's own TLS profile | 210 (2026-08-17, and again 2026-12-21) | none | Medium | TCP resets; HTML drift; a GET path records state | **`tn-interieur-mcp`** (#33) |
 | MCP-07 environnement | TYPO3 static files | In Tunisia yes; **abroad no** on 2027-01-01, yes on 2026-12-21 | 7 files (2026-12-21) | n/a | Low | parser/file safety | Shared `tabular` crate |
@@ -116,7 +116,9 @@ On 2027-01-01 the files of 90 Tunisian public sites were read, most of them by a
 | The whole site is closed. It is not read and is not named here | 1 |
 | No answer | 3 |
 
-The three catalogues stay, by the owner's decision of 2027-01-01, until another way to their data is found (#692). Each
+The three catalogues stay, by the owner's decision of 2027-01-01, until another way to their data is found (#692). It was
+found for the culture catalogue, which is read by its open pages since 2027-01-02
+([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)). Each
 site's file is in [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md#8-robots-files).
 
 ## What the matrix shows

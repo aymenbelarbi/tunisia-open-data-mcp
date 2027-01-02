@@ -936,7 +936,14 @@ pub async fn search(
         });
     }
 
-    Ok(ResultEnvelope::for_portal(
+    if args.theme.is_some() {
+        caveats.extend(unfiled_caveat(client));
+    }
+
+    Ok(from_list(
+        client,
+        profile,
+        "package_search",
         SearchResults {
             portal: profile.id,
             total_matched: result.count,
@@ -945,16 +952,62 @@ pub async fn search(
             datasets,
             spellings_searched: spelt.iter().map(|s| s.join(" OR ")).collect(),
         },
-        profile.id.as_str(),
-        dataset_search_url(profile),
-        SystemClock.now_unix(),
     )
     .with_caveats(caveats))
 }
 
-/// The search endpoint, redacted for provenance.
-fn dataset_search_url(profile: &PortalProfile) -> String {
-    action_url(profile, "package_search")
+/// An answer made from a portal's list of datasets: a search, its themes, its publishers.
+///
+/// Dated now when the portal was asked for it, and by the day the list was last right when the
+/// client holds the list itself (ADR-0040).
+pub(crate) fn from_list<T>(
+    client: &CkanClient,
+    profile: &PortalProfile,
+    action: &str,
+    data: T,
+) -> ResultEnvelope<T> {
+    let now = SystemClock.now_unix();
+    let age = client
+        .list_state()
+        .map_or(tn_mcp_common::CacheAge::NOW, |list| {
+            if list.published_copy {
+                tn_observability::route::note(tn_observability::Route::Copy);
+            }
+            let age = std::time::Duration::from_secs(now.saturating_sub(list.read_at));
+            tn_mcp_common::CacheAge::new(age, list.stale)
+        });
+    ResultEnvelope::from_cache(
+        data,
+        profile.id.as_str(),
+        action_url(profile, action),
+        now,
+        age,
+    )
+}
+
+/// Said where a theme was asked for and some datasets' themes are not known.
+fn unfiled_caveat(client: &CkanClient) -> Option<Caveat> {
+    let unfiled = client.list_state()?.unfiled;
+    (unfiled > 0).then(|| Caveat::PartialCoverage {
+        detail: format!(
+            "{unfiled} dataset(s) published since this program's copy of the list are not \
+             counted: the pages this portal leaves open do not say their themes. Search for \
+             them without `theme`."
+        ),
+    })
+}
+
+/// Said of one dataset whose themes are not known.
+pub(crate) fn themes_not_stated_caveat(package: &Package) -> Option<Caveat> {
+    package
+        .extra
+        .contains_key(tn_ckan_client::THEMES_NOT_STATED)
+        .then(|| Caveat::PartialCoverage {
+            detail: "the empty `themes` means not known: this dataset was published after this \
+                     program's copy of the list, and the pages this portal leaves open do not \
+                     say a dataset's themes"
+                .to_owned(),
+        })
 }
 
 /// The CKAN Action API endpoint a tool called, for provenance.
@@ -964,8 +1017,14 @@ fn dataset_search_url(profile: &PortalProfile) -> String {
 /// portal id and no URL, because `from_url` is a builder step and builder steps
 /// are forgettable. `ResultEnvelope::for_portal` now requires one, and this is
 /// what the CKAN tools pass.
+///
+/// A portal read by its open pages is cited by the page (ADR-0040).
 pub(crate) fn action_url(profile: &PortalProfile, action: &str) -> String {
-    let raw = format!("{}/api/3/action/{action}", profile.base_url);
+    let raw = if profile.reads_open_routes() {
+        format!("{}/catalog.jsonld", profile.base_url)
+    } else {
+        format!("{}/api/3/action/{action}", profile.base_url)
+    };
     url::Url::parse(&raw).map_or(raw, |u| redact_url(&u))
 }
 
@@ -983,6 +1042,17 @@ pub(crate) fn record_call(
     parameter: &str,
     value: &str,
 ) -> String {
+    if profile.reads_open_routes() {
+        return match action {
+            "datastore_search" => {
+                format!(
+                    "{}?format=json",
+                    page(profile, &["datastore", "dump", value])
+                )
+            }
+            _ => page(profile, &["dataset", &format!("{value}.jsonld")]),
+        };
+    }
     let bare = action_url(profile, action);
     match url::Url::parse(&bare) {
         Ok(mut url) => {
@@ -990,6 +1060,17 @@ pub(crate) fn record_call(
             url.to_string()
         }
         Err(_) => bare,
+    }
+}
+
+/// The page that described one file: its own record, or its dataset's where the portal has no
+/// open page for a file alone.
+pub(crate) fn file_record(profile: &PortalProfile, file: &Resource) -> String {
+    match &file.package_id {
+        Some(dataset) if profile.reads_open_routes() => {
+            record_call(profile, "package_show", "id", dataset)
+        }
+        _ => record_call(profile, "resource_show", "id", &file.id),
     }
 }
 

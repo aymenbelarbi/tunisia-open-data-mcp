@@ -1200,6 +1200,32 @@ fn every_prescribed_tool_has_a_recorded_outcome() {
 
 // ------------------------------------------- the coverage figure, in one place
 
+/// The culture catalogue is answered from a list published with the program (ADR-0040), and
+/// three documents say how large it is. They say what the list holds.
+#[test]
+fn the_documents_state_the_size_of_the_recorded_culture_list() {
+    let (datasets, files, tables) = tn_ckan_client::RecordedCatalogue::openculture()
+        .expect("the recorded list reads")
+        .size();
+    for (page, said) in [
+        (
+            "docs/02-server-specs/MCP-05-openculture-gov-tn-5.md",
+            format!("{datasets} datasets with {files} files, {tables} of them loaded as tables"),
+        ),
+        (
+            "docs/04-ops-reference/TOOL-REFERENCE.md",
+            format!("The culture portal has {tables} queryable tables"),
+        ),
+        (
+            "DATA-NOTICES.txt",
+            format!("{datasets} datasets, as listed on"),
+        ),
+    ] {
+        let text = std::fs::read_to_string(tn_conformance::root().join(page)).expect(page);
+        assert!(text.contains(&said), "{page} does not say `{said}`");
+    }
+}
+
 /// The one figure this project repeats most, checked against the tree.
 ///
 /// # Why this test exists

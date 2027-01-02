@@ -267,7 +267,7 @@ exception is raised anywhere.
 
 | `drift_kind` | Meaning | Emitted today by | Why it is a wrong-answer risk |
 |---|---|---|---|
-| `ckan_capabilities_changed` | A portal's extension list changed since the last startup, or since the client last asked while the server was running | The CKAN servers, when a portal's check answers or a client's capability refresh finds a different list | `scheming` gone means non-vanilla fields stop arriving; `spatial` gone means geographic filters silently match nothing |
+| `ckan_capabilities_changed` | A portal's extension list changed since the last startup, or since the client last asked while the server was running | The CKAN servers, when a portal's check answers or a client's capability refresh finds a different list. Not for the culture catalogue: the pages it leaves open do not say its extensions | `scheming` gone means non-vanilla fields stop arriving; `spatial` gone means geographic filters silently match nothing |
 | `mapped_resource_missing` | A resource id in a committed resource map (`crates/tn-ckan-server/resources/*.toml`) no longer resolves | The CKAN servers' `find_*` place tools, in the case below | A working domain tool becomes one that always fails |
 | `datastore_deactivated` | A resource stopped being `datastore_active` | The same `find_*` place tools, when the portal refuses a pinned resource's rows and `resource_show` says it is no longer a DataStore table | Row queries degrade to file download: different data, different shape |
 | `selector_matched_nothing` | A scraper found fewer files or rows than expected on a page | `tn-environnement-mcp`, when the open-data page lists fewer workbooks than expected; `tn-interieur-mcp`, when a listing page parses to no rows or the four division datasets cannot be joined; `tn-publications-mcp`, when a page no longer links its workbook, the list of bulletins has changed, or the layout of a workbook or a bulletin is new. Each also counts an incomplete refresh when it keeps a previous complete list, once per refresh however many callers wait | Zero workbooks means a redesign, not a withdrawal |
@@ -301,6 +301,9 @@ again in either of two cases:
 - the last probe is an hour old;
 - the list says the capability is missing, or the portal's DataStore rejected a call, and the
   last probe is five minutes old.
+
+The culture catalogue is not asked: its capabilities are in the list the program holds
+([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)).
 
 One probe runs at a time; other calls go on with the current list, which is replaced as a
 whole. A failed probe keeps the previous list and logs a warning. A probe that finds a

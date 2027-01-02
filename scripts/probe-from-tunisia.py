@@ -41,7 +41,7 @@ SOURCES = [
     "https://catalog.data.gov.tn/api/3/action/package_search?rows=0",
     "https://catalog.agridata.tn/api/3/action/package_search?rows=0",
     "https://catalogue-data.transport.tn/api/3/action/package_search?rows=0",
-    "http://www.openculture.gov.tn/api/3/action/package_search?rows=0",
+    "http://www.openculture.gov.tn/catalog.jsonld?page=4",
     "http://dataportal.ins.tn/",
     "https://www.environnement.gov.tn/open-data",
     "https://opendata.interieur.gov.tn/",

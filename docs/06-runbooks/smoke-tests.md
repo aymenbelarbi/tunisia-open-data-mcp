@@ -82,8 +82,8 @@ curl -sS -X POST "http://dataportal.ins.tn/WebApi/GetStructure" \
 # remove item OA-22 from docs/01-program/OWNER-ACTIONS.md.
 curl -sS --max-time 30 "https://catalogue-data.transport.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
-# MCP-05: expect 2.11.7 (2.5.3 until 2026), 328 (HTTP only — https resets)
-curl -sS "http://www.openculture.gov.tn/api/3/action/status_show" | jq -r '.result.ckan_version'
+# MCP-05: expect 330 (2027-01-02), over plain HTTP. Its robots file closes /api/, so the list is asked.
+curl -sS "http://www.openculture.gov.tn/catalog.jsonld?page=4" | grep -o 'totalItems[^0-9]*[0-9]*'
 
 # MCP-06: expect "sur 210" in the listing (2026-08-17)
 curl -sS "https://opendata.interieur.gov.tn/fr/datas/index" | grep -o 'sur [0-9]*'
@@ -117,7 +117,6 @@ curl -sS "http://www.agridata.tn/api/3/action/status_show" | head -c 40
 
 # these hosts must still be wrong
 curl -sS -o /dev/null -w 'transport old host: %{http_code}\n' "http://data.transport.tn/api/3/action/status_show"
-curl -sS -o /dev/null -w 'openculture apiaction: %{http_code}\n' "http://www.openculture.gov.tn/apiaction/status_show"
 ```
 
 ## Maps and grids
