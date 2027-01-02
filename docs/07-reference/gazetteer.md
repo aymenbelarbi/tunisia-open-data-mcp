@@ -40,10 +40,17 @@ in `fixtures/ins/dimension_regions.xml`. Its `KEY` is the `ins_code` and its `IS
 
 ## What the gazetteer leaves out
 
-It holds no delegations, sectors, municipalities or boundaries. The interior ministry publishes two
-delegation lists that disagree (264 and 274): `get_administrative_divisions` returns both and calls
-neither current, because the legal count needs a qualified review. No source this repository holds gives
-a delegation code, and none is written from memory.
+It holds no delegations, sectors, municipalities or boundaries. Delegations and sectors, with the codes of the
+census of 2024, are in `crates/tn-geo/data/divisions.tsv`
+([ADR-0031](../05-architecture/decisions/ADR-0031-administrative-levels-and-editions.md)).
+
+The repository holds an older list of codes too. `fixtures/ins/dimension_regions.xml`, recorded from the
+institute's data portal on 2026-08-16, has 24 governorates, 264 delegations and 2,079 sectors. It is a test fixture,
+and no tool answers from it.
+
+The interior ministry publishes two delegation lists that disagree (264 and 274):
+`get_administrative_divisions` returns both and calls neither current, because the legal count needs a qualified
+review.
 
 ## Where a result carries the codes
 

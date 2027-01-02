@@ -1,6 +1,6 @@
 {
-  "commit": "760437e11fc8f4ff4f78cd9fc3fb0a84bf763131",
-  "date": "2027-01-01",
+  "commit": "b9ea4c8cfddea1c4f63631560dbffbb9a5cb60d4",
+  "date": "2027-01-02",
   "rows": [
     {
       "bytes": {
@@ -319,14 +319,14 @@
     },
     {
       "bytes": {
-        "caveats": 700,
+        "caveats": 693,
         "data": 10997,
         "other": 44,
         "source": 610,
-        "structured": 13151,
-        "text_mirror": 13151,
-        "warnings": 741,
-        "whole_result": 27942
+        "structured": 13137,
+        "text_mirror": 13137,
+        "warnings": 734,
+        "whole_result": 27914
       },
       "server_family": "interior",
       "tool": "get_administrative_divisions",
