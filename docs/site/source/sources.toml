@@ -1,0 +1,1047 @@
+# Every source of the website, in the order in which the product gained it: the newest last.
+#
+# One entry here is one line on the sources page. A Tunisian entry that is read is also one line of
+# the home page's list, and every other entry counts in that list's last line. build.py counts; no
+# page has a number of sources typed into it.
+#
+# key        its place on the page, `#key`
+# authority  "national": a Tunisian body decides or keeps what it holds. "external": everyone else
+# family     one of FAMILIES in content.py: a section of its own, with a row for each source
+# theme      one of THEMES in content.py, for a source that is known by its catalogue entry alone
+# catalogue  its entries in crates/tn-geo/data/sources.toml. Title, publisher, address, terms, the
+#            way it is read and the day it was checked come from there. Each entry of that file is
+#            named here exactly once, and the build fails if one is not.
+# register   its entry in crates/tn-mcp-common/data/reuse-conditions.json, for the terms
+# terms      a short form of what that entry quotes, where the entry has no title of a licence
+# host, url  the address that the program reads. For a body whose maps stand on ArcGIS Online it is
+#            that map service, and not the body's own website
+# cite       the credit to give, where one licence covers the whole source. The credit of a source
+#            known by its catalogue entry alone comes from there. A portal's datasets each state theirs
+# reach      who got an answer from that address on the last check: "all", "tn" (only a network in
+#            Tunisia) or "no"
+# light      the logo is made for a white ground. A logo comes from the publisher's own website or
+#            document; an entry without one shows `mark`, a few letters
+# read       false: the program gives the address and does not read it
+
+[[source]]
+key = "national"
+authority = "national"
+family = "portals"
+catalogue = ["tn-schools"]
+register = "data-gov-tn"
+host = "data.gov.tn"
+url = "https://catalog.data.gov.tn"
+logo = "national"
+light = true
+reach = "tn"
+prog = "tn-opendata-mcp"
+checked = 2027-01-01
+name.en = "National Open Data Portal of Tunisia"
+name.fr = "Portail national des données ouvertes en Tunisie"
+name.ar = "البوابة الوطنية للبيانات المفتوحة في تونس"
+about.en = "Every sector"
+about.fr = "Tous les secteurs"
+about.ar = "كل القطاعات"
+what.en = "Every sector, plus copies of what other portals publish"
+what.fr = "Tous les secteurs, et des copies de ce que publient d'autres portails"
+what.ar = "كل القطاعات، ونسخ مما تنشره بوابات أخرى"
+n.en = "2,953 datasets"
+n.fr = "2 953 jeux de données"
+n.ar = "2 953 مجموعة بيانات"
+d.en = "21 December 2026"
+d.fr = "21 décembre 2026"
+d.ar = "21 ديسمبر 2026"
+
+[[source]]
+key = "agridata"
+authority = "national"
+family = "portals"
+catalogue = ["tn-hill-lakes", "tn-rainfall-stations"]
+register = "agridata"
+host = "agridata.tn"
+url = "https://catalog.agridata.tn"
+logo = "agriculture"
+light = false
+reach = "no"
+prog = "tn-opendata-mcp"
+checked = 2027-01-01
+name.en = "Open Agricultural Data Portal of Tunisia"
+name.fr = "Portail des données agricoles ouvertes en Tunisie"
+name.ar = "بوابة البيانات الفلاحية المفتوحة في تونس"
+about.en = "Agriculture and water"
+about.fr = "Agriculture et eau"
+about.ar = "الفلاحة والمياه"
+what.en = "Farming, water, fisheries and hourly climate stations"
+what.fr = "Agriculture, eau, pêche et stations climatiques horaires"
+what.ar = "الفلاحة والمياه والصيد البحري ومحطات مناخية بالساعة"
+n.en = "1,167 datasets"
+n.fr = "1 167 jeux de données"
+n.ar = "1 167 مجموعة بيانات"
+d.en = "21 December 2026"
+d.fr = "21 décembre 2026"
+d.ar = "21 ديسمبر 2026"
+why.en = "Its security certificate expired on 26 December 2026, so the program refuses it"
+why.fr = "Son certificat de sécurité a expiré le 26 décembre 2026, le programme le refuse donc"
+why.ar = "انتهت صلاحية شهادة الأمان في 26 ديسمبر 2026، فيرفضه البرنامج"
+
+[[source]]
+key = "insportal"
+authority = "national"
+family = "portals"
+register = "ins"
+terms = "none stated"
+host = "dataportal.ins.tn"
+url = "http://dataportal.ins.tn"
+logo = "statistics"
+light = true
+reach = "tn"
+prog = "tn-ins-mcp"
+checked = 2027-01-01
+name.en = "Tunisia Data Portal, National Institute of Statistics"
+name.fr = "Portail de données de la Tunisie, Institut national de la statistique"
+name.ar = "بوابة تونس للبيانات، المعهد الوطني للإحصاء"
+about.en = "Official statistics"
+about.fr = "Statistiques officielles"
+about.ar = "الإحصاءات الرسمية"
+what.en = "National accounts, census, prices and employment"
+what.fr = "Comptes nationaux, recensement, prix et emploi"
+what.ar = "الحسابات القومية والتعداد والأسعار والتشغيل"
+n.en = "78 cubes, 7,361 indicators"
+n.fr = "78 cubes, 7 361 indicateurs"
+n.ar = "78 مكعبا، 7 361 مؤشرا"
+d.en = "1 August 2026"
+d.fr = "1er août 2026"
+d.ar = "1 أوت 2026"
+why.en = "Its pages answer there. Whether its figures do has not been tried"
+why.fr = "Ses pages y répondent. Ses chiffres n'ont pas été essayés"
+why.ar = "تجيب صفحاته هناك. أما أرقامه فلم تُجرَّب"
+
+[[source]]
+key = "transport"
+authority = "national"
+family = "portals"
+catalogue = ["tn-transport-stops"]
+register = "transport"
+host = "data.transport.tn"
+url = "https://catalogue-data.transport.tn"
+logo = "transport"
+light = false
+reach = "no"
+prog = "tn-opendata-mcp"
+checked = 2027-01-01
+name.en = "Open Transport Data Portal of Tunisia"
+name.fr = "Portail sectoriel des données ouvertes du transport en Tunisie"
+name.ar = "البوابة القطاعية لبيانات النقل المفتوحة في تونس"
+about.en = "Transport"
+about.fr = "Transport"
+about.ar = "النقل"
+what.en = "Stops, collective taxi lines and timetables"
+what.fr = "Arrêts, lignes de taxis collectifs et horaires"
+what.ar = "المحطات وخطوط التاكسي الجماعي والتوقيت"
+n.en = "136 datasets"
+n.fr = "136 jeux de données"
+n.ar = "136 مجموعة بيانات"
+d.en = "1 August 2026"
+d.fr = "1er août 2026"
+d.ar = "1 أوت 2026"
+why.en = "It has not answered since October 2026"
+why.fr = "Il ne répond plus depuis octobre 2026"
+why.ar = "لم يعد يجيب منذ أكتوبر 2026"
+
+[[source]]
+key = "culture"
+authority = "national"
+family = "portals"
+catalogue = ["tn-cultural-institutions"]
+register = "openculture"
+host = "openculture.gov.tn"
+url = "http://www.openculture.gov.tn"
+logo = "culture"
+light = true
+reach = "all"
+prog = "tn-opendata-mcp"
+checked = 2027-01-01
+name.en = "Open Culture, Ministry of Cultural Affairs"
+name.fr = "Open Culture, ministère des Affaires culturelles"
+name.ar = "بوابة Open Culture، وزارة الشؤون الثقافية"
+about.en = "Culture and heritage"
+about.fr = "Culture et patrimoine"
+about.ar = "الثقافة والتراث"
+what.en = "Museums, festivals, heritage and libraries"
+what.fr = "Musées, festivals, patrimoine et bibliothèques"
+what.ar = "المتاحف والمهرجانات والتراث والمكتبات"
+n.en = "328 datasets"
+n.fr = "328 jeux de données"
+n.ar = "328 مجموعة بيانات"
+d.en = "21 December 2026"
+d.fr = "21 décembre 2026"
+d.ar = "21 ديسمبر 2026"
+
+[[source]]
+key = "interior"
+authority = "national"
+family = "portals"
+register = "interieur"
+host = "opendata.interieur.gov.tn"
+url = "https://opendata.interieur.gov.tn"
+logo = "interior"
+light = false
+reach = "all"
+prog = "tn-interieur-mcp"
+checked = 2027-01-01
+cite = "Ministère de l'Intérieur, opendata.interieur.gov.tn, CC BY 3.0"
+name.en = "Open Data, Ministry of the Interior"
+name.fr = "Données ouvertes du ministère de l'Intérieur"
+name.ar = "موقع البيانات المفتوحة لوزارة الداخلية"
+about.en = "Interior and municipalities"
+about.fr = "Intérieur et municipalités"
+about.ar = "الداخلية والبلديات"
+what.en = "Road safety, administrative divisions and municipal figures"
+what.fr = "Sécurité routière, divisions administratives et chiffres municipaux"
+what.ar = "السلامة المرورية والتقسيم الإداري وأرقام البلديات"
+n.en = "210 datasets"
+n.fr = "210 jeux de données"
+n.ar = "210 مجموعات بيانات"
+d.en = "21 December 2026"
+d.fr = "21 décembre 2026"
+d.ar = "21 ديسمبر 2026"
+
+[[source]]
+key = "environment"
+authority = "national"
+family = "portals"
+register = "environnement"
+terms = "all rights reserved"
+host = "environnement.gov.tn"
+url = "https://www.environnement.gov.tn/open-data"
+logo = "environment"
+light = false
+reach = "tn"
+prog = "tn-environnement-mcp"
+checked = 2027-01-01
+name.en = "Open Data, Ministry of Environment"
+name.fr = "Open Data, ministère de l'Environnement"
+name.ar = "البيانات المفتوحة لوزارة البيئة"
+about.en = "Environment"
+about.fr = "Environnement"
+about.ar = "البيئة"
+what.en = "Data inventories of the ministry’s agencies"
+what.fr = "Inventaires de données des agences du ministère"
+what.ar = "جرد بيانات الوكالات التابعة للوزارة"
+n.en = "7 workbooks"
+n.fr = "7 classeurs"
+n.ar = "7 مصنفات"
+d.en = "21 December 2026"
+d.fr = "21 décembre 2026"
+d.ar = "21 ديسمبر 2026"
+
+[[source]]
+key = "finance"
+authority = "national"
+family = "bodies"
+register = "finances"
+host = "finances.gov.tn"
+url = "https://www.finances.gov.tn/fr/les-indicateurs/ressources"
+logo = "finance"
+light = true
+reach = "tn"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+new = true
+name.en = "Ministry of Finance"
+name.fr = "Ministère des Finances"
+name.ar = "وزارة المالية"
+about.en = "State budget and debt"
+about.fr = "Budget de l'État et dette"
+about.ar = "ميزانية الدولة والدين العمومي"
+what.en = "Yearly figures since 1986, monthly bulletins up to December 2025, finance laws as text"
+what.fr = "Chiffres annuels depuis 1986, bulletins mensuels jusqu'à décembre 2025, lois de finances en texte"
+what.ar = "أرقام سنوية منذ 1986، ونشرات شهرية إلى ديسمبر 2025، ونصوص قوانين المالية"
+n.en = "6 workbooks, 143 bulletins"
+n.fr = "6 classeurs, 143 bulletins"
+n.ar = "6 مصنفات و143 نشرة"
+d.en = "28 December 2026"
+d.fr = "28 décembre 2026"
+d.ar = "28 ديسمبر 2026"
+
+[[source]]
+key = "energy"
+authority = "national"
+family = "bodies"
+catalogue = ["tn-hydrocarbon-lists"]
+register = "energiemines"
+host = "energiemines.gov.tn"
+url = "https://www.energiemines.gov.tn/fr/tc/publications/"
+logo = "energy"
+light = true
+reach = "tn"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+new = true
+name.en = "Ministry of Industry, Mines and Energy"
+name.fr = "Ministère de l'Industrie, des Mines et de l'Énergie"
+name.ar = "وزارة الصناعة والمناجم والطاقة"
+about.en = "Energy"
+about.fr = "Énergie"
+about.ar = "الطاقة"
+what.en = "Energy deficit, oil, gas and electricity up to October 2026, and yearly balances since 2010"
+what.fr = "Déficit énergétique, pétrole, gaz et électricité jusqu'à octobre 2026, et bilans annuels depuis 2010"
+what.ar = "العجز الطاقي والنفط والغاز والكهرباء إلى أكتوبر 2026، وموازنات سنوية منذ 2010"
+n.en = "86 monthly reports"
+n.fr = "86 rapports mensuels"
+n.ar = "86 تقريرا شهريا"
+d.en = "28 December 2026"
+d.fr = "28 décembre 2026"
+d.ar = "28 ديسمبر 2026"
+
+[[source]]
+key = "centralbank"
+authority = "national"
+family = "bodies"
+register = "bct"
+host = "bct.gov.tn"
+url = "https://www.bct.gov.tn"
+logo = "centralbank"
+light = false
+reach = "tn"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+new = true
+name.en = "Central Bank of Tunisia"
+name.fr = "Banque centrale de Tunisie"
+name.ar = "البنك المركزي التونسي"
+about.en = "Exchange rates, interest rates and debt"
+about.fr = "Taux de change, taux d'intérêt et dette"
+about.ar = "أسعار الصرف والفائدة والدين"
+what.en = "Exchange and interest rates, currency reserves and external debt"
+what.fr = "Taux de change et d'intérêt, réserves en devises et dette extérieure"
+what.ar = "أسعار الصرف والفائدة واحتياطي العملة والدين الخارجي"
+n.en = "9 tables"
+n.fr = "9 tableaux"
+n.ar = "9 جداول"
+d.en = "1 January 2027"
+d.fr = "1er janvier 2027"
+d.ar = "1 جانفي 2027"
+
+[[source]]
+key = "procurement"
+authority = "national"
+family = "bodies"
+register = "marchespublics"
+host = "marchespublics.gov.tn"
+url = "https://www.marchespublics.gov.tn/fr/appels-doffres"
+logo = "procurement"
+light = true
+reach = "tn"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+new = true
+name.en = "High Authority for Public Procurement (HAICOP)"
+name.fr = "Haute instance de la commande publique (HAICOP)"
+name.ar = "الهيئة العليا للطلب العمومي"
+about.en = "Public procurement"
+about.fr = "Marchés publics"
+about.ar = "الصفقات العمومية"
+what.en = "Calls for tenders since 2010, and who won each contract"
+what.fr = "Appels d'offres depuis 2010, et l'attributaire de chaque marché"
+what.ar = "طلبات العروض منذ 2010 وصاحب كل صفقة"
+n.en = "97,304 tenders, 57,795 results"
+n.fr = "97 304 appels d'offres, 57 795 résultats"
+n.ar = "97 304 طلبات عروض و57 795 نتيجة"
+d.en = "1 January 2027"
+d.fr = "1er janvier 2027"
+d.ar = "1 جانفي 2027"
+
+[[source]]
+key = "ins"
+authority = "national"
+family = "bodies"
+catalogue = ["ins", "ins-census-results"]
+register = "ins"
+terms = "reuse is free with the source and the date named"
+host = "ins.tn"
+url = "https://www.ins.tn"
+logo = "statistics"
+light = true
+reach = "tn"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+cite.en = "Institut National de la Statistique, with the day on which the file was last updated"
+cite.fr = "Institut National de la Statistique, avec la date de la dernière mise à jour du fichier"
+cite.ar = "المعهد الوطني للإحصاء، مع تاريخ آخر تحديث للملف"
+new = true
+name.en = "National Institute of Statistics (INS)"
+name.fr = "Institut national de la statistique (INS)"
+name.ar = "المعهد الوطني للإحصاء"
+about.en = "Trade, census and survey"
+about.fr = "Commerce extérieur, recensement et enquête"
+about.ar = "التجارة الخارجية والتعداد والمسح"
+what.en = "Foreign trade by product and country since 2020, the 2024 census and the 2021 household survey"
+what.fr = "Commerce extérieur par produit et par pays depuis 2020, recensement de 2024, enquête auprès des ménages de 2021"
+what.ar = "التجارة الخارجية حسب المنتج والبلد منذ 2020، وتعداد 2024، ومسح الأسر لسنة 2021"
+n.en = "7 trade files, 108 census and survey files"
+n.fr = "7 fichiers du commerce, 108 du recensement et de l'enquête"
+n.ar = "7 ملفات للتجارة و108 للتعداد والمسح"
+d.en = "1 January 2027"
+d.fr = "1er janvier 2027"
+d.ar = "1 جانفي 2027"
+
+[[source]]
+key = "onagri"
+authority = "national"
+family = "bodies"
+catalogue = ["tn-rain-bulletins"]
+register = "onagri"
+host = "onagri.nat.tn"
+url = "https://www.onagri.nat.tn"
+logo = "onagri"
+light = true
+reach = "all"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+new = true
+name.en = "National Observatory of Agriculture (ONAGRI)"
+name.fr = "Observatoire national de l'agriculture (ONAGRI)"
+name.ar = "المرصد الوطني للفلاحة"
+about.en = "Food prices and rain"
+about.fr = "Prix alimentaires et pluie"
+about.ar = "أسعار الغذاء والأمطار"
+what.en = "Wholesale prices since 2021 and daily rainfall since 2014"
+what.fr = "Prix de gros depuis 2021 et pluie de chaque jour depuis 2014"
+what.ar = "أسعار الجملة منذ 2021 والأمطار اليومية منذ 2014"
+n.en = "46 months of prices, 4,051 rain reports"
+n.fr = "46 mois de prix, 4 051 relevés de pluie"
+n.ar = "46 شهرا من الأسعار و4 051 نشرة أمطار"
+d.en = "1 January 2027"
+d.fr = "1er janvier 2027"
+d.ar = "1 جانفي 2027"
+
+[[source]]
+key = "water"
+authority = "national"
+family = "citizens"
+register = "watchwater"
+host = "watchwater.tn"
+url = "https://www.watchwater.tn"
+logo = "waterobs"
+light = false
+reach = "all"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+new = true
+name.en = "Tunisian Water Observatory (Nomad 08)"
+name.fr = "Observatoire tunisien de l'eau (Nomad 08)"
+name.ar = "المرصد التونسي للمياه (نوماد 08)"
+about.en = "Water cuts reported by citizens"
+about.fr = "Coupures d'eau signalées par les citoyens"
+about.ar = "انقطاعات الماء التي يبلّغ عنها المواطنون"
+what.en = "Water cuts and other alerts reported by citizens, by month and governorate"
+what.fr = "Coupures d'eau et autres alertes signalées par les citoyens, par mois et par gouvernorat"
+what.ar = "انقطاعات الماء وتنبيهات أخرى بلّغ عنها المواطنون، حسب الشهر والولاية"
+n.en = "67 months"
+n.fr = "67 mois"
+n.ar = "67 شهرا"
+d.en = "1 January 2027"
+d.fr = "1er janvier 2027"
+d.ar = "1 جانفي 2027"
+
+[[source]]
+key = "etap"
+authority = "national"
+family = "bodies"
+catalogue = ["tn-hydrocarbon-titles"]
+register = "etap"
+host = "services-eu1.arcgis.com"
+url = "https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services"
+mark = "ETAP"
+reach = "all"
+prog = "tn-geo-mcp"
+checked = 2027-01-02
+new = true
+name.en = "State oil company (ETAP)"
+name.fr = "Entreprise tunisienne d'activités pétrolières (ETAP)"
+name.ar = "المؤسسة التونسية للأنشطة البترولية"
+about.en = "Oil and gas permits on a map"
+about.fr = "Permis d'hydrocarbures sur une carte"
+about.ar = "رخص المحروقات على الخريطة"
+what.en = "Who holds each exploration permit and concession, until when, and which blocks are open"
+what.fr = "Le titulaire de chaque permis et de chaque concession, sa date de fin, et les blocs libres"
+what.ar = "صاحب كل رخصة بحث وكل امتياز استغلال وتاريخ انتهائه، والقطع المفتوحة للطلبات"
+n.en = "12 permits, 58 concessions, 31 open blocks"
+n.fr = "12 permis, 58 concessions, 31 blocs libres"
+n.ar = "12 رخصة و58 امتيازا و31 قطعة مفتوحة"
+d.en = "2 January 2027"
+d.fr = "2 janvier 2027"
+d.ar = "2 جانفي 2027"
+
+[[source]]
+key = "sousse"
+authority = "national"
+family = "bodies"
+catalogue = ["tn-sousse", "tn-sousse-limits", "tn-sousse-bus"]
+register = "commune-sousse"
+host = "services5.arcgis.com"
+url = "https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services"
+mark = "Sousse"
+reach = "all"
+prog = "tn-geo-mcp"
+checked = 2027-01-02
+new = true
+name.en = "City of Sousse"
+name.fr = "Commune de Sousse"
+name.ar = "بلدية سوسة"
+about.en = "Town plan, streets and schools"
+about.fr = "Plan d'urbanisme, rues et écoles"
+about.ar = "مثال التهيئة والشوارع والمدارس"
+what.en = "The city’s own maps: schools, public facilities, gardens, quarters, streets and the town plan of 2008"
+what.fr = "Les cartes de la ville : écoles, équipements publics, jardins, quartiers, rues et plan d'urbanisme de 2008"
+what.ar = "خرائط البلدية: المدارس والمرافق العمومية والحدائق والأحياء والشوارع ومثال التهيئة لسنة 2008"
+n.en = "7 maps, 4,626 records"
+n.fr = "7 cartes, 4 626 enregistrements"
+n.ar = "7 خرائط و4 626 تسجيلا"
+d.en = "2 January 2027"
+d.fr = "2 janvier 2027"
+d.ar = "2 جانفي 2027"
+
+[[source]]
+key = "otc"
+authority = "national"
+family = "bodies"
+catalogue = ["tn-reference-system"]
+host = "otc.nat.tn"
+url = "https://www.otc.nat.tn/pdf/juridical/Arrete2009_214.pdf"
+mark = "OTC"
+reach = "tn"
+prog = "tn-geo-mcp"
+read = false
+checked = 2027-01-01
+name.en = "Office of Topography and Land Registry (OTC)"
+name.fr = "Office de la topographie et du cadastre (OTC)"
+name.ar = "ديوان قيس الأراضي والمسح العقاري"
+about.en = "The reference system for maps"
+about.fr = "Le système de référence des cartes"
+about.ar = "النظام المرجعي للخرائط"
+what.en = "The order of 10 February 2009 that says which reference system every survey and map must use"
+what.fr = "L'arrêté du 10 février 2009 qui fixe le système de référence de tous les levés et cartes"
+what.ar = "قرار 10 فيفري 2009 الذي يحدد النظام المرجعي لكل عمليات المسح والخرائط"
+
+[[source]]
+key = "hdx"
+authority = "external"
+family = "world"
+register = "hdx"
+host = "data.humdata.org"
+url = "https://data.humdata.org/group/tun"
+logo = "hdx"
+light = false
+reach = "all"
+prog = "tn-opendata-mcp"
+checked = 2027-01-01
+name.en = "Humanitarian Data Exchange, United Nations"
+name.fr = "Humanitarian Data Exchange, Nations unies"
+name.ar = "منصة تبادل البيانات الإنسانية، الأمم المتحدة"
+about.en = "Refugees, rainfall and health"
+about.fr = "Réfugiés, pluie et santé"
+about.ar = "اللاجئون والأمطار والصحة"
+what.en = "Refugees, rainfall by area, ports, health and boundaries"
+what.fr = "Réfugiés, pluie par zone, ports, santé et limites administratives"
+what.ar = "اللاجئون والأمطار حسب المنطقة والموانئ والصحة والحدود الإدارية"
+n.en = "161 datasets on Tunisia"
+n.fr = "161 jeux de données sur la Tunisie"
+n.ar = "161 مجموعة بيانات عن تونس"
+d.en = "1 January 2027"
+d.fr = "1er janvier 2027"
+d.ar = "1 جانفي 2027"
+
+[[source]]
+key = "eurostat"
+authority = "external"
+family = "world"
+register = "eurostat"
+host = "ec.europa.eu/eurostat"
+url = "https://ec.europa.eu/eurostat"
+logo = "eurostat"
+light = true
+reach = "all"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+cite = "Source: Eurostat"
+name.en = "Eurostat, European Union"
+name.fr = "Eurostat, Union européenne"
+name.ar = "يوروستات، الاتحاد الأوروبي"
+about.en = "Trade with European countries"
+about.fr = "Commerce avec les pays européens"
+about.ar = "التجارة مع البلدان الأوروبية"
+what.en = "What European countries recorded of their trade with Tunisia, by product and month"
+what.fr = "Ce que les pays européens ont enregistré de leur commerce avec la Tunisie, par produit et par mois"
+what.ar = "ما سجلته البلدان الأوروبية من تجارتها مع تونس، حسب المنتج والشهر"
+n.en = "Asked line by line"
+n.fr = "Interrogé ligne par ligne"
+n.ar = "يُسأل سطرا سطرا"
+
+[[source]]
+key = "comtrade"
+authority = "external"
+family = "world"
+register = "comtrade"
+terms = "for internal use; passing the data on needs the permission of the United Nations"
+host = "uncomtrade.org"
+url = "https://uncomtrade.org"
+logo = "comtrade"
+light = false
+reach = "all"
+prog = "tn-publications-mcp"
+checked = 2027-01-01
+name.en = "UN Comtrade, United Nations"
+name.fr = "UN Comtrade, Nations unies"
+name.ar = "قاعدة كومتريد، الأمم المتحدة"
+about.en = "Trade with other countries"
+about.fr = "Commerce avec les autres pays"
+about.ar = "التجارة مع بقية البلدان"
+what.en = "The same records for other countries. The UN does not let others pass this data on without permission"
+what.fr = "Les mêmes relevés pour les autres pays. L'ONU interdit de transmettre ces données sans autorisation"
+what.ar = "السجلات نفسها لبقية البلدان. ولا تسمح الأمم المتحدة بإعادة توزيع هذه البيانات دون إذن"
+n.en = "Asked line by line"
+n.fr = "Interrogé ligne par ligne"
+n.ar = "يُسأل سطرا سطرا"
+
+[[source]]
+key = "worldbank-boundaries"
+authority = "external"
+theme = "limits"
+catalogue = ["worldbank-boundaries"]
+what.en = "The outline of each of the 279 delegations"
+what.fr = "Le contour de chacune des 279 délégations"
+what.ar = "حدود كل معتمدية من المعتمديات الـ279"
+
+[[source]]
+key = "fao-gaul"
+authority = "external"
+theme = "limits"
+catalogue = ["fao-gaul"]
+what.en = "The same outlines with the unit codes that FAO’s statistics use"
+what.fr = "Les mêmes contours avec les codes employés par les statistiques de la FAO"
+what.ar = "الحدود نفسها مع الرموز المستعملة في إحصاءات منظمة الأغذية والزراعة"
+
+[[source]]
+key = "marine-regions"
+authority = "external"
+theme = "limits"
+catalogue = ["marine-regions"]
+what.en = "Tunisia’s waters: territorial sea, contiguous zone and exclusive economic zone"
+what.fr = "Les eaux tunisiennes : mer territoriale, zone contiguë et zone économique exclusive"
+what.ar = "المياه التونسية: البحر الإقليمي والمنطقة المتاخمة والمنطقة الاقتصادية الخالصة"
+
+[[source]]
+key = "copernicus-dem"
+authority = "external"
+theme = "height"
+catalogue = ["copernicus-dem"]
+what.en = "Height above the sea every 30 m, from radar passes of 2011 to 2015"
+what.fr = "L'altitude tous les 30 m, par radar, de 2011 à 2015"
+what.ar = "الارتفاع عن سطح البحر كل 30 مترا، برادار من 2011 إلى 2015"
+
+[[source]]
+key = "srtm"
+authority = "external"
+theme = "height"
+catalogue = ["srtm"]
+what.en = "Height above the sea every 30 m, from the Space Shuttle’s radar of 2000"
+what.fr = "L'altitude tous les 30 m, par le radar de la navette spatiale en 2000"
+what.ar = "الارتفاع عن سطح البحر كل 30 مترا، برادار مكوك الفضاء سنة 2000"
+
+[[source]]
+key = "aw3d30"
+authority = "external"
+theme = "height"
+catalogue = ["aw3d30"]
+what.en = "Height above the sea every 30 m, from satellite photographs of 2006 to 2011"
+what.fr = "L'altitude tous les 30 m, par photographies satellite de 2006 à 2011"
+what.ar = "الارتفاع عن سطح البحر كل 30 مترا، من صور فضائية بين 2006 و2011"
+
+[[source]]
+key = "egm2008"
+authority = "external"
+theme = "height"
+catalogue = ["egm2008"]
+what.en = "What to subtract from a GPS height to get a height above the sea"
+what.fr = "Ce qu'il faut retrancher d'une hauteur GPS pour obtenir l'altitude"
+what.ar = "ما يُطرح من ارتفاع جهاز GPS للحصول على الارتفاع عن سطح البحر"
+
+[[source]]
+key = "emodnet-bathymetry"
+authority = "external"
+theme = "height"
+catalogue = ["emodnet-bathymetry"]
+what.en = "Depth of the sea floor, edition of 2024"
+what.fr = "La profondeur du fond marin, édition de 2024"
+what.ar = "عمق قاع البحر، إصدار 2024"
+
+[[source]]
+key = "dea-coastlines"
+authority = "external"
+theme = "height"
+catalogue = ["dea-coastlines"]
+what.en = "How many metres a year the shore retreated or grew from 2000 to 2025, at 3,782 places"
+what.fr = "De combien de mètres par an le rivage a reculé ou avancé de 2000 à 2025, en 3 782 lieux"
+what.ar = "كم مترا في السنة تراجع الساحل أو تقدم من 2000 إلى 2025، في 3 782 موضعا"
+
+[[source]]
+key = "nasadem"
+authority = "external"
+theme = "height"
+catalogue = ["nasadem"]
+what.en = "The radar heights of 2000, treated again by NASA"
+what.fr = "Les altitudes radar de 2000, retraitées par la NASA"
+what.ar = "ارتفاعات رادار سنة 2000 بعد معالجة ثانية من ناسا"
+
+[[source]]
+key = "esa-worldcover"
+authority = "external"
+theme = "cover"
+catalogue = ["esa-worldcover"]
+what.en = "What covers the ground every 10 m in 2020 and 2021, in eleven classes"
+what.fr = "Ce qui couvre le sol tous les 10 m en 2020 et 2021, en onze classes"
+what.ar = "ما يغطي الأرض كل 10 أمتار في 2020 و2021، في أحد عشر صنفا"
+
+[[source]]
+key = "io-land-cover"
+authority = "external"
+theme = "cover"
+catalogue = ["io-land-cover"]
+what.en = "What covers the ground each year from 2017 to 2025, in nine classes"
+what.fr = "Ce qui couvre le sol chaque année de 2017 à 2025, en neuf classes"
+what.ar = "ما يغطي الأرض كل سنة من 2017 إلى 2025، في تسعة أصناف"
+
+[[source]]
+key = "global-forest-change"
+authority = "external"
+theme = "cover"
+catalogue = ["global-forest-change"]
+what.en = "Tree cover in 2000, and the year in which trees were lost since"
+what.fr = "La couverture arborée en 2000, puis l'année de chaque perte"
+what.ar = "غطاء الأشجار سنة 2000، وسنة فقدانها بعد ذلك"
+
+[[source]]
+key = "dea-ndvi"
+authority = "external"
+theme = "cover"
+catalogue = ["dea-ndvi"]
+what.en = "How green the ground was each month since 2017, and how unusual that is"
+what.fr = "À quel point le sol était vert chaque mois depuis 2017, et si c'est inhabituel"
+what.ar = "مدى خضرة الأرض كل شهر منذ 2017، وهل هو غير معتاد"
+
+[[source]]
+key = "fao-asis"
+authority = "external"
+theme = "cover"
+catalogue = ["fao-asis"]
+what.en = "The share of each governorate’s cropland under drought, every ten days since 1984"
+what.fr = "La part des cultures de chaque gouvernorat touchée par la sécheresse, tous les dix jours depuis 1984"
+what.ar = "نسبة الأراضي المزروعة المتضررة من الجفاف في كل ولاية، كل عشرة أيام منذ 1984"
+
+[[source]]
+key = "dea-ground-cover"
+authority = "external"
+theme = "cover"
+catalogue = ["dea-ground-cover"]
+what.en = "Shares of bare ground, green plants and dry plants in a year"
+what.fr = "Les parts de sol nu, de plantes vertes et de plantes sèches dans l'année"
+what.ar = "نسب الأرض العارية والنبات الأخضر والنبات اليابس في السنة"
+
+[[source]]
+key = "gedi-heights"
+authority = "external"
+theme = "cover"
+catalogue = ["gedi-heights"]
+what.en = "Height of the trees, measured by laser from the space station"
+what.fr = "La hauteur des arbres, mesurée au laser depuis la station spatiale"
+what.ar = "ارتفاع الأشجار مقيسا بالليزر من محطة الفضاء"
+
+[[source]]
+key = "chirps"
+authority = "external"
+theme = "rain"
+catalogue = ["chirps"]
+what.en = "Rain of each month since 1981, estimated every 5 km"
+what.fr = "La pluie de chaque mois depuis 1981, estimée tous les 5 km"
+what.ar = "أمطار كل شهر منذ 1981، تقدير كل 5 كم"
+
+[[source]]
+key = "fao-wapor"
+authority = "external"
+theme = "rain"
+catalogue = ["fao-wapor"]
+what.en = "Water used by the ground and plants each month since 2018, and crop growth by year"
+what.fr = "L'eau consommée par le sol et les plantes chaque mois depuis 2018, et la croissance des cultures par an"
+what.ar = "الماء الذي تستهلكه الأرض والنباتات كل شهر منذ 2018، ونمو الزراعات حسب السنة"
+
+[[source]]
+key = "global-surface-water"
+authority = "external"
+theme = "rain"
+catalogue = ["global-surface-water"]
+what.en = "How often open water was seen at a place from 1984 to 2024"
+what.fr = "La fréquence de l'eau en surface à un endroit, de 1984 à 2024"
+what.ar = "كم مرة ظهر الماء على السطح في موضع ما من 1984 إلى 2024"
+
+[[source]]
+key = "dea-wofs"
+authority = "external"
+theme = "rain"
+catalogue = ["dea-wofs"]
+what.en = "How often open water was seen at a place, year by year since 1984"
+what.fr = "La fréquence de l'eau en surface à un endroit, année par année depuis 1984"
+what.ar = "كم مرة ظهر الماء على السطح في موضع ما، سنة بسنة منذ 1984"
+
+[[source]]
+key = "aquastat-dams"
+authority = "external"
+theme = "rain"
+catalogue = ["aquastat-dams"]
+what.en = "81 dams with their height, capacity, year and use"
+what.fr = "81 barrages avec leur hauteur, leur capacité, leur année et leur usage"
+what.ar = "81 سدا مع الارتفاع والسعة وسنة الإنشاء والاستعمال"
+
+[[source]]
+key = "dea-wofs-scenes"
+authority = "external"
+theme = "rain"
+catalogue = ["dea-wofs-scenes"]
+what.en = "Open water seen in each satellite pass since 1984"
+what.fr = "L'eau en surface vue à chaque passage de satellite depuis 1984"
+what.ar = "الماء على السطح في كل مرور للقمر الصناعي منذ 1984"
+
+[[source]]
+key = "dea-water-bodies"
+authority = "external"
+theme = "rain"
+catalogue = ["dea-water-bodies"]
+what.en = "The outline of each lake and reservoir, and its surface over time"
+what.fr = "Le contour de chaque lac et retenue, et sa surface au fil du temps"
+what.ar = "حدود كل بحيرة وخزان ومساحته عبر الزمن"
+
+[[source]]
+key = "fao-wapor-coarse"
+authority = "external"
+theme = "rain"
+catalogue = ["fao-wapor-coarse"]
+what.en = "Water used by the ground and plants each month, every 300 m"
+what.fr = "L'eau consommée par le sol et les plantes chaque mois, tous les 300 m"
+what.ar = "الماء الذي تستهلكه الأرض والنباتات كل شهر، كل 300 متر"
+
+[[source]]
+key = "gsfc-mascons"
+authority = "external"
+theme = "rain"
+catalogue = ["gsfc-mascons"]
+what.en = "How the water stored in a region changed each month since 2002"
+what.fr = "L'évolution mensuelle de l'eau stockée dans une région depuis 2002"
+what.ar = "تغيّر الماء المخزون في منطقة ما كل شهر منذ 2002"
+
+[[source]]
+key = "chirps-daily"
+authority = "external"
+theme = "rain"
+catalogue = ["chirps-daily"]
+what.en = "Rain of each day since 1981, estimated every 5 km"
+what.fr = "La pluie de chaque jour depuis 1981, estimée tous les 5 km"
+what.ar = "أمطار كل يوم منذ 1981، تقدير كل 5 كم"
+
+[[source]]
+key = "chirps-five-days"
+authority = "external"
+theme = "rain"
+catalogue = ["chirps-five-days"]
+what.en = "Rain of each five days since 1981"
+what.fr = "La pluie de chaque période de cinq jours depuis 1981"
+what.ar = "أمطار كل خمسة أيام منذ 1981"
+
+[[source]]
+key = "chirps-2"
+authority = "external"
+theme = "rain"
+catalogue = ["chirps-2"]
+what.en = "The earlier version of the rain estimate, which ends with December 2026"
+what.fr = "La version précédente de l'estimation de pluie, qui s'arrête en décembre 2026"
+what.ar = "الإصدار السابق من تقدير الأمطار، وينتهي في ديسمبر 2026"
+
+[[source]]
+key = "chirps-forecast"
+authority = "external"
+theme = "rain"
+catalogue = ["chirps-forecast"]
+what.en = "Rain that a weather model expects in the next 5, 10 and 15 days"
+what.fr = "La pluie attendue par un modèle dans les 5, 10 et 15 prochains jours"
+what.ar = "الأمطار التي يتوقعها نموذج للأيام الخمسة والعشرة والخمسة عشر القادمة"
+
+[[source]]
+key = "usgs-earthquakes"
+authority = "external"
+theme = "hazard"
+catalogue = ["usgs-earthquakes"]
+what.en = "Earthquakes recorded since 1900, with magnitude and depth"
+what.fr = "Les séismes enregistrés depuis 1900, avec magnitude et profondeur"
+what.ar = "الزلازل المسجلة منذ 1900 مع القوة والعمق"
+
+[[source]]
+key = "efsm20-faults"
+authority = "external"
+theme = "hazard"
+catalogue = ["efsm20-faults"]
+what.en = "Faults able to cause earthquakes, from the European hazard model"
+what.fr = "Les failles capables de provoquer des séismes, selon le modèle européen"
+what.ar = "الصدوع القادرة على إحداث زلازل حسب النموذج الأوروبي"
+
+[[source]]
+key = "effis-burnt-areas"
+authority = "external"
+theme = "hazard"
+catalogue = ["effis-burnt-areas"]
+what.en = "1,074 areas that burnt, drawn from satellite pictures"
+what.fr = "1 074 zones brûlées, tracées à partir d'images satellite"
+what.ar = "1 074 مساحة محترقة رُسمت من صور الأقمار الصناعية"
+
+[[source]]
+key = "neamthm18"
+authority = "external"
+theme = "hazard"
+catalogue = ["neamthm18"]
+what.en = "How high a tsunami can come at 44 points off the coast"
+what.fr = "La hauteur possible d'un tsunami en 44 points au large"
+what.ar = "الارتفاع الممكن لموجات التسونامي في 44 نقطة قبالة الساحل"
+
+[[source]]
+key = "nasa-firms"
+authority = "external"
+theme = "hazard"
+catalogue = ["nasa-firms"]
+what.en = "Hot spots seen from space each day: fires, and also gas flares"
+what.fr = "Les points chauds vus de l'espace chaque jour : incendies, mais aussi torchères"
+what.ar = "النقاط الساخنة المرصودة من الفضاء كل يوم: حرائق، وكذلك مشاعل الغاز"
+
+[[source]]
+key = "igrac-aquifers"
+authority = "external"
+theme = "ground"
+catalogue = ["igrac-aquifers"]
+what.en = "The three aquifers that Tunisia shares with Algeria or Libya"
+what.fr = "Les trois nappes que la Tunisie partage avec l'Algérie ou la Libye"
+what.ar = "الموائد المائية الثلاث المشتركة بين تونس والجزائر أو ليبيا"
+
+[[source]]
+key = "ras-jebel-aquifer"
+authority = "external"
+theme = "ground"
+catalogue = ["ras-jebel-aquifer"]
+what.en = "How easily pollution reaches the groundwater around Ras Jebel"
+what.fr = "La facilité avec laquelle la pollution atteint la nappe de Ras Jebel"
+what.ar = "مدى سهولة وصول التلوث إلى المائدة المائية برأس الجبل"
+
+[[source]]
+key = "ras-jebel-rock"
+authority = "external"
+theme = "ground"
+catalogue = ["ras-jebel-rock"]
+what.en = "The rock and the land use above the same aquifer"
+what.fr = "La roche et l'occupation du sol au-dessus de la même nappe"
+what.ar = "الصخور واستعمال الأرض فوق المائدة نفسها"
+
+[[source]]
+key = "isdasoil"
+authority = "external"
+theme = "ground"
+catalogue = ["isdasoil"]
+what.en = "Clay, sand and acidity of the soil every 30 m"
+what.fr = "L'argile, le sable et l'acidité du sol tous les 30 m"
+what.ar = "الطين والرمل وحموضة التربة كل 30 مترا"
+
+[[source]]
+key = "soter-tunisia"
+authority = "external"
+theme = "ground"
+catalogue = ["soter-tunisia"]
+what.en = "Soil units and landforms of the whole country, from surveys"
+what.fr = "Les types de sol et de relief de tout le pays, d'après des relevés"
+what.ar = "أنواع التربة والتضاريس في كامل البلاد حسب المسوح"
+
+[[source]]
+key = "emag2"
+authority = "external"
+theme = "ground"
+catalogue = ["emag2"]
+what.en = "How far the earth’s magnetic field is from a smooth one"
+what.fr = "L'écart du champ magnétique terrestre par rapport à un champ régulier"
+what.ar = "مدى انحراف المجال المغناطيسي للأرض عن مجال منتظم"
+
+[[source]]
+key = "worldpop"
+authority = "external"
+theme = "life"
+catalogue = ["worldpop"]
+what.en = "People in each square of 100 m in 2021, placed by a model"
+what.fr = "Le nombre d'habitants par carré de 100 m en 2021, réparti par un modèle"
+what.ar = "عدد السكان في كل مربع طوله 100 متر سنة 2021 حسب نموذج"
+
+[[source]]
+key = "gbif"
+authority = "external"
+theme = "life"
+catalogue = ["gbif"]
+what.en = "248,418 records of plants and animals, with place and date"
+what.fr = "248 418 observations de plantes et d'animaux, avec lieu et date"
+what.ar = "248 418 ملاحظة عن النباتات والحيوانات مع المكان والتاريخ"
+
+[[source]]
+key = "obis"
+authority = "external"
+theme = "life"
+catalogue = ["obis"]
+what.en = "2,263 species seen in Tunisia’s waters"
+what.fr = "2 263 espèces observées dans les eaux tunisiennes"
+what.ar = "2 263 نوعا شوهد في المياه التونسية"
+
+[[source]]
+key = "sentinel-1-scenes"
+authority = "external"
+theme = "pictures"
+catalogue = ["sentinel-1-scenes"]
+what.en = "Radar pictures, at night and through clouds"
+what.fr = "Des images radar, de nuit et à travers les nuages"
+what.ar = "صور رادارية ليلا ومن خلال الغيوم"
+
+[[source]]
+key = "sentinel-2-scenes"
+authority = "external"
+theme = "pictures"
+catalogue = ["sentinel-2-scenes"]
+what.en = "Colour and infrared pictures"
+what.fr = "Des images en couleur et en infrarouge"
+what.ar = "صور بالألوان وبالأشعة تحت الحمراء"
+
+[[source]]
+key = "landsat-scenes"
+authority = "external"
+theme = "pictures"
+catalogue = ["landsat-scenes"]
+what.en = "Colour, infrared and heat pictures since 1984"
+what.fr = "Des images en couleur, en infrarouge et thermiques depuis 1984"
+what.ar = "صور بالألوان وبالأشعة تحت الحمراء وحرارية منذ 1984"
+
+[[source]]
+key = "sentinel-3-products"
+authority = "external"
+theme = "pictures"
+catalogue = ["sentinel-3-products"]
+what.en = "Colour and temperature of the sea and the land"
+what.fr = "La couleur et la température de la mer et du sol"
+what.ar = "لون البحر واليابسة ودرجة حرارتهما"
+
+[[source]]
+key = "sentinel-5p-products"
+authority = "external"
+theme = "pictures"
+catalogue = ["sentinel-5p-products"]
+what.en = "Nitrogen dioxide and other gases in the air column, each day"
+what.fr = "Le dioxyde d'azote et d'autres gaz dans la colonne d'air, chaque jour"
+what.ar = "ثاني أكسيد النيتروجين وغازات أخرى في عمود الهواء كل يوم"

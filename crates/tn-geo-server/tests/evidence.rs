@@ -384,6 +384,43 @@ async fn the_coast_gives_its_rates_and_says_which_source_is_no_check_of_them() {
     assert_eq!(beside["overall_confidence"], "medium");
 }
 
+/// The website shows three answers about a place, and `places.json` says which value of which
+/// answer each of its numbers is. The words around them are the website's own.
+#[tokio::test]
+async fn the_website_quotes_what_the_server_answers() {
+    let (server, _) = GridPublishers::of_the_use_cases().server();
+    let examples: Vec<Value> =
+        serde_json::from_str(include_str!("../../../docs/site/source/places.json")).expect("json");
+    assert_eq!(examples.len(), 3);
+    for example in examples {
+        let (key, arguments) = (word(&example, "key"), example["arguments"].clone());
+        let answer = match word(&example, "tool") {
+            "get_geographic_evidence" => {
+                assert!(
+                    cases().iter().any(|case| case["arguments"] == arguments),
+                    "{key}: no recorded use case asks this"
+                );
+                ask(&server, arguments).await.expect("an answer")
+            }
+            "find_containing_areas" => {
+                let args = serde_json::from_value(arguments).expect("arguments");
+                let areas = server.find_containing_areas(Parameters(args)).await;
+                serde_json::to_value(areas.expect("areas").0).expect("json")
+            }
+            other => panic!("{key}: no example asks {other}"),
+        };
+        let quoted = example["quoted"].as_object().expect("the values");
+        assert!(!quoted.is_empty(), "{key}");
+        for (name, value) in quoted {
+            assert_eq!(
+                answer["data"].pointer(word(value, "at")),
+                Some(&value["is"]),
+                "{key}: the page quotes `{name}`"
+            );
+        }
+    }
+}
+
 // ------------------------------------------------------------------------ the plan and its calls
 
 /// Every step of a plan is a call that its tool takes as it stands.

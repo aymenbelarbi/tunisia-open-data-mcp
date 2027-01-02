@@ -90,6 +90,7 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util", 
 # cache into one `Metrics`.
 tn-cache.workspace = true
 tn-http.workspace = true
+toml.workspace = true
 url.workspace = true
 # `instrumentation.rs` reads what a failed call logged, to check it says why.
 tracing.workspace = true

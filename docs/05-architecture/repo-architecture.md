@@ -9,7 +9,7 @@ by hand. When the document and the tree disagree, the tree is right and this fil
 
 <!-- derived-stamp:start -->
 Derived from the tree: 16 crates, 10 binaries, 52 tools,
-26 scripts, 8 workflows, 107 conformance suites.
+26 scripts, 8 workflows, 108 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -313,6 +313,7 @@ tests/
         ├── tool_contract_page.rs
         ├── tool_list_reuse.rs
         ├── value_states.rs
+        ├── website.rs
         └── workflow_hygiene.rs
 ```
 <!-- derived-tests:end -->

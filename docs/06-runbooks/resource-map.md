@@ -84,7 +84,8 @@ new code as long as it is a table with a latitude and a longitude, or a service 
 2. Read the data once by hand. Note the columns as they are spelled, how many records there are, and which columns can
    name a person. Keep a cut of it in [`fixtures/geo/`](../../fixtures/geo/README.md): enough for one record of each kind.
 3. Give the publisher a row in [`sources.toml`](../../crates/tn-geo/data/sources.toml) and an entry in
-   `crates/tn-mcp-common/data/reuse-conditions.json`. "None stated" is an answer.
+   `crates/tn-mcp-common/data/reuse-conditions.json`. "None stated" is an answer. Name the row in the website's own list and
+   rebuild the pages ([how](../../CONTRIBUTING.md#the-website)): the build stops while a row is missing there.
 4. Write the layer in `features.toml`. The head of the file says what each field is. Name in `details` only what a reader
    of the answer needs. Never name a column that holds a person, a telephone number or the account that edited a record.
    `limits` is one or two sentences that a reader of every answer should know.
@@ -122,7 +123,7 @@ name, and the head of `crates/tn-geo-grid/src/lib.rs` lists what is read.
 2. Look at the file with `gdalinfo`: size, cell, projection, compression, the value for "no data", scale, and whether the
    coordinates are those of corners or centres. Check that the host answers a request for a part with 206.
 3. Give the publisher a row in [`sources.toml`](../../crates/tn-geo/data/sources.toml) with `read = "grid"`, and an entry in
-   `crates/tn-mcp-common/data/reuse-conditions.json`.
+   `crates/tn-mcp-common/data/reuse-conditions.json`. Then the website, as in step 3 for a layer of places.
 4. Write the layer in `grids.toml`. The head of the file says what each field is. Copy units, classes and limits from the
    publisher's page and not from memory. Write `no_data` or `scale` only when the file does not state it.
 5. Open a new host in `crates/tn-http`: the list, the pace, the retry and the certificate decision, and

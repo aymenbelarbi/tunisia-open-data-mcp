@@ -14,6 +14,7 @@ the exact commit.
 - [Failure modes we care about most](#failure-modes-we-care-about-most)
 - [The gate](#the-gate)
 - [Diagrams](#diagrams)
+- [The website](#the-website)
 - [Proving a guard](#proving-a-guard)
 - [Workflow](#workflow)
 - [What the build enforces](#what-the-build-enforces)
@@ -248,6 +249,28 @@ document listed in `CARRY_A_DIAGRAM` embeds one. Add a document to that list whe
 whether a picture is true or reads well: look at it at the size a page shows it, and check each box and arrow against
 the code or the page.
 
+## The website
+
+GitHub Pages serves `docs/site/` from `main`, so a page is public as soon as its commit is merged. The files in
+`docs/site/pages/` are written by a script and never edited:
+
+```sh
+python3 docs/site/source/build.py            # writes every page; needs Python 3.11 or later and nothing else
+python3 docs/site/source/build.py --check    # fails when a page is not what the sources give
+```
+
+| To change | Edit in `docs/site/source/` |
+|---|---|
+| A source: its name, what it holds, whether it answers from abroad | `sources.toml`. One entry is one line of the sources page, and the home page counts it. Terms, credit and address of a source of `tn-geo-mcp` come from the program's own catalogue |
+| The words of a page, in English, French and Arabic | `content.py`. A text missing in a language stops the build |
+| A recorded answer about a place | `places.json`. Each value points into the answer that it quotes |
+
+Rebuild in the same commit when you add a source or a tool, or change the version: the pages take their counts and dates
+from the tree. `tests/conformance/tests/website.rs` fails when a committed page is not what the script writes, when a source
+is missing or listed twice, or when an address belongs to no program. A test of `tn-geo-mcp` compares the quoted answers
+with what the program answers. No test reads French or Arabic: say in the pull request who did
+([OA-60](docs/01-program/OWNER-ACTIONS.md#oa-60-have-the-french-and-the-arabic-of-the-website-read)).
+
 ## Proving a guard
 
 A guard is a test or a check script that fails when a rule is broken. A guard nobody has
@@ -406,7 +429,9 @@ together. A change passes review when it is correct, tested and documented, not 
 - Reference the issue number: `Refs #75`, or `Fixes #75` to close it. A commit that serves
   no issue says `[no-issue]` and why, on the same line. CI's `Commit references` job runs
   `./scripts/check-commit-refs.sh` over the pushed range and fails on a commit that does
-  neither. Run the script with no arguments before pushing to check what you have not pushed.
+  neither. Run with no arguments, as the local gate does, the script checks every commit that
+  your branch has and `origin/main` has not. Run it before you push: a pushed commit cannot be
+  reworded without a force-push.
 - Update `CHANGELOG.md` for anything user-visible: one line under `## Unreleased`, below the
   heading of its kind (`### Security`, `### Added`, `### Changed`, `### Fixed`, `### Removed`
   or `### Documentation`). The line says what changed for the user and names the issue. The
