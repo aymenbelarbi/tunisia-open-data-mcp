@@ -1,0 +1,30 @@
+// title: The steps that decide whether a site answers
+// alt: The ladder asks one question after the other. Does the name exist? Does the host answer this machine or France? Does it answer Tunisia? Does it answer Tunisia without encryption? The first answers give the outcome, and a robots file that closes the whole site ends the climb.
+digraph reach_ladder {
+  // @style
+  nodesep=0.3
+  ranksep=0.35
+
+  name  [kind=decision label=<<B>Does the name exist?</B>>];
+  here  [kind=step label=<<B>Ask this machine and France</B><BR/><small>GET /robots.txt over HTTPS</small>>];
+  tn    [kind=decision label=<<B>Does Tunisia get an answer?</B><BR/><small>over HTTPS</small>>];
+  plain [kind=decision label=<<B>Does Tunisia get an answer?</B><BR/><small>over plain HTTP</small>>];
+
+  none   [kind=stop label=<<B>No such name</B><BR/><small>look for the right one</small>>];
+  closed [kind=stop label=<<B>Closed by its robots file</B><BR/><small>the climb ends</small>>];
+  ok     [kind=ok label=<<B>Answers everywhere</B><BR/><small>or inside Tunisia only, when<BR/>nobody abroad got an answer</small>>];
+  http   [kind=ok label=<<B>Plain HTTP only</B>>];
+  silent [kind=stop label=<<B>Nowhere today</B><BR/><small>ask again on another day</small>>];
+
+  name -> here [label="yes"];
+  name -> none [kind=no label="no"];
+  here -> tn;
+  here -> closed [kind=no label="the file closes all"];
+  tn -> ok [label="yes"];
+  tn -> plain [label="no"];
+  plain -> http [label="yes"];
+  plain -> silent [kind=no label="no"];
+  { rank=same; name; none; }
+  { rank=same; here; closed; }
+  { rank=same; tn; ok; }
+}

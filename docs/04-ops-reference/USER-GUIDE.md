@@ -565,6 +565,9 @@ not expect two sources to agree to the unit: they count at other dates and by ot
 does not run those two servers, and does not check their answers
 ([why they are linked and not copied](../05-architecture/decisions/ADR-0027-international-sources-link-or-read.md)).
 
+NASA runs one too, at `https://cmr.earthdata.nasa.gov/mcp/v1` (tried on 2027-01-02, no account). It finds NASA's satellite
+datasets for a place and a period and gives their descriptions and addresses. It gives no value at a place.
+
 ## Citing what you found
 
 Every answer carries what a citation needs. Ask the assistant to quote these five parts

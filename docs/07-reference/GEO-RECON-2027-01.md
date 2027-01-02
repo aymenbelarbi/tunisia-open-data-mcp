@@ -1,5 +1,8 @@
 # Geographic sources: what they served in December 2026 and January 2027
 
+<!-- historical-count: section 12 counts the tools that the servers of other publishers
+     listed on 2027-01-02. This family has none of them. -->
+
 Which geographic sources on Tunisia answer, what they hold, on which terms, and which of them this
 project can read. The sources were examined from 2026-12-25 to 2026-12-31 and every address of a source
 in this record was asked again on 2027-01-01. The specifications and the geography crates cite this page.
@@ -22,6 +25,7 @@ product reads it is a separate decision, and the server's specification states i
 - [9. Every address asked on 2027-01-01](#9-every-address-asked-on-2027-01-01)
 - [10. Where the research broke its own rule](#10-where-the-research-broke-its-own-rule)
 - [11. What was not established](#11-what-was-not-established)
+- [12. Link or read: which publishers run a server of their own](#12-link-or-read-which-publishers-run-a-server-of-their-own)
 
 ## 1. How the sources were examined
 
@@ -547,3 +551,30 @@ Claims in the list of sources this research started from that the probes disprov
 host is closed to automated programs, so it is read elsewhere; the coast service of Digital Earth Africa
 does not answer, while its files do; "Dynamic World" needs an account, and a different product under
 CC BY 4.0 covers the same years; the soil grid has a value for about half of Tunisia's cells only.
+
+
+## 12. Link or read: which publishers run a server of their own
+
+[ADR-0027](../05-architecture/decisions/ADR-0027-international-sources-link-or-read.md) links to a source whose
+publisher runs an MCP server, and reads the others. On 2027-01-02 the publishers of the international sources
+in section 4 were looked up in the [official registry of servers](https://registry.modelcontextprotocol.io) and
+by a web search for the larger ones. Servers by third parties exist for many of them and do not count.
+
+Three publishers run one. Each was asked `initialize` and `tools/list`:
+
+| Publisher | Server | What it answers with | Does it hold what the source was admitted for? |
+|---|---|---|---|
+| NASA | `https://cmr.earthdata.nasa.gov/mcp/v1`, in the registry as `io.github.nasa/earthdata-mcp` | 7 tools that find datasets, their files, variables and citations. A search for `NASADEM_HGT` returned 3 collections | No. It gives descriptions and addresses, and no value at a place |
+| World Bank | `https://maimcpext.worldbank.org/ext/data360/mcp`, documented at `worldbank.github.io/data360-mcp` | 16 tools for indicators by country | No. No tool returns an outline or a place inside a country |
+| UN Statistics Division | `https://unsd-datacommons.gcp.un-icc.cloud/mcp` | 6 tools for statistical series | No. It publishes none of the sources in section 4 |
+
+| Publishers | Registry, 2027-01-02 | Mark |
+|---|---|---|
+| NASA (elevation, water mass, active fires, forest structure) | Its own server, for descriptions | Read the values. The user guide links the server for a search of NASA's datasets |
+| World Bank (outlines of delegations) | Its own server, for indicators | Read |
+| FAO, GBIF, US Geological Survey, NOAA, WorldPop, UNESCO, Copernicus, Marine Regions, University of Maryland | Servers by third parties only | Read |
+| Climate Hazards Center, Digital Earth Africa, EMODnet, Joint Research Centre, JAXA, OBIS, ISRIC, iSDA, IGRAC, INGV, Global Wind Atlas, Solargis | None | Read |
+
+A presentation of March 2026 by the operator of the Copernicus Data Space names an MCP server among its plans. None was
+found in service. The table is asked again when a source enters the catalogue, and at the latest with the yearly review of
+the sources.

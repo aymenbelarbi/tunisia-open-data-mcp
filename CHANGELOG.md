@@ -16,6 +16,8 @@ number each one carried before.
 
 - The website has a page of all 17 sources by publisher, with a table that finds the source for a subject (#795).
 - Nine decision records for geographic data (ADR-0030 to ADR-0038), the evidence on 89 sources that are open to everyone, a page of questions for a lawyer, and a runbook for the recorded tables (#665 to #682).
+- `scripts/probe-from-tunisia.py --ladder` says from which networks a site answers, and a runbook explains each outcome (#687).
+- A record of which portals the weekly live run reached, which open routes the three catalogues leave, and what became of the sites that answered from nowhere (#689, #690, #692).
 
 ### Changed
 

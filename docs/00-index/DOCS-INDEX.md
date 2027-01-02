@@ -110,6 +110,7 @@ the current facts.
 | [`RECON-2027-01-01.md`](../07-reference/RECON-2027-01-01.md) | What the sources planned after those three answered on 2027-01-01 and after, beginning with the international publishers. |
 | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md) | Which geographic sources on Tunisia answer, what they hold, on which terms, and what each robots file says. |
 | [`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) | Which sources answered a network in Tunisia on 2027-01-01, and which answered abroad. |
+| [`WAYS-IN-2027-01-02.md`](../07-reference/WAYS-IN-2027-01-02.md) | Which portals the weekly live run reached since October 2026, and which routes the robots files of the three catalogues leave open. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
 | [`ASSISTANT-QUESTIONS.md`](../07-reference/ASSISTANT-QUESTIONS.md) | Questions put to a real assistant: whether it found the right table and gave the right figure, and what changed as a result. |
 | [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
@@ -190,6 +191,7 @@ the current facts.
 | [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md) | Every step that waits on the repository owner or a person they appoint, with what each unblocks. |
 | [`resource-map.md`](../06-runbooks/resource-map.md) | How resource maps and column mappings are created, pinned and revalidated when they drift. |
 | [`geo-data.md`](../06-runbooks/geo-data.md) | How the recorded list of administrative units and the outlines are rebuilt, checked and replaced by a new edition. |
+| [`reach-ladder.md`](../06-runbooks/reach-ladder.md) | How to find out from which networks a site answers, before calling it unreachable. |
 | [`fuzz/README.md`](../../fuzz/README.md) | How to fuzz the parsers that read portal bytes, and why. |
 | [`fixtures/ins/README.md`](../../fixtures/ins/README.md) | Where each INS fixture came from: recorded from the portal or built by hand. |
 | [`fixtures/offline/README.md`](../../fixtures/offline/README.md) | The hand-built files the loopback-portal tests serve, and what each is built from. |

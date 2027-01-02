@@ -1,0 +1,35 @@
+// title: Open routes of the three catalogues
+// alt: Of the three catalogues whose robots file closes the interface, the agriculture and the culture catalogue can be read whole by open routes: a list in pages, one record per dataset and a table as CSV. The national catalogue opens the newest hundred datasets and each dataset by name, and closes the next pages.
+digraph open_routes {
+  // @style
+  rankdir=LR
+  nodesep=0.25
+  ranksep=0.7
+
+  two [kind=portal label=<<B>Agriculture and culture</B><BR/><B>catalogues</B>>]
+  nat [kind=portal label=<<B>National</B><BR/><B>catalogue</B>>]
+
+  subgraph cluster_open {
+    kind=group
+    label="Open to programs"
+    list [kind=ok label=<<B>The list, page by page</B><BR/><small>/catalog.xml?page=2</small>>]
+    dump [kind=ok label=<<B>A table as CSV</B><BR/><small>/datastore/dump/…</small>>]
+    one [kind=ok label=<<B>One dataset by name</B><BR/><small>/dataset/….jsonld</small>>]
+    first [kind=ok label=<<B>The newest 100</B><BR/><small>/catalog.xml</small>>]
+  }
+  subgraph cluster_closed {
+    kind=group
+    label="Closed to programs"
+    api [kind=stop label=<<B>The interface</B><BR/><small>/api/</small>>]
+    next [kind=stop label=<<B>The next pages</B><BR/><small>any address with ?</small>>]
+  }
+
+  two -> list
+  two -> dump
+  two -> one
+  two -> api [kind=no]
+  nat -> one
+  nat -> first
+  nat -> next [kind=no]
+  nat -> api [kind=no]
+}

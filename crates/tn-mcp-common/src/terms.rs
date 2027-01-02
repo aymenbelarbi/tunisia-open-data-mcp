@@ -394,8 +394,8 @@ mod tests {
             "the footer gives a title and a URL, no id"
         );
 
-        // INS's terms page was not read, so "no licence stated" would be a claim nobody made:
-        // the licence is `null` (not established), the producer is the register's.
+        // INS's terms page names no licence. Its words are in the register, and no reading of them
+        // is made here, so the licence stays `null` (not established) and the producer is given.
         let ins = SourceTerms::for_portal("ins");
         assert_eq!(ins.licence, None);
         assert_eq!(
