@@ -99,6 +99,10 @@ new code as long as it is a table with a latitude and a longitude, or a service 
    cargo run -p tn-geo-server --example record_layers -- 2026-12-25 schools=gps_etablissements_scolaires.xls
    ```
 
+7. `get_geographic_evidence` may use the layer from now on, because its category is also an indicator. Run
+   `cargo test -p tn-conformance --test geo_plans` and read the plans that changed: they show for which questions the new
+   layer now comes first.
+
 Then run `cargo test -p tn-geo-server`. It fails when a layer has no source, a source or a category has no layer, a column
 of the table is not in the fixture, a host is not on the list, or a category costs more requests than its ceiling. The
 list of categories in [the tool reference](../04-ops-reference/TOOL-REFERENCE.md) is checked too.
@@ -143,6 +147,9 @@ name, and the head of `crates/tn-geo-grid/src/lib.rs` lists what is read.
 
 7. Put the new lines in [the report](../07-reference/GEO-GRID-CHECK-2027-01-02.md) and the layer in
    [the tool reference](../04-ops-reference/TOOL-REFERENCE.md#the-grids).
+
+8. For a number that answers a question of `get_geographic_evidence`, name the indicator in `serves`. Run
+   `cargo test -p tn-conformance --test geo_plans` and read the plans that changed, as in step 7 for a layer of places.
 
 `cargo test -p tn-geo-server` fails when a layer has no source, a unit or a legend is missing, an address is not on the list
 of hosts, a layer was not compared or the report lacks it. Look again when a publisher brings out a new edition: a file

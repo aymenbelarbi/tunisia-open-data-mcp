@@ -1,0 +1,171 @@
+{
+  "is_error": false,
+  "request": {
+    "arguments": {
+      "indicator": "elevation",
+      "latitude": 36.806,
+      "longitude": 10.181,
+      "purpose": "compare"
+    },
+    "tool": "find_geographic_sources"
+  },
+  "result": {
+    "data": {
+      "area_of_interest": {
+        "kind": "point",
+        "latitude": 36.806,
+        "longitude": 10.181,
+        "within_km": 25.0
+      },
+      "ceiling": 24,
+      "next_call": {
+        "arguments": {
+          "indicator": "elevation",
+          "latitude": 36.806,
+          "longitude": 10.181,
+          "purpose": "compare"
+        },
+        "tool": "get_geographic_evidence"
+      },
+      "plans": [
+        {
+          "asks": "how high the ground is above the sea",
+          "indicator": "elevation",
+          "links": [
+            {
+              "address": "https://portal.opentopography.org/raster?opentopoID=OTSDEM.032021.4326.2",
+              "authority": "external",
+              "dataset_id": "nasadem",
+              "holds": "heights of the ground from the Space Shuttle's radar, treated again",
+              "not_read": "A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read.",
+              "publisher": "NASA, posted by OpenTopography",
+              "title": "NASADEM Global Digital Elevation Model"
+            }
+          ],
+          "national_source": "none",
+          "reads": 2,
+          "rejected_sources": [
+            {
+              "dataset_id": "elevation-srtm",
+              "gate": "adds_nothing",
+              "reason": "It fits, and elevation already answers; 100 points to 100."
+            }
+          ],
+          "second_source": "read",
+          "second_source_because": "a comparison or a change over time needs one",
+          "steps": [
+            {
+              "call": {
+                "arguments": {
+                  "latitude": 36.806,
+                  "layer": "elevation",
+                  "longitude": 10.181
+                },
+                "tool": "read_grid_values"
+              },
+              "dataset_id": "elevation",
+              "holds": "metres above the geoid EGM2008",
+              "indicator": "elevation",
+              "reads": 1,
+              "role": "primary",
+              "score": {
+                "cost": 10,
+                "coverage": 20,
+                "spatial": 30,
+                "terms": 15,
+                "time": 25,
+                "total": 100
+              },
+              "source_id": "copernicus-dem",
+              "why_selected": "It fits as well as elevation-aw3d30, and its data are newer."
+            },
+            {
+              "call": {
+                "arguments": {
+                  "latitude": 36.806,
+                  "layer": "elevation-aw3d30",
+                  "longitude": 10.181
+                },
+                "tool": "read_grid_values"
+              },
+              "dataset_id": "elevation-aw3d30",
+              "holds": "metres above the geoid EGM96",
+              "indicator": "elevation",
+              "reads": 1,
+              "role": "corroborating",
+              "score": {
+                "cost": 10,
+                "coverage": 20,
+                "spatial": 30,
+                "terms": 15,
+                "time": 25,
+                "total": 100
+              },
+              "source_id": "aw3d30",
+              "why_selected": "A second source, made from something else, because a comparison or a change over time needs one."
+            }
+          ],
+          "unit": "m"
+        }
+      ],
+      "purpose": "compare",
+      "sources": [
+        {
+          "attribution": "Copernicus DEM GLO-30 Public, European Space Agency, Copernicus programme; produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018",
+          "authority": "external",
+          "edition": "release on the public bucket, files of 2022",
+          "evidence": "satellite_observation",
+          "id": "copernicus-dem",
+          "publisher": "European Space Agency, Copernicus programme",
+          "retrieved_at": "NOW",
+          "terms": "free of charge, with credit to the producers",
+          "title": "Copernicus DEM GLO-30 Public",
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/readme.html"
+        },
+        {
+          "attribution": "ALOS Global Digital Surface Model (AW3D30), (c) JAXA, distributed by OpenTopography",
+          "authority": "external",
+          "edition": "files of 2021",
+          "evidence": "satellite_observation",
+          "id": "aw3d30",
+          "publisher": "Japan Aerospace Exploration Agency; copy by OpenTopography",
+          "retrieved_at": "NOW",
+          "terms": "free of charge, with credit to the agency",
+          "title": "ALOS Global Digital Surface Model, ALOS World 3D - 30m (AW3D30)",
+          "url": "https://portal.opentopography.org/raster?opentopoID=OTALOS.112016.4326.2"
+        }
+      ]
+    },
+    "field_classes": [
+      {
+        "class": "calculated",
+        "path": "area_of_interest"
+      },
+      {
+        "class": "calculated",
+        "path": "time_period"
+      },
+      {
+        "class": "calculated",
+        "path": "plans"
+      },
+      {
+        "class": "calculated",
+        "path": "next_call"
+      }
+    ],
+    "source": {
+      "portal": "tn-geo-mcp",
+      "retrieved_at": "NOW",
+      "terms": {
+        "derived": false,
+        "licence": null,
+        "period_end": null,
+        "period_start": null,
+        "producer": null,
+        "source_updated_at": null,
+        "update_frequency": null
+      }
+    }
+  }
+}

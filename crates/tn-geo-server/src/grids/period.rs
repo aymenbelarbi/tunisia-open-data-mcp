@@ -1,145 +1,8 @@
-//! Months and years, for the layers with one file for each.
+//! Which months or years of a layer a caller asks for.
 
-use serde::Deserialize;
 use tn_mcp_common::ToolFailure;
-use tn_mcp_common::date::days_in_month;
 
-/// How often a layer has a file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum Every {
-    Month,
-    Year,
-}
-
-impl Every {
-    /// As it is written in an answer.
-    pub(crate) const fn word(self) -> &'static str {
-        match self {
-            Self::Month => "month",
-            Self::Year => "year",
-        }
-    }
-}
-
-/// A month, or a year.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct Period {
-    year: u16,
-    /// 1 to 12.
-    month: Option<u8>,
-}
-
-impl Period {
-    /// `2026` or `2026-11`.
-    pub(crate) fn read(text: &str) -> Option<Self> {
-        let (year, month) = match text.trim().split_once('-') {
-            Some((year, month)) => (year, Some(month)),
-            None => (text.trim(), None),
-        };
-        let digits = |text: &str, length| {
-            text.len() == length && text.bytes().all(|byte| byte.is_ascii_digit())
-        };
-        if !digits(year, 4) || month.is_some_and(|month| !digits(month, 2)) {
-            return None;
-        }
-        let month = match month {
-            Some(month) => Some(month.parse().ok().filter(|m| (1..=12).contains(m))?),
-            None => None,
-        };
-        Some(Self {
-            year: year.parse().ok()?,
-            month,
-        })
-    }
-
-    /// As it is written in an answer.
-    pub(crate) fn written(self) -> String {
-        match self.month {
-            Some(month) => format!("{}-{month:02}", self.year),
-            None => self.year.to_string(),
-        }
-    }
-
-    pub(crate) const fn year(self) -> u16 {
-        self.year
-    }
-
-    pub(crate) const fn month(self) -> Option<u8> {
-        self.month
-    }
-
-    /// The last day of the month.
-    pub(crate) fn last_day(self) -> u8 {
-        days_in_month(self.year, self.month.unwrap_or(12))
-    }
-
-    /// The first step of `every` in this period.
-    const fn first(self, every: Every) -> Self {
-        let month = match every {
-            Every::Year => None,
-            Every::Month => match self.month {
-                Some(month) => Some(month),
-                None => Some(1),
-            },
-        };
-        Self {
-            year: self.year,
-            month,
-        }
-    }
-
-    /// The last step of `every` in this period.
-    const fn last(self, every: Every) -> Self {
-        let month = match every {
-            Every::Year => None,
-            Every::Month => match self.month {
-                Some(month) => Some(month),
-                None => Some(12),
-            },
-        };
-        Self {
-            year: self.year,
-            month,
-        }
-    }
-
-    /// The step after this one.
-    pub(crate) const fn next(self) -> Self {
-        match self.month {
-            Some(12) => Self {
-                year: self.year.saturating_add(1),
-                month: Some(1),
-            },
-            Some(month) => Self {
-                year: self.year,
-                month: Some(month + 1),
-            },
-            None => Self {
-                year: self.year.saturating_add(1),
-                month: None,
-            },
-        }
-    }
-
-    /// The step before this one.
-    pub(crate) const fn before(self) -> Self {
-        match self.month {
-            Some(1) => Self {
-                year: self.year.saturating_sub(1),
-                month: Some(12),
-            },
-            Some(month) => Self {
-                year: self.year,
-                month: Some(month.saturating_sub(1)),
-            },
-            None => Self {
-                year: self.year.saturating_sub(1),
-                month: None,
-            },
-        }
-    }
-}
+pub(crate) use tn_geo::period::{Every, Period};
 
 /// What a caller asks of a layer with steps.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -213,17 +76,9 @@ pub(crate) fn asked(
     })
 }
 
-/// The last whole month or year before the time `unix`, in seconds since 1970.
-pub(crate) fn last_whole(every: Every, unix: u64) -> Option<Period> {
-    let day = tn_mcp_common::rfc3339_utc(unix);
-    let now = Period::read(day.get(..7)?)?;
-    Some(
-        match every {
-            Every::Month => now,
-            Every::Year => now.first(Every::Year),
-        }
-        .before(),
-    )
+/// The month of the time `unix`, in seconds since 1970.
+pub(crate) fn month_of(unix: u64) -> Option<Period> {
+    Period::read(tn_mcp_common::rfc3339_utc(unix).get(..7)?)
 }
 
 #[cfg(test)]
@@ -238,8 +93,8 @@ mod tests {
 
     fn steps(from: Option<&str>, to: Option<&str>, every: Every) -> (Vec<String>, Option<String>) {
         let bounds = match every {
-            Every::Month => (period("2017-01"), period("2026-12")),
             Every::Year => (period("2017"), period("2026")),
+            _ => (period("2017-01"), period("2026-12")),
         };
         match asked(from, to, every, bounds, 12).expect("steps") {
             Asked::Steps { steps, left_out } => (
@@ -248,30 +103,6 @@ mod tests {
             ),
             Asked::Newest(last) => (vec![format!("newest to {}", last.written())], None),
         }
-    }
-
-    #[test]
-    fn only_a_year_or_a_month_is_read() {
-        for text in ["2026", "2026-01", " 2026-12 "] {
-            assert!(Period::read(text).is_some(), "{text}");
-        }
-        for text in [
-            "",
-            "26",
-            "2026-13",
-            "2026-00",
-            "2026-1",
-            "2026-01-05",
-            "2026/01",
-            "+026",
-            "２０２６",
-        ] {
-            assert!(Period::read(text).is_none(), "{text}");
-        }
-        assert_eq!(period("2024-02").last_day(), 29);
-        assert_eq!(period("2026-02").last_day(), 28);
-        assert_eq!(period("2026-12").next(), period("2027-01"));
-        assert_eq!(period("2026-01").before(), period("2025-12"));
     }
 
     #[test]
@@ -317,10 +148,9 @@ mod tests {
     }
 
     #[test]
-    fn the_last_whole_step_is_the_one_before_today() {
-        // 2027-01-02.
-        let today = 1_798_848_000;
-        assert_eq!(last_whole(Every::Month, today), Some(period("2026-12")));
-        assert_eq!(last_whole(Every::Year, today), Some(period("2026")));
+    fn the_month_of_a_time_is_the_month_in_utc() {
+        // 2027-01-02, and the last second of 2026.
+        assert_eq!(month_of(1_798_848_000), Some(period("2027-01")));
+        assert_eq!(month_of(1_798_761_599), Some(period("2026-12")));
     }
 }

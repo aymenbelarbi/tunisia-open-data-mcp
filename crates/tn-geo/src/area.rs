@@ -9,7 +9,9 @@
 
 use crate::coordinate::{Coordinate, Degrees};
 use crate::distance::metres;
+use crate::extent::Extent;
 use crate::nearby::Window;
+use crate::projection::{Metres, equal_area};
 
 /// The most corners one area may have.
 pub const MAX_CORNERS: usize = 250_000;
@@ -207,6 +209,16 @@ impl Area {
         (self.south_west, self.north_east)
     }
 
+    /// The box around it, in degrees.
+    #[must_use]
+    pub fn extent(&self) -> Option<Extent> {
+        let (south_west, north_east) = (self.south_west.point()?, self.north_east.point()?);
+        Extent::between(
+            (south_west.latitude(), north_east.latitude()),
+            (south_west.longitude(), north_east.longitude()),
+        )
+    }
+
     /// Where `point` is. The point is taken to the nearest microdegree.
     #[must_use]
     pub fn position_of(&self, point: Coordinate) -> Position {
@@ -260,12 +272,121 @@ impl Area {
         metres_to_lines(point, self.sides())
     }
 
+    /// Its surface in square kilometres, holes left out, on the equal-area grid.
+    #[must_use]
+    pub fn square_km(&self) -> f64 {
+        let surface = |ring: &[Corner]| {
+            let places: Vec<Metres> = ring
+                .iter()
+                .filter_map(|corner| corner.point())
+                .map(equal_area)
+                .collect();
+            // Measured from the first corner: the products of large numbers would lose digits.
+            let Some(&origin) = places.first() else {
+                return 0.0;
+            };
+            let twice: f64 = places
+                .iter()
+                .zip(places.iter().skip(1))
+                .map(|(a, b)| {
+                    (a.east - origin.east).mul_add(
+                        b.north - origin.north,
+                        -((b.east - origin.east) * (a.north - origin.north)),
+                    )
+                })
+                .sum();
+            twice.abs() / 2.0
+        };
+        // A ring inside an odd number of others is a hole.
+        let total: f64 = self
+            .rings
+            .iter()
+            .enumerate()
+            .map(|(n, ring)| {
+                let around = ring.first().map_or(0, |corner| {
+                    self.rings
+                        .iter()
+                        .enumerate()
+                        .filter(|(other, lines)| *other != n && crosses_odd(lines, *corner))
+                        .count()
+                });
+                if around % 2 == 0 {
+                    surface(ring)
+                } else {
+                    -surface(ring)
+                }
+            })
+            .sum();
+        total / 1_000_000.0
+    }
+
+    /// A place inside it, which stands for it where a question needs one point: the middle of the
+    /// widest stretch of the area along one parallel. That is the middle parallel of its box, or
+    /// one beside it where the middle one only touches a corner. So a bent area does not get a
+    /// place outside, as it can from the middle of its box.
+    #[must_use]
+    pub fn place(&self) -> Option<Coordinate> {
+        let (south, north) = (
+            i64::from(self.south_west.latitude),
+            i64::from(self.north_east.latitude),
+        );
+        let mut widest: Option<(i64, Corner)> = None;
+        // The middle parallel first, then those beside it, in eighths of the height.
+        for eighth in [4, 3, 5, 2, 6, 1, 7] {
+            let latitude = i32::try_from(south + (north - south) * eighth / 8).ok()?;
+            let mut crossings: Vec<i64> = self
+                .sides()
+                .filter(|(a, b)| (a.latitude > latitude) != (b.latitude > latitude))
+                .map(|(a, b)| {
+                    let (ay, by) = (i64::from(a.latitude), i64::from(b.latitude));
+                    let (ax, bx) = (i64::from(a.longitude), i64::from(b.longitude));
+                    ax + (bx - ax) * (i64::from(latitude) - ay) / (by - ay)
+                })
+                .collect();
+            crossings.sort_unstable();
+            // Along a parallel the area is between the first crossing and the second, and so on.
+            for stretch in crossings.chunks_exact(2) {
+                let &[west, east] = stretch else { continue };
+                let middle = Corner {
+                    latitude,
+                    longitude: i32::try_from(west.midpoint(east)).ok()?,
+                };
+                let width = east - west;
+                if widest.is_none_or(|(most, _)| width > most)
+                    && middle
+                        .point()
+                        .is_some_and(|p| self.position_of(p) != Position::Outside)
+                {
+                    widest = Some((width, middle));
+                }
+            }
+            if widest.is_some() {
+                break;
+            }
+        }
+        widest.and_then(|(_, place)| place.point())
+    }
+
     /// The lines between neighbouring corners, ring by ring.
     fn sides(&self) -> impl Iterator<Item = (Corner, Corner)> + '_ {
         self.rings
             .iter()
             .flat_map(|ring| ring.iter().copied().zip(ring.iter().copied().skip(1)))
     }
+}
+
+/// Whether a ray from `p` to the east crosses `ring` an odd number of times: whether `p` is
+/// inside it, for a corner that is not on it.
+fn crosses_odd(ring: &[Corner], p: Corner) -> bool {
+    ring.iter()
+        .zip(ring.iter().skip(1))
+        .filter(|(a, b)| {
+            (a.latitude > p.latitude) != (b.latitude > p.latitude)
+                && (turn(**a, **b, p) > 0) == (b.latitude > a.latitude)
+        })
+        .count()
+        % 2
+        == 1
 }
 
 /// Metres from `point` to the nearest place on any of `lines`, each from a corner to another.
@@ -430,6 +551,48 @@ mod tests {
             Area::new(std::iter::repeat_with(|| square(35.0, 9.0, 1.0))),
             Err(AreaError::TooManyRings)
         );
+    }
+
+    /// A degree of longitude by a degree of latitude between 35 and 36 north is 10,066.3 square
+    /// kilometres on WGS 84 (a zone of the ellipsoid, by its closed formula).
+    #[test]
+    fn the_surface_is_that_of_the_ellipsoid_without_the_holes() {
+        let whole = Area::new([square(35.0, 9.0, 1.0)]).expect("an area");
+        assert!(
+            (whole.square_km() - 10_066.3).abs() < 0.5,
+            "{}",
+            whole.square_km()
+        );
+        let holed = Area::new([square(35.0, 9.0, 1.0), square(35.25, 9.25, 0.5)]).expect("one");
+        let hole = Area::new([square(35.25, 9.25, 0.5)]).expect("an area");
+        let expected = whole.square_km() - hole.square_km();
+        assert!((holed.square_km() - expected).abs() < 1e-6);
+        // Two islands add up.
+        let two = Area::new([square(35.0, 9.0, 1.0), square(33.0, 9.0, 1.0)]).expect("one");
+        assert!(two.square_km() > 2.0 * whole.square_km());
+    }
+
+    #[test]
+    fn the_point_that_stands_for_an_area_lies_in_it() {
+        // A bow, whose middle is outside, and an area with a hole in its middle.
+        let bow = ring(&[
+            (35.0, 9.0),
+            (35.0, 12.0),
+            (36.0, 12.0),
+            (36.0, 11.8),
+            (35.1, 11.8),
+            (35.1, 9.2),
+            (36.0, 9.2),
+            (36.0, 9.0),
+            (35.0, 9.0),
+        ]);
+        for area in [
+            Area::new([bow]).expect("an area"),
+            Area::new([square(35.0, 9.0, 1.0), square(35.1, 9.1, 0.8)]).expect("an area"),
+        ] {
+            let point = area.place().expect("a point");
+            assert_eq!(area.position_of(point), Position::Inside);
+        }
     }
 
     #[test]

@@ -112,6 +112,8 @@ the documents of the generic `search` and `fetch`.
 | A unit and what it is to a point | `tn_geo_server::ContainingArea`, in `ContainingAreas` | `find_containing_areas` |
 | A place or a zone of a map | `tn_geo_server::FeatureRecord`, in `FeaturesFound` | `find_geographic_features` |
 | What a grid holds at a point | `tn_geo_server::CellValue`, in `GridValues` | `read_grid_values` |
+| A plan: which source answers and why | `tn_geo_server::evidence::plan::SourcePlan`, over `tn_geo::route::Plan` | `find_geographic_sources` |
+| An answer from several sources | `tn_geo_server::evidence::answer::GeographicEvidence`, with its `Finding` list and `Validation` | `get_geographic_evidence` |
 | A layer of geographic records | `tn_geo_server::Layer`, in `LayerList` | `list_geographic_layers` |
 | A weather station | `climate::Station` with its `Measurement` list, in `climate::Stations` | `list_climate_stations` |
 | A collective-taxi line | `taxi::TaxiLine`, in `taxi::TaxiLines` | `find_taxi_lines` |
@@ -330,7 +332,7 @@ UN Comtrade's lines have the same form. None is shown, because its terms do not 
 | To build one | Use |
 |---|---|
 | for data that was read | `for_portal(data, portal, url, at)`, which will not do without the address |
-| for what this process measured itself | `for_server`. Only `list_portals` does |
+| for an answer that no publisher's document stands behind | `for_server`: what this process measured (`list_portals`), what the program lists from its own tables (`list_publications`, `list_geographic_layers`), what it would read (`find_geographic_sources`), and an evidence answer for which no source answered |
 
 `tests/conformance/tests/provenance.rs` holds both rules.
 

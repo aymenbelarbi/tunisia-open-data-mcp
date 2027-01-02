@@ -25,6 +25,16 @@
           "unit": "mm"
         }
       ],
+      "next_call": {
+        "arguments": {
+          "from": "2026-11",
+          "indicator": "rainfall",
+          "latitude": 35.678,
+          "longitude": 10.096,
+          "to": "2026-12"
+        },
+        "tool": "get_geographic_evidence"
+      },
       "source_id": "chirps",
       "sources": [
         {

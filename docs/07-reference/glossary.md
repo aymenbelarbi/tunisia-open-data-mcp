@@ -92,7 +92,7 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `administrative_record` | `evidence` | What a body registers or decides, such as a list of schools or a permit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `direct_measurement` | `evidence` | What an instrument measured at the place, such as an earthquake. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `satellite_observation` | `evidence` | Seen from a satellite, such as a burnt area or the height of the ground. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
-| `interpolated` | `evidence` | Worked out between measurements. No layer has this yet. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `interpolated` | `evidence` | Worked out between measurements, such as the monthly rain between gauges. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `model` | `evidence` | The result of a model, such as the faults of a seismic hazard model. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `derived_product` | `evidence` | Made from other data, such as the outlines of delegations. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `features` | `kind` | A layer of places and zones, each with a position. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
@@ -108,6 +108,53 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `area` | `drawn_as` | The publisher draws it as an area, such as a permit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `publisher` | `read_from` | The layer was read from its publisher, now or within the time it is kept. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `copy` | `read_from` | The publisher did not answer, and the layer is from the dated copy inside the program. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `unit` | `kind` | Of a place asked about: a governorate or a delegation. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `point` | `kind` | Of a place asked about: a pair of coordinates. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `country` | `kind` | Of a place asked about: no place was given, so Tunisia and its waters. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `asked` | `point_kind` | The position is the one in the question. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `primary` | `role` | The source gives the answer. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `corroborating` | `role` | The source was made from something else and checks the answer. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `contextual` | `role` | The source helps to understand the answer, and is no check of it. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `fixed_reference` | `access_method` | Read from a table or a map inside the program. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `live_features` | `access_method` | Read from the publisher's file or service of places and zones. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `grid_values` | `access_method` | Read from one cell of the publisher's grid. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `area` | `gate` | Left out: the source does not cover the place. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `time` | `gate` | Left out: it has nothing of that time. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `resolution` | `gate` | Left out: its cells are too large for the place, or larger than the caller allows. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `purpose` | `gate` | Left out: it cannot serve what the answer is for, such as a trend from one date. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `cost` | `gate` | Left out: it needs more reads than are left. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `adds_nothing` | `gate` | Left out: it fits, and another source already answers. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `not_wanted` | `second_source` | No second source is needed. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `read` | `second_source` | A second source is read. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `missing` | `second_source` | One is needed, and none that was made from something else can be read. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `read` | `national_source` | A source of a Tunisian public body is read. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `linked` | `national_source` | A Tunisian public body has one that this server does not read. `links` names it. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `refused` | `national_source` | A Tunisian public body has one, and it was not chosen. `rejected_sources` says why. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `none` | `national_source` | This server knows of no source of a Tunisian public body that may be read. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `agree` | `cross_source_agreement` | An independent source gives the same, within the stated tolerance. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `differ` | `cross_source_agreement` | An independent source gives something else. Both values are in the answer. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `not_comparable` | `cross_source_agreement` | There is an independent source, and its values cannot be set against these. `discrepancies` and `comparisons` say why. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `single_source` | `cross_source_agreement` | No independent source has a value. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `agree` | `result` | The two values are at most `tolerance` apart. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `differ` | `result` | They are further apart. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `not_comparable` | `result` | They cannot be compared. `reasons` says why. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `high` | `confidence` | It can be relied on for what it is. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `medium` | `confidence` | Say it with its source. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `low` | `confidence` | Say it with its reason, or not at all. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `high` | `overall_confidence` | Of the whole answer: the lowest of its first source's findings. It can be relied on for what it is. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `medium` | `overall_confidence` | Of the whole answer: the lowest of its first source's findings. Say it with its source. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `low` | `overall_confidence` | Of the whole answer: the lowest of its first source's findings. Say it with its reason, or not at all. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `administrative_record` | `method` | A body's own register, list or map. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `direct_measurement` | `method` | Measured by an instrument. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `satellite_observation` | `method` | Seen from a satellite. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `interpolated` | `method` | Worked out between measurements, such as rain between gauges. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `model` | `method` | Computed by a model. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `derived_product` | `method` | Made from other data. | `docs/05-architecture/geo-design.md` | this project | 2027-01-02 |
+| `no_data` | `no_value_reason` | The publisher left the cell empty: cloud, water, or nothing known. | `docs/07-reference/value-states.md` | this project | 2027-01-02 |
+| `at_sea` | `no_value_reason` | The cell is empty and the point is in no delegation: at sea or abroad. | `docs/07-reference/value-states.md` | this project | 2027-01-02 |
+| `outside` | `no_value_reason` | The layer does not reach the place. | `docs/07-reference/value-states.md` | this project | 2027-01-02 |
+| `no_file` | `no_value_reason` | The publisher has no file for the place or the time. | `docs/07-reference/value-states.md` | this project | 2027-01-02 |
+| `not_read` | `no_value_reason` | The publisher did not answer. Ask again later. | `docs/07-reference/value-states.md` | this project | 2027-01-02 |
 | `missing` | `value_state` | No field, no row, or a JSON null. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
 | `empty` | `value_state` | Present and blank. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
 | `not_applicable` | `value_state` | The source documents the marker as not applicable. Not emitted yet. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |

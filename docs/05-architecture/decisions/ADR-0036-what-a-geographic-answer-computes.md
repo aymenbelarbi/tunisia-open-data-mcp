@@ -5,7 +5,7 @@
 | Status | ACCEPTED |
 | Date | 2027-01-01 |
 | Decided | 2027-01-01. The owner approved the plan for geographic sources and told the AI agent working on this repository to implement all of it without waiting for them. The agent decided; the owner can reverse it |
-| Amended | 2027-01-02, decision 6: what a request and a read are, and how many months one call reads ([why](#amendment-of-2027-01-02)) |
+| Amended | 2027-01-02, decision 6: what a request and a read are, and how many months one call reads ([why](#amendment-of-2027-01-02)). The same day, decisions 3 and 4: a fifth test, and a month only with itself ([why](#second-amendment-of-2027-01-02)) |
 | Decision owner | Product Owner |
 | Questions | Q065 and Q067 of the audit of 2026-12-12, for geography |
 | Decision issue | [#677](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/677) |
@@ -54,9 +54,9 @@ say whether they agree. It often does not, and then it averages them.
    a value at a point or of a feature. Issue
    [#758](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/758) asked for a summary over an area and is closed
    by this.
-3. **Two values are comparable when four tests pass:** the same quantity; the same unit after conversion; periods that
-   overlap by the rule of that quantity; and places of similar size, which means cells within a factor of ten, or features
-   with the same codes. Otherwise the answer says `not_comparable` and names the test that failed.
+3. **Two values are comparable when five tests pass:** the same quantity; the same unit after conversion; the same period by
+   the rule of that quantity; places of similar size, which means cells within a factor of ten, or features
+   with the same codes; and a tolerance that someone has stated (added 2027-01-02). Otherwise the answer says `not_comparable` and names the test that failed.
 4. **The word is `agree` or `differ`.** It is `agree` when the absolute difference is at most the tolerance: the larger of
    the uncertainties the publishers state and the default of that quantity. A difference is never a reason to change which
    source comes first or to drop one.
@@ -80,7 +80,8 @@ ADR-0027. Figures of trade, budgets and statistics stay side by side with no dif
 - An answer about one quantity can carry two values and the word `differ`. That is more honest and harder to quote.
 - "Average rainfall of the governorate" gets no single number here. The answer names a publisher that computes one where
   there is one.
-- The default tolerances are this project's own choice. Each is written beside its quantity with its reason.
+- The one tolerance is this project's own choice, and its reason is written beside it. Most answers with two sources say
+  `not_comparable`, which leaves the judgement to the reader.
 
 ### Amendment of 2027-01-02
 
@@ -101,8 +102,23 @@ assistant waits four minutes at most for a tool. 60 months of greenness took 154
 twelve years of the layer with the most parts can need. All figures are in
 [the report](../../07-reference/GEO-GRID-CHECK-2027-01-02.md#6-what-a-series-costs).
 
+### Second amendment of 2027-01-02
+
+Building the comparison ([#771](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/771)) showed two gaps.
+
+**A tolerance has to exist.** Decision 4 falls back on "the default of that quantity". For 58 of the 59 indicators neither a
+publisher nor a study states how far apart two good values may be. A default made up here would turn into the word `agree` or
+`differ` in an answer, and nobody could trace it. So a pair without a stated tolerance is `not_comparable`, both values are
+shown, and the answer names this as the reason. Only the height of the ground has a tolerance: 10 metres, with its reason in
+[`indicators.toml`](../../../crates/tn-geo/data/indicators.toml).
+
+**A month is compared with the same month only.** "Periods that overlap" would have let a month of rain stand against the rain
+of its year. The rule is now a property of each indicator: the same month, the same year, or any time for what does not change,
+such as height.
+
 ## Review this decision when
 
+- a publisher or a study states a tolerance for another indicator;
 - a publisher offers values over administrative areas that can be relayed as published;
 - recorded runs show that assistants misread `differ`;
 - the measured cost of a grid read changes by a factor of two.

@@ -10,17 +10,23 @@
 
 pub mod area;
 pub mod catalog;
+pub mod compare;
+pub mod confidence;
 pub mod containing;
 pub mod coordinate;
 pub mod day;
 pub mod distance;
 pub mod divisions;
 pub mod extent;
+pub mod indicator;
 pub mod nearby;
+pub mod normalise;
 pub mod pack;
+pub mod period;
 pub mod projection;
 pub mod reading;
 pub mod recorded;
+pub mod route;
 pub mod shape;
 pub mod shared;
 

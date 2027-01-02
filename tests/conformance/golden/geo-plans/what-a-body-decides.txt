@@ -1,0 +1,117 @@
+# What a body has decided, registered or counted: a Tunisian source comes first.
+
+? {"indicator":"administrative_unit","latitude":36.806,"longitude":10.181}
+  administrative_unit: 0 reads; second source not_wanted; national source read
+    primary ins 100 = 30+25+20+15+10, 0 reads, placed by worldbank-boundaries
+      A Tunisian body answers for it, which comes before worldbank-boundaries.
+      find_containing_areas {"latitude":36.806,"longitude":10.181}
+    link fao-gaul (external): The same 279 delegations as the recorded outlines, drawn from the same list of the United Nations. Use it for the unit codes that FAO's own statistics carry.
+    refused tn-sousse-limits at area: It covers the city of Sousse.
+
+? {"indicator":"administrative_unit","within":"Sbikha"}
+  administrative_unit: 0 reads; second source not_wanted; national source read
+    primary ins 100 = 30+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      find_administrative_areas {"query":"4154"}
+    link fao-gaul (external): The same 279 delegations as the recorded outlines, drawn from the same list of the United Nations. Use it for the unit codes that FAO's own statistics carry.
+    refused tn-sousse-limits at area: It covers the city of Sousse.
+    refused worldbank-boundaries at area: It says which unit holds a point, and the question gives no point.
+
+? {"indicator":"administrative_unit"}
+  administrative_unit: 0 reads; second source not_wanted; national source read
+    primary ins 100 = 30+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      find_administrative_areas {"level":"governorate"}
+    link tn-sousse-limits (national): The outlines of one city only. `find_containing_areas` draws the delegations of the whole country from one source.
+    link fao-gaul (external): The same 279 delegations as the recorded outlines, drawn from the same list of the United Nations. Use it for the unit codes that FAO's own statistics carry.
+    refused worldbank-boundaries at area: It says which unit holds a point, and the question gives no point.
+
+? {"indicator":"population","within":"Sousse"}
+  population: 0 reads; second source not_wanted; national source read
+    primary ins 85 = 30+10+20+15+10, 0 reads
+      A Tunisian body answers for it, which comes before population-2021.
+      find_administrative_areas {"query":"31"}
+    refused population-2021 at adds_nothing: It fits, and ins already answers; 75 points to 85.
+
+? {"from":"2014","indicator":"population","within":"Sousse"}
+  population: 0 reads; second source not_wanted; national source refused
+    refused ins at time: It is about 2024.
+    refused population-2021 at time: It is about 2021.
+
+? {"indicator":"population","latitude":36.806,"longitude":10.181}
+  population: 0 reads; second source not_wanted; national source read
+    primary ins 85 = 30+10+20+15+10, 0 reads, placed by worldbank-boundaries
+      A Tunisian body answers for it, which comes before population-2021.
+      find_administrative_areas {"query":"1153"}
+    refused population-2021 at adds_nothing: It fits, and ins already answers; 75 points to 85.
+
+? {"indicator":"population"}
+  population: 0 reads; second source not_wanted; national source read
+    primary ins 85 = 30+10+20+15+10, 0 reads
+      A Tunisian body answers for it, which comes before population-2021.
+      find_administrative_areas {"level":"governorate"}
+    refused population-2021 at adds_nothing: It fits, and ins already answers; 75 points to 85.
+
+? {"indicator":"school","purpose":"locate","within":"Sfax"}
+  school: 1 reads; second source not_wanted; national source read
+    primary schools 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"school","within":"34"}
+    refused sousse-schools at area: It covers the city of Sousse.
+
+? {"indicator":"school","latitude":35.83,"longitude":10.63,"within_km":3}
+  school: 1 reads; second source not_wanted; national source read
+    primary schools 100 = 30+25+20+15+10, 1 reads
+      It fits better than sousse-schools: 100 points to 93.
+      find_geographic_features {"category":"school","near_latitude":35.83,"near_longitude":10.63,"within_km":3.0}
+    refused sousse-schools at adds_nothing: It fits, and schools already answers; 93 points to 100.
+
+? {"indicator":"library","within":"Gafsa"}
+  library: 1 reads; second source not_wanted; national source read
+    primary libraries 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"library","within":"61"}
+
+? {"indicator":"public_facility","latitude":35.83,"longitude":10.63,"within_km":2}
+  public_facility: 1 reads; second source not_wanted; national source read
+    primary sousse-facilities 93 = 30+25+20+8+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"public_facility","near_latitude":35.83,"near_longitude":10.63,"within_km":2.0}
+
+? {"indicator":"public_facility","within":"Gafsa"}
+  public_facility: 0 reads; second source not_wanted; national source refused
+    refused sousse-facilities at area: It covers the city of Sousse.
+
+? {"indicator":"hydrocarbon_permit"}
+  hydrocarbon_permit: 1 reads; second source not_wanted; national source read
+    primary hydrocarbon-permits 93 = 30+25+20+8+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"hydrocarbon_permit"}
+    link tn-hydrocarbon-lists (national): Two lists in PDF, without coordinates. The ministry grants the titles, so its list decides where the map of the state company differs.
+
+? {"indicator":"hydrocarbon_concession","within":"Tataouine"}
+  hydrocarbon_concession: 1 reads; second source not_wanted; national source read
+    primary hydrocarbon-concessions 93 = 30+25+20+8+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"hydrocarbon_concession","within":"53"}
+    link tn-hydrocarbon-lists (national): Two lists in PDF, without coordinates. The ministry grants the titles, so its list decides where the map of the state company differs.
+
+? {"indicator":"planning_zone","within":"Tunis"}
+  planning_zone: 0 reads; second source not_wanted; national source refused
+    refused sousse-zoning-2008 at area: It covers the city of Sousse.
+
+? {"indicator":"maritime_zone","latitude":37.5,"longitude":10.5}
+  maritime_zone: 1 reads; second source not_wanted; national source none
+    primary maritime-zones 100 = 30+25+20+15+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"maritime_zone","near_latitude":37.5,"near_longitude":10.5,"within_km":25.0}
+
+? {"indicator":"dam","within":"Beja"}
+  dam: 0 reads; second source not_wanted; national source none
+    link aquastat-dams (external): The file states neither its reference system nor how its positions were found, and its address holds a token.
+
+? {"indicator":"street","within":"Sousse Medina"}
+  street: 1 reads; second source not_wanted; national source read
+    primary sousse-streets 93 = 30+25+20+8+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"street","within":"3151"}

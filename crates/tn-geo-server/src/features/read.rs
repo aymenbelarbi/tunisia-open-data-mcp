@@ -343,7 +343,7 @@ fn from_rows<'a>(
     columns: &[&str],
     rows: impl Iterator<Item = Vec<Raw<'a>>>,
 ) -> Result<LayerData, ReadError> {
-    let Some(file) = &layer.file else {
+    let Some((latitude, longitude)) = layer.position() else {
         return Err(ReadError::Column("latitude".to_owned()));
     };
     let index: HashMap<&str, usize> = columns.iter().enumerate().map(|(n, c)| (*c, n)).collect();
@@ -369,10 +369,7 @@ fn from_rows<'a>(
         {
             continue;
         }
-        let drawn = match read_pair(
-            cell(&file.latitude).published(),
-            cell(&file.longitude).published(),
-        ) {
+        let drawn = match read_pair(cell(latitude).published(), cell(longitude).published()) {
             Reading::Place(point) => Ok(Shape::Point(point)),
             Reading::NotACoordinate => Err(LeftOut::NoPosition),
             Reading::Exchanged => Err(LeftOut::Exchanged),

@@ -638,6 +638,31 @@ fn cases_of_this_file() -> Vec<Case> {
                 ("/data/values/3/absent", json!("no_file")),
             ],
         ),
+        case(
+            "find_geographic_sources",
+            "an indicator that one source answers, with those that were left out",
+            Source::Recorded(Family::Geography),
+            json!({ "indicator": "elevation", "latitude": 36.806, "longitude": 10.181 }),
+            vec![
+                ("/data/plans/0/indicator", json!("elevation")),
+                ("/data/next_call/tool", json!("get_geographic_evidence")),
+            ],
+        ),
+        case(
+            "get_geographic_evidence",
+            "a height from a satellite, set against one that was made from other data",
+            Source::Recorded(Family::Geography),
+            json!({
+                "indicator": "elevation",
+                "latitude": 36.806,
+                "longitude": 10.181,
+                "corroborate": "always"
+            }),
+            vec![
+                ("/data/findings/0/role", json!("primary")),
+                ("/data/validation/cross_source_agreement", json!("agree")),
+            ],
+        ),
     ]
     .into_iter()
     .chain(place_cases())

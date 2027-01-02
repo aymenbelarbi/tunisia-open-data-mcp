@@ -1,0 +1,28 @@
+# Arguments that are no question, with what the tool answers.
+
+? {}
+  refused: give an `indicator` or a `theme`, and not both
+
+? {"indicator":"rainfall","theme":"water"}
+  refused: give an `indicator` or a `theme`, and not both
+
+? {"indicator":"rainfall","latitude":36.8}
+  refused: a point needs both `latitude` and `longitude`
+
+? {"indicator":"rainfall","latitude":48.85,"longitude":2.35}
+  refused: the point is outside Tunisia, which is inside latitude 29 to 38.5, longitude 6 to 13.7
+
+? {"indicator":"rainfall","within":"Atlantis"}
+  refused: `within` names no governorate or delegation: Atlantis
+
+? {"indicator":"rainfall","latitude":36.806,"longitude":10.181,"within":"Sousse"}
+  refused: give a unit in `within` or a point, and not both
+
+? {"from":"2026-13","indicator":"rainfall","latitude":36.806,"longitude":10.181}
+  refused: `from` must be a year or a month
+
+? {"from":"2026","indicator":"rainfall","latitude":36.806,"longitude":10.181,"to":"2025"}
+  refused: `from` is after `to`
+
+? {"indicator":"school","within_km":10}
+  refused: `within_km` needs a point: `latitude` and `longitude`

@@ -9,9 +9,21 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-/// Where the recordings are.
+/// The recordings at the test points, for `read_grid_values`.
+pub const AT_THE_TEST_POINTS: &str = "grid-parts";
+/// The recordings for the questions of `fixtures/geo/use-cases.json`. A part of a file that both
+/// folders have is cut to other rows in each, so a test reads one of them.
+pub const OF_THE_USE_CASES: &str = "use-case-parts";
+
+/// Where the recordings at the test points are.
 pub fn folder() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/geo/grid-parts")
+    folder_of(AT_THE_TEST_POINTS)
+}
+
+fn folder_of(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/geo")
+        .join(name)
 }
 
 /// One recorded answer.
@@ -35,16 +47,22 @@ fn number(value: &Value) -> usize {
     usize::try_from(value.as_u64().expect("a number")).expect("a size")
 }
 
-/// The recordings. What was cut from an answer is zeros again.
+/// The recordings at the test points. What was cut from an answer is zeros again.
 pub fn recorded() -> Answers {
-    let index = std::fs::read(folder().join("index.json")).expect("the index");
+    recorded_in(AT_THE_TEST_POINTS)
+}
+
+/// The recordings of one folder.
+pub fn recorded_in(name: &str) -> Answers {
+    let folder = folder_of(name);
+    let index = std::fs::read(folder.join("index.json")).expect("the index");
     let entries: Vec<Value> = serde_json::from_slice(&index).expect("a list");
     let mut packs: HashMap<String, Vec<u8>> = HashMap::new();
     let mut answers = HashMap::new();
     for entry in entries {
         let layer = text(&entry, "layer").expect("a layer");
         let pack = packs.entry(layer.clone()).or_insert_with(|| {
-            std::fs::read(folder().join(format!("{layer}.bin"))).unwrap_or_default()
+            std::fs::read(folder.join(format!("{layer}.bin"))).unwrap_or_default()
         });
         let mut body = vec![0_u8; number(&entry["bytes"])];
         for piece in entry["pieces"].as_array().expect("pieces") {

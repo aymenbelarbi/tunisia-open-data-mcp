@@ -215,6 +215,25 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
         ),
         (
             Family::Geography,
+            step(
+                "find_geographic_sources",
+                json!({"indicator": "rainfall", "within": "Kairouan", "purpose": "trend"}),
+            ),
+        ),
+        (
+            Family::Geography,
+            step(
+                "get_geographic_evidence",
+                json!({
+                    "indicator": "elevation",
+                    "latitude": 36.806,
+                    "longitude": 10.181,
+                    "corroborate": "always"
+                }),
+            ),
+        ),
+        (
+            Family::Geography,
             step("search", json!({"query": "Sousse"})),
         ),
     ]

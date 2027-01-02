@@ -11,6 +11,7 @@ runs in a server: a server never downloads these files.
 - [What is recorded](#what-is-recorded)
 - [Rebuild a table](#rebuild-a-table)
 - [Take a new edition](#take-a-new-edition)
+- [The change of the coast](#the-change-of-the-coast)
 - [When a check fails](#when-a-check-fails)
 - [Edit a file that is kept by hand](#edit-a-file-that-is-kept-by-hand)
 - [Measure](#measure)
@@ -27,6 +28,11 @@ terms and checksum of the file they came from.
 | `boundary-names.tsv` | which World Bank outline belongs to which census code | hand, one pair for each delegation |
 | `boundary-differences.tsv` | where a Tunisian public body draws a delegation otherwise than the outlines | hand, from the dated check of the outlines |
 | `delegations.tsv` | the outlines of the delegations | `crates/tn-geo/examples/pack_areas.rs`, from a layer of the World Bank |
+
+One more table is in `crates/tn-geo-server/recorded/`: `shoreline-change.tsv`, how fast the coast moves, made by
+`scripts/record-shoreline.py` ([below](#the-change-of-the-coast)). The five national lists of places beside it are dated copies of
+files that are normally read from their portal. How to renew them is in the
+[runbook of the resource maps](resource-map.md#a-layer-of-places).
 
 Why they are recorded and not read on demand:
 [ADR-0032](../05-architecture/decisions/ADR-0032-recorded-geographic-data.md). Where they come from, with sizes and
@@ -89,6 +95,32 @@ edition, so the choice is visible to every user.
 7. Update the edition in [`DATA-NOTICES.txt`](../../DATA-NOTICES.txt).
 
 8. Put the table, the program and the evidence in one pull request.
+
+## The change of the coast
+
+Digital Earth Africa publishes the yearly shorelines of the continent in one file of 2.3 GB. The table is the publisher's own
+summary of it, one point for each kilometre, where the coast is Tunisian.
+
+1. Make sure that 3 GB are free outside the repository, and download the file. It answers from anywhere and took a few
+   minutes on 2027-01-02:
+
+   ```sh
+   curl -O https://deafrica-services.s3.af-south-1.amazonaws.com/coastlines/v0.4.4/deafricacoastlines_v0.4.4.gpkg
+   ```
+
+2. Run the script. It makes no request, and writes only when the file is the one it expects:
+
+   ```sh
+   python3 -I scripts/record-shoreline.py deafricacoastlines_v0.4.4.gpkg
+   git diff --stat crates/tn-geo-server/recorded/shoreline-change.tsv
+   ```
+
+   The same file gives the same bytes, so the difference is empty.
+
+3. For a new version, read [the publisher's page](https://docs.digitalearthafrica.org/en/latest/data_specs/Coastlines_specs.html)
+   first: the years, the meaning of the columns and the licence can change. Then change `VERSION` and `EXPECTED` in the
+   script, `records`, `about`, `looked_on` and the address in `features.toml`, and section 10 of
+   [`DATA-NOTICES.txt`](../../DATA-NOTICES.txt). Run the tests of `tn-geo-server`: they fail while one of these still says the old number.
 
 ## When a check fails
 

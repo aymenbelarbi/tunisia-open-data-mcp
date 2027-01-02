@@ -1,12 +1,13 @@
 # Recorded map services and grids
 
-Three sets of files for the offline tests of `tn-geo-mcp`:
+Four sets of files for the offline tests of `tn-geo-mcp`:
 
 | Folder | What it holds | Used by |
 |---|---|---|
 | this one | answers of map services and files of the portals | `find_geographic_features`, below |
 | [`grids/`](#grids) | small grids that a script wrote | the reader of grid files |
 | [`grid-parts/`](#grid-parts) | parts of the publishers' grid files | `read_grid_values` |
+| [`use-case-parts/`](#five-questions-from-start-to-end), with `use-cases.json` | what five real questions were answered from | `get_geographic_evidence` |
 
 ## Map services
 
@@ -93,3 +94,27 @@ zeros. `compared.tsv` has the number that this program found beside the one that
 | `magnetic-anomaly.bin` | NOAA National Centers for Environmental Information | none stated |
 
 `scripts/record-grid-parts.py` records them again, and the head of it says how.
+
+## Five questions from start to end
+
+`use-cases.json` has ten questions to `get_geographic_evidence`, two for each of five uses: looking for minerals near Gafsa,
+farming at Sbikha, ground water at Ras Jebel, building in Sousse, and the shore at Hammamet. `use-case-parts/` holds what the
+publishers answered when they were asked on 2027-01-02, so the whole way from a question to its evidence is tested without a network
+([#776](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/776)).
+
+The `.bin` files and `index.json` are made like those of [`grid-parts/`](#grid-parts), by the same script, and each has the terms
+of the file of the same name there. The `.json` files are answers of map services. They keep the records near the places asked about, and
+every outline is whole, because a test asks whether a point is inside. The hash is that of what the publisher sent:
+
+| File | Part | SHA-256 of what the publisher sends | Asked of |
+|---|---|---|---|
+| `hydrocarbon-permits-1.json` | 2 of 12 records | `986b53ffdef9234d8e5a585889df4a5740b2b0aee331cbff9239626d62f32b48` | [services-eu1.arcgis.com](https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/HYDROCARBON_TITLES_/FeatureServer/0/query?where=1%3D1&outFields=Nom,TYP,HOLDERS,PARTICIPAT,ACREAGE,DATE,VALIDITY,EXPIRE_DAT&outSR=4326&f=geojson) |
+| `hydrocarbon-concessions-1.json` | 0 of 58 records | `924c85b2587f029824d67fb42e2704a6cd219fd74efbcc8ede3e8b74fb2790a1` | [services-eu1.arcgis.com](https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/Oil_and_Gas_Licence_Fields2/FeatureServer/0/query?where=1%3D1&outFields=NAME,Type,HOLDERS_CO,AREA_KM_,GRANTING_O,JORT_N__D,EXPIRY_DAT&outSR=4326&f=geojson) |
+| `hydrocarbon-open-blocks-1.json` | 0 of 10 records | `3013abe46fc4608a31017e574e791b9ea6c8b7ac2185a583dc3a9d7ea6d51940` | [services-eu1.arcgis.com](https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/Southern_blocks/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson) |
+| `hydrocarbon-open-blocks-2.json` | 4 of 6 records | `4541532295f760426bd06c906c3b75aae6c07e14e8a48be08c7b5662b02c862d` | [services-eu1.arcgis.com](https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/Central_blocks-1/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson) |
+| `hydrocarbon-open-blocks-3.json` | 0 of 15 records | `a1f66dec9bd2b248767dcd89f8b8700efbffcdfbf857ffe5abedd431bb56f2e5` | [services-eu1.arcgis.com](https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/Offshore_Blocks_-2/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson) |
+| `crustal-faults-1.json` | 1 of 6 records | `ac6fb987cb22f498ce8014fb49062e29ac9e84d1b86f20e5c904362af0be6861` | [services.seismofaults.eu](https://services.seismofaults.eu/EFSM20/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=EFSM20:efsm20_cf_top&outputFormat=application/json&bbox=7.5,30.2,11.7,37.6) |
+| `earthquakes-1.json` | 19 of 883 records | `1c963db68af7cae6461aec1ef5427392c1a27d7367856a3e200cb5fb0a9d6dc9` | [earthquake.usgs.gov](https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minlatitude=29&maxlatitude=38.5&minlongitude=6&maxlongitude=13.7&starttime=1900-01-01&orderby=time) |
+| `sousse-zoning-2008-1.json` | 61 of 447 records | `bdd5024ac146c76f85fde4244a5a3589a5d8079a0177546ff921b066e7b440c2` | [services5.arcgis.com](https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/URB_PAU_2008/FeatureServer/0/query?where=1%3D1&outFields=NOM,cat,des&outSR=4326&f=geojson) |
+
+`scripts/record-use-case-places.py` records the places again, and its head says how.

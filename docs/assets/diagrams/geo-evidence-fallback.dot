@@ -1,0 +1,25 @@
+// title: What happens when a publisher does not answer
+// alt: A flowchart. The program plans with every source, then reads the steps of the plan at the same time, each for at most 60 seconds. If all answered, it compares, judges and writes the answer. If one did not, that source is taken out, what was read is kept, and the question is planned again by the same rules. This happens up to three times. After that, or when no reads are left, the answer comes without the missing value and names the source that was silent.
+digraph geo_evidence_fallback {
+  // @style
+  rankdir=TB;
+  nodesep=0.8;
+  ranksep=0.42;
+
+  p [kind=step label=<<B>Plan</B><BR/><small>with the sources that are left</small>>];
+  r [kind=step label=<<B>Read the steps together</B><BR/><small>60 seconds for each</small>>];
+  d [kind=decision label=<Did all<BR/>answer?>];
+  o [kind=step label=<<B>Take the silent source out</B><BR/><small>keep what was read</small>>];
+  c [kind=step label=<<B>Compare, judge, write</B>>];
+  a [kind=ok label=<<B>Answer</B>>];
+  m [kind=stop label=<<B>That value is missing</B><BR/><small>the answer names the silent source</small>>];
+
+  p -> r [weight=10];
+  r -> d [weight=10];
+  d -> c [label=" yes" weight=10];
+  c -> a [weight=10];
+  { rank=same; d -> o [label="no" kind=no]; }
+  p -> o [dir=back label="  again, up to three rounds" weight=0];
+  o -> m [label="  after the third, or with no reads left" kind=no];
+  { rank=same; c -> m [dir=back]; }
+}

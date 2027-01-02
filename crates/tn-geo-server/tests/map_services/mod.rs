@@ -72,27 +72,34 @@ pub fn request(layer: &str, part: usize) -> String {
         .unwrap_or_else(|| panic!("no part {part} of {layer}"))
 }
 
-impl MapServices {
-    /// Every layer answers that has a recording. The two that have none, the schools and the hill
-    /// lakes, do not answer, as from abroad.
-    pub fn start() -> Self {
-        let mut answers = HashMap::new();
-        for (id, part, url) in offline::requests() {
-            let answer = [
-                format!("{id}-{part}.json"),
-                format!("{id}.csv"),
-                format!("{id}.xls"),
-            ]
-            .iter()
-            .find_map(|name| recorded(name));
-            if let Some(answer) = answer {
-                answers.insert(path_and_query(url), answer);
-            }
+/// The recorded answer to each request, from `folder` where that has one. The two layers that
+/// have none, the schools and the hill lakes, do not answer, as from abroad.
+pub fn answers(folder: &str) -> HashMap<String, Vec<u8>> {
+    let mut answers = HashMap::new();
+    for (id, part, url) in offline::requests() {
+        let answer = [
+            format!("{folder}/{id}-{part}.json"),
+            format!("{id}-{part}.json"),
+            format!("{id}.csv"),
+            format!("{id}.xls"),
+        ]
+        .iter()
+        .find_map(|name| recorded(name));
+        if let Some(answer) = answer {
+            answers.insert(path_and_query(url), answer);
         }
-        answers.insert(
-            format!("{}&resultOffset=4", request("sousse-streets", 1)),
-            recorded("sousse-streets-1-page-2.json").expect("the second page"),
-        );
+    }
+    answers.insert(
+        format!("{}&resultOffset=4", request("sousse-streets", 1)),
+        recorded("sousse-streets-1-page-2.json").expect("the second page"),
+    );
+    answers
+}
+
+impl MapServices {
+    /// Every layer answers that has a recording.
+    pub fn start() -> Self {
+        let answers = answers(".");
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let services = Self {
             answers: Arc::new(Mutex::new(answers)),

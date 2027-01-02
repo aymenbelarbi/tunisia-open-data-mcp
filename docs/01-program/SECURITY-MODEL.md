@@ -355,6 +355,22 @@ another crate sets a `Range` header. The answer has to be the part that was aske
 host list, pace and retries apply as for a whole file. `fuzz/fuzz_targets/geo_grid_file.rs` and `geo_grid_block.rs`
 build files and blocks from random bytes.
 
+### Limits on one question (#771, #774)
+
+`get_geographic_evidence` reads several sources for one question, so it has limits of its own on top of those above:
+
+| What | Limit | Where it is declared |
+|---|---|---|
+| Layers and cells read for one question | 24, and of these 16 cells | `tn_geo::route::MAX_READS` and `MAX_CELLS` |
+| Months or years of one series | 12 | `tn_geo::route::MAX_STEPS` |
+| Requests of one call | 60, measured with every first source silent | `tests/conformance/golden/request-ceilings.txt` |
+| Wait for one source | 60 seconds | `WAIT_FOR_A_SOURCE` in `crates/tn-geo-server/src/evidence/gather.rs` |
+| Plans for one question | 3: the first, and two more without the sources that failed | `MOST_ROUNDS` in the same file |
+| Findings in one answer | 30 | `MOST_FINDINGS` in `crates/tn-geo-server/src/evidence/answer.rs` |
+
+The cost is worked out before the first request. A question that needs more is refused with `budget_exceeded` and sends
+nothing.
+
 ## Re-measuring the PDF guard (#271)
 
 The memory model in `crates/tn-tabular/src/pdf_guard.rs` (`SCALAR_COST`, `BYTES_COST`,

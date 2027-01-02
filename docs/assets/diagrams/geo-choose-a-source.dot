@@ -1,0 +1,36 @@
+// title: How a source is chosen
+// alt: A flowchart. Every source of the indicator goes through five gates in order: does it cover the place, does it have the time, are its cells small enough, does it suit the purpose, and is there enough left to read. A source that fails one is listed with the gate and the reason. Those that pass are put in order. For a fact that a body decided, a Tunisian source comes first. For a quantity, the kind of evidence comes first. Then the score, then the newer data, then the name. The first is read. If a second opinion is wanted, the next source made from something else is read too. The rest add nothing and are listed as such.
+digraph geo_choose_a_source {
+  // @style
+  rankdir=TB;
+  nodesep=0.6;
+  ranksep=0.36;
+
+  a [kind=plain label=<<B>Every source of the indicator</B>>];
+  g [kind=decision label=<Passes all five gates?<BR/><small>place, time, cell size,<BR/>purpose, cost</small>>];
+  x [kind=stop label=<<B>Refused</B><BR/><small>listed with the gate<BR/>and the reason</small>>];
+  k [kind=decision label=<What kind<BR/>of fact?>];
+  n [kind=step label=<<B>Tunisian bodies first</B><BR/><small>then the kind of evidence</small>>];
+  e [kind=step label=<<B>Kind of evidence first</B><BR/><small>then Tunisian bodies</small>>];
+  s [kind=step label=<<B>Equal so far?</B><BR/><small>the higher score, the newer data, the name</small>>];
+  p [kind=ok label=<<B>The first is read</B>>];
+  w [kind=decision label=<Is a second<BR/>opinion wanted?>];
+  i [kind=decision label=<Is one made from<BR/>something else?>];
+  c [kind=ok label=<<B>Read as a check</B><BR/><small>and compared</small>>];
+  b [kind=ok label=<<B>The best other is shown</B><BR/><small>and said to be no check</small>>];
+  r [kind=stop label=<<B>The rest add nothing</B><BR/><small>listed as such</small>>];
+
+  a -> g;
+  { rank=same; g -> x [label="no" kind=no]; }
+  g -> k [label=" yes"];
+  k -> n [label="a decision, a register  "];
+  k -> e [label="  a quantity"];
+  n -> s;
+  e -> s;
+  s -> p;
+  p -> w;
+  { rank=same; w -> r [label="no" kind=no]; }
+  w -> i [label=" yes"];
+  i -> c [label="yes  "];
+  i -> b [label="  no" kind=no];
+}

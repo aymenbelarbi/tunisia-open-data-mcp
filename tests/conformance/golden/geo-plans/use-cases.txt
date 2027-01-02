@@ -1,0 +1,117 @@
+# The questions of the five use cases, in the order of fixtures/geo/use-cases.json.
+
+? {"indicator":"hydrocarbon_permit","latitude":34.4,"longitude":8.8,"purpose":"context","within_km":50}
+  hydrocarbon_permit: 6 reads; second source not_wanted; national source read
+    primary hydrocarbon-permits 93 = 30+25+20+8+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"hydrocarbon_permit","near_latitude":34.4,"near_longitude":8.8,"within_km":50.0}
+    contextual hydrocarbon-concessions 93 = 30+25+20+8+10, 1 reads
+      Shown beside the answer: the concessions to produce oil and gas. Made from the same data as hydrocarbon-permits, so it is no check of it.
+      find_geographic_features {"category":"hydrocarbon_concession","near_latitude":34.4,"near_longitude":8.8,"within_km":50.0}
+    contextual hydrocarbon-open-blocks 93 = 30+25+20+8+10, 1 reads
+      Shown beside the answer: the blocks offered to investors. Made from the same data as hydrocarbon-permits, so it is no check of it.
+      find_geographic_features {"category":"hydrocarbon_open_block","near_latitude":34.4,"near_longitude":8.8,"within_km":50.0}
+    contextual magnetic-anomaly 63 = 0+25+20+8+10, 1 reads, sends the point
+      Shown beside the answer: how far the magnetic field is from a smooth one, a hint at rock at depth.
+      read_grid_values {"latitude":34.4,"layer":"magnetic-anomaly","longitude":8.8}
+    contextual crustal-faults 100 = 30+25+20+15+10, 1 reads
+      Shown beside the answer: the faults that can break in an earthquake.
+      find_geographic_features {"category":"fault","near_latitude":34.4,"near_longitude":8.8,"within_km":50.0}
+    contextual earthquakes 100 = 30+25+20+15+10, 1 reads
+      Shown beside the answer: the earthquakes that were recorded.
+      find_geographic_features {"category":"earthquake","near_latitude":34.4,"near_longitude":8.8,"within_km":50.0}
+    link tn-hydrocarbon-lists (national): Two lists in PDF, without coordinates. The ministry grants the titles, so its list decides where the map of the state company differs.
+
+? {"from":"2026-11","indicator":"rainfall","purpose":"context","within":"Sbikha"}
+  rainfall: 5 reads; second source not_wanted; national source linked
+    primary rainfall 95 = 25+25+20+15+10, 1 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      The only source that can be read for this.
+      read_grid_values {"from":"2026-11","latitude":35.952198,"layer":"rainfall","longitude":10.025838,"to":"2026-11"}
+    contextual vegetation 100 = 30+25+20+15+10, 1 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      Shown beside the answer: how unusual the greenness of a month was.
+      read_grid_values {"from":"2026-11","latitude":35.952198,"layer":"vegetation","longitude":10.025838,"to":"2026-11"}
+    contextual evapotranspiration 100 = 30+25+20+15+10, 1 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      Shown beside the answer: how much water left the ground and the plants for the air.
+      read_grid_values {"from":"2026-11","latitude":35.952198,"layer":"evapotranspiration","longitude":10.025838,"to":"2026-11"}
+    contextual land-cover-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025, placed by worldbank-boundaries
+      Shown beside the answer: what covers the ground: water, trees, crops, buildings or bare ground.
+      read_grid_values {"latitude":35.952198,"layer":"land-cover-yearly","longitude":10.025838}
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+    link fao-asis (external): It is given for a whole governorate, by the codes of FAO, and never for a place inside one.
+
+? {"from":"2026-11","indicator":"vegetation_anomaly","within":"Sbikha"}
+  vegetation_anomaly: 1 reads; second source not_wanted; national source none
+    primary vegetation 100 = 30+25+20+15+10, 1 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      The only source that can be read for this.
+      read_grid_values {"from":"2026-11","latitude":35.952198,"layer":"vegetation","longitude":10.025838,"to":"2026-11"}
+
+? {"indicator":"aquifer_vulnerability","latitude":37.2,"longitude":10.13,"purpose":"context"}
+  aquifer_vulnerability: 2 reads; second source not_wanted; national source none
+    primary aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      read_grid_values {"latitude":37.2,"layer":"aquifer-ras-jebel","longitude":10.13}
+    contextual aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      Shown beside the answer: how deep the water table is. Made from the same data as aquifer-ras-jebel, so it is no check of it.
+      read_grid_values {"latitude":37.2,"layer":"aquifer-ras-jebel","longitude":10.13}
+    contextual aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      Shown beside the answer: how much water reaches an aquifer. Made from the same data as aquifer-ras-jebel, so it is no check of it.
+      read_grid_values {"latitude":37.2,"layer":"aquifer-ras-jebel","longitude":10.13}
+    contextual aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      Shown beside the answer: how steep the ground above an aquifer is. Made from the same data as aquifer-ras-jebel, so it is no check of it.
+      read_grid_values {"latitude":37.2,"layer":"aquifer-ras-jebel","longitude":10.13}
+    contextual surface-water-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025
+      Shown beside the answer: how often open water was seen at a place.
+      read_grid_values {"latitude":37.2,"layer":"surface-water-yearly","longitude":10.13}
+    link gsfc-mascons (external): One value is an area about 110 km wide. It says how the water of a region changes, never how deep a well or an aquifer is.
+
+? {"indicator":"water_mass_change","within":"Ras Jebel"}
+  water_mass_change: 0 reads; second source not_wanted; national source none
+    refused gsfc-mascons at resolution: One of its values stands for a cell about 111 km wide, which is wider than the place asked about.
+
+? {"indicator":"planning_zone","latitude":35.8256,"longitude":10.637,"purpose":"locate","within_km":0.5}
+  planning_zone: 1 reads; second source not_wanted; national source read
+    primary sousse-zoning-2008 93 = 30+25+20+8+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"planning_zone","near_latitude":35.8256,"near_longitude":10.637,"within_km":0.5}
+
+? {"corroborate":"always","indicator":"population","within":"Sousse Medina"}
+  population: 1 reads; second source missing (the caller asked for one); national source read
+    primary ins 85 = 30+10+20+15+10, 0 reads
+      A Tunisian body answers for it, which comes before population-2021.
+      find_administrative_areas {"query":"3151"}
+    contextual population-2021 75 = 30+0+20+15+10, 1 reads, placed by worldbank-boundaries
+      What it was made from is not stated, so it is no check of ins.
+      read_grid_values {"latitude":35.836751,"layer":"population-2021","longitude":10.631812}
+
+? {"from":"2017","indicator":"land_cover","latitude":35.8256,"longitude":10.637,"purpose":"trend","to":"2025"}
+  land_cover: 9 reads; second source missing (a comparison or a change over time needs one); national source none
+    primary land-cover-yearly 94 = 30+25+20+15+4, 9 reads, 2017 to 2025
+      The only source that can be read for this.
+      read_grid_values {"from":"2017","latitude":35.8256,"layer":"land-cover-yearly","longitude":10.637,"to":"2025"}
+    refused land-cover-2020 at purpose: It has one date, which shows no change.
+    refused land-cover-2021 at purpose: It has one date, which shows no change.
+    refused ras-jebel-rock at area: It covers the plain of Ras Jebel.
+
+? {"indicator":"shoreline_change","purpose":"trend","within":"Hammamet"}
+  shoreline_change: 0 reads; second source missing (a comparison or a change over time needs one); national source none
+    primary shoreline-change 100 = 30+25+20+15+10, 0 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"shoreline_change","within":"1566"}
+
+? {"corroborate":"always","indicator":"shoreline_change","latitude":36.3935,"longitude":10.615,"purpose":"context","within_km":10}
+  shoreline_change: 5 reads; second source missing (the caller asked for one); national source none
+    primary shoreline-change 100 = 30+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"shoreline_change","near_latitude":36.3935,"near_longitude":10.615,"within_km":10.0}
+    contextual surface-water-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025
+      Shown beside the answer: how often open water was seen at a place. Made from the same data as shoreline-change, so it is no check of it.
+      read_grid_values {"latitude":36.3935,"layer":"surface-water-yearly","longitude":10.615}
+    contextual sea-depth 95 = 25+25+20+15+10, 1 reads, sends the point
+      Shown beside the answer: how deep the sea is.
+      read_grid_values {"latitude":36.3935,"layer":"sea-depth","longitude":10.615}
+    contextual land-cover-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025
+      Shown beside the answer: what covers the ground: water, trees, crops, buildings or bare ground.
+      read_grid_values {"latitude":36.3935,"layer":"land-cover-yearly","longitude":10.615}

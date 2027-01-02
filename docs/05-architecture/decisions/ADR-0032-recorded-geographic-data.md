@@ -5,7 +5,7 @@
 | Status | ACCEPTED |
 | Date | 2027-01-01 |
 | Decided | 2027-01-01. The owner approved the plan for geographic sources and told the AI agent working on this repository to implement all of it without waiting for them. The agent decided; the owner can reverse it |
-| Amended | 2027-01-02: a small grid of a finished study is recorded too ([decision 6](#decision)) |
+| Amended | 2027-01-02: a small grid of a finished study is recorded too ([decision 6](#decision)), and a publisher's own summary of a file too large to read ([decision 7](#decision)) |
 | Decision owner | Technical Lead |
 | Questions | Q023 and Q026 of the audit of 2026-12-12, for geography |
 | Decision issue | [#669](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/669) |
@@ -41,6 +41,7 @@ Finding the delegation of a point needs 279 outlines. They come as a 6 MB file f
 | Places on a portal (stops, museums, schools) | on the portal, read for the question | each call, with the caches of today |
 | Grids (height, rain, land cover) | at the publisher; only the blocks a point needs are read | each call |
 | A grid of a finished study, under 100 KB in all | the publisher's own files in `crates/tn-geo-server/recorded/`, compiled in | by a release |
+| A publisher's own summary of a file that is too large to read for a question | a table in `crates/tn-geo-server/recorded/`, compiled in | by a release |
 | A community's extract of a whole country | nowhere | |
 
 1. **A recorded table has a header** with the source's address, edition, retrieval date, licence statement, reference
@@ -60,6 +61,14 @@ Finding the delegation of a point needs 279 outlines. They come as a 6 MB file f
    programs except where a licence allows the use, and asks for ten seconds between two requests, so asking it six times
    for each question is neither welcome nor quick. The files are not converted, and their checksums are in a test.
 
+7. **A publisher's own summary is recorded when its file cannot be read for a question** (added 2027-01-02,
+   [#776](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/776)). Three conditions: the publisher made the summary and no
+   number of it is changed; the numbers describe a closed period, so they do not go out of date without a sign; and the licence
+   allows the copy. The first is the rate at which the coast moved from 2000 to 2025, one place for each kilometre: 3,782 rows,
+   165 KB, out of a file of 2.3 GB. Reading one gulf out of that file by parts cost 209 to 552 requests
+   ([GEO-RECON](../../07-reference/GEO-RECON-2027-01.md)). It is made by `scripts/record-shoreline.py` and not by a program of
+   the crate: the file is a database of SQLite, which Python reads without a further package and Rust does not.
+
 The tables have to fit the budgets for size, start-up and memory in
 `tests/conformance/perf/release-budgets.json`, like all code.
 
@@ -67,6 +76,7 @@ The tables have to fit the budgets for size, start-up and memory in
 
 - A new decree reaches users with the next release, not the same day.
 - Every program that links the crate carries the tables. The outlines are 0.4 MB.
+- A new version of the coast reaches users with the next release. Its publisher makes about one a year.
 
 ## Review this decision when
 

@@ -27,6 +27,8 @@ use self::read::{Feature, LeftOut, Value};
 use self::store::{LayerRead, Origin, Store};
 pub use self::table::Category;
 use crate::areas::{AreaRef, parent};
+use crate::evidence::question::{EvidenceArgs, IndicatorId};
+use crate::next::ReadyCall;
 use crate::point::in_tunisia;
 use crate::sources::{RecordedSource, SourceRecord};
 
@@ -37,39 +39,61 @@ pub(crate) const FEATURES: Window = Window::new(50, 200);
 const DEFAULT_RADIUS_KM: f64 = 25.0;
 
 /// Arguments of `find_geographic_features`.
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct FindFeaturesArgs {
     /// What to look for.
     pub category: Category,
     /// Latitude of the point to search around, in decimal degrees. Needs `near_longitude`.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub near_latitude: Option<f64>,
     /// Longitude of the point to search around, in decimal degrees. Needs `near_latitude`.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub near_longitude: Option<f64>,
     /// Radius around the point in kilometres, up to 1,000. Defaults to 25.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub within_km: Option<f64>,
     /// Only inside this governorate or delegation, by name or code.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub within: Option<String>,
     /// Words of the name or of a detail, in French or Arabic (translate English ones). Every word
     /// must be there. Case and accents do not matter.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
     /// For `earthquake` and `burnt_area`: only from this day on, `YYYY-MM-DD`.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub from_date: Option<String>,
+    /// For the same two: only up to this day, `YYYY-MM-DD`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(transform = tn_mcp_common::limits::text)]
+    pub to_date: Option<String>,
     /// How many to return, 1–200. Defaults to 50.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(transform = FEATURES.schema())]
     pub limit: Option<u32>,
     /// How many to skip: the `next_offset` an answer gave.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u32>,
+}
+
+impl FindFeaturesArgs {
+    /// A question for every feature of a category.
+    pub(crate) const fn all(category: Category) -> Self {
+        Self {
+            category,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            within: None,
+            query: None,
+            from_date: None,
+            to_date: None,
+            limit: None,
+            offset: None,
+        }
+    }
 }
 
 /// What the publisher draws for a feature.
@@ -143,7 +167,8 @@ pub struct FeatureRecord {
 pub enum ReadFrom {
     /// The publisher's file or service.
     Publisher,
-    /// A dated copy in this program, because the publisher did not answer.
+    /// A dated copy in this program: the publisher did not answer, or its file is too large to
+    /// read for a question. The caveat says which.
     Copy,
 }
 
@@ -204,6 +229,9 @@ pub struct FeaturesFound {
     /// The layers that could not be read. What they hold is missing from `features`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub layers_unavailable: Vec<LayerMissing>,
+    /// A call that goes on from here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_call: Option<ReadyCall>,
     /// What to know before this is used.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
@@ -227,7 +255,8 @@ struct Question {
     near: Option<(Coordinate, f64)>,
     within: Option<Unit>,
     words: Vec<String>,
-    from_date: Option<String>,
+    /// The first and the last day of an event, both included.
+    days: (Option<String>, Option<String>),
 }
 
 /// A unit and its outlines.
@@ -298,21 +327,35 @@ impl Question {
                 })
             })
             .transpose()?;
-        let from_date = given(&args.from_date)
-            .map(|text| {
-                if table::of(args.category).all(|layer| layer.date.is_none()) {
-                    return Err(ToolFailure::invalid_arguments(
-                        "`from_date` is for events: the records of this category have no date",
-                    )
-                    .suggesting("Drop `from_date`."));
-                }
-                tn_geo::day::written(&text).ok_or_else(|| {
-                    ToolFailure::invalid_arguments(format!(
-                        "`from_date` is not a day written as YYYY-MM-DD: {text}"
-                    ))
+        let day = |name: &str, text: &Option<String>| {
+            given(text)
+                .map(|text| {
+                    if table::of(args.category).all(|layer| layer.date.is_none()) {
+                        return Err(ToolFailure::invalid_arguments(format!(
+                            "`{name}` is for events: the records of this category have no date"
+                        ))
+                        .suggesting(format!("Drop `{name}`.")));
+                    }
+                    tn_geo::day::written(&text).ok_or_else(|| {
+                        ToolFailure::invalid_arguments(format!(
+                            "`{name}` is not a day written as YYYY-MM-DD: {text}"
+                        ))
+                    })
                 })
-            })
-            .transpose()?;
+                .transpose()
+        };
+        let days = (
+            day("from_date", &args.from_date)?,
+            day("to_date", &args.to_date)?,
+        );
+        if let (Some(from), Some(to)) = &days
+            && from > to
+        {
+            return Err(
+                ToolFailure::invalid_arguments("`from_date` is after `to_date`")
+                    .suggesting("Exchange the two."),
+            );
+        }
         let words = given(&args.query)
             .map(|query| fold(&query).split_whitespace().map(str::to_owned).collect())
             .unwrap_or_default();
@@ -321,7 +364,7 @@ impl Question {
                 near,
                 within,
                 words,
-                from_date,
+                days,
             },
             notes,
         ))
@@ -329,12 +372,7 @@ impl Question {
 
     /// Metres to the feature when it answers the question: `Some(None)` without a point.
     fn admits(&self, feature: &Feature) -> Option<Option<f64>> {
-        if let Some(from) = &self.from_date
-            && feature
-                .date
-                .as_deref()
-                .is_none_or(|date| date < from.as_str())
-        {
+        if !happened_within(feature.date.as_deref(), &self.days) {
             return None;
         }
         if let Some(unit) = &self.within
@@ -353,6 +391,15 @@ impl Question {
             Some((point, km)) => feature.shape.metres_within(point, km * 1_000.0).map(Some),
         }
     }
+}
+
+/// Whether an event is of these days. One without a date is not, when a day is asked for.
+fn happened_within(date: Option<&str>, (from, to): &(Option<String>, Option<String>)) -> bool {
+    // A time in UTC begins with its day.
+    let day = date.map(|date| date.get(..10).unwrap_or(date));
+    let after = |from: &String| day.is_some_and(|day| day >= from.as_str());
+    let before = |to: &String| day.is_some_and(|day| day <= to.as_str());
+    from.as_ref().is_none_or(after) && to.as_ref().is_none_or(before)
 }
 
 /// Whether the names and the texts of a feature hold every word.
@@ -412,7 +459,82 @@ pub(crate) async fn find(
         return Err(failure);
     }
 
-    let mut hits: Vec<Hit<'_>> = Vec::new();
+    let (hits, matched_per_layer) = hits(&question, &read);
+    let offset = args.offset.unwrap_or(0) as usize;
+    let shown = slice_page(&hits, offset, FEATURES.resolve_usize(args.limit))?;
+    let mut clean = Sanitiser::new(Budget::default());
+    let features: Vec<FeatureRecord> = shown
+        .iter()
+        .map(|hit| record(hit, &read, &mut clean))
+        .collect();
+
+    notes.extend(what_to_know(&question, &read, &features, hits.len()));
+    let sources = sources(&read, question.within.is_some(), store.now());
+    let layers = read
+        .iter()
+        .zip(&matched_per_layer)
+        .map(|(layer, matched)| LayerUsed {
+            layer: layer.layer.id.clone(),
+            holds: layer.layer.holds.clone(),
+            coverage: layer.layer.coverage.clone(),
+            limits: layer.layer.limits.clone(),
+            records: layer.data.features.len(),
+            left_out: layer.data.without(),
+            matched: *matched,
+            read_from: match layer.origin {
+                Origin::Publisher(_) => ReadFrom::Publisher,
+                Origin::Copy(..) => ReadFrom::Copy,
+            },
+            source_id: layer.layer.source.clone(),
+        })
+        .collect();
+    let caveats = caveats(&read, &missing, &clean);
+    let next_offset = next_offset(offset, features.len(), hits.len());
+    let found = FeaturesFound {
+        category: args.category,
+        within: question.within.map(|unit| unit.named),
+        next_offset,
+        next_call: next_call(args, next_offset)?,
+        matched: hits.len(),
+        features,
+        layers,
+        layers_unavailable: missing,
+        notes,
+        sources,
+    };
+    Ok(envelope(found, &read, caveats, store.now()))
+}
+
+/// The next page. At the end, the same place asked of the tool that says how sure it is and what
+/// is missing, which takes no words of a name and no days.
+fn next_call(
+    args: &FindFeaturesArgs,
+    next_offset: Option<u32>,
+) -> Result<Option<ReadyCall>, ToolFailure> {
+    if let Some(offset) = next_offset {
+        let page = FindFeaturesArgs {
+            offset: Some(offset),
+            ..args.clone()
+        };
+        return ReadyCall::of("find_geographic_features", &page).map(Some);
+    }
+    if args.query.is_some() || args.from_date.is_some() || args.to_date.is_some() {
+        return Ok(None);
+    }
+    let question = EvidenceArgs {
+        within: args.within.clone(),
+        latitude: args.near_latitude,
+        longitude: args.near_longitude,
+        within_km: args.within_km,
+        ..EvidenceArgs::about(IndicatorId(args.category.word().to_owned()))
+    };
+    ReadyCall::of("get_geographic_evidence", &question).map(Some)
+}
+
+/// The features of the layers that answer the question, in the order of an answer, and how many
+/// of each layer.
+fn hits<'a>(question: &Question, read: &'a [LayerRead]) -> (Vec<Hit<'a>>, Vec<usize>) {
+    let mut hits: Vec<Hit<'a>> = Vec::new();
     let mut matched_per_layer = Vec::with_capacity(read.len());
     for (n, layer) in read.iter().enumerate() {
         let before = hits.len();
@@ -449,48 +571,101 @@ pub(crate) async fn find(
                 .then((a.read, a.row).cmp(&(b.read, b.row)))
         });
     }
+    (hits, matched_per_layer)
+}
 
-    let offset = args.offset.unwrap_or(0) as usize;
-    let shown = slice_page(&hits, offset, FEATURES.resolve_usize(args.limit))?;
-    let mut clean = Sanitiser::new(Budget::default());
-    let features: Vec<FeatureRecord> = shown
-        .iter()
-        .map(|hit| record(hit, &read, &mut clean))
-        .collect();
+/// What one layer has for a question, for an answer that brings several sources together.
+#[derive(Debug)]
+pub(crate) struct InLayer {
+    read: [LayerRead; 1],
+    /// The features that answer, in the order of `find_geographic_features`: the row of each and
+    /// its metres from the point.
+    hits: Vec<(usize, Option<f64>)>,
+}
 
-    notes.extend(what_to_know(&question, &read, &features, hits.len()));
-    let sources = sources(&read, question.within.is_some(), store.now());
-    let layers = read
+impl InLayer {
+    /// The layer, and where it was read.
+    pub(crate) const fn read(&self) -> &LayerRead {
+        let [read] = &self.read;
+        read
+    }
+
+    /// The features that answer, in order.
+    pub(crate) fn features(&self) -> impl ExactSizeIterator<Item = (usize, Option<&Feature>)> {
+        self.hits
+            .iter()
+            .enumerate()
+            .map(|(n, (row, _))| (n, self.read().data.features.get(*row)))
+    }
+
+    /// The records of some of them, by their place in the order, and what there is to say of
+    /// the layer and of their texts.
+    pub(crate) fn records(
+        &self,
+        which: impl IntoIterator<Item = usize>,
+    ) -> (Vec<FeatureRecord>, Vec<Caveat>) {
+        let mut clean = Sanitiser::new(Budget::default());
+        let records = which
+            .into_iter()
+            .filter_map(|n| self.hits.get(n))
+            .filter_map(|(row, metres)| {
+                let hit = Hit {
+                    read: 0,
+                    row: *row,
+                    feature: self.read().data.features.get(*row)?,
+                    metres: *metres,
+                };
+                Some(record(&hit, &self.read, &mut clean))
+            })
+            .collect();
+        (records, caveats(&self.read, &[], &clean))
+    }
+
+    /// Whether the publisher answered.
+    pub(crate) const fn read_from(&self) -> ReadFrom {
+        match self.read().origin {
+            Origin::Publisher(_) => ReadFrom::Publisher,
+            Origin::Copy(..) => ReadFrom::Copy,
+        }
+    }
+
+    /// The source, as it was read.
+    pub(crate) fn source(&self, now: u64) -> Option<SourceRecord> {
+        sources(&self.read, false, now).pop()
+    }
+
+    /// When it was read, in seconds since 1970.
+    pub(crate) fn read_on(&self, now: u64) -> u64 {
+        read_on(self.read(), now)
+    }
+}
+
+/// Ask one layer.
+///
+/// # Errors
+///
+/// As [`find`], for this layer alone.
+pub(crate) async fn in_layer(
+    store: &Store,
+    layer: &'static table::Layer,
+    args: &FindFeaturesArgs,
+) -> Result<InLayer, ToolFailure> {
+    let (question, _) = Question::read(args)?;
+    let read = [store.read(layer).await?];
+    let hits = hits(&question, &read)
+        .0
         .iter()
-        .zip(&matched_per_layer)
-        .map(|(layer, matched)| LayerUsed {
-            layer: layer.layer.id.clone(),
-            holds: layer.layer.holds.clone(),
-            coverage: layer.layer.coverage.clone(),
-            limits: layer.layer.limits.clone(),
-            records: layer.data.features.len(),
-            left_out: layer.data.without(),
-            matched: *matched,
-            read_from: match layer.origin {
-                Origin::Publisher(_) => ReadFrom::Publisher,
-                Origin::Copy(..) => ReadFrom::Copy,
-            },
-            source_id: layer.layer.source.clone(),
-        })
+        .map(|hit| (hit.row, hit.metres))
         .collect();
-    let caveats = caveats(&read, &missing, &clean);
-    let found = FeaturesFound {
-        category: args.category,
-        within: question.within.map(|unit| unit.named),
-        next_offset: next_offset(offset, features.len(), hits.len()),
-        matched: hits.len(),
-        features,
-        layers,
-        layers_unavailable: missing,
-        notes,
-        sources,
-    };
-    Ok(envelope(found, &read, caveats, store.now()))
+    Ok(InLayer { read, hits })
+}
+
+/// When a layer was read from its publisher, or the day of its copy.
+fn read_on(layer: &LayerRead, now: u64) -> u64 {
+    match &layer.origin {
+        Origin::Publisher(age) => age.fetched_at(now),
+        Origin::Copy(copy, _) => crate::sources::day_unix(&copy.head.retrieved),
+    }
 }
 
 fn record(hit: &Hit<'_>, read: &[LayerRead], clean: &mut Sanitiser) -> FeatureRecord {
@@ -675,7 +850,7 @@ fn envelope(
     let refs: Vec<&str> = read
         .iter()
         .filter_map(|layer| tn_geo::catalog::source(&layer.layer.source))
-        .map(|source| source.terms_ref.as_str())
+        .filter_map(|source| source.terms_ref.as_deref())
         .chain(
             found
                 .within
@@ -687,10 +862,7 @@ fn envelope(
     let address = read.first().map_or("", |layer| layer.layer.address());
     let oldest = read
         .iter()
-        .map(|layer| match &layer.origin {
-            Origin::Publisher(age) => age.fetched_at(now),
-            Origin::Copy(copy, _) => crate::sources::day_unix(&copy.head.retrieved),
-        })
+        .map(|layer| read_on(layer, now))
         .min()
         .unwrap_or(now);
     let terms = SourceTerms::for_portal(first).with_contributing(refs.iter().copied());

@@ -18,6 +18,8 @@ tn-geo-mcp fetch
 tn-geo-mcp find_administrative_areas
 tn-geo-mcp find_containing_areas
 tn-geo-mcp find_geographic_features
+tn-geo-mcp find_geographic_sources
+tn-geo-mcp get_geographic_evidence
 tn-geo-mcp list_geographic_layers
 tn-geo-mcp read_grid_values
 tn-geo-mcp search

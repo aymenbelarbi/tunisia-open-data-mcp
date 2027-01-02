@@ -51,6 +51,10 @@ const COPIES: &[(&str, &str)] = &[
         "libraries.tsv",
         include_str!("../../recorded/libraries.tsv"),
     ),
+    (
+        "shoreline-change.tsv",
+        include_str!("../../recorded/shoreline-change.tsv"),
+    ),
 ];
 
 /// A dated copy, read.
@@ -143,6 +147,9 @@ impl Store {
     ///
     /// Why the publisher could not be read, when there is no copy.
     pub(crate) async fn read(&self, layer: &'static Layer) -> Result<LayerRead, ToolFailure> {
+        if let (Some(summary), Some(copy)) = (&layer.summary, copy_of(layer)) {
+            return Ok(from_the_copy(layer, copy, summary.because.clone()));
+        }
         let client = self.publishers.client(layer.address())?;
         let plaintext = layer
             .address()
@@ -178,15 +185,7 @@ impl Store {
                 plaintext,
             }),
             Err(failure) => match copy_of(layer) {
-                Some(copy) => {
-                    route::note(Route::Copy);
-                    Ok(LayerRead {
-                        layer,
-                        data: Arc::clone(&copy.data),
-                        origin: Origin::Copy(copy, failure.message().to_owned()),
-                        plaintext: None,
-                    })
-                }
+                Some(copy) => Ok(from_the_copy(layer, copy, failure.message().to_owned())),
                 None => Err(failure),
             },
         }
@@ -298,6 +297,16 @@ impl Store {
             }
         }
         Ok(read)
+    }
+}
+
+fn from_the_copy(layer: &'static Layer, copy: Arc<DatedCopy>, because: String) -> LayerRead {
+    route::note(Route::Copy);
+    LayerRead {
+        layer,
+        data: Arc::clone(&copy.data),
+        origin: Origin::Copy(copy, because),
+        plaintext: None,
     }
 }
 

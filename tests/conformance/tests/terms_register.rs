@@ -46,7 +46,7 @@ fn served_sources() -> BTreeSet<String> {
     ids.extend(
         tn_geo::catalog::sources()
             .iter()
-            .map(|source| source.terms_ref.clone()),
+            .filter_map(|source| source.terms_ref.clone()),
     );
     ids
 }

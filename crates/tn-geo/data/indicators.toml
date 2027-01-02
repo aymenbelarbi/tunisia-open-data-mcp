@@ -1,0 +1,599 @@
+# What can be asked of the geography program, one entry each (#769).
+#
+# An indicator is a question with one meaning. A layer or a source answers it, and the planner
+# (`tn_geo::route`) chooses between the ones that do. The list is closed: a question outside it
+# has no plan, and the tools say so.
+#
+# theme                 the one subject it belongs to
+# kind                  identity  what a body has decided or registered: a limit, a permit, a school.
+#                                 A Tunisian body's own record comes first
+#                       physical  what an instrument, a satellite or a model finds. The kind of
+#                                 evidence decides what comes first, whoever publishes it
+# unit                  the unit every value is given in. None for a class and for a list of places
+# tolerance             how far apart two values can be and still agree, in `unit`, and why. Only
+#                       where two independent sources can answer
+# same_period           when two values are about the same time
+#                       any    it does not change from year to year
+#                       year   both are of the same year
+#                       month  both are of the same month
+# national_expected     a Tunisian body answers for this by law or by its task, so its absence is
+#                       worth a sentence
+# beside                what is worth showing next to it, as context and never as a check
+
+# ------------------------------------------------------------------------- administration
+
+[[indicator]]
+id = "administrative_unit"
+theme = "administration"
+asks = "which governorate, delegation and sector a place is in, with their codes"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["population"]
+
+[[indicator]]
+id = "census_result"
+theme = "administration"
+asks = "households, dwellings, schooling, work and equipment of a delegation or a sector, by the census"
+kind = "identity"
+same_period = "year"
+national_expected = true
+beside = ["population"]
+
+[[indicator]]
+id = "quarter"
+theme = "administration"
+asks = "the quarters of a municipality"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["planning_zone"]
+
+[[indicator]]
+id = "street"
+theme = "administration"
+asks = "the named streets of a municipality"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["quarter"]
+
+[[indicator]]
+id = "planning_zone"
+theme = "administration"
+asks = "what an urban development plan allows at a place"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["quarter", "land_cover"]
+
+[[indicator]]
+id = "reference_system"
+theme = "administration"
+asks = "which reference system the law prescribes for surveys and maps"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["geoid_height"]
+
+# ------------------------------------------------------------------------- people and services
+
+[[indicator]]
+id = "population"
+theme = "people_and_services"
+asks = "how many people live in a unit or around a point"
+kind = "identity"
+unit = "people"
+same_period = "year"
+national_expected = true
+beside = ["administrative_unit"]
+
+[[indicator]]
+id = "school"
+theme = "people_and_services"
+asks = "the schools of an area"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["population"]
+
+[[indicator]]
+id = "cultural_centre"
+theme = "people_and_services"
+asks = "the cultural centres of an area"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["library"]
+
+[[indicator]]
+id = "library"
+theme = "people_and_services"
+asks = "the public libraries of an area"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["cultural_centre"]
+
+[[indicator]]
+id = "public_facility"
+theme = "people_and_services"
+asks = "the public facilities of a municipality"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["school"]
+
+[[indicator]]
+id = "green_space"
+theme = "people_and_services"
+asks = "the green spaces of a municipality"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["land_cover"]
+
+[[indicator]]
+id = "shared_taxi_station"
+theme = "people_and_services"
+asks = "the shared taxi stations of a municipality"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["transport_stop"]
+
+[[indicator]]
+id = "transport_stop"
+theme = "people_and_services"
+asks = "the stops of buses, trains and the metro"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["shared_taxi_station"]
+
+# ------------------------------------------------------------------------- oil and gas
+
+[[indicator]]
+id = "hydrocarbon_permit"
+theme = "oil_and_gas"
+asks = "the permits to look for oil and gas"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["hydrocarbon_concession", "hydrocarbon_open_block", "magnetic_anomaly", "fault", "earthquake"]
+
+[[indicator]]
+id = "hydrocarbon_concession"
+theme = "oil_and_gas"
+asks = "the concessions to produce oil and gas"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["hydrocarbon_permit", "hydrocarbon_open_block", "magnetic_anomaly", "fault"]
+
+[[indicator]]
+id = "hydrocarbon_open_block"
+theme = "oil_and_gas"
+asks = "the blocks offered to investors"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["hydrocarbon_permit", "hydrocarbon_concession", "magnetic_anomaly", "fault"]
+
+# ------------------------------------------------------------------------- relief
+
+[[indicator]]
+id = "elevation"
+theme = "relief"
+asks = "how high the ground is above the sea"
+kind = "physical"
+unit = "m"
+same_period = "any"
+national_expected = true
+beside = ["geoid_height"]
+[indicator.tolerance]
+value = 10.0
+because = "the three elevation models differ by up to 9 m at the eight test points of GEO-GRID-CHECK-2027-01-02, and the best of them states an error of under 4 m for nine heights in ten"
+
+[[indicator]]
+id = "geoid_height"
+theme = "relief"
+asks = "what to subtract from the height a satellite receiver gives to have a height above the sea"
+kind = "physical"
+unit = "m"
+same_period = "any"
+national_expected = true
+beside = ["elevation"]
+
+# ------------------------------------------------------------------------- water
+
+[[indicator]]
+id = "surface_water"
+theme = "water"
+asks = "how often open water was seen at a place"
+kind = "physical"
+unit = "%"
+same_period = "year"
+national_expected = false
+beside = ["land_cover", "rainfall"]
+
+[[indicator]]
+id = "hill_lake"
+theme = "water"
+asks = "the small reservoirs behind earth dams"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["surface_water"]
+
+[[indicator]]
+id = "dam"
+theme = "water"
+asks = "the large dams, with their height and capacity"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["hill_lake", "surface_water"]
+
+[[indicator]]
+id = "water_body"
+theme = "water"
+asks = "the outlines of lakes and reservoirs seen from space"
+kind = "physical"
+same_period = "any"
+national_expected = false
+beside = ["surface_water"]
+
+[[indicator]]
+id = "shared_aquifer"
+theme = "water"
+asks = "the aquifers that the country shares with its neighbours"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["water_mass_change"]
+
+[[indicator]]
+id = "water_table_depth"
+theme = "water"
+asks = "how deep the water table is"
+kind = "physical"
+same_period = "any"
+national_expected = true
+beside = ["groundwater_recharge", "ground_slope"]
+
+[[indicator]]
+id = "groundwater_recharge"
+theme = "water"
+asks = "how much water reaches an aquifer"
+kind = "physical"
+same_period = "any"
+national_expected = true
+beside = ["water_table_depth", "rainfall", "evapotranspiration"]
+
+[[indicator]]
+id = "aquifer_vulnerability"
+theme = "water"
+asks = "how easily pollution reaches an aquifer"
+kind = "physical"
+same_period = "any"
+national_expected = true
+beside = ["water_table_depth", "groundwater_recharge", "ground_slope", "surface_water", "water_mass_change"]
+
+[[indicator]]
+id = "ground_slope"
+theme = "water"
+asks = "how steep the ground above an aquifer is"
+kind = "physical"
+same_period = "any"
+national_expected = false
+beside = ["elevation"]
+
+[[indicator]]
+id = "water_mass_change"
+theme = "water"
+asks = "how the water stored in a whole region changes, weighed from space"
+kind = "physical"
+unit = "cm"
+same_period = "month"
+national_expected = false
+beside = ["rainfall"]
+
+# ------------------------------------------------------------------------- weather and air
+
+[[indicator]]
+id = "rainfall"
+theme = "weather_and_air"
+asks = "how much rain fell"
+kind = "physical"
+unit = "mm"
+same_period = "month"
+national_expected = true
+beside = ["vegetation_anomaly", "evapotranspiration", "land_cover", "crop_stress"]
+
+[[indicator]]
+id = "rainfall_station"
+theme = "weather_and_air"
+asks = "where the rain gauges stand"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["rainfall"]
+
+[[indicator]]
+id = "rain_forecast"
+theme = "weather_and_air"
+asks = "how much rain a model expects in the next days"
+kind = "physical"
+unit = "mm"
+same_period = "month"
+national_expected = true
+beside = ["rainfall"]
+
+[[indicator]]
+id = "evapotranspiration"
+theme = "weather_and_air"
+asks = "how much water left the ground and the plants for the air"
+kind = "physical"
+unit = "mm"
+same_period = "month"
+national_expected = false
+beside = ["rainfall", "vegetation"]
+
+[[indicator]]
+id = "air_quality"
+theme = "weather_and_air"
+asks = "what the air holds, seen from space"
+kind = "physical"
+same_period = "month"
+national_expected = true
+beside = []
+
+# ------------------------------------------------------------------------- land and plants
+
+[[indicator]]
+id = "land_cover"
+theme = "land_and_plants"
+asks = "what covers the ground: water, trees, crops, buildings or bare ground"
+kind = "physical"
+same_period = "year"
+national_expected = true
+beside = ["vegetation", "surface_water", "tree_cover"]
+
+[[indicator]]
+id = "tree_cover"
+theme = "land_and_plants"
+asks = "how much of the ground trees covered"
+kind = "physical"
+unit = "%"
+same_period = "year"
+national_expected = true
+beside = ["tree_loss", "land_cover"]
+
+[[indicator]]
+id = "tree_loss"
+theme = "land_and_plants"
+asks = "in which year the trees of a place were lost"
+kind = "physical"
+same_period = "any"
+national_expected = true
+beside = ["burnt_area", "tree_cover"]
+
+[[indicator]]
+id = "canopy_height"
+theme = "land_and_plants"
+asks = "how high the trees are"
+kind = "physical"
+unit = "m"
+same_period = "year"
+national_expected = false
+beside = ["tree_cover"]
+
+[[indicator]]
+id = "ground_cover"
+theme = "land_and_plants"
+asks = "how much of the ground is bare, green or dry"
+kind = "physical"
+unit = "%"
+same_period = "year"
+national_expected = false
+beside = ["vegetation"]
+
+[[indicator]]
+id = "vegetation"
+theme = "land_and_plants"
+asks = "how green the ground was"
+kind = "physical"
+unit = "1"
+same_period = "month"
+national_expected = false
+beside = ["vegetation_anomaly", "rainfall", "land_cover"]
+
+[[indicator]]
+id = "vegetation_anomaly"
+theme = "land_and_plants"
+asks = "how unusual the greenness of a month was"
+kind = "physical"
+unit = "1"
+same_period = "month"
+national_expected = false
+beside = ["vegetation", "rainfall", "evapotranspiration"]
+
+[[indicator]]
+id = "crop_growth"
+theme = "land_and_plants"
+asks = "how much dry matter plants grew in a year"
+kind = "physical"
+unit = "kg/ha"
+same_period = "year"
+national_expected = false
+beside = ["land_cover", "rainfall"]
+
+[[indicator]]
+id = "crop_stress"
+theme = "land_and_plants"
+asks = "what share of a governorate's crops suffers from drought"
+kind = "physical"
+unit = "%"
+same_period = "month"
+national_expected = true
+beside = ["rainfall", "vegetation_anomaly"]
+
+[[indicator]]
+id = "species_record"
+theme = "land_and_plants"
+asks = "where a plant or an animal was seen"
+kind = "physical"
+same_period = "any"
+national_expected = true
+beside = ["land_cover"]
+
+# ------------------------------------------------------------------------- soil and rock
+
+[[indicator]]
+id = "soil_clay"
+theme = "soil_and_rock"
+asks = "how much clay the soil holds"
+kind = "physical"
+unit = "%"
+same_period = "any"
+national_expected = true
+beside = ["soil_sand", "soil_acidity"]
+
+[[indicator]]
+id = "soil_sand"
+theme = "soil_and_rock"
+asks = "how much sand the soil holds"
+kind = "physical"
+unit = "%"
+same_period = "any"
+national_expected = true
+beside = ["soil_clay", "soil_acidity"]
+
+[[indicator]]
+id = "soil_acidity"
+theme = "soil_and_rock"
+asks = "how acid the soil is"
+kind = "physical"
+unit = "pH"
+same_period = "any"
+national_expected = true
+beside = ["soil_clay", "soil_sand"]
+
+[[indicator]]
+id = "soil_map"
+theme = "soil_and_rock"
+asks = "the soil units and landforms of the country"
+kind = "physical"
+same_period = "any"
+national_expected = true
+beside = ["soil_clay", "soil_sand", "soil_acidity"]
+
+[[indicator]]
+id = "aquifer_rock"
+theme = "soil_and_rock"
+asks = "which rock an aquifer lies in"
+kind = "physical"
+same_period = "any"
+national_expected = true
+beside = ["aquifer_vulnerability"]
+
+[[indicator]]
+id = "magnetic_anomaly"
+theme = "soil_and_rock"
+asks = "how far the magnetic field is from a smooth one, a hint at rock at depth"
+kind = "physical"
+unit = "nT"
+same_period = "any"
+national_expected = true
+beside = ["elevation", "fault"]
+
+# ------------------------------------------------------------------------- hazards
+
+[[indicator]]
+id = "earthquake"
+theme = "hazards"
+asks = "the earthquakes that were recorded"
+kind = "physical"
+same_period = "year"
+national_expected = true
+beside = ["fault"]
+
+[[indicator]]
+id = "fault"
+theme = "hazards"
+asks = "the faults that can break in an earthquake"
+kind = "physical"
+same_period = "any"
+national_expected = true
+beside = ["earthquake"]
+
+[[indicator]]
+id = "burnt_area"
+theme = "hazards"
+asks = "the areas that fires burnt"
+kind = "physical"
+same_period = "year"
+national_expected = true
+beside = ["tree_loss", "land_cover"]
+
+[[indicator]]
+id = "active_fire"
+theme = "hazards"
+asks = "where a satellite sees a fire"
+kind = "physical"
+same_period = "month"
+national_expected = true
+beside = ["burnt_area"]
+
+[[indicator]]
+id = "tsunami_hazard"
+theme = "hazards"
+asks = "how high a tsunami can come at the coast, and how often"
+kind = "physical"
+unit = "m"
+same_period = "any"
+national_expected = true
+beside = ["earthquake", "sea_depth"]
+
+# ------------------------------------------------------------------------- sea and coast
+
+[[indicator]]
+id = "sea_depth"
+theme = "sea_and_coast"
+asks = "how deep the sea is"
+kind = "physical"
+unit = "m"
+same_period = "any"
+national_expected = true
+beside = ["maritime_zone"]
+
+[[indicator]]
+id = "maritime_zone"
+theme = "sea_and_coast"
+asks = "which zone of the sea a place lies in"
+kind = "identity"
+same_period = "any"
+national_expected = true
+beside = ["sea_depth"]
+
+[[indicator]]
+id = "shoreline_change"
+theme = "sea_and_coast"
+asks = "how fast the shore retreats or grows"
+kind = "physical"
+unit = "m/year"
+same_period = "any"
+national_expected = true
+beside = ["surface_water", "sea_depth", "land_cover"]
+
+# ------------------------------------------------------------------------- pictures from space
+
+[[indicator]]
+id = "satellite_scene"
+theme = "pictures_from_space"
+asks = "the pictures satellites took of a place"
+kind = "physical"
+same_period = "month"
+national_expected = false
+beside = ["vegetation", "land_cover"]

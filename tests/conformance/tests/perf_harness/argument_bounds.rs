@@ -189,6 +189,7 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
                     json!("finances/monthly-budget")
                 }
                 "indicators" => json!(["27523489"]),
+                "indicator" => json!("population"),
                 "resource_id" => json!("11111111-1111-4111-8111-111111111111"),
                 // An id of a source the program reads: another's is refused for that.
                 "id" if program == "tn-ins-mcp" => json!("ins:cube:C_NSO"),
@@ -223,10 +224,15 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
             };
             (name.to_owned(), value)
         })
-        // One of `query` and `parent` is required, which the schema cannot say.
+        // One of `query` and `parent`, and one of `indicator` and `theme`, is required, which the
+        // schema cannot say.
         .chain(
             (tool.name == "search_ins_indicators")
                 .then(|| ("query".to_owned(), json!("population"))),
+        )
+        .chain(
+            (tool.name == "find_geographic_sources")
+                .then(|| ("indicator".to_owned(), json!("population"))),
         )
         .collect()
 }

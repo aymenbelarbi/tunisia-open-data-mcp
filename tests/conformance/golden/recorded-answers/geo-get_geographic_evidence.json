@@ -1,0 +1,447 @@
+{
+  "is_error": false,
+  "request": {
+    "arguments": {
+      "from": "2026-11",
+      "indicator": "rainfall",
+      "purpose": "context",
+      "within": "Sbikha"
+    },
+    "tool": "get_geographic_evidence"
+  },
+  "result": {
+    "data": {
+      "area_of_interest": {
+        "kind": "unit",
+        "latitude": 35.952198,
+        "longitude": 10.025838,
+        "square_km": 1055.5,
+        "unit": {
+          "code": "4154",
+          "name_ar": "السبيخة",
+          "name_fr": "Sbikha"
+        }
+      },
+      "cost": {
+        "ceiling": 24,
+        "reads": 5
+      },
+      "findings": [
+        {
+          "address": "https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif",
+          "confidence": "medium",
+          "confidence_rule": "It is an estimate between measurements.",
+          "dataset_id": "rainfall",
+          "geometry": {
+            "latitude": 35.952198,
+            "longitude": 10.025838,
+            "point_kind": "representative"
+          },
+          "indicator": "rainfall",
+          "interpretation": "Rain of the month.",
+          "method": "interpolated",
+          "observation_date": "2026-11",
+          "observation_period": {
+            "end": "2026-11-30",
+            "start": "2026-11-01"
+          },
+          "role": "primary",
+          "spatial_support": "the cell, about 5 km wide, that holds a place inside Sbikha",
+          "unit": "mm",
+          "value": 2.527115
+        },
+        {
+          "address": "https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y121/2026-11--P1M/ndvi_anomaly_x191y121_2026-11--P1M_ndvi_std_anomaly.tif",
+          "confidence": "medium",
+          "confidence_rule": "It is the value of one cell, and the question is about a whole unit.",
+          "dataset_id": "vegetation",
+          "geometry": {
+            "latitude": 35.952198,
+            "longitude": 10.025838,
+            "point_kind": "representative"
+          },
+          "indicator": "vegetation_anomaly",
+          "interpretation": "Distance from the mean of 1984 to 2020, in standard deviations.",
+          "method": "satellite_observation",
+          "observation_date": "2026-11",
+          "observation_period": {
+            "end": "2026-11-30",
+            "start": "2026-11-01"
+          },
+          "role": "contextual",
+          "spatial_support": "the cell, about 30 m wide, that holds a place inside Sbikha",
+          "unit": "1",
+          "value": -0.96151
+        },
+        {
+          "address": "https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif",
+          "confidence": "low",
+          "confidence_rule": "It is a model, and no independent source supports it.",
+          "dataset_id": "evapotranspiration",
+          "geometry": {
+            "latitude": 35.952198,
+            "longitude": 10.025838,
+            "point_kind": "representative"
+          },
+          "indicator": "evapotranspiration",
+          "interpretation": "Water of the month.",
+          "method": "model",
+          "observation_date": "2026-11",
+          "observation_period": {
+            "end": "2026-11-30",
+            "start": "2026-11-01"
+          },
+          "role": "contextual",
+          "spatial_support": "the cell, about 100 m wide, that holds a place inside Sbikha",
+          "unit": "mm",
+          "value": 16.0
+        },
+        {
+          "address": "https://io-10m-annual-lulc.s3.amazonaws.com/32S_2025.tif",
+          "class": "built area",
+          "confidence": "medium",
+          "confidence_rule": "It is the value of one cell, and the question is about a whole unit.",
+          "dataset_id": "land-cover-yearly",
+          "geometry": {
+            "latitude": 35.952198,
+            "longitude": 10.025838,
+            "point_kind": "representative"
+          },
+          "indicator": "land_cover",
+          "interpretation": "Class of the publisher.",
+          "method": "satellite_observation",
+          "observation_date": "2025",
+          "observation_period": {
+            "end": "2025-12-31",
+            "start": "2025-01-01"
+          },
+          "role": "contextual",
+          "spatial_support": "the cell, about 10 m wide, that holds a place inside Sbikha"
+        }
+      ],
+      "gaps": [
+        "A Tunisian public body publishes this, and this server does not read it: see `links`."
+      ],
+      "limitations": [
+        "A value of a grid is that of one cell at a place inside Sbikha, and not of the whole unit."
+      ],
+      "links": [
+        {
+          "address": "https://www.onagri.nat.tn/Pluviometrie-journaliere/fr/181",
+          "authority": "national",
+          "dataset_id": "tn-rain-bulletins",
+          "holds": "the rain that gauges measured in a day, by station",
+          "not_read": "Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.",
+          "publisher": "Direction Générale des Ressources en Eau, posted by the Observatoire National de l'Agriculture",
+          "title": "Pluviométrie journalière"
+        },
+        {
+          "address": "https://dynamical.org/catalog/",
+          "authority": "external",
+          "dataset_id": "chirps-daily",
+          "holds": "estimated rain of each day since 1981",
+          "not_read": "The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.",
+          "publisher": "Climate Hazards Center, University of California, Santa Barbara",
+          "title": "CHIRPS version 3, daily"
+        },
+        {
+          "address": "https://www.chc.ucsb.edu/data/chirps3",
+          "authority": "external",
+          "dataset_id": "chirps-five-days",
+          "holds": "estimated rain of each five days since 1981",
+          "not_read": "The layer `rainfall` is the sum of these by month.",
+          "publisher": "Climate Hazards Center, University of California, Santa Barbara",
+          "title": "CHIRPS version 3, by five days"
+        },
+        {
+          "address": "https://www.chc.ucsb.edu/data/chirps",
+          "authority": "external",
+          "dataset_id": "chirps-2",
+          "holds": "estimated rain of each month since 1981, by the older method",
+          "not_read": "Version 3 replaces it. Use it only to repeat an older study.",
+          "publisher": "Climate Hazards Center, University of California, Santa Barbara",
+          "title": "CHIRPS version 2, daily and monthly"
+        },
+        {
+          "address": "https://www.fao.org/giews/earthobservation/country/index.jsp?code=TUN",
+          "authority": "external",
+          "dataset_id": "fao-asis",
+          "holds": "share of the cropland of a governorate under drought, for each ten days",
+          "not_read": "It is given for a whole governorate, by the codes of FAO, and never for a place inside one.",
+          "publisher": "Food and Agriculture Organization of the United Nations, GIEWS",
+          "title": "Agricultural Stress Index by governorate"
+        }
+      ],
+      "next_calls": [
+        {
+          "arguments": {
+            "from": "2026-11",
+            "purpose": "context",
+            "theme": "weather_and_air",
+            "within": "Sbikha"
+          },
+          "tool": "find_geographic_sources",
+          "why": "What else can be asked of this subject here."
+        }
+      ],
+      "overall_confidence": "medium",
+      "query": {
+        "asks": "how much rain fell",
+        "corroborate": "when_useful",
+        "indicator": "rainfall",
+        "purpose": "context"
+      },
+      "sources": [
+        {
+          "access_method": "grid_values",
+          "attribution": "Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey, CHIRPS version 3, monthly rainfall, public domain, and Creative Commons Attribution 4.0",
+          "authority": "external",
+          "dataset_id": "rainfall",
+          "dataset_version": "version 3, a file a month",
+          "licence": "public domain, and Creative Commons Attribution 4.0",
+          "limitations": [
+            "An estimate over 25 square kilometres, not a gauge: heavy local rain is flattened. The last month comes around the third week of the next."
+          ],
+          "method": "interpolated",
+          "native_crs": "EPSG:4326",
+          "publisher": "Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey",
+          "publisher_kind": "research",
+          "resolution": "cells of about 5 km",
+          "retrieved_at": "NOW",
+          "role": "primary",
+          "score": {
+            "cost": 10,
+            "coverage": 20,
+            "spatial": 25,
+            "terms": 15,
+            "time": 25,
+            "total": 95
+          },
+          "source_id": "chirps",
+          "source_url": "https://www.chc.ucsb.edu/data/chirps3",
+          "title": "CHIRPS version 3, monthly rainfall",
+          "why_selected": "The only source that can be read for this."
+        },
+        {
+          "access_method": "grid_values",
+          "attribution": "Digital Earth Africa, Monthly NDVI Anomaly, Creative Commons Attribution 4.0",
+          "authority": "external",
+          "dataset_id": "vegetation",
+          "dataset_version": "version 1-0-0, a file a month",
+          "independent": true,
+          "licence": "Creative Commons Attribution 4.0",
+          "limitations": [
+            "The anomaly is the distance from the mean of the same month in 1984 to 2020, in standard deviations. With few clear views a value is weak."
+          ],
+          "method": "satellite_observation",
+          "native_crs": "EPSG:6933",
+          "publisher": "Digital Earth Africa",
+          "publisher_kind": "international_body",
+          "resolution": "cells of about 30 m",
+          "retrieved_at": "NOW",
+          "role": "contextual",
+          "score": {
+            "cost": 10,
+            "coverage": 20,
+            "spatial": 30,
+            "terms": 15,
+            "time": 25,
+            "total": 100
+          },
+          "source_id": "dea-ndvi",
+          "source_url": "https://docs.digitalearthafrica.org/en/latest/data_specs/NDVI_Anomaly_specs.html",
+          "title": "Monthly NDVI Anomaly",
+          "why_selected": "Shown beside the answer: how unusual the greenness of a month was."
+        },
+        {
+          "access_method": "grid_values",
+          "attribution": "FAO WaPOR database, version 3, CC BY 4.0",
+          "authority": "external",
+          "dataset_id": "evapotranspiration",
+          "dataset_version": "version 3, a file a month or a year",
+          "independent": true,
+          "licence": "Creative Commons Attribution 4.0",
+          "limitations": [
+            "Computed from satellite pictures and weather, not measured. The publisher corrects the last two months later."
+          ],
+          "method": "model",
+          "native_crs": "EPSG:4326",
+          "publisher": "Food and Agriculture Organization of the United Nations",
+          "publisher_kind": "international_body",
+          "resolution": "cells of about 100 m",
+          "retrieved_at": "NOW",
+          "role": "contextual",
+          "score": {
+            "cost": 10,
+            "coverage": 20,
+            "spatial": 30,
+            "terms": 15,
+            "time": 25,
+            "total": 100
+          },
+          "source_id": "fao-wapor",
+          "source_url": "https://data.apps.fao.org/wapor/",
+          "title": "WaPOR version 3, level 2 (100 m)",
+          "why_selected": "Shown beside the answer: how much water left the ground and the plants for the air."
+        },
+        {
+          "access_method": "grid_values",
+          "attribution": "Impact Observatory, with Esri and Microsoft, 10m Annual Land Use Land Cover (9-class), Creative Commons Attribution 4.0",
+          "authority": "external",
+          "dataset_id": "land-cover-yearly",
+          "dataset_version": "2017 to 2025, files of December 2026",
+          "independent": true,
+          "licence": "Creative Commons Attribution 4.0",
+          "limitations": [
+            "The publisher gives an accuracy of over 75 %, over the world. One cell that changes class between two years can be an error of either map."
+          ],
+          "method": "satellite_observation",
+          "native_crs": "EPSG:32632",
+          "publisher": "Impact Observatory, with Esri and Microsoft",
+          "publisher_kind": "company",
+          "resolution": "cells of about 10 m",
+          "retrieved_at": "NOW",
+          "role": "contextual",
+          "score": {
+            "cost": 7,
+            "coverage": 20,
+            "spatial": 30,
+            "terms": 15,
+            "time": 20,
+            "total": 92
+          },
+          "source_id": "io-land-cover",
+          "source_url": "https://registry.opendata.aws/io-lulc/",
+          "title": "10m Annual Land Use Land Cover (9-class)",
+          "why_selected": "Shown beside the answer: what covers the ground: water, trees, crops, buildings or bare ground."
+        },
+        {
+          "access_method": "fixed_reference",
+          "attribution": "World Bank, World Bank Global Administrative Divisions, second level (ADM2), Tunisia, CC BY 4.0, adapted",
+          "authority": "external",
+          "dataset_id": "worldbank-boundaries",
+          "dataset_version": "service data of 2026-08-28; 279 delegations, the list of the 2024 census",
+          "licence": "Creative Commons Attribution 4.0, stated at https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries and read 2027-01-01. The service adds: \"National borders and administrative boundaries are for illustrative purposes only and do not reflect a policy or legal position regarding Non-Determined Legal Status Areas on the part of the World Bank Group.\"",
+          "limitations": [
+            "According to the World Bank's outlines, which are simplified and for illustration. They are not the legal limits."
+          ],
+          "method": "derived_product",
+          "native_crs": "EPSG:4326",
+          "publisher": "World Bank",
+          "publisher_kind": "international_body",
+          "retrieved_at": "NOW",
+          "role": "contextual",
+          "source_id": "worldbank-boundaries",
+          "source_url": "https://services.arcgis.com/iQ1dY19aHwbSDYIF/arcgis/rest/services/World_Bank_Global_Administrative_Divisions/FeatureServer/3/query",
+          "title": "World Bank Global Administrative Divisions, second level (ADM2), Tunisia",
+          "why_selected": "Its outlines tie what was read to the place."
+        }
+      ],
+      "summary": "Sbikha (4154). rainfall (2026-11): 2.527115 mm. Rain of the month; the cell, about 5 km wide, that holds a place inside Sbikha. From Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey (`rainfall`). Read at 35.952198 N, 10.025838 E.\n\nBeside it:\n- vegetation anomaly (2026-11): -0.96151. Distance from the mean of 1984 to 2020, in standard deviations; the cell, about 30 m wide, that holds a place inside Sbikha. From Digital Earth Africa (`vegetation`).\n- evapotranspiration (2026-11): 16 mm. Water of the month; the cell, about 100 m wide, that holds a place inside Sbikha. From Food and Agriculture Organization of the United Nations (`evapotranspiration`).\n- land cover (2025): built area. Class of the publisher; the cell, about 10 m wide, that holds a place inside Sbikha. From Impact Observatory, with Esri and Microsoft (`land-cover-yearly`).\n\nConfidence: medium. It is an estimate between measurements.\n\nMissing: A Tunisian public body publishes this, and this server does not read it: see `links`.\n\nLimits: An estimate over 25 square kilometres, not a gauge: heavy local rain is flattened. The last month comes around the third week of the next. A value of a grid is that of one cell at a place inside Sbikha, and not of the whole unit.",
+      "time_period": {
+        "end": "2026-11-30",
+        "start": "2026-11-01"
+      },
+      "validation": {
+        "cross_source_agreement": "single_source",
+        "discrepancies": [],
+        "methodology": "Two values are compared when they are in one unit, of one time and for places of similar size, and when somebody states how far apart they can be. Nothing is averaged, filled in or corrected, and a difference does not change which source answers."
+      }
+    },
+    "field_classes": [
+      {
+        "class": "calculated",
+        "path": "summary"
+      },
+      {
+        "class": "calculated",
+        "path": "area_of_interest"
+      },
+      {
+        "class": "calculated",
+        "path": "overall_confidence"
+      },
+      {
+        "class": "transformed",
+        "path": "findings[].value"
+      },
+      {
+        "class": "transformed",
+        "path": "findings[].class"
+      },
+      {
+        "class": "calculated",
+        "path": "findings[].count"
+      },
+      {
+        "class": "transformed",
+        "path": "findings[].details"
+      },
+      {
+        "class": "calculated",
+        "path": "findings[].distance_km"
+      },
+      {
+        "class": "calculated",
+        "path": "findings[].geometry"
+      },
+      {
+        "class": "transformed",
+        "path": "findings[].observation_date"
+      },
+      {
+        "class": "calculated",
+        "path": "findings[].observation_period"
+      },
+      {
+        "class": "calculated",
+        "path": "findings[].coverage_fraction"
+      },
+      {
+        "class": "calculated",
+        "path": "findings[].confidence"
+      },
+      {
+        "class": "calculated",
+        "path": "findings[].confidence_rule"
+      },
+      {
+        "class": "calculated",
+        "path": "findings[].interpretation"
+      },
+      {
+        "class": "calculated",
+        "path": "validation"
+      }
+    ],
+    "source": {
+      "portal": "chirps",
+      "retrieved_at": "NOW",
+      "terms": {
+        "derived": true,
+        "licence": {
+          "id": "cc-by-4.0",
+          "stated": true,
+          "title": "Creative Commons Attribution 4.0 International",
+          "url": "https://creativecommons.org/licenses/by/4.0/"
+        },
+        "period_end": null,
+        "period_start": null,
+        "producer": "Climate Hazards Center, University of California, Santa Barbara",
+        "publisher_kind": "research",
+        "source_updated_at": null,
+        "terms_ref": "chirps",
+        "terms_refs": [
+          "chirps",
+          "digital-earth-africa",
+          "fao-wapor",
+          "io-land-cover",
+          "worldbank-boundaries"
+        ],
+        "terms_review_status": "unreviewed",
+        "update_frequency": null
+      },
+      "url": "https://www.chc.ucsb.edu/data/chirps3"
+    }
+  }
+}

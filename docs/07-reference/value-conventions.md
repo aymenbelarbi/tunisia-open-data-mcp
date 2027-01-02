@@ -186,6 +186,7 @@ tenants and billing is missing.
 | `find_cultural_events` | `places and lines` |
 | `find_cultural_sites` | `places and lines` |
 | `find_geographic_features` | `places and zones` |
+| `find_geographic_sources` | `geographic evidence` |
 | `find_taxi_lines` | `places and lines` |
 | `find_transport_stops` | `places and lines` |
 | `find_water_resource_data` | `catalogue records` |
@@ -193,6 +194,7 @@ tenants and billing is missing.
 | `get_climate_observations` | `climate readings` |
 | `get_dataset_metadata` | `catalogue records` |
 | `get_foreign_trade` | `lines of trade` |
+| `get_geographic_evidence` | `geographic evidence` |
 | `get_ins_observations` | `ins observations` |
 | `get_interior_dataset` | `crawled pages` |
 | `get_resource_schema` | `catalogue records` |
@@ -403,7 +405,7 @@ A row whose date is not one of those shapes is counted in `unreadable_dates`, le
 
 ### `places and zones`
 
-`find_geographic_features`. Files and map services of ten publishers, read whole and kept for a day or an hour. The layers are in [`features.toml`](../../crates/tn-geo-server/resources/features.toml), and how good their positions are in [the quality report](GEO-LAYER-QUALITY-2027-01-02.md).
+`find_geographic_features`. Files and map services of ten publishers, read whole and kept for a day or an hour, and a table of the coast inside the program. The layers are in [`features.toml`](../../crates/tn-geo-server/resources/features.toml), and how good their positions are in [the quality report](GEO-LAYER-QUALITY-2027-01-02.md).
 
 | Topic | Statement | Status | Code | Test |
 |---|---|---|---|---|
@@ -424,8 +426,21 @@ A row whose date is not one of those shapes is counted in `unreadable_dates`, le
 | Null and empty | A cell without a number has no `value`, and `absent` says why: `no_data`, `outside`, `no_file` or `not_read`. The publisher's mark for an empty cell is never returned as a number. | implemented | `crates/tn-geo-server/src/grids/mod.rs#Absent` | `crates/tn-geo-grid/tests/against_gdal.rs#a_place_outside_and_a_cell_without_a_value_are_never_a_number`, `crates/tn-geo-server/tests/grid_values.rs#a_month_without_a_file_is_said_to_have_none` |
 | Decimal and thousands | Numbers are read from the binary file and have no separators. One service writes its numbers as text with a point. | implemented | `crates/tn-geo-server/src/grids/mod.rs#pointed` | `crates/tn-geo-server/tests/grid_values.rs#every_value_is_the_one_that_another_reader_has` |
 | Precision and rounding | The number of the cell that the point is in, after the scale and offset the file states. Nothing is worked out between cells. A number with a fraction is given with seven digits, which is what most of the files can hold. A whole number stays whole. | implemented | `crates/tn-geo-grid/src/header.rs#look_up` | `crates/tn-geo-grid/tests/against_gdal.rs#every_cell_reads_as_gdal_reads_it` |
-| Dates and periods | `period` is a month, `2025-03`, or a year, `2025`. `data` says in words what time a map without periods is about. `file_date` is the day the publisher's file last changed, which is not the day of the data. | implemented | `crates/tn-geo-server/src/grids/period.rs#Period` | `crates/tn-geo-server/src/grids/period.rs#only_a_year_or_a_month_is_read` |
+| Dates and periods | `period` is a month, `2025-03`, or a year, `2025`. `data` says in words what time a map without periods is about. `file_date` is the day the publisher's file last changed, which is not the day of the data. | implemented | `crates/tn-geo/src/period.rs#Period` | `crates/tn-geo/src/period.rs#only_a_year_or_a_month_is_read` |
 | Unit and scale | `unit` is absent for a class. `1` is a plain number. Nothing is converted. | implemented | `crates/tn-geo-server/src/grids/table.rs#Measure` | `crates/tn-geo-server/src/grids/table.rs#the_table_reads_and_each_layer_is_whole` |
+
+### `geographic evidence`
+
+`find_geographic_sources` and `get_geographic_evidence`. Values that the two families above read, each with its source, its time and how sure it is. What can be asked is in [`indicators.toml`](../../crates/tn-geo/data/indicators.toml), and how a source is chosen in [the design](../05-architecture/geo-design.md).
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A finding holds one of four things: a number in `value` with its `unit`, a word in `class`, a number of records in `count`, or a place with its `name` and `details`. `dataset_id` names its source, `method` how the value came about and `spatial_support` the ground it stands for. | implemented | `crates/tn-geo-server/src/evidence/findings.rs#Finding` | `tests/conformance/tests/geo_answer_shape.rs#every_field_that_was_asked_for_is_in_the_recorded_schema` |
+| Null and empty | A finding without a value has `no_value_reason` ([the five words](value-states.md#a-place-or-a-month-without-a-value)), and the same in words stands in `gaps`. Nothing is filled from another source. | implemented | `crates/tn-geo/src/normalise.rs#NoValue` | `crates/tn-geo-server/tests/evidence.rs#when_nobody_answers_the_source_is_named_and_no_value_is_made_up` |
+| Decimal and thousands | As in the family the value was read by. | implemented | `crates/tn-geo-server/src/evidence/findings.rs#of` | `crates/tn-geo-server/tests/evidence.rs#two_independent_heights_are_compared_and_neither_is_changed` |
+| Precision and rounding | Two values are never averaged or joined. `comparisons` holds their difference and the tolerance, and both values stay as they were read. | implemented | `crates/tn-geo/src/compare.rs#compare` | `crates/tn-geo/src/compare.rs#nothing_is_given_that_is_not_an_input_or_a_difference` |
+| Dates and periods | `observation_date` is the month, the year or the day that the value is about, and `observation_period` its first and last day. Both are absent for a list as it is today. A month is compared with the same month only. | implemented | `crates/tn-geo/src/normalise.rs#days`, `crates/tn-geo/src/compare.rs#same_time` | `crates/tn-geo/src/normalise.rs#a_time_is_written_with_its_first_and_last_day`, `crates/tn-geo/src/compare.rs#a_year_meets_its_months_and_a_month_meets_only_itself` |
+| Unit and scale | A number is brought to the unit of its indicator by a rule that is written down. `native_value` and `native_unit` then hold the publisher's own. One rule exists: a share from 0 to 1 becomes per cent. | implemented | `crates/tn-geo/src/normalise.rs#convert` | `crates/tn-geo/src/normalise.rs#a_number_is_converted_by_a_rule_that_is_written_down_or_not_at_all` |
 
 ### `catalogue records`
 

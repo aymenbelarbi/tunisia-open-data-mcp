@@ -17,7 +17,7 @@ and the exact input and output schema of every tool is recorded under
 `tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that
 schema's description of `limit`.
 
-The six servers list 50 tools between them, under 40 distinct names: `search` and `fetch`
+The six servers list 52 tools between them, under 42 distinct names: `search` and `fetch`
 are on every server, so a client that connects to all six sees each of those two names six
 times.
 
@@ -43,7 +43,7 @@ tool list for five minutes.
 - [`tn-environnement-mcp` (4 tools)](#tn-environnement-mcp--environment-ministry-4-tools)
 - [`tn-interieur-mcp` (5 tools)](#tn-interieur-mcp--interior-ministry-5-tools)
 - [`tn-publications-mcp` (8 tools)](#tn-publications-mcp--public-figures-from-publishers-own-sites-8-tools)
-- [`tn-geo-mcp` (7 tools)](#tn-geo-mcp--the-geography-of-tunisia-7-tools)
+- [`tn-geo-mcp` (9 tools)](#tn-geo-mcp--the-geography-of-tunisia-9-tools)
 - [The single-portal programs](#the-single-portal-programs)
 
 ## Which question, which tool
@@ -97,6 +97,9 @@ tool list for five minutes.
 | "Which schools are within 2 km of latitude 35.83, longitude 10.64?" | `find_geographic_features` | Education ministry's file, and the city of Sousse's map |
 | "Which oil and gas permits cover this point, and who holds them?" | `find_geographic_features` with a point | State petroleum company |
 | "Was there an earthquake near Gafsa in 2026?" | `find_geographic_features` with `within` and `from_date` | U.S. Geological Survey |
+| "How much did it rain in Sbikha in November 2026, and how sure is that?" | `get_geographic_evidence` with `rainfall` | Climate Hazards Center, from satellites and gauges |
+| "Is the shore at Hammamet retreating?" | `get_geographic_evidence` with `shoreline_change` and `trend` | Digital Earth Africa, from satellite pictures |
+| "Which source would you use for the land cover of this field, and why not another?" | `find_geographic_sources` | `tn-geo-mcp` itself |
 | "How high is the ground at latitude 36.72, longitude 8.78?" | `read_grid_values` with `elevation` | European Space Agency's height model |
 | "How much did it rain at Kairouan in each month of 2025?" | `find_administrative_areas` for its name, then `read_grid_values` with `rainfall` at a point | Climate Hazards Center, from satellites and gauges |
 | "Was this field built over between 2017 and 2025?" | `read_grid_values` with `land-cover-yearly` | Impact Observatory's yearly maps |
@@ -297,10 +300,12 @@ request. A twenty-first key is refused before the data is asked for. The reasons
 The table is `tests/conformance/golden/request-ceilings.txt`. A test with a counting local
 server holds each count (`request_ceilings` in `tn-ckan-server`, `tn-html-crawl` and
 `tn-ins-client`, `publications_server` in `tn-publications`), and a conformance test holds
-this table to the file. Five tools of `tn-geo-mcp` ask nobody: they read tables that are inside
-the program. `request_ceilings` in `tn-geo-server` holds that, and the counts of its other two.
+this table to the file. Six tools of `tn-geo-mcp` ask nobody: they read tables that are inside
+the program. `request_ceilings` in `tn-geo-server` holds that, and the counts of its other three.
 120 is what twelve years of `crop-year` can need: two numbers a year, and up to five requests for a
 number that is deep inside a large file. A question about the newest map, or about a layer with one map, sends 12 at most.
+60 is what `get_geographic_evidence` sent for the costliest question: twelve months of the water that plants used at Tunis,
+with a second source asked for, when the first one is silent. It reads at most 24 layers or cells in a call.
 
 | Program | Tool | Shape | Requests per call, at most | Failure |
 |---|---|---|---|---|
@@ -312,6 +317,8 @@ number that is deep inside a large file. A question about the newest map, or abo
 | `tn-geo-mcp` | `find_administrative_areas` | single-entity | 0 | whole |
 | `tn-geo-mcp` | `find_containing_areas` | single-entity | 0 | whole |
 | `tn-geo-mcp` | `find_geographic_features` | composes | 4 | per-item |
+| `tn-geo-mcp` | `find_geographic_sources` | single-entity | 0 | whole |
+| `tn-geo-mcp` | `get_geographic_evidence` | composes | 60 | per-item |
 | `tn-geo-mcp` | `list_geographic_layers` | single-entity | 0 | whole |
 | `tn-geo-mcp` | `read_grid_values` | composes | 120 | per-item |
 | `tn-geo-mcp` | `search` | single-entity | 0 | whole |
@@ -471,7 +478,8 @@ and a climate `station` are copied from the listing that names them.
 | `find_administrative_areas` | `level`, `limit`, `offset`, `query`, `within` | `limit` 1–200, default 50 | units | governorates, then delegations, then sectors, each by code | `next_offset` |
 | `find_agricultural_cooperatives` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_containing_areas` | **`latitude`**, `level`, **`longitude`** | none | no `limit` | the unit that holds the point, then those whose border it is on, then those beside it, each by code | none; the answer is whole |
-| `find_geographic_features` | **`category`**, `from_date`, `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within`, `within_km` | `limit` 1–200, default 50 | features, over all layers of the category | with a point, nearest first; without one, events newest first and the rest in the publisher's order | `next_offset` |
+| `find_geographic_features` | **`category`**, `from_date`, `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `to_date`, `within`, `within_km` | `limit` 1–200, default 50 | features, over all layers of the category | with a point, nearest first; without one, events newest first and the rest in the publisher's order | `next_offset` |
+| `find_geographic_sources` | `corroborate`, `from`, `indicator`, `largest_cell_metres`, `latitude`, `longitude`, `max_reads`, `purpose`, `theme`, `to`, `within`, `within_km` | none | no `limit`; one plan for an `indicator`, one for each indicator of a `theme` | in a plan: the first source, the second, what is shown beside them; then the links and the sources left out | none |
 | `find_crop_production_data` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_cultural_events` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
 | `find_cultural_sites` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
@@ -482,6 +490,7 @@ and a climate `station` are copied from the listing that names them.
 | `get_climate_observations` | `from`, `limit`, `measurement`, `offset`, **`station`**, `to` | `limit` 1–500, default 100 | readings (one row per measurement per hour) | oldest first within the window read | `next_offset` |
 | `get_dataset_metadata` | **`dataset`**, `portal` | none | no `limit` | the portal's order of resources | none |
 | `get_foreign_trade` | **`flow`**, `limit`, `month`, `offset`, `partner`, **`product`**, **`publication`**, **`year`** | `limit` 1–200, default 24 | lines of the record | the order of the source: month after month, then by country | `next_offset` |
+| `get_geographic_evidence` | `corroborate`, `from`, **`indicator`**, `largest_cell_metres`, `latitude`, `longitude`, `max_reads`, `purpose`, `to`, `within`, `within_km` | none | no `limit`; at most 24 layers or cells read, and a long list of places is cut with its count | the first source's findings, then the second's, then what is shown beside them | none |
 | `get_ins_observations` | `availability_only`, `cube`, `filters`, `frequency`, `from_year`, **`indicators`**, `limit`, `offset`, `region`, `to_year` | `limit` 1–1000, default 500 | values summed across series; a page also stops at 40 series | series and values as the portal sent them | `next_offset`, a position in the values across series |
 | `get_interior_dataset` | `limit`, `offset`, **`slug`**, `table` | `limit` 1–5000, default 1000 | data rows of each table returned; `offset` skips rows of each table | the page's order | `next_offset`, absent when no table was cut |
 | `get_resource_schema` | `portal`, **`resource_id`** | none | no `limit` | the table's column order | none |
@@ -527,10 +536,11 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `fetch` on `tn-interieur-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
 | `fetch` on `tn-opendata-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
 | `fetch` on `tn-publications-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
-| `find_administrative_areas` | `ambiguous`, `areas`, `edition`, `matched`, `sources` | none | `match_kind`, `next_offset`, `notes`, `within` |
+| `find_administrative_areas` | `ambiguous`, `areas`, `edition`, `matched`, `sources` | none | `match_kind`, `next_call`, `next_offset`, `notes`, `within` |
 | `find_agricultural_cooperatives` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
-| `find_containing_areas` | `near_border`, `notes`, `sources` | none | `delegations`, `governorates` |
-| `find_geographic_features` | `category`, `features`, `layers`, `matched`, `sources` | none | `layers_unavailable`, `next_offset`, `notes`, `within` |
+| `find_containing_areas` | `near_border`, `notes`, `sources` | none | `delegations`, `governorates`, `next_call` |
+| `find_geographic_features` | `category`, `features`, `layers`, `matched`, `sources` | none | `layers_unavailable`, `next_call`, `next_offset`, `notes`, `within` |
+| `find_geographic_sources` | `area_of_interest`, `ceiling`, `plans`, `purpose`, `sources` | none | `next_call`, `notes`, `time_period` |
 | `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
 | `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `places`, `portal`, `resources_read` | none | `next_offset`, `resources_unavailable` |
 | `find_cultural_sites` | `collection`, `map_validated_at`, `matched`, `places`, `portal`, `resources_read` | none | `next_offset`, `resources_unavailable` |
@@ -541,6 +551,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `get_climate_observations` | `matched`, `measurements`, `observations`, `station`, `unparseable_values`, `unreadable_dates` | none | `next_offset`, `oldest_observation_read`, `value_states`, `window_start_reached` |
 | `get_dataset_metadata` | `id`, `name`, `page_url`, `portal`, `queryable_resource_count`, `resources`, `tags`, `themes`, `title` | none | `created`, `last_modified`, `license`, `notes`, `notes_ar`, `notes_ar_script`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `stated_caveats`, `stated_source`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `title_ar`, `title_ar_script` |
 | `get_foreign_trade` | `flow`, `lines`, `product`, `publication`, `quantity_unit`, `returned`, `total_lines`, `value_unit` | none | `next_offset`, `note`, `product_name` |
+| `get_geographic_evidence` | `area_of_interest`, `cost`, `findings`, `gaps`, `limitations`, `next_calls`, `overall_confidence`, `query`, `sources`, `summary`, `validation` | none | `links`, `rejected_sources`, `substitutions`, `time_period` |
 | `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `outcome`, `series` | none | `available_years`, `declared_period`, `frequencies`, `next_offset`, `source_status`, `stratified_by` |
 | `get_interior_dataset` | `files`, `metadata`, `published_totals`, `slug`, `source_page`, `tables`, `title` | none | `next_offset` |
 | `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | none |
@@ -555,7 +566,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `list_themes` | `count`, `portal`, `themes` | none | none |
 | `query_tabular_dataset` | `outcome` | none | `columns`, `download_url`, `format`, `next_offset`, `next_step`, `reason`, `returned`, `rows`, `total` |
 | `read_environment_inventory` | `agency`, `column_types`, `columns`, `returned`, `rows`, `total_rows` | none | `next_offset`, `sheet`, `sheets` |
-| `read_grid_values` | `cell_metres`, `coverage`, `data`, `holds`, `layer`, `limits`, `measures`, `source_id`, `sources`, `values` | none | `next_from` |
+| `read_grid_values` | `cell_metres`, `coverage`, `data`, `holds`, `layer`, `limits`, `measures`, `source_id`, `sources`, `values` | none | `next_call`, `next_from` |
 | `read_pdf_resource` | `from_page`, `pages`, `portal`, `resource_id`, `returned`, `source_url`, `total_pages` | none | `next_page` |
 | `read_publication_table` | `columns`, `file_name`, `left_out`, `page`, `publication`, `returned`, `rows`, `sheet`, `title`, `total_rows` | none | `columns_left_out`, `gaps`, `issue`, `known_faults`, `next_offset`, `note`, `notes`, `table`, `unit` |
 | `read_publication_text` | `issue`, `page`, `pages`, `publication`, `returned`, `title`, `total_pages` | none | `found_on`, `next_page`, `note` |
@@ -616,10 +627,11 @@ classification instead.
 | `fetch` on `tn-interieur-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
 | `fetch` on `tn-opendata-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
 | `fetch` on `tn-publications-mcp` | `id`, `metadata`, `title` | `text`, `url` | `metadata` is ours, and `metadata.terms` relays what the source states; `text` lays out the ministry's labels and numbers, or gives its pages |
-| `find_administrative_areas` | `ambiguous`, `areas`, `edition`, `match_kind`, `matched`, `next_offset`, `notes`, `sources`, `within` | none | `areas[].code` is the institute's, and so are the names except the five that its workbook cuts short; `areas[].created` is read from the official gazette (`field_classes`); `areas[].created.taken_from` is an inference, and `taken_from_basis` says from what |
+| `find_administrative_areas` | `ambiguous`, `areas`, `edition`, `match_kind`, `matched`, `next_call`, `next_offset`, `notes`, `sources`, `within` | none | `areas[].code` and `areas[].population` are the institute's, and so are the names except the five that its workbook cuts short; `areas[].created` is read from the official gazette (`field_classes`); `areas[].created.taken_from` is an inference, and `taken_from_basis` says from what |
 | `find_agricultural_cooperatives` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
-| `find_containing_areas` | `delegations`, `governorates`, `near_border`, `notes`, `sources` | none | the outlines are the World Bank's and are not returned; `relation`, `border_distance_km` and `near_border` are calculated from them, and the codes and names are those of the census, tied to each outline by this project (`field_classes`) |
-| `find_geographic_features` | `category`, `features`, `layers`, `layers_unavailable`, `matched`, `next_offset`, `notes`, `sources`, `within` | none | `features[].name`, `name_ar` and the values in `details` are the publisher's, under names this project gave them; `features[].latitude` and `longitude` are the publisher's for a point, and a place on it worked out here for a line or an area; `distance_km` and `holds_point` are calculated (`field_classes`) |
+| `find_containing_areas` | `delegations`, `governorates`, `near_border`, `next_call`, `notes`, `sources` | none | the outlines are the World Bank's and are not returned; `relation`, `border_distance_km` and `near_border` are calculated from them, and the codes and names are those of the census, tied to each outline by this project (`field_classes`) |
+| `find_geographic_features` | `category`, `features`, `layers`, `layers_unavailable`, `matched`, `next_call`, `next_offset`, `notes`, `sources`, `within` | none | `features[].name`, `name_ar` and the values in `details` are the publisher's, under names this project gave them; `features[].latitude` and `longitude` are the publisher's for a point, and a place on it worked out here for a line or an area; `distance_km` and `holds_point` are calculated (`field_classes`) |
+| `find_geographic_sources` | `area_of_interest`, `ceiling`, `next_call`, `notes`, `plans`, `purpose`, `sources`, `time_period` | none | the choice, its score and its reasons are calculated here from this project's tables (`field_classes`); `sources[].title` and `edition`, and the titles in `plans[].links`, are the publishers' |
 | `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
 | `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
 | `find_cultural_sites` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
@@ -630,6 +642,7 @@ classification instead.
 | `get_climate_observations` | `matched`, `next_offset`, `observations`, `oldest_observation_read`, `unparseable_values`, `unreadable_dates`, `value_states`, `window_start_reached` | `measurements`, `station` | `observations[].measurement`, `observed_at`, `raw_value` and `unit` are the portal's; `observations[].value` is the number read from `raw_value` (declared in `field_classes`); `oldest_observation_read` is a portal timestamp, as written, chosen by this product as the oldest date read; `measurements` and `window_start_reached` are computed here and `value_states` counts the returned readings whose unit cell was null, blank or a marker (all declared in `field_classes`) |
 | `get_dataset_metadata` | `page_url`, `portal`, `queryable_resource_count`, `resources`, `notes_ar_script`, `title_ar_script` | `created`, `id`, `last_modified`, `license`, `name`, `notes`, `notes_ar`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `stated_caveats`, `stated_source`, `tags`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `themes`, `title`, `title_ar` | `resources[].id`, `name`, `format`, `size_bytes`, `url` and `datastore_active` are the portal's; `resources[].access`, `page_url` and `portal` are ours |
 | `get_foreign_trade` | `next_offset`, `note`, `publication`, `returned`, `total_lines` | `flow`, `lines`, `product`, `product_name`, `quantity_unit`, `value_unit` | quantities, values and names are the source's; `lines[].partner`, `partner_code` and `period` are written in one way whoever recorded the line (declared `transformed`); `flow` is Tunisia's direction, so a partner's import is `export` |
+| `get_geographic_evidence` | `area_of_interest`, `cost`, `findings`, `gaps`, `limitations`, `links`, `next_calls`, `overall_confidence`, `query`, `rejected_sources`, `sources`, `substitutions`, `summary`, `time_period`, `validation` | none | `findings[].value` and `class` are the publisher's number or word, named in `dataset_id`; `findings[].count`, the differences in `validation`, every `confidence` and the sentences of `summary` and `interpretation` are worked out here (`field_classes`) |
 | `get_ins_observations` | `count`, `cube`, `frequencies`, `indicator_dimension`, `next_offset`, `outcome`, `series`, `source_status`, `stratified_by` | `available_years`, `declared_period` | the points and the indicator are the portal's; the grouping, the period bounds, the currency and the codes are ours: see [nested ownership](#get_ins_observations-nested-ownership) |
 | `get_interior_dataset` | `files`, `metadata`, `next_offset`, `published_totals`, `source_page`, `tables` | `slug`, `title` | `files[].url` and `format`, `metadata[].label` and `value`, `tables[].columns` and `rows` and `published_totals` are the page's, cell by cell; `tables[].index` and `rows_total` are ours |
 | `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | `fields[].name`, `datastore_type`, `label` and `notes` are the portal's; `resource` is as in `get_dataset_metadata` |
@@ -644,7 +657,7 @@ classification instead.
 | `list_themes` | `count`, `portal`, `themes` | none | `themes[]` are the portal's group slugs |
 | `query_tabular_dataset` | `next_offset`, `next_step`, `outcome`, `reason`, `returned` | `columns`, `download_url`, `format`, `rows`, `total` | `columns[].value_states` counts the returned cells of that column that are null, blank or a marker such as `n/a`, present only when there is one, computed by this product and declared in `field_classes`; `columns[].name`, `datastore_type`, the rows' keys and cells are the DataStore's; `total` is the portal's count; `download_url` and `format` are the resource's |
 | `read_environment_inventory` | `agency`, `column_types`, `next_offset`, `returned`, `total_rows` | `columns`, `rows`, `sheet`, `sheets` | `column_types` is inferred by this product (declared `calculated` in `field_classes`); the column names, cells and sheet names are the workbook's |
-| `read_grid_values` | `cell_metres`, `coverage`, `data`, `holds`, `layer`, `limits`, `measures`, `next_from`, `source_id`, `sources`, `values` | none | `values[].value` is the number of the publisher's cell after the scale that its file states, and `values[].class` the publisher's word for a code, put in English for the study of Ras Jebel (both declared `transformed` in `field_classes`); `sources[].title` and `edition` are the publisher's words |
+| `read_grid_values` | `cell_metres`, `coverage`, `data`, `holds`, `layer`, `limits`, `measures`, `next_call`, `next_from`, `source_id`, `sources`, `values` | none | `values[].value` is the number of the publisher's cell after the scale that its file states, and `values[].class` the publisher's word for a code, put in English for the study of Ras Jebel (both declared `transformed` in `field_classes`); `sources[].title` and `edition` are the publisher's words |
 | `read_pdf_resource` | `from_page`, `next_page`, `pages`, `portal`, `returned`, `total_pages` | `resource_id`, `source_url` | `pages[].text` is the PDF's text layer, with a space added where the page shows a gap, Arabic put in the order it is read, `[unreadable]` for words without readable letters, `�` for a letter the font does not name, and cleaned of invisible characters; the page numbers are ours |
 | `read_publication_table` | `columns_left_out`, `gaps`, `known_faults`, `left_out`, `next_offset`, `note`, `publication`, `returned`, `table`, `title`, `total_rows`, `unit` | `columns`, `file_name`, `issue`, `notes`, `page`, `rows`, `sheet` | labels, numbers and notes are the workbook's, and `rows[].printed` is the bulletin's; a bulletin's `rows[].label` spells out its words (declared `transformed`), and `issue` is as in `list_publication_issues`; `columns[].year`, `columns[].months`, `columns[].status`, `unit` and `rows[].unit` are read from its headers (declared `transformed`), and `rows[].of` is worked out from the rows' order (declared `calculated`) |
 | `read_publication_text` | `found_on`, `next_page`, `note`, `publication`, `returned`, `title`, `total_pages` | `issue`, `page`, `pages` | `pages[].text` is made as in `read_pdf_resource`, and the page numbers are ours; `issue` is as in `list_publication_issues` |
@@ -764,6 +777,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `find_agricultural_cooperatives` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
 | `find_containing_areas` | Tests the point against every outline with whole numbers, measures the distance to each border on the WGS 84 ellipsoid, and lists the units on both sides when a border is within 1 km. A point in no outline gets the nearest unit, marked `nearest`. The governorates are those of the delegations found. Where a public body draws the same delegation otherwise, a note names both. | Nothing: the answer is worked out from the outlines, which are not returned. | `crates/tn-geo/src/containing.rs#Areas`, `crates/tn-geo-server/src/containing.rs#find` |
 | `find_geographic_features` | Reads every layer of the category whole, from its publisher or from the copy that is kept, and filters here: by distance to the nearest place on the feature, by the outlines of `within`, by the words of names and details, and by the day of an event. Leaves out a record without a readable position in Tunisia, one without a name where the layer needs it, and military and police sites; `layers[].left_out` counts them. Marks a position that three records or more share as `representative`. Merges nothing. | Names and details as written. Numbers and days are read from the publisher's text; one that is not a number or a day is left out. Outlines are not returned. | `crates/tn-geo-server/src/features/mod.rs#find`, `crates/tn-geo-server/src/features/read.rs#from_table`, `crates/tn-geo-server/src/features/read.rs#from_geojson`, `crates/tn-geo/src/shape.rs#metres_within` |
+| `find_geographic_sources` | Takes every source of the indicator through five gates (place, time, cell size, purpose, cost), puts those that pass in order, and picks a second one that was made from something else when one is wanted. Each source that is left out is named with the gate and a sentence. Reads no publisher, and uses no clock but the month. | The publishers' titles and editions. | `crates/tn-geo/src/route.rs#plan`, `crates/tn-geo-server/src/evidence/plan.rs#sources` |
 | `find_crop_production_data` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
 | `find_cultural_events` | As `find_cultural_sites`, over the festival resources. | As `find_cultural_sites`. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-geo/src/nearby.rs#within`, `crates/tn-ckan-server/src/places.rs#find_in` |
 | `find_cultural_sites` | Reads the pinned resources through the resource map, drops rows with no usable name or coordinates and counts them in a caveat, matches `query` ignoring case and accents, calculates `distance_km` and filters by `within_km` when a point is given, orders nearest first or by name, and holds the listing five minutes. [The steps](#the-place-finders-what-each-step-does). | `name`, `venue`, `category` and the coordinates as the resource states them (cleaned of invisible characters); `source_dataset` names the resource. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-geo/src/nearby.rs#within`, `crates/tn-ckan-server/src/places.rs#find_in`, `crates/tn-ckan-server/src/resource_map.rs#MappedResource` |
@@ -774,6 +788,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `get_climate_observations` | Pages the station's DataStore rows, matches the measurement name, applies `from` and `to` to the rows read, reads the portal's text `valeur` into a number and orders oldest first. [Windowing and parsing](#get_climate_observations-windowing-and-parsing). | `raw_value` is the portal's text beside the number; `unit` and `observed_at` as published, `unit` is `null` when the row states none. | `crates/tn-ckan-server/src/climate.rs#observation_from_row`, `crates/tn-ckan-server/src/climate.rs#resolve_measurement`, `crates/tn-ckan-server/src/climate.rs#within`, `crates/tn-ckan-server/src/climate.rs#oldest_read` |
 | `get_dataset_metadata` | Maps the package record to named fields (the portal's extras to `spatial_*` and `temporal_*`), lists each resource with an `access` sentence naming the next tool and counts the DataStore-queryable ones; links are re-serialised. | Every metadata value as published, including `license` and the dates. | `crates/tn-ckan-server/src/server.rs#get_dataset_metadata`, `crates/tn-ckan-server/src/catalog.rs#summarise_resource`, `crates/tn-ckan-server/src/catalog.rs#access_hint`, `crates/tn-mcp-common/src/routing.rs#next_step`, `crates/tn-ckan-server/src/catalog.rs#link` |
 | `get_foreign_trade` | For the institute, downloads the file of the year and the two lists of names and keeps the lines whose product, direction, country and month are those asked for. For Eurostat and UN Comtrade, asks for those lines alone. A product or a country the source does not have is refused with what is near it. Nothing is added up. | Quantities, values and the product's name as the source gives them, with its units. | `crates/tn-publications/src/server.rs#get_foreign_trade`, `crates/tn-publications/src/trade.rs#TradeYear`, `crates/tn-publications/src/trade.rs#read_eurostat`, `crates/tn-publications/src/trade.rs#read_comtrade` |
+| `get_geographic_evidence` | Makes the plan of `find_geographic_sources`, reads its steps through the other tools' own code, and plans again without a source that did not answer. Compares two values only when what they measure, their unit, place and month are the same and a tolerance is stated. Derives the confidence from a fixed rule, which `confidence_rule` prints. Never averages, fills or joins two values. | Every value with its unit, its date and the source it came from. | `crates/tn-geo-server/src/evidence/gather.rs#gather`, `crates/tn-geo/src/compare.rs#compare`, `crates/tn-geo/src/confidence.rs#rule`, `crates/tn-geo-server/src/evidence/summary.rs#of` |
 | `get_ins_observations` | Builds the selection, expands a region that stratifies the cube and says so in `stratified_by`, groups observations into series, adds period bounds and currency fields, reads the value as a number and ends a page at 40 series. A series with no attribution is refused. [The steps](#get_ins_observations-building-the-series). | `period` as sent, `unit` as sent, `raw_value` when the value is not a number, `attribution`, coordinates and their labels. | `crates/tn-ins-client/src/observations.rs#build`, `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#chronological`, `crates/tn-ins-client/src/server.rs#get_ins_observations`, `crates/tn-ins-client/src/server.rs#window` |
 | `get_interior_dataset` | Parses the dataset page into metadata pairs, files, data tables and the separate totals table the ministry prints beside the data; an unknown slug is refused. | Column names and cells exactly as printed; `published_totals` cell by cell. A cell that spans rows or columns is repeated into each position it covers, and a caveat says so: [spanning cells](#get_interior_dataset-spanning-cells). | `crates/tn-html-crawl/src/interieur.rs#parse_detail`, `crates/tn-html-crawl/src/interieur_server.rs#get_interior_dataset` |
 | `get_resource_schema` | Reads the DataStore field list; a resource with no DataStore entry is reported as `has_schema: false` with the tool that can read it. | Field names, types, `label` and `notes` as the portal supplies them. | `crates/tn-ckan-server/src/server.rs#get_resource_schema` |
@@ -1565,25 +1580,66 @@ A workbook or a page that does not fit the rules is refused with its address. Th
 [MCP-16](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md#3-what-is-given-and-what-is-not) for procurement and
 [MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md#3-how-a-record-is-given) for the partners' records.
 
-## `tn-geo-mcp` — the geography of Tunisia (7 tools)
+## `tn-geo-mcp` — the geography of Tunisia (9 tools)
 
-This program does three things. It knows the administrative map: the 24 governorates, 279 delegations and 2,082
+Most questions about a place go to one tool. `get_geographic_evidence` picks the source that fits the question, reads it,
+checks it against a second one when that is worth it, and says how sure the answer is. `find_geographic_sources` shows its
+choice before anything is read.
+
+The other tools read what you name. Two know the administrative map: the 24 governorates, 279 delegations and 2,082
 sectors of the 2024 census, and the outlines of the delegations that the World Bank publishes. Both tables are inside
-it, so those answers need no connection, and how they were made is in the [runbook](../06-runbooks/geo-data.md). It
-finds places and zones, in 20 layers of ten publishers, which it reads when a question is asked. And it reads what 19 maps
-hold at a point: height, rain, water, plants, soil, people and what covers the ground.
+the program, so those answers need no connection, and how they were made is in the [runbook](../06-runbooks/geo-data.md).
+`find_geographic_features` lists places and zones, in 21 layers of eleven publishers. `read_grid_values` reads what one of 19
+maps holds at a point: height, rain, water, plants, soil, people and what covers the ground.
 
-![Which geography tool to use. With the name or the code of a unit: find_administrative_areas. With a latitude and a longitude and the question which unit it is in: find_containing_areas. To find schools, permits, earthquakes or other things near a point, in a unit or by name: find_geographic_features. To learn what a map says at a point, such as height, rain, land cover or soil: read_grid_values. To learn what the server holds, from whom and of what date: list_geographic_layers. An address has to be turned into a point somewhere else.](../assets/diagrams/geo-which-tool.svg)
+![Which geography tool to use. For a question about a place, such as its rain, height, population or schools, from the best source and checked against a second: get_geographic_evidence. To see which source would answer and why not another, before anything is read: find_geographic_sources. With the name or the code of a unit: find_administrative_areas. With a latitude and a longitude and the question which unit it is in: find_containing_areas. For a whole list of schools, permits, earthquakes or other things: find_geographic_features. For one named map at a point, or twelve months of it: read_grid_values. To learn what the server holds, from whom and of what date: list_geographic_layers. An address has to be turned into a point somewhere else.](../assets/diagrams/geo-which-tool.svg)
 
 | Tool | What it does | Arguments |
 |---|---|---|
+| `get_geographic_evidence` | The answer to one question about a place: each value with its unit, date and source, whether a second source agrees, how sure it is, what is missing, and every source that was left out with the reason. `summary` is the same as text. | **`indicator`** (one of 59, [below](#what-can-be-asked)), `latitude`, `longitude` (decimal degrees), or `within` (a governorate or a delegation, by name or code), `within_km` (how far places are looked for, default 25), `from`, `to` (`2025-03` or `2025`; omit both for the newest), `purpose` (`locate`, `measure`, `compare`, `trend` or `context`; default `measure`), `corroborate` (`never`, `when_useful` or `always`; default `when_useful`), `largest_cell_metres` (the widest cell that will do), `max_reads` (1–24, default 24) |
+| `find_geographic_sources` | The same choice without the reading: the source that comes first, the second one, their scores, how many reads each takes, the calls that read them, links to sources that this server does not read, and why the others were left out. | `indicator`, or `theme` (one of 11, [below](#what-can-be-asked), for the first source of each of its indicators), and as above `latitude`, `longitude`, `within`, `within_km`, `from`, `to`, `purpose`, `corroborate`, `largest_cell_metres`, `max_reads` |
 | `find_administrative_areas` | A governorate, a delegation or a sector by its name or its code, with the units above it, the ISO 3166-2 code of a governorate and, for a delegation created since 2015, the decree. Without `query` it lists the units one level below `within`, or the governorates. | `query` (a name in French or Arabic, or a code: two digits, four, six, or `TN-51`), `level` (`governorate`, `delegation`, `sector`), `within` (a governorate or a delegation, by name or code), `limit` (1–200, default 50), `offset` |
 | `find_containing_areas` | The governorate and the delegation that hold a point, according to the World Bank's outlines. | **`latitude`**, **`longitude`** (decimal degrees), `level` (`governorate` or `delegation`; omit for both) |
-| `find_geographic_features` | Places and zones of one category: near a point, inside a unit or by the words of a name. Each has a position, the distance, what the publisher says of it and its source. | **`category`** (one of 19, below), `near_latitude`, `near_longitude` (decimal degrees), `within_km` (default 25, at most 1,000), `within` (a governorate or a delegation, by name or code), `query` (French or Arabic words), `from_date` (`YYYY-MM-DD`, for `earthquake` and `burnt_area`), `limit` (1–200, default 50), `offset` |
+| `find_geographic_features` | Places and zones of one category: near a point, inside a unit or by the words of a name. Each has a position, the distance, what the publisher says of it and its source. | **`category`** (one of 20, below), `near_latitude`, `near_longitude` (decimal degrees), `within_km` (default 25, at most 1,000), `within` (a governorate or a delegation, by name or code), `query` (French or Arabic words), `from_date`, `to_date` (`YYYY-MM-DD`, for `earthquake` and `burnt_area`), `limit` (1–200, default 50), `offset` |
 | `read_grid_values` | What one map holds at one point, each number with its unit, its file and its date. For a map that is made each month or year, a row of them. | **`layer`** (one of 19, [below](#the-grids)), **`latitude`**, **`longitude`** (decimal degrees), `from`, `to` (`2025-03` or `2025`, for a layer with a map a month or a year; omit both for the newest) |
-| `list_geographic_layers` | The two tables, the 20 layers of places and the 19 grids: what each holds, where, whose it is, its edition and terms, what it cannot tell and which tool reads it. | `kind` (`units`, `outlines`, `features` or `grids`) |
+| `list_geographic_layers` | The two tables, the 21 layers of places and the 19 grids: what each holds, where, whose it is, its edition and terms, what it cannot tell and which tool reads it. | `kind` (`units`, `outlines`, `features` or `grids`) |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
+
+### What can be asked
+
+`indicator` is what a question is about, and `theme` a group of them. A unit is given where the answer is a number.
+
+| `theme` | `indicator` that a source answers | `indicator` with links only |
+|---|---|---|
+| `administration` | `administrative_unit`, `quarter`, `street`, `planning_zone` | `census_result`, `reference_system` |
+| `people_and_services` | `population` (people), `school`, `cultural_centre`, `library`, `public_facility`, `green_space`, `shared_taxi_station` | `transport_stop` |
+| `oil_and_gas` | `hydrocarbon_permit`, `hydrocarbon_concession`, `hydrocarbon_open_block` | none |
+| `relief` | `elevation` (m), `geoid_height` (m) | none |
+| `water` | `surface_water` (%), `hill_lake`, `shared_aquifer`, `water_table_depth`, `groundwater_recharge`, `aquifer_vulnerability`, `ground_slope` | `dam`, `water_body`, `water_mass_change` |
+| `weather_and_air` | `rainfall` (mm), `rainfall_station`, `evapotranspiration` (mm) | `rain_forecast`, `air_quality` |
+| `land_and_plants` | `land_cover`, `tree_cover` (%), `tree_loss`, `vegetation` (1), `vegetation_anomaly` (1), `crop_growth` (kg/ha) | `canopy_height`, `ground_cover`, `crop_stress`, `species_record` |
+| `soil_and_rock` | `soil_clay` (%), `soil_sand` (%), `soil_acidity` (pH), `magnetic_anomaly` (nT) | `soil_map`, `aquifer_rock` |
+| `hazards` | `earthquake`, `fault`, `burnt_area` | `active_fire`, `tsunami_hazard` |
+| `sea_and_coast` | `sea_depth` (m), `maritime_zone`, `shoreline_change` (m/year) | none |
+| `pictures_from_space` | none | `satellite_scene` |
+
+For one of the last column the answer is a gap and links to the publishers' pages. Each source of [`sources.toml`](../../crates/tn-geo/data/sources.toml)
+that is only linked says there why it is not read.
+
+- **The source is chosen by rules, not by a model.** It has to cover the place, the time, the cell size and the purpose. For
+  the name or the limits of something, a Tunisian public body comes first. For something measured, a measurement comes
+  before an estimate. [The design](../05-architecture/geo-design.md) has the order and the points.
+- **Two values are compared only when they can be.** They have to measure the same thing in the same unit, at one place
+  and in one period, and someone has to have stated how far apart two good values may be. Only `elevation` has such a figure
+  so far. For the others `validation` says `not_comparable` and why, and both values stand with their own source.
+- **`confidence` is a word with its rule.** `confidence_rule` prints the sentence that decided it. It is no percentage.
+- **A delegation is answered at one place inside it** when the source is a grid. `geometry.point_kind` is then
+  `representative`, and the limits say so.
+- **Nothing is filled in.** A month that is not out, a source that did not answer and a year before the series are in `gaps`.
+  When a second choice replaced the first, `substitutions` names both.
+- **Who learns the place.** A publisher of files in cells sees which part of its file is read, and two services are asked for the point, rounded.
+  The plan of `find_geographic_sources` marks these steps with `sends_position`.
 
 ### Names, codes and `ambiguous`
 
@@ -1622,10 +1678,14 @@ Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 | `earthquake` | 883 | U.S. Geological Survey | the box around Tunisia and its waters, since 1900 |
 | `fault` | 6 | Basili and others, for the European seismic hazard model | the north and its sea |
 | `burnt_area` | 1,074 | European Forest Fire Information System, European Union | the whole country, since 2016 |
+| `shoreline_change` | 3,782 | Digital Earth Africa | the whole coast, islands included, from 2000 to 2025 |
 
 The counts are those of 2027-01-02, and of 2026-12-25 for schools, hill lakes and rainfall stations. Which services were asked and
 what each states is in [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md).
 
+- **The coast is a table inside the program.** Each record of `shoreline_change` stands for about 1 km of shore and
+  gives the rate at which it moved from 2000 to 2025, in metres a year: below 0 it retreats. The publisher had too few
+  points for 272 of the 3,782, and `certainty` says which.
 - **Nothing is merged.** A school of Sousse is in the ministry's file and on the city's map, and comes twice. `source_id`
   says from where.
 - **An empty answer is about the layers.** `layers[].coverage` says where each has records. The map of Sousse's streets

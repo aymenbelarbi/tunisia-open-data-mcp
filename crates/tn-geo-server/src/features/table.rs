@@ -4,6 +4,8 @@ use std::sync::LazyLock;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use tn_geo::extent::Region;
+use tn_geo::period::{Period, Span};
 use tn_tabular::TabularFormat;
 
 /// What a layer's records are.
@@ -50,6 +52,36 @@ pub enum Category {
     Fault,
     /// Burnt areas seen from satellites, since 2016.
     BurntArea,
+    /// How fast the shore retreats or grows, for each kilometre of the coast.
+    ShorelineChange,
+}
+
+impl Category {
+    /// As it is written in a call, which is also the id of its indicator.
+    pub(crate) const fn word(self) -> &'static str {
+        match self {
+            Self::School => "school",
+            Self::HillLake => "hill_lake",
+            Self::RainfallStation => "rainfall_station",
+            Self::CulturalCentre => "cultural_centre",
+            Self::Library => "library",
+            Self::PublicFacility => "public_facility",
+            Self::GreenSpace => "green_space",
+            Self::Quarter => "quarter",
+            Self::Street => "street",
+            Self::SharedTaxiStation => "shared_taxi_station",
+            Self::PlanningZone => "planning_zone",
+            Self::HydrocarbonPermit => "hydrocarbon_permit",
+            Self::HydrocarbonConcession => "hydrocarbon_concession",
+            Self::HydrocarbonOpenBlock => "hydrocarbon_open_block",
+            Self::MaritimeZone => "maritime_zone",
+            Self::SharedAquifer => "shared_aquifer",
+            Self::Earthquake => "earthquake",
+            Self::Fault => "fault",
+            Self::BurntArea => "burnt_area",
+            Self::ShorelineChange => "shoreline_change",
+        }
+    }
 }
 
 /// How long an answer of the publisher is kept.
@@ -144,8 +176,37 @@ const fn one() -> u32 {
     1
 }
 
-/// One layer.
+/// A table of points that this program carries because nobody can read the publisher's file for
+/// one question.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Summary {
+    /// The publisher's file.
+    pub address: String,
+    /// Why it is not read.
+    pub because: String,
+    latitude: String,
+    longitude: String,
+}
+
+/// The number that answers the question of a layer.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Answer {
+    /// The detail that holds it.
+    pub detail: String,
+    /// The detail that holds its standard error.
+    pub error: String,
+    /// The detail that says how likely it is that there is no change at all.
+    pub chance: String,
+    /// The detail that says whether the publisher trusts it, and the word for yes.
+    pub trusted: (String, String),
+    /// How much ground one record stands for.
+    pub stands_for: String,
+}
+
+/// One layer.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Layer {
     pub id: String,
@@ -178,17 +239,46 @@ pub(crate) struct Layer {
     pub governorate: Option<String>,
     pub file: Option<File>,
     pub service: Option<Service>,
+    pub summary: Option<Summary>,
+    /// The time its records are about. None for what it holds today.
+    pub about: Option<Span>,
+    /// The first year of a layer of events.
+    pub since: Option<Period>,
+    /// The area it covers.
+    #[serde(default, rename = "box")]
+    pub area: Region,
+    /// The number that answers the question, where the records are not the answer themselves.
+    pub answer: Option<Answer>,
 }
 
 impl Layer {
+    /// Whether it is on a site under the country's own domain, many of which refuse connections
+    /// from abroad (ADR-0037).
+    pub(crate) fn is_on_a_tunisian_site(&self) -> bool {
+        url::Url::parse(self.address())
+            .ok()
+            .and_then(|url| url.host_str().map(|host| host.ends_with(".tn")))
+            .unwrap_or(false)
+    }
+
     /// The address it is read from, without the query of a service.
     pub(crate) fn address(&self) -> &str {
-        let full = match (&self.file, &self.service) {
-            (Some(file), _) => file.url.as_str(),
-            (None, Some(service)) => service.urls.first().map_or("", String::as_str),
-            (None, None) => "",
+        let full = match (&self.file, &self.service, &self.summary) {
+            (Some(file), _, _) => file.url.as_str(),
+            (None, Some(service), _) => service.urls.first().map_or("", String::as_str),
+            (None, None, Some(summary)) => summary.address.as_str(),
+            (None, None, None) => "",
         };
         full.split('?').next().unwrap_or(full)
+    }
+
+    /// The columns of the position, latitude first. None for a map service.
+    pub(crate) fn position(&self) -> Option<(&str, &str)> {
+        let of_file = self.file.as_ref().map(|f| (&f.latitude, &f.longitude));
+        let of_summary = self.summary.as_ref().map(|s| (&s.latitude, &s.longitude));
+        of_file
+            .or(of_summary)
+            .map(|(latitude, longitude)| (latitude.as_str(), longitude.as_str()))
     }
 
     /// The columns that must be there, each with its other spellings.
@@ -201,9 +291,9 @@ impl Layer {
             .chain(self.date.as_ref().map(|date| date.from.as_str()))
             .chain(self.withheld.iter().map(|withheld| withheld.from.as_str()))
             .chain(
-                self.file
-                    .iter()
-                    .flat_map(|f| [f.latitude.as_str(), f.longitude.as_str()]),
+                self.position()
+                    .into_iter()
+                    .flat_map(|(latitude, longitude)| [latitude, longitude]),
             )
             .map(only)
             .chain(
@@ -255,7 +345,16 @@ mod tests {
         assert_eq!(ids.len(), table.len());
         for layer in &table {
             let id = &layer.id;
-            assert!(layer.file.is_some() != layer.service.is_some(), "{id}");
+            let ways = [
+                layer.file.is_some(),
+                layer.service.is_some(),
+                layer.summary.is_some(),
+            ];
+            assert_eq!(ways.iter().filter(|way| **way).count(), 1, "{id}");
+            assert!(layer.summary.is_none() || layer.copy.is_some(), "{id}");
+            assert_eq!(layer.since.is_some(), layer.date.is_some(), "{id}");
+            let word = serde_json::to_value(layer.category).expect("a word");
+            assert_eq!(word, layer.category.word(), "{id}");
             assert!(layer.records > 0 && layer.looked_on.len() == 10, "{id}");
             for text in [&layer.holds, &layer.coverage, &layer.limits] {
                 assert!(!text.trim().is_empty(), "{id}");
@@ -270,6 +369,16 @@ mod tests {
             }
             if let Some(governorate) = &layer.governorate {
                 assert!(named.contains(governorate.as_str()), "{id}");
+            }
+            if let Some(answer) = &layer.answer {
+                for detail in [
+                    &answer.detail,
+                    &answer.error,
+                    &answer.chance,
+                    &answer.trusted.0,
+                ] {
+                    assert!(named.contains(detail.as_str()), "{id}: {detail}");
+                }
             }
             for word in layer.withheld.iter().flat_map(|w| &w.begins) {
                 assert_eq!(*word, tn_mcp_common::fold(word), "{id}");

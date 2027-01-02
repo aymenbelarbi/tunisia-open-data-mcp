@@ -228,7 +228,7 @@ async fn a_coordinate_reaches_no_line_of_the_log() {
         for client in [
             connect().await,
             connect_to(tn_geo_server::GeoMcpServer::over(
-                // Nobody listens there, so the one tool that asks a publisher asks nobody.
+                // Nobody listens there, so the tools that ask a publisher ask nobody.
                 url::Url::parse("http://127.0.0.1:1/").expect("an address"),
                 std::sync::Arc::new(tn_cache::SystemClock),
             ))
@@ -257,6 +257,9 @@ async fn a_coordinate_reaches_no_line_of_the_log() {
                     arguments.insert(longitude.clone(), second);
                     if names.iter().any(|name| name == "category") {
                         arguments.insert("category".to_owned(), "hill_lake".into());
+                    }
+                    if names.iter().any(|name| name == "indicator") {
+                        arguments.insert("indicator".to_owned(), "sea_depth".into());
                     }
                     if names.iter().any(|name| name == "layer") {
                         // A service that is told the point, in its address.

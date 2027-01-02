@@ -131,8 +131,8 @@ const CACHE_SITES: &[CacheSite] = &[
         surfaces: "held.freshness.age()",
         reaches_the_caller: "ResultEnvelope::from_cache on find_geographic_features, where the \
                              ages of the layers are combined with older(), and `retrieved_at` of \
-                             each entry of `sources`. A dated copy is not a cache entry: the \
-                             answer carries its own date",
+                             each entry of `sources`; the same on get_geographic_evidence. A \
+                             dated copy is not a cache entry: the answer carries its own date",
     },
     CacheSite {
         file: "crates/tn-geo-server/src/grids/store.rs",
@@ -140,7 +140,7 @@ const CACHE_SITES: &[CacheSite] = &[
         surfaces: "held.freshness.age()",
         reaches_the_caller: "ResultEnvelope::for_portal on read_grid_values, stamped with the \
                              time the oldest of the parts was fetched, and a stale caveat when \
-                             one is past its window",
+                             one is past its window; the same on get_geographic_evidence",
     },
     CacheSite {
         file: "crates/tn-ins-client/src/server.rs",

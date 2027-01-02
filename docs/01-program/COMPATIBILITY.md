@@ -441,6 +441,10 @@ On 2027-01-02 two values joined the four: `research` for a university or a resea
 Model became `research`; they were `international_body`, in no release. A client that reads the field takes an unknown value
 as text.
 
+Every output field of `get_geographic_evidence` that the owner's own schema asked for is there under the same name, and a
+test holds that (`tests/conformance/tests/geo_answer_shape.rs`, #772). Where this answer needed more, a field was added beside them
+and none was renamed.
+
 The list of `list_geographic_layers` changed the same day, before any release had it: `counted_on` became
 `checked_on`, because a grid has a day of checking and no count, `records` is left out for a grid, and `grid` is new (#755).
 
@@ -508,9 +512,11 @@ of its other fields are the portal's own values. Declared as of 2026-12-21:
 | `query_tabular_dataset` | `columns[].value_states` calculated |
 | `read_environment_inventory` | `column_types` calculated |
 | `read_publication_table` (since 2026-12-28, #571) | `columns[].year`, `columns[].status`, `unit` and `rows[].unit` transformed; `rows[].of` calculated |
-| `find_administrative_areas` (since 2027-01-02, #746) | `areas[].name_fr`, `areas[].name_ar` and `areas[].created` merged: a name the workbook cuts short is completed, and a decree is set beside a new delegation |
+| `find_administrative_areas` (since 2027-01-02, #746) | `areas[].name_fr`, `areas[].name_ar` and `areas[].created` merged: a name the workbook cuts short is completed, and a decree is set beside a new delegation; `areas[].population` calculated: the sum of the workbook's rows for age and sex |
 | `find_containing_areas` (since 2027-01-02, #747) | `governorates[]`, `near_border`, `delegations[].relation` and `delegations[].border_distance_km` calculated; the names, the code and the governorate of a delegation merged from the census list |
 | `find_geographic_features` (since 2027-01-02, #749) | `features[].latitude`, `features[].longitude`, `features[].distance_km` and `features[].holds_point` calculated; `features[].date` and `features[].details` transformed |
+| `find_geographic_sources` (since 2027-01-02, #773) | `area_of_interest`, `time_period`, `plans` and `next_call` calculated |
+| `get_geographic_evidence` (since 2027-01-02, #774) | `findings[].value`, `class`, `details` and `observation_date` transformed; the other fields of a finding that are not names, `validation`, `overall_confidence`, `area_of_interest` and `summary` calculated |
 | `read_grid_values` (since 2027-01-02, #755) | `values[].value`, `values[].class` and `values[].file_date` transformed |
 
 The boolean `source.terms.derived` is unchanged. The per-column counts are described in
@@ -801,7 +807,7 @@ And `tn-publications-mcp`, whose budget is 38,530 bytes:
 | 2027-01-01 | `flow` takes `from_tunisia` and `to_tunisia` ([why](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)) | 39,633 |
 | 2027-01-02, #698 | `route` and `transport`; the `default` keywords left the output schemas | 38,431 |
 
-And `tn-geo-mcp`, whose budget is 35,560 bytes:
+And `tn-geo-mcp`, whose budget is 59,450 bytes:
 
 | Date, issue | What was added | Bytes after it |
 |---|---|---|
@@ -809,6 +815,7 @@ And `tn-geo-mcp`, whose budget is 35,560 bytes:
 | 2027-01-02, #749 | `find_geographic_features`, with 19 categories; `evidence` in every source; the budget was 21,400 ([review](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md#review-of-2027-01-02)) | 30,455 |
 | 2027-01-02, #755 | `read_grid_values`, with 19 grids; the kind `grids` in `list_geographic_layers`; the budget was 30,500 | 36,553 |
 | 2027-01-02, #698 | `route` and `transport`; the `default` keywords left the output schemas | 35,463 |
+| 2027-01-02, #773, #774, #775 | `find_geographic_sources` (10,153 bytes) and `get_geographic_evidence` (12,740), with 59 indicators; `next_call` on the four tools that read one thing; `population` of a unit; the category `shoreline_change`; `to_date`; the budget was 35,560 | 59,394 |
 
 ## Paging
 

@@ -181,11 +181,8 @@ fn facts(layer: &crate::grids::table::Layer) -> GridFacts {
             .collect(),
         cell_metres: layer.cell_metres,
         data: layer.data.clone(),
-        every: layer
-            .steps
-            .as_ref()
-            .map(|steps| steps.every.word().to_owned()),
-        first: layer.steps.as_ref().map(|steps| steps.from.clone()),
+        every: layer.steps.map(|steps| steps.every.word().to_owned()),
+        first: layer.steps.map(|steps| steps.from.written()),
     }
 }
 
@@ -233,9 +230,11 @@ mod tests {
         let listed = list(&ListLayersArgs::default(), 0).data;
         assert_eq!(listed.count, listed.layers.len());
         for source in tn_geo::catalog::sources() {
-            assert!(
+            // What this program only links to has no layer here.
+            assert_eq!(
                 listed.sources.iter().any(|s| s.id == source.id),
-                "no layer is listed for {}",
+                source.read != tn_geo::catalog::ReadAs::Link,
+                "{}",
                 source.id
             );
         }

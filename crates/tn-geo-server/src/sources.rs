@@ -220,16 +220,18 @@ mod tests {
         }
     }
 
-    /// An answer names the entry as `terms_ref`, and a reader looks it up there.
+    /// An answer names the entry as `terms_ref`, and a reader looks it up there. A source that is
+    /// only a link gives no answer, so it can be without one.
     #[test]
     fn every_source_has_its_entry_in_the_register_of_terms() {
         for source in catalog::sources() {
+            let Some(terms_ref) = &source.terms_ref else {
+                assert_eq!(source.read, catalog::ReadAs::Link, "{}", source.id);
+                continue;
+            };
             assert!(
-                tn_mcp_common::terms::register()
-                    .entry(&source.terms_ref)
-                    .is_some(),
-                "{} is not in the register of terms",
-                source.terms_ref
+                tn_mcp_common::terms::register().entry(terms_ref).is_some(),
+                "{terms_ref} is not in the register of terms",
             );
         }
     }

@@ -113,6 +113,14 @@ const MODULES: &[Module] = &[
         source: include_str!("../../../crates/tn-geo-server/src/features/mod.rs"),
     },
     Module {
+        path: "crates/tn-geo-server/src/evidence/plan.rs",
+        source: include_str!("../../../crates/tn-geo-server/src/evidence/plan.rs"),
+    },
+    Module {
+        path: "crates/tn-geo-server/src/evidence/answer.rs",
+        source: include_str!("../../../crates/tn-geo-server/src/evidence/answer.rs"),
+    },
+    Module {
         path: "crates/tn-ins-client/src/observations.rs",
         source: include_str!("../../../crates/tn-ins-client/src/observations.rs"),
     },
@@ -234,14 +242,16 @@ fn every_module_that_builds_a_result_uses_a_named_constructor() {
 }
 
 #[test]
-fn for_server_is_used_by_three_tools() {
+fn for_server_is_used_by_five_tools() {
     // The exemption, pinned. `list_portals` reports which portals answered,
     // from measurements this process took — there is no upstream document to
     // cite. `list_publications` returns the list that program holds in its own
     // code, and asks the ministry nothing (#571). `list_geographic_layers` lists
-    // what its own program holds; each layer in it names its publisher (#748). A
-    // fourth use of `for_server` means a fourth tool has decided its answer has no
-    // source, which is worth a reviewer looking at.
+    // what its own program holds; each layer in it names its publisher (#748).
+    // `find_geographic_sources` says what it would read and has read nothing (#773), and
+    // `get_geographic_evidence` uses it only when no source answered, so there is none to
+    // cite (#774). A sixth use of `for_server` means another tool has decided its answer has
+    // no source, which is worth a reviewer looking at.
     let users: Vec<&str> = MODULES
         .iter()
         .filter(|m| m.source.contains("ResultEnvelope::for_server"))
@@ -253,7 +263,9 @@ fn for_server_is_used_by_three_tools() {
         [
             "crates/tn-ckan-server/src/server.rs",
             "crates/tn-publications/src/server.rs",
-            "crates/tn-geo-server/src/layers.rs"
+            "crates/tn-geo-server/src/layers.rs",
+            "crates/tn-geo-server/src/evidence/plan.rs",
+            "crates/tn-geo-server/src/evidence/answer.rs"
         ],
         "`for_server` means \"this answer has no upstream document\". Adding a \
          use of it is a claim about a tool, not a convenience."

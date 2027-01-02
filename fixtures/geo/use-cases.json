@@ -1,0 +1,103 @@
+[
+ {
+  "case": "exploration",
+  "asks": "What is on record for oil and gas around 34.4 N, 8.8 E, near Gafsa?",
+  "arguments": {
+   "indicator": "hydrocarbon_permit",
+   "latitude": 34.4,
+   "longitude": 8.8,
+   "within_km": 50,
+   "purpose": "context"
+  }
+ },
+ {
+  "case": "agriculture",
+  "asks": "How much did it rain in Sbikha in November 2026, and how are the plants?",
+  "arguments": {
+   "indicator": "rainfall",
+   "within": "Sbikha",
+   "from": "2026-11",
+   "purpose": "context"
+  }
+ },
+ {
+  "case": "agriculture-plants",
+  "asks": "Were the plants of Sbikha greener than usual in November 2026?",
+  "arguments": {
+   "indicator": "vegetation_anomaly",
+   "within": "Sbikha",
+   "from": "2026-11"
+  }
+ },
+ {
+  "case": "groundwater",
+  "asks": "How easily does pollution reach the aquifer at Ras Jebel?",
+  "arguments": {
+   "indicator": "aquifer_vulnerability",
+   "latitude": 37.2,
+   "longitude": 10.13,
+   "purpose": "context"
+  }
+ },
+ {
+  "case": "groundwater-mass",
+  "asks": "Is the region of Ras Jebel losing water?",
+  "arguments": {
+   "indicator": "water_mass_change",
+   "within": "Ras Jebel"
+  }
+ },
+ {
+  "case": "city-zone",
+  "asks": "Which zone of the plan holds this address in Sousse?",
+  "arguments": {
+   "indicator": "planning_zone",
+   "latitude": 35.8256,
+   "longitude": 10.637,
+   "within_km": 0.5,
+   "purpose": "locate"
+  }
+ },
+ {
+  "case": "city-people",
+  "asks": "How many people live in the delegation of Sousse Medina?",
+  "arguments": {
+   "indicator": "population",
+   "within": "Sousse Medina",
+   "corroborate": "always"
+  }
+ },
+ {
+  "case": "city-ground",
+  "asks": "How has the ground at this address in Sousse changed since 2017?",
+  "arguments": {
+   "indicator": "land_cover",
+   "latitude": 35.8256,
+   "longitude": 10.637,
+   "from": "2017",
+   "to": "2025",
+   "purpose": "trend"
+  }
+ },
+ {
+  "case": "coast",
+  "asks": "Is the shore retreating around Hammamet?",
+  "arguments": {
+   "indicator": "shoreline_change",
+   "within": "Hammamet",
+   "purpose": "trend"
+  }
+ },
+ {
+  "case": "coast-beside",
+  "asks": "Is the shore retreating at the beach of Hammamet, and what is known of the place?",
+  "arguments": {
+   "indicator": "shoreline_change",
+   "latitude": 36.3935,
+   "longitude": 10.615,
+   "within_km": 10,
+   "purpose": "context",
+   "corroborate": "always"
+  }
+ }
+]

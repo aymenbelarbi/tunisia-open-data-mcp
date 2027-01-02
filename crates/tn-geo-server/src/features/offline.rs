@@ -335,6 +335,6 @@ mod tests {
             );
             assert!(retrieved.as_str() > "2026-", "{id}: {retrieved}");
         }
-        assert_eq!(copies().len(), 5);
+        assert_eq!(copies().len(), 6);
     }
 }

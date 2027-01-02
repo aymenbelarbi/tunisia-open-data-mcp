@@ -37,6 +37,22 @@ A JSON null in a DataStore row is `missing`. A blank cell in a spreadsheet or CS
 there and holds nothing. A tag on every cell is refused, because it would multiply the size of every row.
 The counts are `calculated` in the field-class declaration.
 
+## A place or a month without a value
+
+A map has no cells with markers, so the tools of `tn-geo-mcp` do not use the five states. They say why there is no number,
+in `absent` for `read_grid_values` and in `no_value_reason` for `get_geographic_evidence`:
+
+| Word | Meaning | Ask again? |
+|---|---|---|
+| `no_data` | The map has a cell there, and its publisher left it empty: cloud, water, or nothing known. | no |
+| `at_sea` | As above, and the point is in no delegation: at sea or abroad. `read_grid_values` says `no_data`. | no |
+| `outside` | The map does not reach the place. | no |
+| `no_file` | The publisher has no file for that place, month or year. A new month often comes weeks later. | next month |
+| `not_read` | The publisher did not answer. | later |
+
+None of them is zero. `not_comparable` is no absence: both values are there, and nobody has stated how far apart two
+good ones may be, or they measure different things.
+
 ## Observation by family
 
 Each cell is a recorded fixture and the text that shows the state in it (`path` then `::` then the

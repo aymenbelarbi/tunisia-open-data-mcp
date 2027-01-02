@@ -106,11 +106,19 @@
       },
       "tool-find_geographic_features": {
         "cpu_ms": 550,
-        "peak_rss_growth_kib": 34816
+        "peak_rss_growth_kib": 35840
       },
       "tool-read_grid_values": {
         "cpu_ms": 300,
-        "peak_rss_growth_kib": 98304
+        "peak_rss_growth_kib": 99328
+      },
+      "tool-find_geographic_sources": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_geographic_evidence": {
+        "cpu_ms": 300,
+        "peak_rss_growth_kib": 105472
       },
       "csv-at-the-cell-cap": {
         "cpu_ms": 30000,
@@ -229,6 +237,14 @@
       "tool-read_grid_values": {
         "cpu_ms": 200,
         "peak_rss_growth_kib": 99328
+      },
+      "tool-find_geographic_sources": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_geographic_evidence": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 103424
       },
       "csv-at-the-cell-cap": {
         "cpu_ms": 5100,
