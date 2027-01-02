@@ -1,0 +1,44 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anthropics/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "manifest_version": "0.4",
+  "name": "tn-geo-mcp",
+  "display_name": "Geography of Tunisia",
+  "version": "0.0.0",
+  "description": "Find Tunisia's governorates, delegations and sectors by name or code, and the unit a point is in.",
+  "long_description": "Turn the French or Arabic name of a governorate, a delegation or a sector into the code the statistics institute uses, list what is inside one, and find the delegation and the governorate that hold a pair of coordinates. The list of units is that of the 2024 census. The outlines of the delegations are the World Bank's, not an official survey, and an answer says so and says when a point is near a border.\n\nThe lists and the outlines are inside the program, so these answers need no connection to the Internet.\n\nThe program only reads: it has no tool that writes to a portal, and it needs no account or key. Every answer names its source, the terms the source states and any caveats. It runs on your computer with your own rights, like any program you install. This is an independent open-source project. It is not run or endorsed by the Tunisian government or the World Bank.",
+  "author": {
+    "name": "Tunisia Open Data MCP maintainers"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aymenbelarbi/tunisia-open-data-mcp"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "tunisia",
+    "open-data",
+    "government",
+    "geography",
+    "administrative-divisions",
+    "census"
+  ],
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/tn-geo-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/tn-geo-mcp",
+      "args": [],
+      "platform_overrides": {
+        "win32": {
+          "command": "${__dirname}/server/tn-geo-mcp.exe"
+        }
+      }
+    }
+  },
+  "tools": [],
+  "tools_generated": false,
+  "compatibility": {
+    "platforms": []
+  }
+}

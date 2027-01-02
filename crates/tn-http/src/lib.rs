@@ -1,7 +1,7 @@
 //! Shared HTTP transport for the Tunisian open-data portals.
 //!
 //! Every portal client in the family goes through here, so four decisions are made once
-//! rather than drifting apart across nine servers: which certificates to trust, how to
+//! rather than drifting apart across ten servers: which certificates to trust, how to
 //! retry, how fast to go, and which hosts may be contacted at all — on which port, and at
 //! which addresses: a family name that resolves only to non-public addresses is refused
 //! before a connection is made.

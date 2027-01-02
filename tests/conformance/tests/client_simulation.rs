@@ -143,9 +143,13 @@ async fn clients(version: ProtocolVersion) -> Vec<(&'static str, Client)> {
             "tn-publications-mcp",
             connect(
                 tn_publications::PublicationsMcpServer::new().expect("publications server"),
-                version,
+                version.clone(),
             )
             .await,
+        ),
+        (
+            "tn-geo-mcp",
+            connect(tn_geo_server::GeoMcpServer::new(), version).await,
         ),
     ]
 }
@@ -389,6 +393,7 @@ async fn fetch_refuses_an_id_from_another_server_rather_than_resolving_it() {
             let forged: &[&str] = match name {
                 "tn-opendata-mcp" => &["data-gov-tn:dataset:referentiel-national-d-arret"],
                 "tn-interieur-mcp" => &["interieur:dataset:Not_A_Slug"],
+                "tn-geo-mcp" => &["ins:area:99"],
                 _ => &[],
             };
             for stranger in strangers.iter().chain(forged).copied() {
@@ -576,7 +581,7 @@ fn tokens_in(message: &str) -> Vec<String> {
         let kind = parts.next()?;
         let rest = parts.next()?;
         (rest.starts_with('<')
-            && matches!(kind, "dataset" | "resource" | "sheet" | "cube")
+            && matches!(kind, "dataset" | "resource" | "sheet" | "cube" | "area")
             && !portal.is_empty()
             && portal.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
         .then(|| portal.to_owned())
@@ -630,6 +635,10 @@ async fn an_initialize_naming_the_stateless_revision_meets_the_newest_with_a_han
             "tn-publications-mcp",
             negotiated(tn_publications::PublicationsMcpServer::new().expect("publications server"))
                 .await,
+        ),
+        (
+            "tn-geo-mcp",
+            negotiated(tn_geo_server::GeoMcpServer::new()).await,
         ),
     ];
     for (name, version) in answers {

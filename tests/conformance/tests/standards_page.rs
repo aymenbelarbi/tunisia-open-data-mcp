@@ -137,7 +137,7 @@ fn the_page_covers_every_required_topic() {
     }
 }
 
-/// Every capability any of the nine programs declares at `initialize` is named in the
+/// Every capability any of the ten programs declares at `initialize` is named in the
 /// capability table, and the table names none that no program declares.
 #[tokio::test]
 async fn the_page_lists_every_declared_capability() {

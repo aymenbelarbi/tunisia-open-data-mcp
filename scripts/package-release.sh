@@ -104,6 +104,8 @@ cp LICENSE "$STAGE/"
 # The table preview page holds one third-party script (ADR-0014); its notices travel with
 # every copy of the programs.
 cp crates/tn-ckan-server/widget/THIRD-PARTY-NOTICES.txt "$STAGE/"
+# Some programs hold data of a publisher; its notices travel the same way.
+cp DATA-NOTICES.txt "$STAGE/"
 "$(dirname "${BASH_SOURCE[0]}")/readme-for-archive.sh" "$VERSION" > "$STAGE/README.md"
 cp docs/04-ops-reference/DEPLOYMENT.md "$STAGE/"
 cp -r examples "$STAGE/examples"

@@ -1,6 +1,6 @@
 //! Starting a server on whichever transport the environment asked for.
 //!
-//! # One startup path for all nine binaries
+//! # One startup path for all ten binaries
 //!
 //! `tn-environnement-mcp`, `tn-interieur-mcp` and `tn-ins-mcp` each carried the
 //! whole sequence in `main`. `diff` on the three files: the stdio tail is
@@ -25,7 +25,7 @@
 //! # Why here, in a crate named "remote"
 //!
 //! Because the choice between transports already lives here.
-//! [`Transport::from_env`] is this crate's, and all nine binaries call it —
+//! [`Transport::from_env`] is this crate's, and all ten binaries call it —
 //! including in stdio mode, where it is the thing that decides they stay there.
 //! A crate that owns "which transport was asked for" is the right place for
 //! "and here is how you run on it".
@@ -267,7 +267,7 @@ where
 /// It expires in 2036, so this should never fire. It is here because a pin that expires
 /// unnoticed takes every host on the pinned TLS profile offline at the same moment, with a
 /// TLS error that looks like the portal's fault rather than ours. Called by [`run`], so
-/// each of the nine binaries checks it at startup.
+/// each of the ten binaries checks it at startup.
 pub fn check_pinned_certificate(metrics: &Metrics) {
     signal_pinned_certificate(
         metrics,

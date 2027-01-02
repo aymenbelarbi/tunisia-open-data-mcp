@@ -17,14 +17,15 @@ runs in a server: a server never downloads these files.
 
 ## What is recorded
 
-All four files are in `crates/tn-geo/data/`. The head of each names its publisher, address, edition, terms and the
-checksum of the file it came from.
+The files are in `crates/tn-geo/data/`. The head of the two that a program writes names the publisher, address, edition,
+terms and checksum of the file they came from.
 
 | File | Holds | Made by |
 |---|---|---|
 | `divisions.tsv` | the districts, governorates, delegations and sectors of the census of 2024, with French and Arabic names and population | `crates/tn-geo/examples/record_divisions.rs`, from a workbook of the statistics institute |
-| `divisions-notes.tsv` | what the workbook leaves out: the decree that created a delegation, where its area came from, and full names it cuts short | hand, from the official gazette |
+| `divisions-notes.tsv` | what the workbook leaves out: the decree that created a delegation, where its area came from, full names it cuts short, and how the ministry of education spells names | hand, from the official gazette and a file of schools |
 | `boundary-names.tsv` | which World Bank outline belongs to which census code | hand, one pair for each delegation |
+| `boundary-differences.tsv` | where a Tunisian public body draws a delegation otherwise than the outlines | hand, from the dated check of the outlines |
 | `delegations.tsv` | the outlines of the delegations | `crates/tn-geo/examples/pack_areas.rs`, from a layer of the World Bank |
 
 Why they are recorded and not read on demand:
@@ -81,7 +82,13 @@ edition, so the choice is visible to every user.
    cargo test -p tn-geo --all-targets
    ```
 
-6. Put the table, the program and the evidence in one pull request.
+6. For the outlines, compare them with the schools and with the city of Sousse, and write a dated page like
+   [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md). It has the addresses and the
+   commands. Update `boundary-differences.tsv` if a difference appeared or went away.
+
+7. Update the edition in [`DATA-NOTICES.txt`](../../DATA-NOTICES.txt).
+
+8. Put the table, the program and the evidence in one pull request.
 
 ## When a check fails
 
@@ -103,6 +110,10 @@ the last good table goes on being served, because it is the one in the program.
 Each row of `divisions-notes.tsv` was read in the page it names. To add one, read the decree or the order in the
 official gazette, give its number, its date and its page, and say in the last column what the link between the two
 delegations rests on. A link that no text states stays an inference, and the answers call it one.
+
+A `spelling` row makes another way to write a name findable. Add one only when a publisher writes it so, name the
+publisher, and check that the name means that delegation: by the other language of the same row, or by where its places
+lie.
 
 ## Measure
 

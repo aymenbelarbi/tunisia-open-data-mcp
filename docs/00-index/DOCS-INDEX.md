@@ -87,6 +87,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`MCP-18-isie-tn-18.md`](../02-server-specs/MCP-18-isie-tn-18.md) | Election results: which reports exist, and why no program reads them. |
 | [`MCP-19-humanitarian-data-exchange-19.md`](../02-server-specs/MCP-19-humanitarian-data-exchange-19.md) | The Tunisian datasets of the Humanitarian Data Exchange: what is read, how it differs from the government's catalogues, what is left out. |
 | [`MCP-20-partner-trade-records-20.md`](../02-server-specs/MCP-20-partner-trade-records-20.md) | What Eurostat and UN Comtrade recorded of the trade with Tunisia, and how the records are kept apart. |
+| [`MCP-21-geography-21.md`](../02-server-specs/MCP-21-geography-21.md) | The geography program: which units and outlines it carries, how a point gets its delegation, and what it never answers. |
 | [`DATA-MODEL-REFERENCE.md`](../04-ops-reference/DATA-MODEL-REFERENCE.md) | The data shapes the portals return and the domain models built from them. |
 | [`value-conventions.md`](../07-reference/value-conventions.md) | Per result family: types, nulls, number and date reading, units, each tied to code. |
 | [`value-states.md`](../07-reference/value-states.md) | The five value states, which code emits each, and the fixture that shows it. |
@@ -108,6 +109,7 @@ the current facts.
 | [`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) | What every portal answered on 2026-12-21, the date of version 1.0.0: counts, publisher update dates, licence tallies, and the two portals that did not answer. |
 | [`RECON-2026-12-27.md`](../07-reference/RECON-2026-12-27.md) | What three publishers of files answered on 2026-12-27 and after: the finance ministry, the energy ministry and the agriculture observatory. |
 | [`RECON-2027-01-01.md`](../07-reference/RECON-2027-01-01.md) | What the sources planned after those three answered on 2027-01-01 and after, beginning with the international publishers. |
+| [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) | How far the recorded outlines of delegations agree with the positions of schools and with the city of Sousse. |
 | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md) | Which geographic sources on Tunisia answer, what they hold, on which terms, and what each robots file says. |
 | [`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) | Which sources answered a network in Tunisia on 2027-01-01, and which answered abroad. |
 | [`WAYS-IN-2027-01-02.md`](../07-reference/WAYS-IN-2027-01-02.md) | Which portals the weekly live run reached since October 2026, and which routes the robots files of the three catalogues leave open. |

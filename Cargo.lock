@@ -2587,11 +2587,14 @@ dependencies = [
  "tn-ckan-client",
  "tn-ckan-server",
  "tn-conformance",
+ "tn-geo",
+ "tn-geo-server",
  "tn-html-crawl",
  "tn-http",
  "tn-ins-client",
  "tn-mcp-common",
  "tn-mcp-remote",
+ "tn-mcp-security",
  "tn-observability",
  "tn-publications",
  "tn-tabular",
@@ -2635,6 +2638,32 @@ dependencies = [
  "thiserror",
  "tn-mcp-common",
  "zip",
+]
+
+[[package]]
+name = "tn-geo-mcp"
+version = "1.9.0"
+dependencies = [
+ "anyhow",
+ "tn-geo-server",
+ "tn-mcp-remote",
+ "tn-observability",
+ "tokio",
+]
+
+[[package]]
+name = "tn-geo-server"
+version = "1.9.0"
+dependencies = [
+ "rmcp",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tn-geo",
+ "tn-http",
+ "tn-mcp-common",
+ "tn-observability",
+ "tokio",
 ]
 
 [[package]]

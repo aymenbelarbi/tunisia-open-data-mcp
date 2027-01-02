@@ -389,6 +389,23 @@ has to get the coordinates first: from you, from a map application, or from a ro
 A point outside Tunisia gets an empty list with a caveat. When the latitude and the longitude look exchanged, the
 caveat says so, and the tool does not exchange them itself (#713).
 
+### The outlines of delegations are simplified, and sectors have none
+
+`find_containing_areas` answers from outlines that the World Bank publishes for illustration
+([ADR-0038](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md)). What follows from it:
+
+- Within 1 km of a border the unit can be the one on the other side. The answer sets `near_border` and
+  lists both.
+- On 2027-01-02 the outlines put 94 % of 6,096 schools in the delegation the ministry of education names, and they
+  disagree with the city of Sousse over some 5 km² south of it. An answer there names both delegations
+  ([the check](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md)).
+- A point at sea, or on an islet the outlines leave out, is in no unit. The answer gives the closest one and
+  marks it `nearest`.
+- No tool says which sector a point is in. Nobody publishes outlines of sectors under open terms.
+- The units are those of the 2024 census. A delegation created later is not in the list until a new
+  edition is recorded ([`geo-data.md`](../06-runbooks/geo-data.md)).
+- Municipalities are not in the list. The ministry publishes their names without the delegations they cover.
+
 ### A single-portal binary still lists every portal in the `portal` argument
 
 `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` serve one

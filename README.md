@@ -20,7 +20,7 @@ Ask an AI assistant about Tunisian government open data, and get answers that na
 
 | | |
 |---|---|
-| **What it is** | Nine small programs called MCP servers. The Model Context Protocol (MCP) is an open standard for giving an assistant tools, and the assistant can be Claude Desktop, Claude Code, Cursor or any other program that speaks it. The assistant starts a server on your computer and calls its tools to read seven public portals, the files that the finance and energy ministries, the Central Bank, the procurement authority, the statistics institute and the agriculture observatory put on their own sites, and what international organisations, partner countries and one citizens' water observatory publish about Tunisia. |
+| **What it is** | Ten small programs called MCP servers. The Model Context Protocol (MCP) is an open standard for giving an assistant tools, and the assistant can be Claude Desktop, Claude Code, Cursor or any other program that speaks it. The assistant starts a server on your computer and calls its tools to read seven public portals, the files that the finance and energy ministries, the Central Bank, the procurement authority, the statistics institute and the agriculture observatory put on their own sites, and what international organisations, partner countries and one citizens' water observatory publish about Tunisia. |
 | **What you get** | Answers that name their source. Every result carries the data, the portal and the exact call it came from, when it was fetched, the terms the source states and any caveats. |
 | **How much data** | When [counted in 2026](#the-portals) the portals held roughly **5,000 datasets** and **78 statistical cubes** (tables of official statistics). |
 | **What it needs** | One program and one entry in the assistant's configuration. No account, no key and no port. |
@@ -34,6 +34,7 @@ Questions you can ask:
 - "What was Tunisia's population each year from 2000 to 2014?"
 - "How large was the state budget deficit in 2025, and what does the 2026 budget plan?"
 - "How much extra virgin olive oil did Spain record from Tunisia in each month of 2024?"
+- "Which delegation is the point 35.83 N, 10.64 E in, and what is its code?"
 - "How much customs duty had come in by the end of December 2025, and how much a year before?"
 
 <!-- release-status:start -->
@@ -177,9 +178,9 @@ Ask in any language. The portals' titles are French and Arabic and their search 
 
 ## Which program to install
 
-There are nine programs. The first five are the servers; between them they list **forty-three tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
+There are ten programs. The first six are the servers; between them they list **forty-eight tools**. The last four each serve one portal with a subset of `tn-opendata-mcp`'s tools.
 
-![Which program reads which portal: tn-opendata-mcp reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site, the monthly report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded, and the water cuts that citizens reported. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
+![Which program reads which portal: tn-opendata-mcp reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior; tn-publications-mcp reads the budget and debt series on the Ministry of Finance's site, the monthly report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded, and the water cuts that citizens reported; tn-geo-mcp answers from tables inside it: the units of the 2024 census and the World Bank's outlines. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)
 
 | Program | Portals it reads | Tools | Install it when |
 |---|---|---|---|
@@ -188,6 +189,7 @@ There are nine programs. The first five are the servers; between them they list 
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
 | `tn-publications-mcp` | The own sites of the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal and the statistics institute; Eurostat and UN Comtrade; an association's water observatory | 8 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, the text of a finance law, the energy deficit, trade and use, or one of the subjects added later. From version 1.5.0; the months and the texts from 1.6.0, energy from 1.7.0; from 1.9.0 also food prices, rain, exchange and interest rates, the external debt, public tenders, foreign trade by product and country, the census of 2024, and the water cuts that citizens reported |
+| `tn-geo-mcp` | None: it carries the units of the 2024 census, by the statistics institute, and the outlines of the delegations, by the World Bank | 5 | you have a place name or a pair of coordinates and want the governorate, delegation or sector, with its code. It needs no connection. In no release yet: [build it](#for-developers) |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |
@@ -252,6 +254,8 @@ You do not call a tool yourself: the assistant picks one from its description. T
 | `read_publication_table` | `tn-publications-mcp` | you want the state's deficit, taxes, spending or debt, the energy balance, wholesale food prices, the rain of a day, or an exchange or interest rate |
 | `get_foreign_trade` | `tn-publications-mcp` | you want what Tunisia sold to a country or bought from it, by product and month, or what that country recorded |
 | `search_public_procurement` | `tn-publications-mcp` | you want a public tender, or how one ended |
+| `find_administrative_areas` | `tn-geo-mcp` | you want the code of a governorate, a delegation or a sector, or what is inside one |
+| `find_containing_areas` | `tn-geo-mcp` | you have coordinates and want the delegation and the governorate |
 
 An assistant that supports MCP Apps also shows the rows `read_tabular_resource` returns as a [table you can sort](docs/04-ops-reference/TABLE-PREVIEW.md). No assistant has been tried with it yet.
 
@@ -264,6 +268,7 @@ Every tool, with its arguments and limits, is in the [tool reference](docs/04-op
 | `tn-environnement-mcp` (4 tools) | `list_environment_inventories`, `read_environment_inventory` |
 | `tn-interieur-mcp` (5 tools) | `search_interior_datasets`, `get_interior_dataset` |
 | `tn-publications-mcp` (8 tools) | `list_publications`, `list_publication_issues`, `read_publication_text` |
+| `tn-geo-mcp` (5 tools) | `list_geographic_layers` |
 
 Each server also has `search` and `fetch`, for clients that can call only those two. Tool names are part of the public interface: a test pins them, and [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md) says what a rename costs.
 
@@ -378,10 +383,10 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Threat model](docs/01-program/THREAT-MODEL.md) | The threats considered. Written 2026-12-19 and awaiting sign-off |
 | | [Personal-data register](docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) and its [addition of 2026-12-28](docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-28.md), [reuse-conditions register](docs/07-reference/reuse-conditions-register.md), [legal questions on geographic data](docs/07-reference/GEO-LEGAL-QUESTIONS.md) | Portal columns that may hold person-level data, surveyed 2026-12-18; what each publisher states about reuse; what waits for a lawyer |
 | **Know a portal and its data** | [Portal matrix](docs/04-ops-reference/PORTAL-MATRIX.md), [endpoint reference](docs/04-ops-reference/ENDPOINT-REFERENCE.md) | Every portal compared, and the endpoints the servers call |
-| | [Server specifications](docs/02-server-specs/) | One per source, MCP-01 to MCP-20 |
+| | [Server specifications](docs/02-server-specs/) | One per source, MCP-01 to MCP-20, and MCP-21 for the geography program |
 | | [Data model](docs/04-ops-reference/DATA-MODEL-REFERENCE.md), [value conventions](docs/07-reference/value-conventions.md), [value states](docs/07-reference/value-states.md) | The shapes results use, and what is done with numbers, nulls and dates |
 | | [Glossary](docs/07-reference/glossary.md), [gazetteer](docs/07-reference/gazetteer.md), [crosswalk](docs/07-reference/crosswalk.md), [fold rules](docs/07-reference/fold-rules.md) | The words results use, the governorate codes, how two institutions' terms relate, how names are compared |
-| | Portal evidence: [RECON-2026-08](docs/07-reference/RECON-2026-08.md), [REVERIFY-2026-08-17](docs/07-reference/REVERIFY-2026-08-17.md), [REVERIFY-2026-12-11](docs/07-reference/REVERIFY-2026-12-11.md), [REVERIFY-2026-12-21](docs/07-reference/REVERIFY-2026-12-21.md), [RECON-2026-12-27](docs/07-reference/RECON-2026-12-27.md), [RECON-2027-01-01](docs/07-reference/RECON-2027-01-01.md), [REVERIFY-2027-01-01](docs/07-reference/REVERIFY-2027-01-01.md), [WAYS-IN-2027-01-02](docs/07-reference/WAYS-IN-2027-01-02.md), [GEO-RECON-2027-01](docs/07-reference/GEO-RECON-2027-01.md) | The dated measurements behind every portal fact, which sites answer only inside Tunisia, and the geographic sources that are open to everyone |
+| | Portal evidence: [RECON-2026-08](docs/07-reference/RECON-2026-08.md), [REVERIFY-2026-08-17](docs/07-reference/REVERIFY-2026-08-17.md), [REVERIFY-2026-12-11](docs/07-reference/REVERIFY-2026-12-11.md), [REVERIFY-2026-12-21](docs/07-reference/REVERIFY-2026-12-21.md), [RECON-2026-12-27](docs/07-reference/RECON-2026-12-27.md), [RECON-2027-01-01](docs/07-reference/RECON-2027-01-01.md), [REVERIFY-2027-01-01](docs/07-reference/REVERIFY-2027-01-01.md), [WAYS-IN-2027-01-02](docs/07-reference/WAYS-IN-2027-01-02.md), [GEO-RECON-2027-01](docs/07-reference/GEO-RECON-2027-01.md), [GEO-BOUNDARY-CHECK-2027-01-02](docs/07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) | The dated measurements behind every portal fact, which sites answer only inside Tunisia, the geographic sources that are open to everyone, and how far the outlines of delegations agree with two Tunisian bodies |
 | | Client evidence: [client verification](docs/07-reference/CLIENT-VERIFICATION.md), [questions to an assistant](docs/07-reference/ASSISTANT-QUESTIONS.md), [SDK client runs](docs/07-reference/SECOND-CLIENT-RUN.md), [official conformance run](docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md), [specification comparison](docs/07-reference/SPECIFICATION-COMPARISON.md), [hosted client credentials](docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md) | What MCP clients were seen to do with the servers, and on which day; the servers read against the specification's text |
 | **Understand how it is built** | [Architecture](docs/01-program/ARCHITECTURE.md) | What every server has in common and what varies by portal |
 | | [Transports](docs/01-program/TRANSPORTS.md) | How a server gets on a wire: stdio and HTTP |
@@ -407,11 +412,11 @@ cargo test --workspace --locked    # the tests; none contacts a portal (live sui
 ./scripts/ci-local.sh              # the gate: every step the CI workflows run
 ```
 
-The code is 13 library crates in `crates/`, 9 binaries in `servers/` and the conformance suite in `tests/conformance/`. The tests read recorded answers; [`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md) records when each portal was last probed live. A change merges only when the gate passes every step on the exact commit, and each commit names the issue it serves: [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate. Report a defect or ask for a change in the [issue tracker](../../issues).
+The code is 14 library crates in `crates/`, 10 binaries in `servers/` and the conformance suite in `tests/conformance/`. The tests read recorded answers; [`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md) records when each portal was last probed live. A change merges only when the gate passes every step on the exact commit, and each commit names the issue it serves: [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate. Report a defect or ask for a change in the [issue tracker](../../issues).
 
 ## Licence
 
-The code is Apache-2.0: see [`LICENSE`](LICENSE).
+The code is Apache-2.0: see [`LICENSE`](LICENSE). Some programs hold recorded data of a publisher; [`DATA-NOTICES.txt`](DATA-NOTICES.txt) names each set, its terms and what was changed.
 
 The data belongs to the agencies that publish it. Each source states its own terms, and this software makes no claim about what any of them permits. This section lists what each publisher states, read from the recorded fixtures on 2026-12-19. The licence identifiers each catalogue reported live on 2026-12-21 are tallied in [`REVERIFY-2026-12-21.md`](docs/07-reference/REVERIFY-2026-12-21.md#6-licence-identifiers-the-catalogues-state). It is not legal advice and no qualified lawyer has reviewed it.
 
@@ -432,6 +437,7 @@ The data belongs to the agencies that publish it. Each source states its own ter
 | `eurostat` | `cc-by-4.0`, unless stated otherwise | Eurostat's copyright notice | 2027-01-01 | [terms](https://ec.europa.eu/eurostat/help/copyright-notice) |
 | `comtrade` | none: internal use, and no passing on without permission | UN Comtrade's policy on the use of its data | 2027-01-01 | [terms](https://uncomtrade.org/docs/policy-on-comtrade-data-use/) |
 | `watchwater` | not stated: none was found on the pages read | the observatory's site | 2027-01-01 | none |
+| `worldbank-boundaries` | `cc-by-4.0` | the World Bank's catalogue entry of the boundaries | 2027-01-01 | [dataset page](https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries) |
 | `hdx` | `cc-by-igo` on a sample record; one per dataset, `cc-by` on 83 of the 161 | `fixtures/ckan/hdx/` | 2027-01-01 | [terms of service](https://docs.humdata.org/about/hdx-terms-of-service) |
 
 One sample record per CKAN portal was checked, so the spread of licences across a portal's datasets is not established. The tools return what each source states, in `source.terms`: the record's own licence on the five CKAN portals, the footer's licence title and link for Interior, `stated: false` for Environment (its footer is a copyright notice naming no licence) and a `null` licence for INS, the two ministries, the agriculture observatory, the Central Bank, the procurement portal and the water observatory. The [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records where and when each was read; every entry in it is still unreviewed. 

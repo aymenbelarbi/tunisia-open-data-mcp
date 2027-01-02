@@ -164,6 +164,16 @@ direction `from_tunisia`. The answer gives twelve lines, each with a quantity in
 in euros, and says that this is Spain's record and not Tunisia's. It works from any country. The
 statistics institute's own record, `ins/trade`, answers only inside Tunisia.
 
+### Administrative map (`tn-geo-mcp`)
+
+> Which delegation is the point 35.83 N, 10.64 E in, and what is its official code?
+
+The assistant calls `find_containing_areas` once. The answer names the delegation and its governorate
+with the codes of the statistics institute, and says that the outlines are the World Bank's and not
+the legal limits. Near a border it names the units on both sides.
+
+It works without a network. It does not turn an address into a point.
+
 ## What every answer carries
 
 Every result is wrapped in the same envelope: the data, where it came from, when it was

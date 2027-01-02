@@ -16,7 +16,9 @@
 # No tool is nominated as strategic: that nomination is the Product Owner's.
 describe_ins_cube domain
 fetch platform
+find_administrative_areas domain
 find_agricultural_cooperatives domain
+find_containing_areas domain
 find_crop_production_data domain
 find_cultural_events domain
 find_cultural_sites domain
@@ -32,6 +34,7 @@ get_interior_dataset domain
 get_resource_schema platform
 list_climate_stations domain
 list_environment_inventories domain
+list_geographic_layers domain
 list_ins_cubes domain
 list_organizations platform
 list_portals platform

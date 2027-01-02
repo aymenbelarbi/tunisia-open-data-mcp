@@ -28,12 +28,16 @@ const CANARY: &str = "CANARY-7f3a91-zebra-quartz";
 const PAGE: &str = "docs/04-ops-reference/DATA-HANDLING.md";
 
 async fn connect() -> RunningService<RoleClient, ()> {
-    let (server_io, client_io) = tokio::io::duplex(16 * 1024);
-    let server = CkanMcpServer::with_metrics(
+    connect_to(CkanMcpServer::with_metrics(
         "tn-opendata-mcp",
         Arc::new(PortalRegistry::connect(&[]).await),
         Arc::new(Metrics::new()),
-    );
+    ))
+    .await
+}
+
+async fn connect_to(server: impl rmcp::ServerHandler) -> RunningService<RoleClient, ()> {
+    let (server_io, client_io) = tokio::io::duplex(16 * 1024);
     tokio::spawn(async move {
         if let Ok(running) = server.serve(server_io).await {
             let _ = running.waiting().await;
@@ -220,42 +224,48 @@ async fn a_coordinate_reaches_no_line_of_the_log() {
     const ACCEPTED: (f64, f64) = (36.718_293, 10.182_934);
     const REFUSED: f64 = 136.718_293;
     let (tools, log) = logged_at(tracing::Level::DEBUG, async {
-        let client = connect().await;
         let mut tools = BTreeSet::new();
-        for tool in client.list_all_tools().await.expect("the tool list") {
-            let properties = tool.input_schema.get("properties").cloned();
-            let names: Vec<String> = properties
-                .as_ref()
-                .and_then(serde_json::Value::as_object)
-                .map(|p| p.keys().cloned().collect())
-                .unwrap_or_default();
-            let named = |part: &str| names.iter().find(|name| name.contains(part)).cloned();
-            let (Some(latitude), Some(longitude)) = (named("latitude"), named("longitude")) else {
-                continue;
-            };
-            for (first, second, quoted) in [
-                (ACCEPTED.0.into(), ACCEPTED.1.into(), None),
-                (REFUSED.into(), ACCEPTED.1.into(), Some("136.718293")),
-                ("36,718293".into(), ACCEPTED.1.into(), Some("36,718293")),
-                (ACCEPTED.0.into(), serde_json::Value::Null, None),
-            ] {
-                let mut arguments = serde_json::Map::new();
-                arguments.insert(latitude.clone(), first);
-                arguments.insert(longitude.clone(), second);
-                let request =
-                    CallToolRequestParams::new(tool.name.clone()).with_arguments(arguments);
-                let said = format!("{:?}", client.call_tool(request).await);
-                if let Some(value) = quoted {
-                    assert!(said.contains(value), "{}: {said}", tool.name);
+        for client in [
+            connect().await,
+            connect_to(tn_geo_server::GeoMcpServer::new()).await,
+        ] {
+            for tool in client.list_all_tools().await.expect("the tool list") {
+                let properties = tool.input_schema.get("properties").cloned();
+                let names: Vec<String> = properties
+                    .as_ref()
+                    .and_then(serde_json::Value::as_object)
+                    .map(|p| p.keys().cloned().collect())
+                    .unwrap_or_default();
+                let named = |part: &str| names.iter().find(|name| name.contains(part)).cloned();
+                let (Some(latitude), Some(longitude)) = (named("latitude"), named("longitude"))
+                else {
+                    continue;
+                };
+                for (first, second, quoted) in [
+                    (ACCEPTED.0.into(), ACCEPTED.1.into(), None),
+                    (REFUSED.into(), ACCEPTED.1.into(), Some("136.718293")),
+                    ("36,718293".into(), ACCEPTED.1.into(), Some("36,718293")),
+                    (ACCEPTED.0.into(), serde_json::Value::Null, None),
+                ] {
+                    let mut arguments = serde_json::Map::new();
+                    arguments.insert(latitude.clone(), first);
+                    arguments.insert(longitude.clone(), second);
+                    let request =
+                        CallToolRequestParams::new(tool.name.clone()).with_arguments(arguments);
+                    let said = format!("{:?}", client.call_tool(request).await);
+                    if let Some(value) = quoted {
+                        assert!(said.contains(value), "{}: {said}", tool.name);
+                    }
                 }
+                tools.insert(tool.name.to_string());
             }
-            tools.insert(tool.name.to_string());
+            client.cancel().await.ok();
         }
-        client.cancel().await.ok();
         tools
     })
     .await;
-    assert!(tools.len() >= 3, "only {tools:?} take a point");
+    assert!(tools.len() >= 4, "only {tools:?} take a point");
+    assert!(tools.contains("find_containing_areas"), "{tools:?}");
     assert!(log.contains("tool call failed"), "nothing was refused");
     let holding: Vec<&str> = log
         .lines()

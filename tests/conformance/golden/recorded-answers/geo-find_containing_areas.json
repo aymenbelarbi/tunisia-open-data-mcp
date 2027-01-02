@@ -1,0 +1,153 @@
+{
+  "is_error": false,
+  "request": {
+    "arguments": {
+      "latitude": 36.8008,
+      "longitude": 10.1865
+    },
+    "tool": "find_containing_areas"
+  },
+  "result": {
+    "data": {
+      "delegations": [
+        {
+          "border_distance_km": 0.54,
+          "code": "1153",
+          "governorate": {
+            "code": "11",
+            "name_ar": "تونس",
+            "name_fr": "Tunis"
+          },
+          "name_ar": "باب البحر",
+          "name_fr": "Bab el bhar",
+          "relation": "inside",
+          "source_id": "worldbank-boundaries"
+        },
+        {
+          "border_distance_km": 0.92,
+          "code": "1152",
+          "governorate": {
+            "code": "11",
+            "name_ar": "تونس",
+            "name_fr": "Tunis"
+          },
+          "name_ar": "المدينة",
+          "name_fr": "La medina",
+          "relation": "beside",
+          "source_id": "worldbank-boundaries"
+        },
+        {
+          "border_distance_km": 0.88,
+          "code": "1167",
+          "governorate": {
+            "code": "11",
+            "name_ar": "تونس",
+            "name_fr": "Tunis"
+          },
+          "name_ar": "سيدي البشير",
+          "name_fr": "Sidi el bechir",
+          "relation": "beside",
+          "source_id": "worldbank-boundaries"
+        }
+      ],
+      "governorates": [
+        {
+          "code": "11",
+          "name_ar": "تونس",
+          "name_fr": "Tunis",
+          "relation": "inside",
+          "source_id": "worldbank-boundaries"
+        }
+      ],
+      "near_border": true,
+      "notes": [
+        "According to the World Bank's outlines, which are simplified and for illustration. They are not the legal limits.",
+        "The point is within 1 km of a border of these outlines, so it can be on either side."
+      ],
+      "sources": [
+        {
+          "attribution": "World Bank, World Bank Global Administrative Divisions, second level (ADM2), Tunisia, CC BY 4.0, adapted",
+          "authority": "derived",
+          "edition": "service data of 2026-08-28; 279 delegations, the list of the 2024 census",
+          "id": "worldbank-boundaries",
+          "publisher": "World Bank",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0, stated at https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries and read 2027-01-01. The service adds: \"National borders and administrative boundaries are for illustrative purposes only and do not reflect a policy or legal position regarding Non-Determined Legal Status Areas on the part of the World Bank Group.\"",
+          "title": "World Bank Global Administrative Divisions, second level (ADM2), Tunisia",
+          "url": "https://services.arcgis.com/iQ1dY19aHwbSDYIF/arcgis/rest/services/World_Bank_Global_Administrative_Divisions/FeatureServer/3/query"
+        },
+        {
+          "attribution": "Institut National de la Statistique, RGPH 2024 (general census of population and housing, 2024)",
+          "authority": "official",
+          "edition": "RGPH 2024 (general census of population and housing, 2024)",
+          "id": "ins",
+          "publisher": "Institut National de la Statistique",
+          "retrieved_at": "NOW",
+          "terms": "Reuse allowed, commercial or not, when the producer, the source and the date of the last update are named, stated at https://www.ins.tn/conditions-utilisation and read 2026-12-19",
+          "title": "Population par secteur, âge et sexe (workbook of the census results)",
+          "url": "https://www.ins.tn/sites/default/files-ftp3/files/2025-05/Population_Secteur_Age_Sexe_Dynamique.xlsx"
+        }
+      ]
+    },
+    "field_classes": [
+      {
+        "class": "calculated",
+        "path": "near_border"
+      },
+      {
+        "class": "calculated",
+        "path": "governorates[]"
+      },
+      {
+        "class": "calculated",
+        "path": "delegations[].relation"
+      },
+      {
+        "class": "calculated",
+        "path": "delegations[].border_distance_km"
+      },
+      {
+        "class": "merged",
+        "path": "delegations[].code"
+      },
+      {
+        "class": "merged",
+        "path": "delegations[].name_fr"
+      },
+      {
+        "class": "merged",
+        "path": "delegations[].name_ar"
+      },
+      {
+        "class": "merged",
+        "path": "delegations[].governorate"
+      }
+    ],
+    "source": {
+      "portal": "worldbank-boundaries",
+      "retrieved_at": "NOW",
+      "terms": {
+        "derived": true,
+        "licence": {
+          "id": "cc-by-4.0",
+          "stated": true,
+          "title": "Creative Commons Attribution 4.0",
+          "url": "https://creativecommons.org/licenses/by/4.0/"
+        },
+        "period_end": null,
+        "period_start": null,
+        "producer": "World Bank",
+        "publisher_kind": "international_body",
+        "source_updated_at": null,
+        "terms_ref": "worldbank-boundaries",
+        "terms_refs": [
+          "ins",
+          "worldbank-boundaries"
+        ],
+        "terms_review_status": "unreviewed",
+        "update_frequency": null
+      },
+      "url": "https://services.arcgis.com/iQ1dY19aHwbSDYIF/arcgis/rest/services/World_Bank_Global_Administrative_Divisions/FeatureServer/3/query"
+    }
+  }
+}

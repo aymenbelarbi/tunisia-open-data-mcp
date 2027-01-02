@@ -27,7 +27,7 @@ FROM scratch
 
 ARG TARGETARCH
 
-# The only non-binary content besides LICENSE. Path chosen because it is the first
+# The only non-binary content besides the licence and the notices. Path chosen because it is the first
 # location rustls-native-certs / openssl-probe look at on Linux.
 COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
@@ -47,7 +47,9 @@ COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certifica
 # narrower than it looks — it is the same set, without the transcription.
 COPY oci/${TARGETARCH}/ /
 
-COPY LICENSE /LICENSE
+# The licence of the code, and the notices for the third-party script and the publishers' data
+# inside the programs.
+COPY LICENSE DATA-NOTICES.txt crates/tn-ckan-server/widget/THIRD-PARTY-NOTICES.txt /
 
 # No root. The image has no package manager, no user database and nothing to
 # escalate to, but a numeric UID still means a container escape lands as nobody.

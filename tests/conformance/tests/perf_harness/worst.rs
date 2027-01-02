@@ -182,6 +182,18 @@ pub(crate) const CASES: &[Case] = &[
         call: "generic search over the server's own list",
         edge: false,
     },
+    Case {
+        id: "tool-find_administrative_areas",
+        tool: "find_administrative_areas",
+        call: "the longest page of sectors that one page may hold",
+        edge: false,
+    },
+    Case {
+        id: "tool-find_containing_areas",
+        tool: "find_containing_areas",
+        call: "a point in the capital, against every outline",
+        edge: false,
+    },
 ];
 
 pub(crate) fn xlsx(rows: usize, columns: usize) -> Vec<u8> {
@@ -451,6 +463,16 @@ fn server_case(case: &str) -> (Family, Step) {
         "tool-search-environment" => (Family::Environment, "search", json!({"query": "ANGED"})),
         "tool-search-interior" => (Family::Interior, "search", json!({"query": "eau"})),
         "tool-search-publications" => (Family::Publications, "search", json!({"query": "dette"})),
+        "tool-find_administrative_areas" => (
+            Family::Geography,
+            "find_administrative_areas",
+            json!({"level": "sector", "limit": 200}),
+        ),
+        "tool-find_containing_areas" => (
+            Family::Geography,
+            "find_containing_areas",
+            json!({"latitude": 36.8, "longitude": 10.18}),
+        ),
         "tool-read_publication_table" => (
             Family::Publications,
             "read_publication_table",

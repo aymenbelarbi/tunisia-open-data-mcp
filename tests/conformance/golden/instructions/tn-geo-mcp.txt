@@ -1,0 +1,13 @@
+The geography of Tunisia: its governorates, delegations and sectors by name or code, and the unit a point is in.
+
+`find_administrative_areas` turns a name into the statistics institute's code, and lists what is inside a governorate or a delegation. Names are in French and Arabic: translate an English one first. Codes are two digits for a governorate, four for a delegation and six for a sector, and begin with the code of the unit above. ISO 3166-2 numbers the governorates differently: the digits of `TN-61`, Sfax, are those of Gafsa in the institute's list. Many sectors share a name; when `ambiguous` is true, ask which is meant.
+
+`find_containing_areas` takes a latitude and a longitude. Within 1 km of a border it lists the units on both sides: name them all.
+
+`list_geographic_layers` says what this server holds, from whom and of what date.
+
+Each record names its source in `source_id`, and `sources` gives the publisher, the edition and the line to cite. `official` means that a Tunisian public body publishes it; `derived` that somebody else made it from other data. The outlines are `derived`: say that they are the World Bank's.
+
+This server does not turn an address into a point, does not plan a route and knows nothing of land parcels or their owners. Give any count of units with its edition.
+
+Current view only: the tables are those of the edition each answer names. They hold no earlier version, and there are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.

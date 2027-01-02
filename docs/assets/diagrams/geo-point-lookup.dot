@@ -1,0 +1,28 @@
+// title: How a point gets its delegation
+// alt: A flowchart. The assistant calls find_containing_areas with a latitude and a longitude. The program checks that the point is in Tunisia's extent and refuses it with a reason if not. It then tests the point against the recorded outlines, measures the distance to the borders, and adds the names and codes of the census. The answer lists the delegations and governorates, says what each is to the point, and names both sources. No request leaves the program.
+digraph geo_point_lookup {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.45;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>latitude,<BR/>longitude</small>>];
+  subgraph cluster_p {
+    label=<<B>tn-geo-mcp</B> <small>(no request leaves it)</small>>;
+    c [kind=decision label=<In the extent<BR/>of Tunisia?>];
+    o [kind=step label=<<B>Test the outlines</B><BR/><small>inside, on the border,<BR/>or within 1 km</small>>];
+    n [kind=step label=<<B>Add names</B><BR/><small>codes of the census</small>>];
+    w [kind=store label=<<B>delegations.tsv</B><BR/><small>World Bank</small>>];
+    i [kind=store label=<<B>divisions.tsv</B><BR/><small>statistics institute</small>>];
+  }
+  s [kind=stop label=<<B>Refused</B><BR/><small>says what is wrong,<BR/>not where</small>>];
+  r [kind=ok label=<<B>Answer</B><BR/><small>every unit concerned,<BR/>both sources</small>>];
+
+  a -> c;
+  c -> o [label="yes"];
+  c -> s [label="no" kind=no];
+  o -> n;
+  n -> r;
+  w -> o [kind=back];
+  i -> n [kind=back];
+}

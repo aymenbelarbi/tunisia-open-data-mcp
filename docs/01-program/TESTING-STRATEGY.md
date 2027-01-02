@@ -80,7 +80,7 @@ measurements: the defect was in the values, not in the schema.
 | Result schemas | every tool a server serves has a structured result checked against the `outputSchema` the same connection lists (#457, #532), with one validator, `tests/conformance/src/json_schema.rs`. `every_served_tool_has_a_structured_result_checked_against_its_schema` fails when a served tool has no such check | `tests/conformance/tests/perf_harness/output_schema.rs` for the tools the recorded fixtures can answer, `output_schema_rest.rs` beside it for the rest, against answers written for the test. `read_tabular_resource`, `read_pdf_resource` and `fetch` of a resource download only from a portal's own host, so they are checked in `crates/tn-ckan-server/src/server/output_schema.rs` |
 | Retry and backoff, cache refresh | a slow or failing portal | `tn-http`, `tn-cache` |
 | Portal smoke tests, known prefix and endpoint quirks | what a portal does | the `*_live.rs` suites and the regression tests |
-| The contract record, for all nine programs (#201) | what a client or a model reads | [below](#the-contract-record) |
+| The contract record, for all ten programs (#201) | what a client or a model reads | [below](#the-contract-record) |
 | The release comparison (#202) | a removal or a deprecation has its changelog entry. No earlier release is reported as SKIPPED, not as a pass | `tests/conformance/tests/contract_change.rs` drives `scripts/check-contract-change.sh` on a throwaway repository, as `release_tag.rs` drives the tag check. The comparison is `tests/conformance/src/contract.rs` |
 | Documentation guards | the prose agrees with the tree: counts, source paths, status blocks, the archive README, the figures that closed decisions. They normalise whitespace before matching and generate every spelling of a banned number | `documented_counts.rs`, `archive_readme.rs`, `derived_docs.rs`, `decisions_live.rs` |
 | Protocol abuse over a real socket | invalid JSON, a batch, an unknown method, a disagreeing `MCP-Protocol-Version`, an unsupported HTTP method, an oversize header and a call before `initialize` each get a 4xx or a JSON-RPC error with no path, panic text or stack, and a valid call still succeeds afterwards. **Re-run them after every rmcp upgrade**: a failure is a change in the SDK to be judged | `crates/tn-mcp-remote/tests/protocol_abuse.rs` |
@@ -99,6 +99,7 @@ measurements: the defect was in the values, not in the schema.
 | `instructions/<binary>.txt` | the whole `instructions` string |
 | `tool-surface.txt`, `single-portal-surface.txt` | the names |
 | `recorded-answers/<family>-<tool>.json` | one complete result per tool family, for a fixed request answered from recorded bytes |
+| `open-world.txt`, `request-ceilings.txt` | whether each tool asks a publisher, and the most requests one call makes. A test refuses a pair that contradicts itself |
 
 The tests are `the_tool_schemas_match_the_golden_record` and `the_server_instructions_match_the_golden_record` in
 `protocol.rs`, and the `the_recorded_*_answer_is_pinned` tests in `recorded_answers.rs`. All run offline.
@@ -159,6 +160,23 @@ A milestone closes when its gate holds:
 | M8, the yearly budget series | every cell of the six workbooks equals the second reader's |
 | M9 to M11, the PDF reports, energy, rainfall and prices | the three tests of #556 pass, or the publication is served as page text; the fuzz targets run clean |
 | Every release | the local gate, the live suite, the documents, and one question answered in a real assistant |
+
+### Geographic data
+
+For [`tn-geo-mcp`](../02-server-specs/MCP-21-geography-21.md). A unit that is wrong by one border reads like a right
+one, so the recorded tables are checked against sources that did not make them:
+
+- **The list of units against the census workbook.** The recording program refuses a workbook whose counts, codes or
+  populations do not add up, and a test pins the counts.
+- **The outlines against two other publishers.** `crates/tn-geo/examples/compare_areas.rs` places the Ministry of
+  Education's schools in them, and compares them with the city of Sousse's own map.
+  [The report](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) gives the agreement by distance from a border.
+- **The side of a border by a second method.** A test asks both methods about 100,000 places and accepts no difference.
+- **Distances against reference values** from a published geodesic library, kept in the test.
+- **The terms of the data.** `tests/conformance/tests/data_notices.rs` fails when a table inside a program is missing
+  from `DATA-NOTICES.txt`.
+
+[`geo-data.md`](../06-runbooks/geo-data.md) says which of these to run when a table is refreshed.
 
 ## CI policy
 

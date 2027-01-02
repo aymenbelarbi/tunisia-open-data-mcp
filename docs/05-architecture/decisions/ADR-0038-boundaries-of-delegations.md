@@ -27,7 +27,7 @@ towns.
 
 | Set | What it has | Taken |
 |---|---|---|
-| A. World Bank Global Administrative Divisions | 279 delegations and 24 governorates, 38,728 corners, unit list of 2020, CC BY 4.0 | **yes** |
+| A. World Bank Global Administrative Divisions | 279 delegations and 24 governorates, 38,728 corners, service data of 2026-08-28, CC BY 4.0 | **yes** |
 | B. FAO Global Administrative Unit Layers 2025 | the same 279, 144,462 corners, CC BY 4.0 with a reservation for data of third parties | no: the reservation applies to Tunisia |
 | C. OpenStreetMap | 264 delegations at most, edited by anyone, ODbL | no: older list, and its share-alike clause is a question for a lawyer |
 | D. Official catalogue files | governorates, in four files that differ | no for answers; used as a comparison |
@@ -37,8 +37,8 @@ towns.
 
 | Level | Set | Edition stated |
 |---|---|---|
-| Governorate | A, joined from its delegations | "unit list of 2020" |
-| Delegation | A | "unit list of 2020" |
+| Governorate | A, joined from its delegations | as for the delegation |
+| Delegation | A | "service data of 2026-08-28; 279 delegations, the list of the 2024 census" |
 | Sector | none | |
 | Municipality | none | |
 
@@ -50,8 +50,8 @@ towns.
 4. **No outline is returned.** The tool gives codes, names and distances to the border.
 5. **Terms shown:** "World Bank Global Administrative Divisions, CC BY 4.0", with the note of the publisher that the
    boundaries are for illustration and do not express an opinion on any territory.
-6. **The set is the edition of 2020,** and so is the census list: no delegation of the census lacks an outline. If a later
-   decree creates one, answers in that governorate name it as not drawn.
+6. **The set draws the 279 delegations of the census of 2024,** so none of them lacks an outline. If a later decree
+   creates one, answers in that governorate name it as not drawn.
 
 **What stays open.** The World Bank does not say where its Tunisian outlines come from. Their unit codes equal those of
 another international set whose terms limit the use. Whether the licence the World Bank gives holds for Tunisia is a

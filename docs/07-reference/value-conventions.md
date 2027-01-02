@@ -135,7 +135,8 @@ Units and currency are returned as published. No value is converted, scaled or r
 These fields are declared `transformed` in `field_classes`.
 
 The Arabic sibling fields (`title_ar`, `notes_ar`) are returned as published, each with a label of its script
-(`title_ar_script`, `notes_ar_script`) computed from the letters of the text. The interior server does the same for `title_ar`.
+(`title_ar_script`, `notes_ar_script`) computed from the letters of the text. The interior server does the same for `title_ar`. The geography program gives
+`name_ar` without a label: its names are a table inside the program, and a test checks that each is in Arabic script.
 
 | Label | The text has |
 |---|---|
@@ -172,11 +173,14 @@ tenants and billing is missing.
 |---|---|
 | `describe_ins_cube` | `ins catalogue` |
 | `fetch` on `tn-environnement-mcp` | `documents` |
+| `fetch` on `tn-geo-mcp` | `documents` |
 | `fetch` on `tn-ins-mcp` | `documents` |
 | `fetch` on `tn-interieur-mcp` | `documents` |
 | `fetch` on `tn-opendata-mcp` | `documents` |
 | `fetch` on `tn-publications-mcp` | `documents` |
+| `find_administrative_areas` | `administrative areas` |
 | `find_agricultural_cooperatives` | `catalogue records` |
+| `find_containing_areas` | `administrative areas` |
 | `find_crop_production_data` | `catalogue records` |
 | `find_cultural_events` | `places and lines` |
 | `find_cultural_sites` | `places and lines` |
@@ -192,6 +196,7 @@ tenants and billing is missing.
 | `get_resource_schema` | `catalogue records` |
 | `list_climate_stations` | `climate readings` |
 | `list_environment_inventories` | `crawled pages` |
+| `list_geographic_layers` | `administrative areas` |
 | `list_ins_cubes` | `ins catalogue` |
 | `list_organizations` | `catalogue records` |
 | `list_portals` | `catalogue records` |
@@ -205,6 +210,7 @@ tenants and billing is missing.
 | `read_publication_text` | `pdf text` |
 | `read_tabular_resource` | `spreadsheet tables` |
 | `search` on `tn-environnement-mcp` | `documents` |
+| `search` on `tn-geo-mcp` | `documents` |
 | `search` on `tn-ins-mcp` | `documents` |
 | `search` on `tn-interieur-mcp` | `documents` |
 | `search` on `tn-opendata-mcp` | `documents` |
@@ -378,6 +384,19 @@ A row whose date is not one of those shapes is counted in `unreadable_dates`, le
 | Precision and rounding | `distance_km` is the length of the shortest path on the WGS 84 ellipsoid, rounded to 0.01 km, the only number this product rounds. A coordinate is returned as read. | implemented | `crates/tn-geo/src/distance.rs#metres`, `crates/tn-geo/src/distance.rs#published_km` | `crates/tn-geo/src/distance.rs#distances_across_tunisia_are_the_geodesic`, `crates/tn-ckan-server/src/places.rs#a_distance_is_rounded_to_hundredths_of_a_kilometre` |
 | Dates and periods | None: these listings carry no date except `map_validated_at`, the day the pinned map was last checked against the portal. | implemented | `crates/tn-ckan-server/src/resource_map.rs#MappedResource` | `crates/tn-ckan-server/src/places.rs#an_answer_says_when_its_map_was_last_checked` |
 | Unit and scale | Distances are kilometres, in and out. The taxi description is free text and is not split into origin, destination or fare. | implemented | `crates/tn-geo/src/distance.rs#published_km` | `crates/tn-geo/src/distance.rs#a_published_distance_has_two_decimals` |
+
+### `administrative areas`
+
+`find_administrative_areas`, `find_containing_areas`, `list_geographic_layers`. The unit list of the 2024 census and the World Bank's outlines of delegations, both recorded inside the program ([ADR-0032](../05-architecture/decisions/ADR-0032-recorded-geographic-data.md)).
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A code is text and never a number: two, four or six digits, each beginning with the code of the unit above. `iso_code` is a different code and its digits differ. | implemented | `crates/tn-geo/src/divisions.rs#Division`, `crates/tn-geo-server/src/areas.rs#AdministrativeArea` | `crates/tn-geo-server/src/areas.rs#an_iso_code_finds_its_governorate_and_not_the_one_with_those_digits` |
+| Null and empty | No match is an empty list with a note, never an error. `created`, `census_name_fr`, `iso_code` and `district` are absent when they do not apply. A point in no delegation gets the closest one marked `nearest`, and not as `inside`. | implemented | `crates/tn-geo-server/src/areas.rs#find`, `crates/tn-geo-server/src/containing.rs#answer` | `crates/tn-geo-server/src/containing.rs#a_point_at_sea_gets_the_nearest_unit_and_is_not_put_in_it` |
+| Decimal and thousands | A latitude and a longitude are JSON numbers in decimal degrees. A text is refused. | implemented | `crates/tn-geo-server/src/containing.rs#ContainingArgs` | `tests/conformance/tests/log_content.rs#a_coordinate_reaches_no_line_of_the_log` |
+| Precision and rounding | `border_distance_km` is rounded to 0.01 km. It measures to an outline that is simplified, so it is not the distance to the legal limit. | implemented | `crates/tn-geo/src/distance.rs#published_km`, `crates/tn-geo/src/area.rs#metres_to_border` | `crates/tn-geo/src/distance.rs#a_published_distance_has_two_decimals` |
+| Dates and periods | `edition` names the unit list an answer is from. `created.signed_on` is the day a decree was signed. Each source states the day it was read. | implemented | `crates/tn-geo/src/divisions.rs#EDITION`, `crates/tn-geo-server/src/sources.rs#SourceRecord` | `crates/tn-geo-server/src/containing.rs#every_answer_says_whose_outlines_these_are` |
+| Unit and scale | Distances are kilometres. Positions are degrees on WGS 84. | implemented | `crates/tn-geo/src/distance.rs#published_km` | `crates/tn-geo/src/distance.rs#a_published_distance_has_two_decimals` |
 
 ### `catalogue records`
 

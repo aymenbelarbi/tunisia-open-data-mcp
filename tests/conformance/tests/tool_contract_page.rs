@@ -622,7 +622,7 @@ fn the_per_server_argument_columns_follow_the_golden_schemas() {
         }
     }
     // A tool whose per-server row was deleted would otherwise go unchecked (#239). `search`
-    // and `fetch` are described once, for all five servers, and their argument cells are
+    // and `fetch` are described once, for all six servers, and their argument cells are
     // derived from the schemas in the first table.
     for tool in &all {
         if tool.name != "search"
@@ -803,7 +803,7 @@ fn the_current_view_only_limit_is_stated_to_users_and_clients() {
         );
         seen += 1;
     }
-    assert_eq!(seen, 9, "one instructions golden per binary");
+    assert_eq!(seen, 10, "one instructions golden per binary");
     for (path, needle) in [
         ("README.md", "as-known-at"),
         (PAGE, "They keep no history"),

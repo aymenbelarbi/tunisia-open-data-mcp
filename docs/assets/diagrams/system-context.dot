@@ -9,7 +9,7 @@ digraph system_context {
   pe [kind=actor label=<<B>A person</B><BR/><small>asks a question</small>>];
   as [kind=actor label=<<B>AI assistant</B><BR/><small>Claude, Cursor or another MCP<BR/>client</small>>];
   au [kind=portal label=<<B>Authorization server</B><BR/><small>OAuth mode only</small>>];
-  fa [kind=program label=<<B>Tunisia Open Data MCP</B><BR/><small>nine programs, read only, no<BR/>account, no stored answer</small>>];
+  fa [kind=program label=<<B>Tunisia Open Data MCP</B><BR/><small>ten programs, read only, no<BR/>account, no stored answer</small>>];
   po [kind=portal label=<<B>Open-data portals</B><BR/><small>CKAN, INS statistics,<BR/>interior, environment</small>>];
   pu [kind=portal label=<<B>Publishers of files</B><BR/><small>ministries, Central Bank,<BR/>procurement</small>>];
   in [kind=portal label=<<B>International sources</B><BR/><small>HDX, Eurostat, UN Comtrade</small>>];

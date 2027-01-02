@@ -101,13 +101,16 @@ dimensions are taken from the cube, and any other that a caller names in `filter
 
 ## Domain models, as built
 
-As of 2027-01-01. Every model comes inside a [`ResultEnvelope<T>`](#every-result-carries-an-envelope), except
+As of 2027-01-02. Every model comes inside a [`ResultEnvelope<T>`](#every-result-carries-an-envelope), except
 the documents of the generic `search` and `fetch`.
 
 | Model | Type, and where it lives | Tools returning it |
 |---|---|---|
 | A placed thing | `places::Place`, in `places::Places` | `find_cultural_sites`, `find_cultural_events`, `find_transport_stops` |
 | A climate reading | `climate::Observation`, in `climate::Observations` | `get_climate_observations` |
+| An administrative unit | `tn_geo_server::AdministrativeArea`, in `AreasFound`; the record behind it is `tn_geo::divisions::Division` | `find_administrative_areas` |
+| A unit and what it is to a point | `tn_geo_server::ContainingArea`, in `ContainingAreas` | `find_containing_areas` |
+| A layer of geographic records | `tn_geo_server::Layer`, in `LayerList` | `list_geographic_layers` |
 | A weather station | `climate::Station` with its `Measurement` list, in `climate::Stations` | `list_climate_stations` |
 | A collective-taxi line | `taxi::TaxiLine`, in `taxi::TaxiLines` | `find_taxi_lines` |
 | A queryable statistical table | `agri::DataTable`, in `agri::DataTables` | `find_crop_production_data`, `find_water_resource_data` |

@@ -10,18 +10,19 @@ authors.workspace = true
 publish = false
 
 [dependencies]
-# The lib builds all five servers for `surfaces()`, which both halves of the
+# The lib builds all six servers for `surfaces()`, which both halves of the
 # split protocol suite need. `server` and `schemars` only: the lib does not
 # drive a client, so the client features stay in dev-dependencies below.
 rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
 tn-ckan-server.workspace = true
 tn-html-crawl.workspace = true
 tn-publications.workspace = true
+tn-geo-server.workspace = true
 tn-ins-client.workspace = true
 # `drift`, and the `drift-state` binary the weekly portal-drift run calls, read and write
 # the state they keep in an issue body as JSON.
 serde_json.workspace = true
-# `tn-conformance-fixture` starts and serves through the crates the nine programs use:
+# `tn-conformance-fixture` starts and serves through the crates the ten programs use:
 # the shared dispatch, the start-up path and the logging. A binary cannot use
 # dev-dependencies, so they are named here as well. All three were already in the tree;
 # no new crate enters `Cargo.lock`.
@@ -75,6 +76,10 @@ tn-ckan-client.workspace = true
 tn-ckan-server.workspace = true
 tn-html-crawl.workspace = true
 tn-publications.workspace = true
+tn-geo-server.workspace = true
+# `sanitisation.rs` puts every recorded name through the sanitiser.
+tn-geo.workspace = true
+tn-mcp-security.workspace = true
 # For the oversize-result server in `instrumentation.rs`, which drives
 # `dispatch` directly to prove the response budget is still wired to it.
 tn-mcp-common.workspace = true

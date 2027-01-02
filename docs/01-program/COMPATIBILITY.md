@@ -5,7 +5,7 @@
 ships, and it must not move when the shipped surface does. Its "three tools" is likewise a
 statement about one spec's § 5, not about this repository. -->
 
-This page tells an integrator or an operator what a new version of the nine programs can
+This page tells an integrator or an operator what a new version of the ten programs can
 change, which behaviours it promises to keep, which it does not, and how a breaking change is
 announced. Tool names, input schemas, output fields, `error` and caveat tags and environment
 variables are the public contract: removing, renaming, narrowing or retyping one is a major
@@ -102,7 +102,7 @@ type or a dropped output field fails the build with the JSON path that changed, 
 accepts it. The table above decides whether accepting the change is a major, minor or patch
 change; the test only reports it.
 
-All nine binaries are held this way, the four single-portal ones included
+All ten binaries are held this way, the four single-portal ones included
 (`tn-agridata-mcp.json`, `tn-datagovtn-mcp.json`, `tn-transport-mcp.json` and
 `tn-openculture-mcp.json`, whose descriptions and `instructions` differ from the bundle's).
 Each binary's `instructions` string is kept whole in
@@ -205,8 +205,8 @@ Removed `old_tool` from `tn-opendata-mcp`. Use `new_tool`; argument `q` is now `
 
 ### What `scripts/check-contract-change.sh` compares
 
-It compares the golden contract record of the last release (`tests/conformance/golden/`: the tool objects of all nine
-binaries, and each `instructions` string) with the record now.
+It compares the golden contract record of the last release (`tests/conformance/golden/`: the tool objects of every
+binary, and each `instructions` string) with the record now.
 
 | Question | Answer |
 |---|---|
@@ -501,6 +501,8 @@ of its other fields are the portal's own values. Declared as of 2026-12-21:
 | `query_tabular_dataset` | `columns[].value_states` calculated |
 | `read_environment_inventory` | `column_types` calculated |
 | `read_publication_table` (since 2026-12-28, #571) | `columns[].year`, `columns[].status`, `unit` and `rows[].unit` transformed; `rows[].of` calculated |
+| `find_administrative_areas` (since 2027-01-02, #746) | `areas[].name_fr`, `areas[].name_ar` and `areas[].created` merged: a name the workbook cuts short is completed, and a decree is set beside a new delegation |
+| `find_containing_areas` (since 2027-01-02, #747) | `governorates[]`, `near_border`, `delegations[].relation` and `delegations[].border_distance_km` calculated; the names, the code and the governorate of a delegation merged from the census list |
 
 The boolean `source.terms.derived` is unchanged. The per-column counts are described in
 [value-states](../07-reference/value-states.md).
@@ -617,7 +619,7 @@ changing both. A method of a feature the server does not offer is answered JSON-
 | `tools/list_changed` | server | not supported | No notification, and a subscription is acknowledged with nothing: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
 | `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete`. A `tools/list`, `resources/list` or `resources/templates/list` that carries a cursor is answered `-32602`, since none was issued | `a_tool_list_is_complete_and_public_for_five_minutes`, `tools_list_refuses_a_cursor_on_every_program`, `resources_list_refuses_a_cursor_where_resources_are_declared`, `resources_templates_list_refuses_a_cursor_where_resources_are_declared` |
 | `subscriptions` | server | supported | At `2026-07-28`, `subscriptions/listen` is acknowledged with an empty filter, whatever was asked for. The server then sends `notifications/cancelled` with the request's id and the reason "The server has no notifications to send on this subscription.", and answers with a final result: it has nothing to announce ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). An earlier revision has no such method and gets `-32601` | `a_subscription_is_acknowledged_with_nothing_and_ends_at_once`, `the_server_acknowledges_then_cancels_then_answers`, `nothing_more_is_sent_on_a_subscription_the_client_cancelled`, `an_earlier_revision_has_no_such_method`, `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` |
-| `resources` | server | supported | One static page, on the programs that list `read_tabular_resource` (five of the nine); the other four programs refuse every resource method. Details [below](#the-resources-page) | `resources_are_declared_bare_and_only_beside_the_previewed_tool`, `a_client_is_served_the_one_page_and_nothing_else`, `the_other_servers_refuse_resource_methods` |
+| `resources` | server | supported | One static page, on the programs that list `read_tabular_resource` (five of the ten); the other five programs refuse every resource method. Details [below](#the-resources-page) | `resources_are_declared_bare_and_only_beside_the_previewed_tool`, `a_client_is_served_the_one_page_and_nothing_else`, `the_other_servers_refuse_resource_methods` |
 | `authorization`, static bearer tokens | server | supported | Over HTTP, `/mcp` needs a token the operator issued: `401` without one, with a wrong one or with a header of another scheme, `400` for a `Bearer` header without exactly one well-formed token. Over stdio there is no credential | `a_wrong_token_is_refused_exactly_like_a_missing_one`, `a_header_of_another_scheme_is_answered_like_no_header`, `a_malformed_authorization_header_is_a_bad_request` |
 | `authorization`, OAuth 2.1 resource server | server | supported | Over HTTP, when the operator [turns it on](../04-ops-reference/DEPLOYMENT.md#oauth-mode): signed JWT access tokens issued for this server by the authorization server the operator named, the protected resource metadata document (RFC 9728), and a challenge that points to it ([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)) | `a_token_of_the_issuer_for_this_server_reaches_the_protocol`, `each_wrong_token_is_refused_with_the_class_of_what_is_wrong`, `the_metadata_document_is_at_both_paths_without_a_token`, `the_resource_has_one_form_whatever_its_case_or_trailing_slash`, `a_token_without_a_required_scope_is_forbidden`, `a_broader_scope_stands_for_the_narrower_ones_it_implies` |
 | `authorization`, opaque or sender-constrained tokens | server | not supported | A token that is not a signed JWT is refused as malformed. The proof a client sends with a token bound to its key is not checked | `each_wrong_token_is_refused_with_the_class_of_what_is_wrong` |
@@ -645,7 +647,7 @@ list is written by hand and is read again when the specification changes.
 
 ### The resources page
 
-On the programs that list `read_tabular_resource` (five of the nine), the server serves one
+On the programs that list `read_tabular_resource` (five of the ten), the server serves one
 static page ([ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)):
 
 - `resources/list` returns it and `resources/read` serves it.
@@ -741,7 +743,7 @@ Earlier raises are in the comment above `LIST_BUDGET`.
 
 ![The size of the tool list of tn-publications-mcp in bytes after each increment. 14,005 with the yearly budget series. 20,016 with the monthly bulletin. 24,980 with laws and reports as text. 26,275 with energy. 27,425 with food prices and rainfall. 39,633 with trade, tenders, the Central Bank, the census and water cuts. The budget is 39,650.](../assets/diagrams/list-growth.svg)
 
-The eight programs beside `tn-publications-mcp`:
+The eight programs that read CKAN portals, the statistics portal and the two ministries' pages:
 
 | Date, issue | What was added | Bytes after it |
 |---|---|---|
@@ -775,6 +777,12 @@ And `tn-publications-mcp`, whose budget is 39,650 bytes:
 | 2027-01-01, #595, #600, #602, #612 | `get_foreign_trade`, `search_public_procurement`, nine Central Bank tables, the census and the household survey: 31 publications of 8 publishers | 39,311 |
 | 2027-01-01, #606 | the water cuts reported by citizens | 39,536 |
 | 2027-01-01 | `flow` takes `from_tunisia` and `to_tunisia` ([why](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)) | 39,633 |
+
+And `tn-geo-mcp`, whose budget is 21,400 bytes:
+
+| Date, issue | What was added | Bytes after it |
+|---|---|---|
+| 2027-01-02, #744 to #748 | the program, with three tools and the pair `search` and `fetch` | 21,333 |
 
 ## Paging
 
@@ -945,11 +953,11 @@ argument declares none, and the specification reads a schema with no `$schema` a
 The golden files under `tests/conformance/golden/tool-schemas/` pin every schema.
 
 Other implementations are run by script, with no network. `tests/sdk-interop/run.sh` drives
-the official Python SDK client and the official TypeScript client against all nine programs
+the official Python SDK client and the official TypeScript client against every program
 over stdio and over HTTP, and `tests/second-client/run.mjs` drives the earlier TypeScript SDK
 against one of them ([record](../07-reference/SECOND-CLIENT-RUN.md)).
 `tests/official-conformance/run.sh` runs the protocol's official conformance suite and the MCP
-Inspector command line against all nine
+Inspector command line against every one
 ([record](../07-reference/OFFICIAL-CONFORMANCE-RUN.md)). They back no label below.
 
 Neither can check a specific product's behaviour, so the Status column records what

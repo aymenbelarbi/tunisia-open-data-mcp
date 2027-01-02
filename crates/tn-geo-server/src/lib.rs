@@ -1,0 +1,22 @@
+//! The tools of the geography program (ADR-0033).
+//!
+//! What a point, a distance, a unit and an outline are is in `tn-geo`, which knows no protocol.
+//! This crate turns those functions into tools: what a caller may ask, what an answer holds, and
+//! where each record of it comes from ([`sources`], ADR-0035).
+//!
+//! | Tool | Module | Reads |
+//! |---|---|---|
+//! | `find_administrative_areas` | [`areas`] | the recorded census table |
+//! | `find_containing_areas` | [`containing`] | the recorded outlines |
+//! | `list_geographic_layers` | [`layers`] | the heads of the recorded files |
+//! | `search`, `fetch` | [`documents`] | the recorded census table |
+
+pub mod areas;
+pub mod containing;
+pub mod documents;
+pub mod layers;
+mod point;
+pub mod server;
+pub mod sources;
+
+pub use server::{GeoMcpServer, derived_field_inventory};

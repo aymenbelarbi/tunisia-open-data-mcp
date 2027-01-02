@@ -21,6 +21,7 @@ For you if you have installed a server and want to know what it does with your q
 - [Public tenders](#public-tenders)
 - [The census of 2024](#the-census-of-2024)
 - [Water cuts that citizens reported](#water-cuts-that-citizens-reported)
+- [Places and their codes](#places-and-their-codes)
 - [What international organisations publish about Tunisia](#what-international-organisations-publish-about-tunisia)
 - [Comparing Tunisia with other countries](#comparing-tunisia-with-other-countries)
 - [Citing what you found](#citing-what-you-found)
@@ -283,6 +284,7 @@ Ask in any language. The assistant picks the tool and passes the publication.
 | [Public tenders](#public-tenders) | `tn-publications-mcp` | 1.9.0 | Tunisia |
 | [The census of 2024](#the-census-of-2024) | `tn-publications-mcp` | 1.9.0 | Tunisia |
 | [Reported water cuts](#water-cuts-that-citizens-reported) | `tn-publications-mcp` | 1.9.0 | anywhere |
+| [The code of a place, and the delegation of a point](#places-and-their-codes) | `tn-geo-mcp` | none yet: build it from source | no network needed |
 | [Datasets of UN agencies and others](#what-international-organisations-publish-about-tunisia) | `tn-opendata-mcp` | 1.9.0 | anywhere |
 
 ![Ten Tunisian sites that the programs read were asked. Four answered in Tunis and abroad. Five answered in Tunis and gave no answer to any place abroad that asked, among them the national catalogue and the statistics portal. One, the transport catalogue, answered nowhere.](../assets/diagrams/reach-inside-abroad.svg)
@@ -519,6 +521,27 @@ at 26.
 |---|---|
 | These are reports, not measurements | The answer says so each time. A region can have many because more people there know the site. |
 | A year has its own summary | Ask for the year: 3,064 alerts in 2025. |
+
+## Places and their codes
+
+`tn-geo-mcp` knows the governorates, delegations and sectors of the 2024 census, and the outlines of the
+delegations. It is newer than version 1.9.0, so build it from source and give it its own entry. It asks
+no website, so it answers without a network.
+
+> Which delegation is the point 35.83 N, 10.64 E in?
+
+> List the delegations of Gabès with their codes.
+
+Use it before you join two tables. Names are spelled in several ways, and several sectors share a name; the
+code of the statistics institute is one per unit. When a name fits more than one unit, the assistant gets
+them all and asks which you mean.
+
+Three things it does not do:
+
+- **It does not find an address.** Take the latitude and longitude from a map application first.
+- **It does not draw the legal limits.** The outlines are the World Bank's, simplified. Within 1 km of a
+  border the answer names the units on both sides.
+- **It knows no parcel of land and no owner.**
 
 ## What international organisations publish about Tunisia
 

@@ -23,7 +23,8 @@ Each other server gets its own line. For the state budget and the public debt:
 claude mcp add --transport stdio --scope user tn-publications -- /usr/local/bin/tn-publications-mcp
 ```
 
-The program is in every release from version 1.5.0.
+The program is in every release from version 1.5.0. `tn-geo-mcp`, for the administrative map, is added the same
+way; it is newer than version 1.9.0, so build it first.
 
 ## Choose a scope
 

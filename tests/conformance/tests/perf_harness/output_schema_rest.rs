@@ -50,6 +50,7 @@ impl Source {
             Source::Recorded(Family::Environment) => "tn-environnement-mcp",
             Source::Recorded(Family::Interior) => "tn-interieur-mcp",
             Source::Recorded(Family::Publications) => "tn-publications-mcp",
+            Source::Recorded(Family::Geography) => "tn-geo-mcp",
             Source::Recorded(Family::Ckan) | Source::Ckan(..) => "tn-opendata-mcp",
         }
     }
@@ -564,6 +565,32 @@ fn cases_of_this_file() -> Vec<Case> {
             Source::Recorded(Family::Publications),
             "dette",
             vec![("/metadata/portal", json!("finances"))],
+        ),
+        fetched(
+            "a governorate",
+            Source::Recorded(Family::Geography),
+            "Sfax",
+            vec![("/metadata/portal", json!("ins"))],
+        ),
+        case(
+            "find_administrative_areas",
+            "the delegations of a governorate, one of them created since 2015",
+            Source::Recorded(Family::Geography),
+            json!({ "within": "Sfax", "limit": 50 }),
+            vec![
+                ("/data/within/code", json!("34")),
+                ("/data/edition", json!(tn_geo::divisions::EDITION)),
+            ],
+        ),
+        case(
+            "find_containing_areas",
+            "a point in the sea",
+            Source::Recorded(Family::Geography),
+            json!({ "latitude": 37.9, "longitude": 11.9 }),
+            vec![
+                ("/data/delegations/0/relation", json!("nearest")),
+                ("/data/near_border", json!(false)),
+            ],
         ),
     ]
     .into_iter()

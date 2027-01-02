@@ -1,5 +1,5 @@
-// title: Five server implementations behind nine programs
-// alt: Each of the nine programs is served by one of five server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp and tn-environnement-mcp are served by two servers in tn-html-crawl, and tn-publications-mcp by the one in tn-publications. All five share the same dispatch, result envelope and transport entry point, and all reach a portal only through the tn-http client.
+// title: Six server implementations behind ten programs
+// alt: Each of the ten programs is served by one of six server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp and tn-environnement-mcp are served by two servers in tn-html-crawl, tn-publications-mcp by the one in tn-publications, and tn-geo-mcp by the one in tn-geo-server. All six share the same dispatch, result envelope and transport entry point, and those that ask a portal do it only through the tn-http client.
 digraph server_implementations {
   // @style
   rankdir=TB;
@@ -9,17 +9,17 @@ digraph server_implementations {
   subgraph cluster_programs { kind=group label="Programs"; margin="6";
     opendata [kind=program label=<<code>tn-opendata-mcp</code><BR/><small>and four for<BR/>one portal each</small>>];
     ins      [kind=program label=<<code>tn-ins-mcp</code>>];
-    interior [kind=program label=<<code>tn-interieur-<BR/>mcp</code>>];
-    env      [kind=program label=<<code>tn-environne-<BR/>ment-mcp</code>>];
+    sites    [kind=program label=<<code>tn-interieur-mcp</code><BR/><code>tn-environnement-<BR/>mcp</code>>];
     pub      [kind=program label=<<code>tn-publications-<BR/>mcp</code>>];
+    geo      [kind=program label=<<code>tn-geo-mcp</code>>];
   }
 
   subgraph cluster_impl { kind=group label="Server implementations"; margin="6";
     ckan   [kind=step label=<<code>tn-ckan-server</code><BR/><small>one spreadsheet<BR/>cache</small>>];
     insi   [kind=step label=<<code>tn-ins-client</code><BR/>server<BR/><small>catalogue,<BR/>dimensions</small>>];
-    crawli [kind=step label=<<code>tn-html-crawl</code><BR/>interior<BR/>server<BR/><small>dataset index,<BR/>page cache</small>>];
-    crawle [kind=step label=<<code>tn-html-crawl</code><BR/>environment<BR/>server<BR/><small>workbook list,<BR/>parsed<BR/>workbooks</small>>];
+    crawl  [kind=step label=<<code>tn-html-crawl</code><BR/>two servers<BR/><small>dataset index, pages;<BR/>parsed workbooks</small>>];
     crawlp [kind=step label=<<code>tn-publications</code><BR/>server<BR/><small>file addresses,<BR/>parsed series</small>>];
+    geoi   [kind=step label=<<code>tn-geo-server</code><BR/><small>tables built<BR/>into it</small>>];
   }
 
   subgraph cluster_shared { kind=group label="Shared by all"; margin="6";
@@ -32,7 +32,7 @@ digraph server_implementations {
 
   portals [kind=portal label=<<B>Portals</B>>];
 
-  opendata -> ckan; ins -> insi; interior -> crawli; env -> crawle; pub -> crawlp;
-  ckan -> common; insi -> common; crawli -> common; crawle -> common; crawlp -> common;
+  opendata -> ckan; ins -> insi; sites -> crawl; pub -> crawlp; geo -> geoi;
+  ckan -> common; insi -> common; crawl -> common; crawlp -> common; geoi -> common;
   http -> portals;
 }

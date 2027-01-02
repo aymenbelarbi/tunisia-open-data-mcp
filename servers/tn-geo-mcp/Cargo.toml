@@ -1,0 +1,19 @@
+[package]
+name = "tn-geo-mcp"
+description = "MCP server for the geography of Tunisia: governorates, delegations and sectors by name or code, and the unit a point is in, each answer with its sources."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tn-geo-server.workspace = true
+tn-mcp-remote.workspace = true
+tn-observability.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
+
+[lints]
+workspace = true

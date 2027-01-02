@@ -220,7 +220,7 @@ fn the_crosswalk_uses_the_five_relations_and_names_its_evidence() {
     let delegations = by_term("délégation");
     assert_eq!(
         (delegations[4].as_str(), delegations[7].as_str()),
-        ("related", "unresolved")
+        ("related", "reviewed")
     );
     assert!(
         text.contains("264") && text.contains("274"),

@@ -74,6 +74,18 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `measured` | `kind` | A DataStore coverage figure that was counted, with its date. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `account_needed` | `kind` | The portal answers row queries to account holders only, so none is made. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-01 |
 | `unsampled` | `kind` | A DataStore coverage figure that was never measured; no figure is guessed. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `governorate` | `level` | `ولاية`, the first level of the administrative division: 24 in the 2024 census. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `delegation` | `level` | `معتمدية`, the part of a governorate. An appointed official heads it, and it is not a municipality. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `sector` | `level` | `عمادة`, the smallest unit, part of a delegation. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `units` | `kind` | A layer of units with codes and names, and no shape. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `outlines` | `kind` | A layer of outlines of units. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `inside` | `relation` | The point is in this unit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `on_border` | `relation` | The point is exactly on the border of this unit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `beside` | `relation` | The point is outside this unit and within 1 km of its border. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `nearest` | `relation` | The point is in no unit and beside none. This is the closest one, and it does not hold the point. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `official` | `authority` | A Tunisian public body publishes the record as its own. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `derived` | `authority` | Somebody else made the record from other data, such as outlines drawn by an international body. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `community` | `authority` | Volunteers made the record. No layer has this class yet. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `missing` | `value_state` | No field, no row, or a JSON null. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
 | `empty` | `value_state` | Present and blank. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
 | `not_applicable` | `value_state` | The source documents the marker as not applicable. Not emitted yet. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
@@ -89,4 +101,4 @@ institution's. No definition for it was found in this repository, and none is as
 |---|---|---|---|---|
 | `Température` | `observations[].measurement` of the stations that label in French | agridata climate stations (`nom_fr`) | none published with the data | 2026-12-19 |
 | `HC Air temperature` | `observations[].measurement` of the stations that label in English | agridata climate stations (`nom_fr`) | none published with the data | 2026-12-19 |
-| `délégation` | the Interior ministry's administrative-division datasets | Interior ministry open-data portal | none read; the decrees that fix the current count were not found | 2026-12-19 |
+| `délégation` | the Interior ministry's administrative-division datasets | Interior ministry open-data portal | decree 96-543 of 1 April 1996 and its amendments, which name the delegations of each governorate and define none | 2027-01-02 |

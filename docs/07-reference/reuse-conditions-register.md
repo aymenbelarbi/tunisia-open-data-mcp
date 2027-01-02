@@ -19,7 +19,7 @@ code. Every entry is `unreviewed`; the review is item OA-07 of
 
 | Field | Meaning |
 |---|---|
-| `id` | Stable id. A source uses its portal id: `data-gov-tn`, `agridata`, `transport`, `openculture`, `ins`, `interieur`, `environnement`, `finances`, `energiemines`, `onagri`, `hdx`, `bct`, `marchespublics`, `eurostat`, `comtrade`, `watchwater`. A host entry is `host:<name>`. Ids are not renamed, because results refer to them. |
+| `id` | Stable id. A source uses its portal id: `data-gov-tn`, `agridata`, `transport`, `openculture`, `ins`, `interieur`, `environnement`, `finances`, `energiemines`, `onagri`, `hdx`, `bct`, `marchespublics`, `eurostat`, `comtrade`, `watchwater`, `worldbank-boundaries`. A host entry is `host:<name>`. Ids are not renamed, because results refer to them. |
 | `kind` | `source`, `resource_host` (contacted only to download a resource) or `other_allowlisted_host`. |
 | `name`, `publisher` | A human name, and the publisher as the source names it (`null` where not established). |
 | `publisher_kind` | For a source: `public_body`, `international_body`, `civil_society` or `citizen_reports` ([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). Every result carries it. |
@@ -67,6 +67,12 @@ purpose.
   ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
 - **Transport today.** The portal has been unreachable since 2026-10-12, so the entry rests on a recorded sample.
 - **The download hosts.** None has its terms read: transport, the municipal and procurement hosts, `registre.data.gov.tn`.
+
+## Data inside the programs
+
+[`DATA-NOTICES.txt`](../../DATA-NOTICES.txt) lists each publisher's data set that a program holds: publisher, edition,
+terms, attribution and changes. It goes into every archive, every bundle and the container image. A recorded file
+without an entry fails `cargo test -p tn-conformance --test data_notices`.
 
 ## How results use the register
 

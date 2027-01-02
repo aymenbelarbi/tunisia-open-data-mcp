@@ -15,6 +15,10 @@ number each one carried before.
 ### Added
 
 - The website has a page of all 17 sources by publisher, with a table that finds the source for a subject (#795).
+- `tn-geo-mcp`, a tenth program, holds the administrative map: the codes and names of the 24 governorates, 279 delegations and 2,082 sectors of the 2024 census, and the outlines of the delegations. `find_administrative_areas` finds a unit by name or code, `find_containing_areas` says which unit a point is in, and `list_geographic_layers` says whose data it is. It answers without a network (#744 to #748).
+- A name as the Ministry of Education writes it finds its delegation too, such as El Jem for the census's Eljem: 116 delegations have such a second spelling (#726, #727).
+- The outlines were checked against 6,096 schools whose delegation the ministry names, and against the city of Sousse's own map. 94 % of the schools are in the delegation named. Where the city draws a border otherwise, `find_containing_areas` says so (#734).
+- `DATA-NOTICES.txt` names the source and the terms of every table inside the programs. It is in each archive, bundle and container (#735).
 - Nine decision records for geographic data (ADR-0030 to ADR-0038), the evidence on 89 sources that are open to everyone, a page of questions for a lawyer, and a runbook for the recorded tables (#665 to #682).
 - `scripts/probe-from-tunisia.py --ladder` says from which networks a site answers, and a runbook explains each outcome (#687).
 - A record of which portals the weekly live run reached, which open routes the three catalogues leave, and what became of the sites that answered from nowhere (#689, #690, #692).

@@ -1,5 +1,5 @@
 {
-  "commit": "b9ea4c8cfddea1c4f63631560dbffbb9a5cb60d4",
+  "commit": "861a007ac63085d1ba097449306f9ae9e228afc7",
   "date": "2027-01-02",
   "rows": [
     {
@@ -479,6 +479,66 @@
         "whole_result": 9776
       },
       "server_family": "publications",
+      "tool": "search",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 964,
+        "other": 133,
+        "source": 445,
+        "structured": 1578,
+        "text_mirror": 1568,
+        "warnings": 0,
+        "whole_result": 3384
+      },
+      "server_family": "geography",
+      "tool": "find_administrative_areas",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 2880,
+        "other": 413,
+        "source": 637,
+        "structured": 3966,
+        "text_mirror": 3946,
+        "warnings": 0,
+        "whole_result": 8374
+      },
+      "server_family": "geography",
+      "tool": "find_containing_areas",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 2472,
+        "other": 0,
+        "source": 205,
+        "structured": 2696,
+        "text_mirror": 2676,
+        "warnings": 0,
+        "whole_result": 5618
+      },
+      "server_family": "geography",
+      "tool": "list_geographic_layers",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 0,
+        "other": 600,
+        "source": 0,
+        "structured": 612,
+        "text_mirror": 612,
+        "warnings": 0,
+        "whole_result": 1360
+      },
+      "server_family": "geography",
       "tool": "search",
       "window": "recorded answer"
     }

@@ -1,5 +1,5 @@
 // title: Which program reads which portal
-// alt: Five server programs cover the seven portals and the own sites of nine publishers. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.
+// alt: Five server programs cover the seven portals and the own sites of nine publishers, and a sixth answers from tables it carries. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.
 digraph programs_and_portals {
   // @style
   rankdir=LR;
@@ -11,6 +11,7 @@ digraph programs_and_portals {
     ins      [kind=program label=<<code>tn-ins-mcp</code><BR/><small>official statistics over time</small>>];
     env      [kind=program label=<<code>tn-environnement-mcp</code><BR/><small>the agencies' data inventories</small>>];
     interior [kind=program label=<<code>tn-interieur-mcp</code><BR/><small>road safety, municipalities,<BR/>administrative divisions</small>>];
+    geo      [kind=program label=<<code>tn-geo-mcp</code><BR/><small>governorates, delegations, sectors,<BR/>by name or by point</small>>];
     publications [kind=program label=<<code>tn-publications-mcp</code><BR/><small>budget, debt, energy, prices, rain,<BR/>rates, trade, tenders, census</small>>];
   }
 
@@ -22,6 +23,7 @@ digraph programs_and_portals {
     p_ins       [kind=portal label=<<B>Statistics institute (INS)</B><BR/><small>dataportal.ins.tn</small>>];
     p_env       [kind=portal label=<<B>Ministry of Environment</B><BR/><small>environnement.gov.tn</small>>];
     p_int       [kind=portal label=<<B>Ministry of the Interior</B><BR/><small>opendata.interieur.gov.tn</small>>];
+    p_geo       [kind=store label=<<B>Tables inside the program</B><BR/><small>census units, World Bank outlines</small>>];
     p_fin       [kind=portal label=<<B>Ministry of Finance</B><BR/><small>www.finances.gov.tn</small>>];
     p_ene       [kind=portal label=<<B>Energy ministry</B><BR/><small>www.energiemines.gov.tn</small>>];
     p_agr       [kind=portal label=<<B>Agriculture observatory</B><BR/><small>www.onagri.nat.tn</small>>];
@@ -40,7 +42,7 @@ digraph programs_and_portals {
   }
 
   opendata -> p_national; opendata -> p_agri; opendata -> p_transport; opendata -> p_culture;
-  ins -> p_ins; env -> p_env; interior -> p_int; publications -> p_fin; publications -> p_ene; publications -> p_agr;
+  ins -> p_ins; env -> p_env; interior -> p_int; geo -> p_geo; publications -> p_fin; publications -> p_ene; publications -> p_agr;
   publications -> p_bct; publications -> p_mp; publications -> p_insweb; publications -> p_partner; publications -> p_water;
   p_national -> s_national [dir=back]; p_agri -> s_agri [dir=back];
   p_transport -> s_transport [dir=back]; p_culture -> s_culture [dir=back];

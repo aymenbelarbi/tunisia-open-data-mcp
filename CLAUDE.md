@@ -12,7 +12,7 @@ The server specs live only in `docs/02-server-specs/`, and the per-MCP markdown 
 Every document under `docs/` must be named in `docs/00-index/DOCS-INDEX.md`, the only index. `scripts/check-docs.sh` enforces both directions (an index entry with no file, and a file with no index entry), and no directory is exempt. A removed document is listed in the index's Removed documents table with the commit that still holds it.
 
 ## File placement rules
-- Root only for high-trust repo files such as `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS`, `.gitignore`, and `.editorconfig`.
+- Root only for high-trust repo files such as `README.md`, `LICENSE`, `DATA-NOTICES.txt`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS`, `.gitignore`, and `.editorconfig`.
 - Design and implementation docs go in `docs/`.
 - MCP spec files go in `docs/02-server-specs/`.
 - Design that spans more than one MCP goes in `docs/01-program/` (policy) or
@@ -44,6 +44,7 @@ The repository must contain these spec files in `docs/02-server-specs/`:
 - `MCP-18-isie-tn-18.md`
 - `MCP-19-humanitarian-data-exchange-19.md`
 - `MCP-20-partner-trade-records-20.md`
+- `MCP-21-geography-21.md`
 
 ## Shared Rust architecture rules
 All MCP implementations are Rust binaries in `servers/`, with shared crates in `crates/`. Every crate and binary is prefixed `tn-`.

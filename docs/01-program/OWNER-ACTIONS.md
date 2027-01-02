@@ -905,7 +905,7 @@ The Central Bank, public procurement, the statistics institute's own site and th
 energy ministries did not answer from abroad on 2027-01-01, where this project is developed. Version 1.9.0 reads
 the first three from pages recorded while they still answered, and from short answers of a probe in Tunis. What is not checked:
 
-- No workbook of the 2024 census or of the 2021 household survey has been opened.
+- One workbook of the 2024 census was opened, population by sector, and none of the 2021 household survey.
 - One page of a contract award was compared, and none of an award won by a person or by several firms.
 - The assistant chose the right table for all 20 questions about these sites. What it makes of their figures is not known.
 
@@ -920,10 +920,18 @@ the first three from pages recorded while they still answered, and from short an
    rates with their pages, and asks the questions I01 to I20 of
    [`questions.json`](../../tests/assistant-questions/questions.json) again.
 
+3. Optional, on the same computer: open the official gazette at `http://www.iort.gov.tn`, save the texts below and give
+   them to the agent. Their titles and dates are in
+   [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md).
+
+   - The 24 orders of the Interior minister of July 2023 on the limits of sectors. They would show which older delegation
+     seven of the new ones were taken from, which is an inference today (#728).
+   - The decrees 2016-601 and 2016-602. They would show which sectors a municipality covers (#729).
+
 One more check waits for the agriculture catalogue, whose certificate expired on 2026-12-26: whether its dam file has the same
 figures as the dam reports of the agriculture observatory, on ten dates (#590). Until then the user guide names the catalogue for dam levels.
 
-From #590, #594, #596, #597, #600, #602, #603 and #790.
+From #590, #594, #596, #597, #600, #602, #603, #728, #729 and #790.
 
 ## Ask a person with the right skill or machine
 
@@ -960,7 +968,7 @@ each review in the document:
 |---|---|---|
 | [TOOL-REFERENCE.md](../04-ops-reference/TOOL-REFERENCE.md) | The per-tool split between interface-owned and source-owned fields | Data Steward |
 | [value-conventions.md](../07-reference/value-conventions.md) | The normalised companions beside verbatim values; the unit and scale statements | Data Steward and Technical Lead |
-| [crosswalk.md](../07-reference/crosswalk.md) | Its two entries; the recorded reviewer is the agent acting under your delegation | A person |
+| [crosswalk.md](../07-reference/crosswalk.md) | Its two entries and the table of codes; the recorded reviewer is the agent acting under your delegation | A person |
 
 From #68 (comments of 2026-12-19, from #203, #233 and #359).
 

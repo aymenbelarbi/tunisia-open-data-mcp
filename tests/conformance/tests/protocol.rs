@@ -47,7 +47,7 @@ struct Contract {
     capabilities: serde_json::Value,
 }
 
-/// All nine shipped binaries: the five recommended servers, then the four single-portal
+/// All ten shipped binaries: the five recommended servers, then the four single-portal
 /// ones, which are the bundle's router with routes removed and instructions rewritten.
 async fn contracts() -> Vec<Contract> {
     use rmcp::ServerHandler as _;
@@ -103,7 +103,7 @@ async fn tool_names_are_unique_within_and_across_servers() {
     // The bundled server may one day compose these routers. Two tools sharing a
     // name would silently shadow one another at that point.
     //
-    // `search` and `fetch` are declared by all five servers and are exempt,
+    // `search` and `fetch` are declared by all six servers and are exempt,
     // because their names are not this project's to choose: the deep-research
     // contract fixes them. **The hazard above is not thereby resolved, only
     // recorded.** If these routers are ever composed, four `search` tools
@@ -196,6 +196,10 @@ async fn every_tool_description_helps_a_model_choose() {
 
 /// The first sentence of a search description says which search to pick, and each `find_*`
 /// tool says when to prefer it to the general search (#478).
+///
+/// A program without the general search has nothing to prefer a `find_*` tool to. There the
+/// description says what the tool is not for and names the tool that is, when the program has
+/// one (#745, ADR-0033).
 #[tokio::test]
 async fn the_search_tools_say_which_to_pick_and_each_find_tool_says_when() {
     let mut offenders = Vec::new();
@@ -223,15 +227,54 @@ async fn the_search_tools_say_which_to_pick_and_each_find_tool_says_when() {
                 offenders.push(at("first sentence does not say it is the one to pick"));
             }
             if tool.name.starts_with("find_")
-                && !(description.to_lowercase().contains("prefer")
-                    && description.contains("`search_tunisian_open_data`")
-                    && names.contains(&"search_tunisian_open_data"))
+                && let Some(what) = find_tool_fault(&tool.name, description, &names)
             {
-                offenders.push(at("does not say when to prefer it to the general search"));
+                offenders.push(at(what));
             }
         }
     }
     assert!(offenders.is_empty(), "{}", offenders.join("\n"));
+}
+
+/// What is wrong with the description of a `find_*` tool on a program that has the tools
+/// `names`, if anything is.
+fn find_tool_fault(tool: &str, description: &str, names: &[&str]) -> Option<&'static str> {
+    const GENERAL: &str = "search_tunisian_open_data";
+    if names.contains(&GENERAL) {
+        let said = description.to_lowercase().contains("prefer")
+            && description.contains(&format!("`{GENERAL}`"));
+        return (!said).then_some("does not say when to prefer it to the general search");
+    }
+    if description.contains(GENERAL) {
+        return Some("sends the caller to the general search, which this program does not have");
+    }
+    let Some((_, limits)) = description.split_once("Not ") else {
+        return Some("does not say what it is not for, in a sentence that begins with `Not`");
+    };
+    let named = limits.split('`').skip(1).step_by(2);
+    let others = names.iter().any(|name| *name != tool);
+    (others && !named.into_iter().any(|n| n != tool && names.contains(&n)))
+        .then_some("says what it is not for and names no tool of this program that is")
+}
+
+/// The rule above bites on both kinds of program.
+#[test]
+fn a_find_tool_is_held_to_the_tools_its_program_has() {
+    let general = ["find_a", "search_tunisian_open_data"];
+    let none = ["find_a", "find_b"];
+    let prefers = "Prefer it to `search_tunisian_open_data` for cooperatives.";
+    let limits = "Finds a unit. Not for a point: that is `find_b`.";
+    assert_eq!(find_tool_fault("find_a", prefers, &general), None);
+    assert!(find_tool_fault("find_a", limits, &general).is_some());
+    assert_eq!(find_tool_fault("find_a", limits, &none), None);
+    assert!(find_tool_fault("find_a", prefers, &none).is_some());
+    assert!(find_tool_fault("find_a", "Finds a unit.", &none).is_some());
+    assert!(find_tool_fault("find_a", "Finds a unit. Not for a point.", &none).is_some());
+    assert!(find_tool_fault("find_a", "Finds a unit. Not `find_a`.", &none).is_some());
+    assert_eq!(
+        find_tool_fault("find_a", "Finds a unit. Not for a point.", &["find_a"]),
+        None
+    );
 }
 
 /// The length rule counts the author's words, not the appended sentence.
@@ -300,12 +343,116 @@ async fn every_tool_is_annotated_read_only_and_titled() {
                 Some(true),
                 "{at}: idempotentHint"
             );
-            assert_eq!(
-                annotations.open_world_hint,
-                Some(true),
-                "{at}: openWorldHint — every tool reads a government portal"
+            assert!(
+                annotations.open_world_hint.is_some(),
+                "{at}: openWorldHint is absent; `golden/open-world.txt` records its value"
             );
         }
+    }
+}
+
+/// `<program> <tool> <last column>` of a golden file, comments and blank lines left out.
+fn golden_columns(file: &str) -> Vec<(String, String, Vec<String>)> {
+    std::fs::read_to_string(
+        tn_conformance::root()
+            .join("tests/conformance/golden")
+            .join(file),
+    )
+    .unwrap_or_else(|e| panic!("{file}: {e}"))
+    .lines()
+    .map(str::trim)
+    .filter(|line| !line.is_empty() && !line.starts_with('#'))
+    .map(|line| {
+        let mut words = line.split_whitespace().map(str::to_owned);
+        let program = words.next().expect("a program");
+        let tool = words.next().expect("a tool");
+        (program, tool, words.collect())
+    })
+    .collect()
+}
+
+/// Three tools whose call asks no publisher and that are annotated as if it did. They shipped
+/// that way, the annotation is part of their published contract, and each answers from what the
+/// program knows of its publishers: the two of #571 from the list of what they serve,
+/// `list_portals` from what it measured of them at start-up. Nothing may join them.
+const SHIPPED_AS_OPEN: &[(&str, &str)] = &[
+    ("tn-opendata-mcp", "list_portals"),
+    ("tn-publications-mcp", "list_publications"),
+    ("tn-publications-mcp", "search"),
+];
+
+/// What is wrong with an `openWorldHint` of `open` on a tool that makes at most `ceiling`
+/// requests in one call, if anything is.
+fn open_world_fault(program: &str, tool: &str, open: bool, ceiling: u32) -> Option<String> {
+    match (open, ceiling) {
+        (false, 1..) => Some(format!(
+            "{program} {tool} makes up to {ceiling} requests in one call and says it reads \
+             nothing outside the program"
+        )),
+        (true, 0) if !SHIPPED_AS_OPEN.contains(&(program, tool)) => Some(format!(
+            "{program} {tool} makes no request and says it reads something outside the program"
+        )),
+        _ => None,
+    }
+}
+
+/// `openWorldHint` is true for a tool that reads a publisher and false for one that answers
+/// from tables in the program; a tool that does both reads a publisher (#745, ADR-0033).
+///
+/// The value of each tool is a line of `golden/open-world.txt`, so a change is a diff somebody
+/// reads, and each line agrees with the number of requests `golden/request-ceilings.txt`
+/// gives the tool, which the crate tests measure against a counting server.
+#[tokio::test]
+async fn each_tool_says_truthfully_whether_it_reads_a_publisher() {
+    let recorded: std::collections::BTreeMap<(String, String), bool> =
+        golden_columns("open-world.txt")
+            .into_iter()
+            .map(|(program, tool, rest)| {
+                let open = match rest.as_slice() {
+                    [value] if value == "true" => true,
+                    [value] if value == "false" => false,
+                    other => panic!("{program} {tool}: {other:?} is not true or false"),
+                };
+                ((program, tool), open)
+            })
+            .collect();
+    let mut seen = std::collections::BTreeMap::new();
+    for surface in surfaces().await {
+        for tool in &surface.tools {
+            let open = tool.annotations.as_ref().and_then(|a| a.open_world_hint);
+            seen.insert(
+                (surface.server.to_owned(), tool.name.to_string()),
+                open.expect("openWorldHint"),
+            );
+        }
+    }
+    assert_eq!(
+        recorded, seen,
+        "golden/open-world.txt and the tools disagree about who reads a publisher"
+    );
+
+    let ceilings = golden_columns("request-ceilings.txt");
+    assert_eq!(ceilings.len(), recorded.len(), "a tool has no ceiling");
+    let faults: Vec<String> = ceilings
+        .into_iter()
+        .filter_map(|(program, tool, rest)| {
+            let ceiling = rest.get(1).and_then(|n| n.parse().ok()).expect("a ceiling");
+            let open = *recorded.get(&(program.clone(), tool.clone()))?;
+            open_world_fault(&program, &tool, open, ceiling)
+        })
+        .collect();
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+/// The rule above bites in both directions, and only the shipped exceptions pass it.
+#[test]
+fn a_wrong_open_world_hint_is_a_fault_either_way() {
+    assert!(open_world_fault("p", "reads_a_portal", false, 1).is_some());
+    assert!(open_world_fault("p", "reads_a_table", true, 0).is_some());
+    assert_eq!(open_world_fault("p", "reads_a_portal", true, 3), None);
+    assert_eq!(open_world_fault("p", "reads_a_table", false, 0), None);
+    for (program, tool) in SHIPPED_AS_OPEN {
+        assert_eq!(open_world_fault(program, tool, true, 0), None);
     }
 }
 
@@ -618,7 +765,7 @@ async fn the_tool_surface_matches_the_golden_record() {
 }
 
 /// Every tool's whole advertised shape — title, description, both schemas and
-/// annotations — matches a reviewed record, for all nine binaries (CODE-18, #201).
+/// annotations — matches a reviewed record, for all ten binaries (CODE-18, #201).
 ///
 /// `tool-surface.txt` pins names, and a name is only half of what a client binds to.
 /// Renaming an argument, narrowing its type, dropping an output field or rewording the
@@ -964,6 +1111,7 @@ const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-environnement-mcp", 12_620),
     ("tn-interieur-mcp", 20_600),
     ("tn-publications-mcp", 39_650),
+    ("tn-geo-mcp", 21_400),
     ("tn-agridata-mcp", 78_370),
     ("tn-datagovtn-mcp", 53_500),
     ("tn-transport-mcp", 63_970),
@@ -1093,7 +1241,7 @@ fn capability_register() -> BTreeMap<String, bool> {
 
 /// ADR-0011 decision 6, the tripwire. A capability beyond tools, or a server-to-client
 /// request (sampling, elicitation, roots), appears only with a register row that says
-/// `declared`. Checked against what all nine binaries advertise and against the source.
+/// `declared`. Checked against what all ten binaries advertise and against the source.
 #[tokio::test]
 async fn the_capability_register_matches_what_is_declared_and_called() {
     let register = capability_register();
@@ -1179,7 +1327,7 @@ const VERBS: &[&str] = &[
 ];
 
 /// Every tool name is one of the allowed verbs, alone (`search`, `fetch`) or followed by
-/// `_` and a noun, across all nine binaries.
+/// `_` and a noun, across all ten binaries.
 #[tokio::test]
 async fn every_tool_name_starts_with_an_allowed_verb() {
     let mut bad = Vec::new();
@@ -1214,6 +1362,7 @@ fn the_identifier_grammar_matches_the_golden_record() {
         "environnement:sheet:anged_2024",
         "finances:sheet:tax-revenue",
         "ins:cube:A1",
+        "ins:area:3154",
         "interieur:dataset:route-securite",
         "x:dataset:k",
         " ins:cube:A1\n",

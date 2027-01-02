@@ -1262,6 +1262,13 @@ async fn every_server_routes_its_calls_through_dispatch() {
         "tn-publications-mcp does not route through dispatch"
     );
 
+    let geo = tn_geo_server::GeoMcpServer::new();
+    let geo_metrics = Arc::clone(geo.metrics());
+    assert!(
+        reaches_dispatch(geo, geo_metrics).await,
+        "tn-geo-mcp does not route through dispatch"
+    );
+
     let ins = tn_ins_client::InsMcpServer::new().expect("server builds");
     let ins_metrics = Arc::clone(ins.metrics());
     assert!(

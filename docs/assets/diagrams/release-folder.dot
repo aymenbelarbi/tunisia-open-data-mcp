@@ -14,7 +14,7 @@ digraph release_folder {
   t [kind=program label=<<B>Archive</B><BR/><small>one per target</small>>];
   b [kind=doc label=<<B>Bundle</B><BR/><small>one per server</small>>];
   c [kind=doc label=<<B>SHA256SUMS</B>>];
-  p [kind=program label=<<B>Nine programs</B>>];
+  p [kind=program label=<<B>Ten programs</B>>];
   l [kind=doc label=<<B>LICENSE, notices</B>>];
   d [kind=doc label=<<B>DEPLOYMENT, README</B>>];
   e [kind=doc label=<<B>examples/</B>>];

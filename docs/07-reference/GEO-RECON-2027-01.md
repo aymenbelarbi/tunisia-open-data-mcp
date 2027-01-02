@@ -26,6 +26,7 @@ product reads it is a separate decision, and the server's specification states i
 - [10. Where the research broke its own rule](#10-where-the-research-broke-its-own-rule)
 - [11. What was not established](#11-what-was-not-established)
 - [12. Link or read: which publishers run a server of their own](#12-link-or-read-which-publishers-run-a-server-of-their-own)
+- [13. Acts and lists behind the administrative units](#13-acts-and-lists-behind-the-administrative-units)
 
 ## 1. How the sources were examined
 
@@ -578,3 +579,102 @@ Three publishers run one. Each was asked `initialize` and `tools/list`:
 A presentation of March 2026 by the operator of the Copernicus Data Space names an MCP server among its plans. None was
 found in service. The table is asked again when a source enters the catalogue, and at the latest with the yearly review of
 the sources.
+
+## 13. Acts and lists behind the administrative units
+
+The printing office publishes the official gazette at `http://www.iort.gov.tn`. The site has no robots file and no
+lasting address for a text: a reader opens the advanced search and enters the number and the year. Everything marked
+"read" below was read there in Arabic on 2026-12-25, except where another copy is named. The site was asked again on
+2027-01-02, eight times within ten minutes, and did not answer (`503` or no connection).
+
+### Delegations
+
+Decree 96-543 of 1 April 1996 names the delegations of each governorate. Seven decrees amended it since the list of
+2012, and each states the new total of the governorate:
+
+| Decree | Date | Gazette | Creates (census code) | Total it states |
+|---|---|---|---|---|
+| 2015-220 | 2015-05-21 | no. 43 of 2015-05-29, p. 1409 | Essaida (4363) | Sidi Bouzid 13 |
+| 2015-240 | 2015-06-01 | no. 44 of 2015-06-02, p. 1430 | Sidi Boubaker (6162), Zanouche (6163) | Gafsa 13 |
+| 2015-1517 | 2015-10-20 | no. 86 of 2015-10-27, pp. 3011-3012 | Dkhilet Toujane (5161), Rjim Maatoug (6357) | Gabès 11, Kébili 7 |
+| 2016-487 | 2016-04-11 | no. 31 of 2016-04-15, p. 1384 | Ain Jeloula (4162), Menzel M'hiri (4163), Hammat Ejrid (6256) | Kairouan 13, Tozeur 6 |
+| 2016-1103 | 2016-08-23 | no. 71 of 2016-08-30, p. 3056 | Etouiref (2362) | Le Kef 12 |
+| 2017-822 | 2017-07-18 | no. 58 of 2017-07-21, pp. 2368-2369 | Beni Mhira (5358) | Tataouine 8 |
+| 2020-367 | 2020-06-16 | no. 57 of 2020-06-19, pp. 1476-1477 | El Hichria (4364), Ouedhref (5162), El Hamma Ouest (5163), Rejiche (3362), El Bradaa (3363) | Sidi Bouzid 14, Gabès 13, Mahdia 13 |
+
+A search of the gazette's titles for decree 96-543 found these seven and the seven of 1999 to 2004, and none after
+June 2020. A decree with an unusual title would not appear in it.
+
+No decree names the delegation a new one was taken from. What shows it:
+
+| Basis | Delegations |
+|---|---|
+| An order of the Interior minister that lists the sectors of both: of 2016-06-14 (gazette no. 51 of 2016-06-24, pp. 2317-2318) or of 2020-12-30 (no. 1 of 2021-01-05, pp. 4-5, read in a copy on a news site) | 3362, 3363, 4162, 4163, 4364, 5162, 5163, 6256 |
+| The title of an order of 2015-08-03 that names both | 4363 |
+| The institute's list of 2012, where the sectors of the new delegation stand under the older one | 2362, 5161, 5358, 6162, 6163, 6357 |
+
+`crates/tn-geo/data/divisions-notes.tsv` gives the older delegation of each.
+
+Counts that official bodies state, each with its date:
+
+| Who | Delegations | Sectors | State of |
+|---|---|---|---|
+| Statistics institute, geographic code book | 264 | 2,083 | 2012-12-31 |
+| Statistics institute, data portal | 264 | 2,079 | file of 2024-02-26 |
+| Interior ministry, Arabic page of sectors | 274 | 2,085 names | read 2026-08-17; no date of its own |
+| Statistics institute, census presentation, slide 6 | 279 | 2,085 | the division of 2023 |
+| Statistics institute, census workbook | 279 | 2,082 codes | census of 2024 |
+
+### Sectors
+
+An order of the Interior minister creates a sector. The ministry's Arabic page and the census workbook were compared
+name by name on 2027-01-02. In 21 governorates both have the same number, and names differ only in spelling. The
+ministry has one more in each of the other three:
+
+| Sector | Arabic | Delegation | Governorate |
+|---|---|---|---|
+| Galite island | جزيرة جالطة | Bizerte Nord | Bizerte |
+| Borj El Khadra | برج الخضراء | Remada | Tataouine |
+| Ain Ouled El Ghrissi | عين أولاد الغريسي | Hazoua | Tozeur |
+
+That is the whole difference between 2,085 and 2,082. No text that was read says why the workbook leaves them out. The
+test `the_ministry_lists_three_sectors_that_the_census_has_not` in `tests/conformance/tests/gazetteer_drift.rs` repeats
+the comparison.
+
+The gazette's index has 24 orders of July 2023, one for each governorate, that fix the limits of the sectors:
+
+| Date of the order | Governorates |
+|---|---|
+| 2023-07-12 | Tozeur |
+| 2023-07-18 | Ariana, Ben Arous, Kébili |
+| 2023-07-20 | Tataouine |
+| 2023-07-21 | Gafsa |
+| 2023-07-22 | Tunis, Manouba, Nabeul, Jendouba, Sidi Bouzid, Mahdia, Gabès |
+| 2023-07-24 | Médenine |
+| 2023-07-25 | Zaghouan, Bizerte, Béja, Le Kef, Siliana, Sousse, Monastir, Sfax, Kairouan, Kasserine |
+
+None was read. The index gives the title and the date, and the gazette's number and page are in the file. The file for
+Kairouan has 8,971,821 bytes, and 525,849 arrived in 60 seconds before the request ended. The site did not answer on
+2027-01-02. The owner can save the files from a Tunisian connection
+([OWNER-ACTIONS](../01-program/OWNER-ACTIONS.md#oa-48-check-five-sites-from-a-computer-in-tunisia)).
+
+### Municipalities
+
+The ministry in charge of local affairs publishes a list at `http://data.collectiviteslocales.gov.tn`, over plain HTTP.
+It was posted on 2021-05-10 as `Municipalites_Liste.xlsx`, and the copy read on 2026-12-25 has 20,890 bytes and the
+checksum `6d02d1ba04b9a8d77096be0850c83491446c3d01464e753e07e8342bc33cf643`.
+
+| Question | Answer |
+|---|---|
+| What it has | 350 rows with a four-digit code, and the name in Arabic and French. The code begins with the governorate's |
+| What it lacks | the delegation, the sectors, the area and a date |
+| Terms | the record says "Public" and nothing else |
+| Against the institute's list of 2012 | all 264 codes of that list are in it, and 86 more |
+| Decree 2016-600 of 2016-05-26, gazette no. 43 of 2016-05-27, pp. 1961-1963 | read. It creates 8 municipalities and names the sectors of each. Two hold one sector of a delegation |
+| Decree 2016-601 of the same day, same issue from p. 1963 | the title, the recitals and the start of article 1 were read. It creates municipalities in 20 governorates. Its table was not read |
+| Decrees 2016-602, 2017-253, 2017-254 and 2017-255 | titles only: limits of municipalities, and amendments |
+| A newer list, or an encrypted address | not established. On 2027-01-02 the site answered `503` over HTTP and nothing over HTTPS |
+
+So 8 of the 86 are tied to a decree that was read, and 78 are not. The institute's code book of 2012 says that a
+municipality can hold parts of sectors and reach into several delegations, so the sectors of a municipality cannot be
+worked out from its code.

@@ -283,8 +283,8 @@ fn the_dependency_matrix_names_every_internal_edge() {
     let declared = declared_internal_dependencies();
     assert_eq!(
         declared.len(),
-        13,
-        "expected thirteen library crates, found {}: {:?}",
+        14,
+        "expected fourteen library crates, found {}: {:?}",
         declared.len(),
         declared.keys().collect::<Vec<_>>()
     );
@@ -361,7 +361,7 @@ fn the_crate_layers_picture_draws_the_declared_graph() {
     let text = std::fs::read_to_string(&path).expect("crate-layers.dot");
     let drawn = DrawnLayers::read(&text);
     assert!(
-        drawn.boxes.len() >= 12,
+        drawn.boxes.len() >= 13,
         "only {} crates were found in crate-layers.dot; the scan is broken",
         drawn.boxes.len()
     );

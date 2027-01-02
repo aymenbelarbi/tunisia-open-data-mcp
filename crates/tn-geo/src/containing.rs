@@ -7,13 +7,15 @@
 use std::sync::OnceLock;
 
 use crate::area::{Area, Position};
-use crate::coordinate::Coordinate;
+use crate::coordinate::{Coordinate, Degrees};
 use crate::divisions::{Division, Level, division, inside};
 use crate::pack::{self, PackError};
-use crate::recorded::Recorded;
+use crate::recorded::{Recorded, rows};
 
 /// The recorded boundaries of the delegations.
 const DELEGATIONS: &str = include_str!("../data/delegations.tsv");
+/// Where another body draws a delegation otherwise.
+const DIFFERENCES: &str = include_str!("../data/boundary-differences.tsv");
 
 /// How close to a border, in metres, an answer names the areas on both sides.
 pub const NEAR_A_BORDER_M: f64 = 1_000.0;
@@ -66,6 +68,62 @@ pub struct Containing {
     /// Delegations of those governorates that the boundaries do not draw, because they were
     /// created after the edition the boundaries show. Their area is inside one of the others.
     pub not_drawn: Vec<&'static Division>,
+    /// Tunisian public bodies that put the point in another delegation than the boundaries do.
+    pub differences: Vec<&'static Difference>,
+}
+
+/// Ground that a Tunisian public body gives to another delegation than the recorded boundaries
+/// do.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Difference {
+    /// The delegation that has it in the recorded boundaries.
+    pub drawn: &'static Division,
+    /// The delegation the public body gives it to.
+    pub other: &'static Division,
+    /// The public body, as an answer names it.
+    pub body: &'static str,
+    /// The box around that ground: its south-west and north-east corners.
+    within: (Coordinate, Coordinate),
+}
+
+impl Difference {
+    fn read(line: &'static str) -> Option<Self> {
+        let mut cells = line.split('\t');
+        let (drawn, other) = (division(cells.next()?)?, division(cells.next()?)?);
+        let mut corner = || {
+            let mut degrees = || cells.next()?.parse().ok();
+            Coordinate::new(Degrees {
+                latitude: degrees()?,
+                longitude: degrees()?,
+            })
+            .ok()
+        };
+        let within = (corner()?, corner()?);
+        Some(Self {
+            drawn,
+            other,
+            body: cells.next().filter(|body| !body.is_empty())?,
+            within,
+        })
+    }
+
+    fn concerns(&self, drawn: &Division, point: Coordinate) -> bool {
+        let (south_west, north_east) = self.within;
+        self.drawn.code == drawn.code
+            && (south_west.latitude()..=north_east.latitude()).contains(&point.latitude())
+            && (south_west.longitude()..=north_east.longitude()).contains(&point.longitude())
+    }
+}
+
+/// The recorded differences.
+#[must_use]
+pub fn differences() -> &'static [Difference] {
+    static ROWS: OnceLock<Vec<Difference>> = OnceLock::new();
+    ROWS.get_or_init(|| {
+        rows(DIFFERENCES)
+            .filter_map(|(_, line)| Difference::read(line))
+            .collect()
+    })
 }
 
 /// The areas of one recorded file, each with its division.
@@ -161,11 +219,21 @@ impl Areas {
             .copied()
             .filter(|d| governorates.iter().any(|(g, _)| d.is_within(g.code)))
             .collect();
+        let differences = differences()
+            .iter()
+            .filter(|difference| {
+                delegations
+                    .iter()
+                    .filter(|m| m.relation == Relation::Inside)
+                    .any(|m| difference.concerns(m.division, point))
+            })
+            .collect();
         Containing {
             delegations,
             governorates,
             nearest,
             not_drawn,
+            differences,
         }
     }
 }

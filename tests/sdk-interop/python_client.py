@@ -70,9 +70,9 @@ import loopback_up  # noqa: E402  (helper beside this file)
 
 CLIENT = "python"
 PROGRAMS = [
-    "tn-agridata-mcp", "tn-datagovtn-mcp", "tn-environnement-mcp", "tn-ins-mcp",
-    "tn-interieur-mcp", "tn-openculture-mcp", "tn-opendata-mcp", "tn-publications-mcp",
-    "tn-transport-mcp",
+    "tn-agridata-mcp", "tn-datagovtn-mcp", "tn-environnement-mcp", "tn-geo-mcp",
+    "tn-ins-mcp", "tn-interieur-mcp", "tn-openculture-mcp", "tn-opendata-mcp",
+    "tn-publications-mcp", "tn-transport-mcp",
 ]
 # The programs directory default: <repo>/target/x86_64-unknown-linux-musl/release, or $TN_PROGRAMS_DIR.
 DEFAULT_PROGRAMS = os.environ.get(

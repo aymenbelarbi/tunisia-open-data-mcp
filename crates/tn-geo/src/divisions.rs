@@ -2,9 +2,9 @@
 //!
 //! The rows come from two files under `data/`. `divisions.tsv` is the census of 2024 as the
 //! statistics institute published it. `divisions-notes.tsv` holds what that workbook does not
-//! say: the decree behind each delegation created since 2012, what its area was taken from, and
-//! the full name of a delegation the workbook cuts short. A published name is never replaced; a
-//! full name stands beside it.
+//! say: the decree behind each delegation created since 2012, what its area was taken from, the
+//! full name of a delegation the workbook cuts short, and how another publisher spells a name. A
+//! published name is never replaced; a full name or a spelling stands beside it.
 //!
 //! The level of a unit is the length of its code, and its parent is the code without its last
 //! two digits: `315451` is a sector of the delegation `3154` in the governorate `31`.
@@ -12,13 +12,13 @@
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
-use tn_mcp_common::{governorate_by_ins_code, place_key};
+use tn_mcp_common::{governorate_by_ins_code, governorates, place_key};
 
 use crate::recorded::{Recorded, rows};
 
 /// The census table.
 const TABLE: &str = include_str!("../data/divisions.tsv");
-/// Decrees and full names.
+/// Decrees, full names and other publishers' spellings.
 const NOTES: &str = include_str!("../data/divisions-notes.tsv");
 /// The boundary layer's spellings of the delegations' names.
 const SPELLINGS: &str = include_str!("../data/boundary-names.tsv");
@@ -148,6 +148,13 @@ impl Division {
         self.code.get(..2).unwrap_or(self.code)
     }
 
+    /// The ISO 3166-2 code of a governorate, such as `TN-61`. Its digits are not the
+    /// institute's for 17 of the 24.
+    #[must_use]
+    pub fn iso_code(&self) -> Option<&'static str> {
+        governorate_by_ins_code(self.code).map(|g| g.iso_code)
+    }
+
     /// The French name to show: the whole one where the workbook cuts it.
     #[must_use]
     pub fn french_name(&self) -> &'static str {
@@ -170,7 +177,7 @@ impl Division {
 /// How a name or a code was matched. The vocabulary is the one the governorates use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// The input is the unit's code.
+    /// The input is the unit's code, the institute's or that of ISO 3166-2.
     Code,
     /// The input is its French or Arabic name, in any case and with or without accents.
     Name,
@@ -263,6 +270,12 @@ pub fn resolve(input: &str, within: Option<&str>, level: Option<Level>) -> Optio
     if Level::of_code(&code).is_some() {
         return found(Kind::Code, &|d| d.code == code);
     }
+    if let Some(iso) = governorates()
+        .iter()
+        .find(|g| g.iso_code.eq_ignore_ascii_case(input.trim()))
+    {
+        return found(Kind::Code, &|d| d.code == iso.ins_code);
+    }
     let wanted = place_key(input);
     if wanted.is_empty() {
         return None;
@@ -322,6 +335,11 @@ fn load() -> Vec<Division> {
                     } else {
                         unit.full_french = Some(name);
                     }
+                }
+            }
+            ["spelling", code, _language, name, _source] => {
+                if let Some(unit) = at(&all, code).and_then(|i| all.get_mut(i)) {
+                    unit.spellings.push(place_key(name));
                 }
             }
             _ => {}
