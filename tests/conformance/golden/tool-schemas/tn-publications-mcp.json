@@ -45,15 +45,6 @@
               "type": "string"
             },
             "terms": {
-              "default": {
-                "derived": false,
-                "licence": null,
-                "period_end": null,
-                "period_start": null,
-                "producer": null,
-                "source_updated_at": null,
-                "update_frequency": null
-              },
               "properties": {
                 "conditions_text": {
                   "type": [
@@ -62,11 +53,9 @@
                   ]
                 },
                 "derived": {
-                  "default": false,
                   "type": "boolean"
                 },
                 "licence": {
-                  "default": null,
                   "properties": {
                     "id": {
                       "type": [
@@ -102,21 +91,18 @@
                   ]
                 },
                 "period_end": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "period_start": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "producer": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -129,7 +115,6 @@
                   ]
                 },
                 "source_updated_at": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -154,7 +139,6 @@
                   ]
                 },
                 "update_frequency": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -450,16 +434,19 @@
             "retrieved_at": {
               "type": "string"
             },
+            "route": {
+              "enum": [
+                "direct",
+                "relay",
+                "copy",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "terms": {
-              "default": {
-                "derived": false,
-                "licence": null,
-                "period_end": null,
-                "period_start": null,
-                "producer": null,
-                "source_updated_at": null,
-                "update_frequency": null
-              },
               "properties": {
                 "conditions_text": {
                   "type": [
@@ -468,11 +455,9 @@
                   ]
                 },
                 "derived": {
-                  "default": false,
                   "type": "boolean"
                 },
                 "licence": {
-                  "default": null,
                   "properties": {
                     "id": {
                       "type": [
@@ -508,21 +493,18 @@
                   ]
                 },
                 "period_end": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "period_start": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "producer": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -535,7 +517,6 @@
                   ]
                 },
                 "source_updated_at": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -560,7 +541,6 @@
                   ]
                 },
                 "update_frequency": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -577,6 +557,16 @@
                 "derived"
               ],
               "type": "object"
+            },
+            "transport": {
+              "enum": [
+                "unencrypted",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "url": {
               "type": [
@@ -813,16 +803,19 @@
             "retrieved_at": {
               "type": "string"
             },
+            "route": {
+              "enum": [
+                "direct",
+                "relay",
+                "copy",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "terms": {
-              "default": {
-                "derived": false,
-                "licence": null,
-                "period_end": null,
-                "period_start": null,
-                "producer": null,
-                "source_updated_at": null,
-                "update_frequency": null
-              },
               "properties": {
                 "conditions_text": {
                   "type": [
@@ -831,11 +824,9 @@
                   ]
                 },
                 "derived": {
-                  "default": false,
                   "type": "boolean"
                 },
                 "licence": {
-                  "default": null,
                   "properties": {
                     "id": {
                       "type": [
@@ -871,21 +862,18 @@
                   ]
                 },
                 "period_end": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "period_start": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "producer": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -898,7 +886,6 @@
                   ]
                 },
                 "source_updated_at": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -923,7 +910,6 @@
                   ]
                 },
                 "update_frequency": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -940,6 +926,16 @@
                 "derived"
               ],
               "type": "object"
+            },
+            "transport": {
+              "enum": [
+                "unencrypted",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "url": {
               "type": [
@@ -1146,16 +1142,19 @@
             "retrieved_at": {
               "type": "string"
             },
+            "route": {
+              "enum": [
+                "direct",
+                "relay",
+                "copy",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "terms": {
-              "default": {
-                "derived": false,
-                "licence": null,
-                "period_end": null,
-                "period_start": null,
-                "producer": null,
-                "source_updated_at": null,
-                "update_frequency": null
-              },
               "properties": {
                 "conditions_text": {
                   "type": [
@@ -1164,11 +1163,9 @@
                   ]
                 },
                 "derived": {
-                  "default": false,
                   "type": "boolean"
                 },
                 "licence": {
-                  "default": null,
                   "properties": {
                     "id": {
                       "type": [
@@ -1204,21 +1201,18 @@
                   ]
                 },
                 "period_end": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "period_start": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "producer": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -1231,7 +1225,6 @@
                   ]
                 },
                 "source_updated_at": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -1256,7 +1249,6 @@
                   ]
                 },
                 "update_frequency": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -1273,6 +1265,16 @@
                 "derived"
               ],
               "type": "object"
+            },
+            "transport": {
+              "enum": [
+                "unencrypted",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "url": {
               "type": [
@@ -1827,16 +1829,19 @@
             "retrieved_at": {
               "type": "string"
             },
+            "route": {
+              "enum": [
+                "direct",
+                "relay",
+                "copy",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "terms": {
-              "default": {
-                "derived": false,
-                "licence": null,
-                "period_end": null,
-                "period_start": null,
-                "producer": null,
-                "source_updated_at": null,
-                "update_frequency": null
-              },
               "properties": {
                 "conditions_text": {
                   "type": [
@@ -1845,11 +1850,9 @@
                   ]
                 },
                 "derived": {
-                  "default": false,
                   "type": "boolean"
                 },
                 "licence": {
-                  "default": null,
                   "properties": {
                     "id": {
                       "type": [
@@ -1885,21 +1888,18 @@
                   ]
                 },
                 "period_end": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "period_start": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "producer": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -1912,7 +1912,6 @@
                   ]
                 },
                 "source_updated_at": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -1937,7 +1936,6 @@
                   ]
                 },
                 "update_frequency": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -1954,6 +1952,16 @@
                 "derived"
               ],
               "type": "object"
+            },
+            "transport": {
+              "enum": [
+                "unencrypted",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "url": {
               "type": [
@@ -2231,16 +2239,19 @@
             "retrieved_at": {
               "type": "string"
             },
+            "route": {
+              "enum": [
+                "direct",
+                "relay",
+                "copy",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "terms": {
-              "default": {
-                "derived": false,
-                "licence": null,
-                "period_end": null,
-                "period_start": null,
-                "producer": null,
-                "source_updated_at": null,
-                "update_frequency": null
-              },
               "properties": {
                 "conditions_text": {
                   "type": [
@@ -2249,11 +2260,9 @@
                   ]
                 },
                 "derived": {
-                  "default": false,
                   "type": "boolean"
                 },
                 "licence": {
-                  "default": null,
                   "properties": {
                     "id": {
                       "type": [
@@ -2289,21 +2298,18 @@
                   ]
                 },
                 "period_end": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "period_start": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "producer": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -2316,7 +2322,6 @@
                   ]
                 },
                 "source_updated_at": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -2341,7 +2346,6 @@
                   ]
                 },
                 "update_frequency": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -2358,6 +2362,16 @@
                 "derived"
               ],
               "type": "object"
+            },
+            "transport": {
+              "enum": [
+                "unencrypted",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "url": {
               "type": [
@@ -2445,23 +2459,12 @@
                 "type": "string"
               },
               "portal": {
-                "default": "",
                 "type": "string"
               },
               "retrieved_at": {
-                "default": "",
                 "type": "string"
               },
               "terms": {
-                "default": {
-                  "derived": false,
-                  "licence": null,
-                  "period_end": null,
-                  "period_start": null,
-                  "producer": null,
-                  "source_updated_at": null,
-                  "update_frequency": null
-                },
                 "properties": {
                   "conditions_text": {
                     "type": [
@@ -2470,11 +2473,9 @@
                     ]
                   },
                   "derived": {
-                    "default": false,
                     "type": "boolean"
                   },
                   "licence": {
-                    "default": null,
                     "properties": {
                       "id": {
                         "type": [
@@ -2510,21 +2511,18 @@
                     ]
                   },
                   "period_end": {
-                    "default": null,
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "period_start": {
-                    "default": null,
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "producer": {
-                    "default": null,
                     "type": [
                       "string",
                       "null"
@@ -2537,7 +2535,6 @@
                     ]
                   },
                   "source_updated_at": {
-                    "default": null,
                     "type": [
                       "string",
                       "null"
@@ -2562,7 +2559,6 @@
                     ]
                   },
                   "update_frequency": {
-                    "default": null,
                     "type": [
                       "string",
                       "null"
@@ -2977,16 +2973,19 @@
             "retrieved_at": {
               "type": "string"
             },
+            "route": {
+              "enum": [
+                "direct",
+                "relay",
+                "copy",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "terms": {
-              "default": {
-                "derived": false,
-                "licence": null,
-                "period_end": null,
-                "period_start": null,
-                "producer": null,
-                "source_updated_at": null,
-                "update_frequency": null
-              },
               "properties": {
                 "conditions_text": {
                   "type": [
@@ -2995,11 +2994,9 @@
                   ]
                 },
                 "derived": {
-                  "default": false,
                   "type": "boolean"
                 },
                 "licence": {
-                  "default": null,
                   "properties": {
                     "id": {
                       "type": [
@@ -3035,21 +3032,18 @@
                   ]
                 },
                 "period_end": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "period_start": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "producer": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -3062,7 +3056,6 @@
                   ]
                 },
                 "source_updated_at": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -3087,7 +3080,6 @@
                   ]
                 },
                 "update_frequency": {
-                  "default": null,
                   "type": [
                     "string",
                     "null"
@@ -3104,6 +3096,16 @@
                 "derived"
               ],
               "type": "object"
+            },
+            "transport": {
+              "enum": [
+                "unencrypted",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "url": {
               "type": [

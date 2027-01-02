@@ -34,6 +34,8 @@
 //! `www.openculture.gov.tn` and `dataportal.ins.tn` serve no HTTPS at all — port 443
 //! resets. Plain HTTP is supported for those specific hosts as an explicit
 //! [`TlsProfile::PlaintextHttp`], never as a silent fallback from a failed handshake.
+//! Other sites without HTTPS are read only when they are on the list of [`plain_http`], and
+//! every answer built from one says so.
 //!
 //! # Example
 //!
@@ -58,8 +60,10 @@ mod allowlist;
 mod client;
 mod error;
 mod observe;
+pub mod plain_http;
 mod queue;
 mod rate;
+pub mod relay;
 mod resolve;
 mod retry;
 mod tls;
@@ -72,7 +76,7 @@ pub use allowlist::{
     HostAllowlist, api_hosts, geo_hosts, grid_stores, publisher_hosts, resource_hosts,
 };
 pub use client::{
-    DEFAULT_MAX_RESPONSE_BYTES, MAX_PART_BYTES, Part, PortalClient, PortalClientConfig,
+    DEFAULT_MAX_RESPONSE_BYTES, Fetched, MAX_PART_BYTES, Part, PortalClient, PortalClientConfig,
     READ_ONLY_POST_PATHS, is_remote_transport, iso_date_to_days, plaintext_policy,
     plaintext_refused, refuses_plaintext,
 };
@@ -83,6 +87,7 @@ pub use rate::{
     CONSERVATIVE_BURST, CONSERVATIVE_RPS, RateEvidence, RateProfile, unmeasured_on_purpose,
     why_unmeasured,
 };
+pub use relay::{Relay, RelaySettings, RelaySettingsError};
 pub use retry::{RetryPolicy, TOTAL_BUDGET};
 pub use tls::{
     TUNTRUST_NAME_CONSTRAINTS, TlsProfile, pinned_certificate_expiring_soon,

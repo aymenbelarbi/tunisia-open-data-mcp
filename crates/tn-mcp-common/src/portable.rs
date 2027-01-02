@@ -108,9 +108,14 @@ pub fn portable(mut tool: Tool) -> Tool {
 ///
 /// A `format` outside [`STANDARD_FORMATS`] (`uint`, `uint32`, `uint64`, `double`, `int64`)
 /// goes as well, because a client's validator logs a warning for each one it finds.
+///
+/// So does every `default`. `schemars` writes the value serde would fill in on *reading* the
+/// type, and a client reads an answer, where an absent field is absent: the annotation told it
+/// nothing, and cost 5 to 8 per cent of every tool list (#698).
 fn shape_only(root: &mut Map<String, Value>) {
     collapse_caveat_union(root);
     drop_prose(root);
+    drop_defaults(root, false);
     drop_rust_formats(root, false);
 }
 
@@ -162,6 +167,27 @@ fn drop_prose(object: &mut Map<String, Value>) {
                 for item in items {
                     if let Value::Object(inner) = item {
                         drop_prose(inner);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Every `default` *keyword* removed, recursively. `names` says that the keys of `object` are
+/// field names and not keywords, as they are under `properties`: a field called `default` stays.
+fn drop_defaults(object: &mut Map<String, Value>, names: bool) {
+    if !names {
+        object.remove("default");
+    }
+    for (key, value) in object.iter_mut() {
+        match value {
+            Value::Object(inner) => drop_defaults(inner, !names && key == "properties"),
+            Value::Array(items) => {
+                for item in items {
+                    if let Value::Object(inner) = item {
+                        drop_defaults(inner, false);
                     }
                 }
             }
@@ -717,6 +743,9 @@ mod tests {
             "properties": {
                 "n": {"type": "integer", "format": "uint32", "description": "A count."},
                 "title": {"type": "string", "description": "The document's title."},
+                "default": {"type": "string", "default": "x"},
+                "list": {"type": "array", "default": [], "items": {"type": "object",
+                         "properties": {"default": {"type": "integer", "default": 1}}}},
                 "caveats": {"type": "array", "items": {"oneOf": [
                     {"type": "object", "description": "Served from cache.",
                      "properties": {"caveat": {"type": "string", "const": "stale"},
@@ -746,6 +775,16 @@ mod tests {
         assert!(
             output["properties"].get("title").is_some(),
             "a field named `title` is a field, not prose"
+        );
+        assert_eq!(
+            output["properties"]["default"],
+            json!({"type": "string"}),
+            "a field named `default` stays, and the value serde would read for it goes"
+        );
+        assert_eq!(
+            output["properties"]["list"],
+            json!({"type": "array", "items": {"type": "object",
+                   "properties": {"default": {"type": "integer"}}}})
         );
         assert_eq!(
             output["properties"]["caveats"]["items"],

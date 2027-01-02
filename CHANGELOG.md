@@ -18,6 +18,11 @@ number each one carried before.
 - `tn-geo-mcp`, a tenth program, holds the administrative map: the codes and names of the 24 governorates, 279 delegations and 2,082 sectors of the 2024 census, and the outlines of the delegations. `find_administrative_areas` finds a unit by name or code, `find_containing_areas` says which unit a point is in, and `list_geographic_layers` says whose data it is. For these it needs no network (#744 to #748).
 - `find_geographic_features` of `tn-geo-mcp` lists places of one kind near a point, in a governorate or delegation, or by name: 19 kinds from 20 layers of ten publishers. National ones are schools, hill lakes, rainfall stations, cultural centres, libraries, oil and gas titles, and the city of Sousse's streets, facilities and zones; international ones are earthquakes, burnt areas, faults, shared aquifers and maritime zones. Every place names its source, and nothing is merged (#739, #748, #749).
 - `read_grid_values` of `tn-geo-mcp` gives what a map holds at one point, from 19 maps of 15 publishers: three heights, the depth of the sea, land cover of each year since 2017, trees lost since 2001, vegetation by month, water seen from space, rain by month since 1981, evaporation, crop growth, soil, people, the magnetic field, and a study of the aquifer of Ras Jebel. It gives the number of one cell with its unit, file and date, and averages nothing. 272 numbers were compared with GDAL and all are equal (#751 to #757).
+- A program abroad can ask a relay in Tunisia for a page of a Tunisian site that does not answer it: `TN_RELAY_URL` and a token. The site is always asked first, and the answer says `"route": "relay"`. Unset, nothing changes (#698, ADR-0039).
+- `tn-relay`, the program that runs on the machine in Tunisia, with a runbook, a service unit and a proxy file. It reads 12 recorded sites for programs that hold a token, keeps their robots rules and stores nothing. It is built from source and is in no archive, and no public relay exists (#699).
+- When neither the site nor a relay answers, the schools, hill lakes, rainfall stations, cultural centres and libraries come from a dated copy, and the answer says `"route": "copy"` and the day (#701).
+- An answer read from a site without HTTPS says `"transport": "unencrypted"` under `source`, beside the caveat it had. A site that serves only plain HTTP can now be added by name, with its evidence; none is yet (#691).
+- `scripts/check-routes.py` makes one call with every program and says by which way each answer came (#702).
 - `list_geographic_layers` lists those 19 grids too, with the size of a cell, the unit of each number and the time it is about (#755).
 - `find_cultural_sites` finds cultural centres and public libraries too: 2,028 rows in seven resources. Their names are in Arabic only (#738).
 - A place tool says when several of the places it returns share one point, which is then that of a site or a town (#741).
@@ -26,7 +31,7 @@ number each one carried before.
 - A name as the Ministry of Education writes it finds its delegation too, such as El Jem for the census's Eljem: 116 delegations have such a second spelling (#726, #727).
 - The outlines were checked against 6,096 schools whose delegation the ministry names, and against the city of Sousse's own map. 94 % of the schools are in the delegation named. Where the city draws a border otherwise, `find_containing_areas` says so (#734).
 - `DATA-NOTICES.txt` names the source and the terms of every table inside the programs. It is in each archive, bundle and container (#735).
-- Nine decision records for geographic data (ADR-0030 to ADR-0038), the evidence on 87 sources that are open to everyone, a page of questions for a lawyer, and a runbook for the recorded tables (#665 to #682).
+- Ten decision records for geographic data and the way to it (ADR-0030 to ADR-0039), the evidence on 87 sources that are open to everyone, a page of questions for a lawyer, and a runbook for the recorded tables (#665 to #682).
 - `scripts/probe-from-tunisia.py --ladder` says from which networks a site answers, and a runbook explains each outcome (#687).
 - A record of which portals the weekly live run reached, which open routes the three catalogues leave, and what became of the sites that answered from nowhere (#689, #690, #692).
 
@@ -37,6 +42,7 @@ number each one carried before.
 - A place is accepted up to longitude 13.7, which was 12.5: the offshore petroleum blocks the state publishes reach 13.64 (#715).
 - The reuse-conditions register quotes the statistics institute's terms, read on 2026-12-19, where it said that they were not read (#685).
 - Decision records name files and functions, and no line numbers, which had moved (#721).
+- The tool lists are shorter, by 754 bytes for the environment program to 2,652 for the opendata program: an output schema no longer repeats `default` for a field that may be absent. Input schemas keep theirs (#698).
 
 ### Fixed
 
@@ -45,6 +51,8 @@ number each one carried before.
 - A latitude or longitude that a tool refuses is no longer written to the log. The caller still reads it in the refusal (#718).
 - The tool reference no longer offers the stop finder for a question about an address: no tool finds the place of an address (#714).
 - `get_administrative_divisions` says that `get_interior_dataset` reads the Arabic page with 274 delegations. It said that no tool reads it (#721).
+- A certificate that this client refuses is named as the reason on the first attempt. Without a proxy it was reported as a site that does not answer, after five attempts (#691).
+- The fuzz targets count a broken assertion of their own as a finding. Until now only a crash inside the project's code was one (#754).
 - The merge gate names a version of `cargo-deny` that builds on the pinned toolchain (#719).
 - The gazetteer page says which files hold codes of delegations. It said that none does (#720).
 

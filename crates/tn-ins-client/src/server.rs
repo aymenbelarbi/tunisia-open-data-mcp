@@ -2110,6 +2110,7 @@ impl InsMcpServer {
     /// The recorded catalogue as one call's read of it.
     async fn recorded_read(why: crate::recorded::Why) -> Option<CatalogueRead> {
         let catalogue = crate::recorded::catalogue().await?;
+        tn_observability::route::note(tn_observability::Route::Copy);
         Some(CatalogueRead {
             catalogue,
             age: crate::recorded::age(SystemClock.now_unix()),

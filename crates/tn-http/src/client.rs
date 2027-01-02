@@ -17,10 +17,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use futures::StreamExt as _;
 use governor::{DefaultDirectRateLimiter, Jitter, Quota, RateLimiter};
 use serde::de::DeserializeOwned;
+use tn_observability::Route;
 use url::Url;
 
 use crate::allowlist::HostAllowlist;
 use crate::error::HttpError;
+use crate::relay::{NotBrought, Relay, RelayPart, RelayQuery, RelayRequest};
 use crate::retry::RetryPolicy;
 use crate::tls::{self, TlsProfile};
 
@@ -34,6 +36,9 @@ pub const DEFAULT_MAX_RESPONSE_BYTES: u64 = 32 * 1024 * 1024;
 /// How long a request waits for the rate limiter by default. At five requests a second
 /// this is a queue of about a hundred, far past a normal burst.
 const DEFAULT_MAX_QUEUE_WAIT: Duration = Duration::from_secs(20);
+
+/// The name this family gives itself in every request.
+pub(crate) const USER_AGENT: &str = concat!("tunisia-open-data-mcp/", env!("CARGO_PKG_VERSION"));
 
 /// How a portal client behaves.
 #[derive(Debug, Clone)]
@@ -65,6 +70,10 @@ pub struct PortalClientConfig {
     /// set `TN_REFUSE_PLAINTEXT` (or run in remote mode) — see [`plaintext_refused`] — so every client in the
     /// process follows one decision; a test sets it directly.
     pub refuse_plaintext: bool,
+    /// The relay to ask when a Tunisian site does not answer (`TN_RELAY_URL`, ADR-0039).
+    /// Defaults to the one this process was configured with, and `None` without one: every
+    /// request then goes to the site and nowhere else.
+    pub relay: Option<Arc<Relay>>,
 }
 
 /// Whether a `TN_REFUSE_PLAINTEXT` value refuses plaintext, in the given mode (#371,
@@ -155,9 +164,10 @@ impl Default for PortalClientConfig {
             max_response_bytes: DEFAULT_MAX_RESPONSE_BYTES,
             max_queue_wait: DEFAULT_MAX_QUEUE_WAIT,
             retry: RetryPolicy::default(),
-            user_agent: concat!("tunisia-open-data-mcp/", env!("CARGO_PKG_VERSION")).to_owned(),
+            user_agent: USER_AGENT.to_owned(),
             observer: None,
             refuse_plaintext: plaintext_refused(),
+            relay: Relay::of_this_process(),
         }
     }
 }
@@ -223,15 +233,92 @@ impl std::fmt::Debug for PortalClient {
 }
 
 /// What goes out with a request besides its address.
+#[derive(Debug, Clone)]
 enum Ask {
     /// Nothing.
     Page,
     /// The header by which a site knows its own page's script.
     Feed,
     /// A body, and its type.
-    Post(&'static str, String),
+    Post(String, String),
     /// The first and the last byte wanted of a file, both counted from 0 and both included.
     Part(u64, u64),
+}
+
+impl Ask {
+    /// The same request, in the words the relay reads.
+    fn for_the_relay(&self, url: &Url) -> RelayRequest {
+        let plain = RelayRequest {
+            url: url.as_str().to_owned(),
+            part: None,
+            feed: false,
+            query: None,
+        };
+        match self {
+            Self::Page => plain,
+            Self::Feed => RelayRequest {
+                feed: true,
+                ..plain
+            },
+            Self::Post(content_type, body) => RelayRequest {
+                query: Some(RelayQuery {
+                    content_type: content_type.clone(),
+                    body: body.clone(),
+                }),
+                ..plain
+            },
+            Self::Part(first, last) => RelayRequest {
+                part: Some(RelayPart {
+                    first: *first,
+                    last: *last,
+                }),
+                ..plain
+            },
+        }
+    }
+}
+
+/// An answer of the site: its status, its headers, and its body, not yet read.
+struct Answer {
+    status: reqwest::StatusCode,
+    headers: reqwest::header::HeaderMap,
+    /// What the body is read from: the site, or the relay that asked it.
+    response: reqwest::Response,
+    route: Route,
+    /// Whether the site was read without encryption because it serves no HTTPS
+    /// ([`crate::plain_http`]).
+    in_the_clear: bool,
+}
+
+/// An answer that came from the site itself.
+struct Direct {
+    response: reqwest::Response,
+    in_the_clear: bool,
+}
+
+impl Answer {
+    fn of_the_site(direct: Direct) -> Self {
+        Self {
+            status: direct.response.status(),
+            headers: direct.response.headers().clone(),
+            response: direct.response,
+            route: Route::Direct,
+            in_the_clear: direct.in_the_clear,
+        }
+    }
+}
+
+/// What the site answered, whatever its status ([`PortalClient::fetch_once`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fetched {
+    /// The HTTP status.
+    pub status: u16,
+    /// The headers, their names in lower case.
+    pub headers: BTreeMap<String, String>,
+    /// The body, within the client's size cap.
+    pub body: Vec<u8>,
+    /// Whether the site was read without encryption because it serves no HTTPS.
+    pub in_the_clear: bool,
 }
 
 /// The most bytes [`PortalClient::get_part`] asks for in one request.
@@ -299,8 +386,17 @@ impl PortalClient {
         // should we keep trying when it is not answering at all". One host's measured
         // failure mode does not fit the default, and folding that into `RateProfile`
         // would have put two unrelated decisions behind one name.
+        // With a relay behind it, a site that drops packets is given up on sooner.
+        let connect_timeout = if config.relay.as_ref().is_some_and(|relay| relay.reads(host)) {
+            config
+                .connect_timeout
+                .min(crate::relay::CONNECT_WAIT_BEFORE_RELAY)
+        } else {
+            config.connect_timeout
+        };
         let config = PortalClientConfig {
             retry: RetryPolicy::for_host(host),
+            connect_timeout,
             ..config
         };
         // One bucket per host for the whole process, shared by every client built
@@ -352,6 +448,13 @@ impl PortalClient {
             config,
             tls_profile,
         })
+    }
+
+    /// This client with other connections under it: a test's own server has a certificate that
+    /// no authority signed.
+    #[cfg(test)]
+    pub(crate) fn over(self, inner: reqwest::Client) -> Self {
+        Self { inner, ..self }
     }
 
     /// The TLS profile in force.
@@ -446,7 +549,7 @@ impl PortalClient {
                 path: url.path().to_owned(),
             });
         }
-        self.send_with_retry(url, Ask::Post(content_type, body))
+        self.send_with_retry(url, Ask::Post(content_type.to_owned(), body))
             .await
             .map(|(b, _, _, _)| b)
     }
@@ -526,6 +629,82 @@ impl PortalClient {
         })
     }
 
+    /// Ask a site once for what `request` names, and return its answer whatever the status.
+    ///
+    /// For `tn-relay`, which hands the answer on to a program that judges it there. The
+    /// allowlist, the rule about plain HTTP, the redirect rule, the host's pace and the size
+    /// cap are those of every other call. Nothing is tried twice: the program that asked has
+    /// the retries.
+    ///
+    /// # Errors
+    ///
+    /// See [`HttpError`]. No status of the site is an error here.
+    pub async fn fetch_once(&self, request: &RelayRequest) -> Result<Fetched, HttpError> {
+        let url = Url::parse(&request.url).map_err(|_| HttpError::UrlMissingHost {
+            url: "an address that cannot be read".to_owned(),
+        })?;
+        let ask = match (&request.part, &request.query, request.feed) {
+            (None, None, false) => Ask::Page,
+            (None, None, true) => Ask::Feed,
+            (Some(part), None, false) => {
+                let asked_bytes = part.last.saturating_sub(part.first).saturating_add(1);
+                if part.last < part.first || asked_bytes > MAX_PART_BYTES {
+                    return Err(HttpError::PartTooLarge {
+                        asked_bytes,
+                        limit_bytes: MAX_PART_BYTES,
+                    });
+                }
+                Ask::Part(part.first, part.last)
+            }
+            (None, Some(query), false) if post_path_permitted(url.path()) => {
+                Ask::Post(query.content_type.clone(), query.body.clone())
+            }
+            _ => {
+                return Err(HttpError::PostNotPermitted {
+                    path: url.path().to_owned(),
+                });
+            }
+        };
+        let host = self.admit(&url)?;
+        let waited = tokio::time::timeout(
+            self.config.max_queue_wait,
+            self.limiter
+                .until_ready_with_jitter(Jitter::up_to(Duration::from_millis(50))),
+        );
+        if waited.await.is_err() {
+            return Err(HttpError::QueueWaitExceeded {
+                host,
+                waited_secs: self.config.max_queue_wait.as_secs(),
+            });
+        }
+        let Direct {
+            response,
+            in_the_clear,
+        } = self.ask_the_site(&url, &host, 1, &ask).await?;
+        let (status, headers) = (response.status().as_u16(), readable(response.headers()));
+        let limit = match ask {
+            Ask::Part(..) if status == 206 => MAX_PART_BYTES,
+            // The whole file instead of the part. The program that asked refuses it by its
+            // status, so none of it is read.
+            Ask::Part(..) if response.status().is_success() => {
+                return Ok(Fetched {
+                    status,
+                    headers,
+                    body: Vec::new(),
+                    in_the_clear,
+                });
+            }
+            _ => self.config.max_response_bytes,
+        };
+        let body = self.read_capped(response, &host, 1, limit).await?;
+        Ok(Fetched {
+            status,
+            headers,
+            body,
+            in_the_clear,
+        })
+    }
+
     async fn get_bytes_with_type(&self, url: &Url) -> Result<(Vec<u8>, String, String), HttpError> {
         self.send_with_retry(url, Ask::Page)
             .await
@@ -553,11 +732,8 @@ impl PortalClient {
         .await
     }
 
-    async fn send_with_retry_inner(
-        &self,
-        url: &Url,
-        ask: Ask,
-    ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
+    /// Whether this client may send a request to `url` at all, and the host it names.
+    fn admit(&self, url: &Url) -> Result<String, HttpError> {
         let host = self.allowlist.check(url)?;
 
         // Decided by the **URL's host** wherever the family knows that host, rather than
@@ -574,15 +750,27 @@ impl PortalClient {
         // twice. A caller's URL and a hop the portal chose are the identical question —
         // "does this move the exchange into the clear" — and this crate has already been
         // bitten once by a fact kept in two places that stopped agreeing.
-        if tls::would_downgrade(url.scheme(), &host, self.tls_profile) {
+        if tls::would_downgrade(url.scheme(), &host, self.tls_profile, &self.allowlist) {
             return Err(HttpError::PlaintextNotPermitted { host });
         }
         // Then the operator's refusal, which covers what the rule above permits: the two
         // hosts that serve no HTTPS. In this order, a plaintext URL to a host that does
         // serve HTTPS is refused as such, not as a host with no HTTPS (M10 review).
-        if self.config.refuse_plaintext && url.scheme() == "http" {
+        // A site on the plain HTTP list is asked over HTTPS first, so its refusal waits until
+        // that has failed (`ask_the_site`).
+        if self.config.refuse_plaintext && url.scheme() == "http" && !self.allowlist.is_plain(&host)
+        {
             return Err(HttpError::PlaintextRefused { host });
         }
+        Ok(host)
+    }
+
+    async fn send_with_retry_inner(
+        &self,
+        url: &Url,
+        ask: Ask,
+    ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
+        let host = self.admit(url)?;
 
         // One budget for the whole request, retries, sleeps and rate-limit waits included
         // (#149, ADR-0012). It also cuts the attempt in flight, so a portal that accepts
@@ -685,19 +873,148 @@ impl PortalClient {
         }
     }
 
-    async fn attempt(
+    /// Ask the site, and the relay if the site does not answer.
+    ///
+    /// Only silence sends a request to the relay: a connection refused, reset or not made in
+    /// time, or no first byte. Whatever the site itself says is the answer, and so is a
+    /// refusal of this client's own.
+    async fn ask(
         &self,
         url: &Url,
         host: &str,
         attempt: u32,
         ask: &Ask,
-    ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
+    ) -> Result<Answer, HttpError> {
+        let relay = self
+            .config
+            .relay
+            .as_deref()
+            .filter(|relay| relay.reads(host));
+        let Some(relay) = relay else {
+            return self
+                .ask_the_site(url, host, attempt, ask)
+                .await
+                .map(Answer::of_the_site);
+        };
+        let mut silence = "it did not answer a moment ago".to_owned();
+        if relay.asks_directly_first(host) {
+            match self.ask_the_site(url, host, attempt, ask).await {
+                Ok(answered) => {
+                    relay.answered(host);
+                    return Ok(Answer::of_the_site(answered));
+                }
+                Err(HttpError::Transport {
+                    host,
+                    attempts,
+                    source,
+                }) => {
+                    if !relay.can_be_asked(&host) {
+                        return Err(HttpError::Transport {
+                            host,
+                            attempts,
+                            source,
+                        });
+                    }
+                    silence = crate::relay::causes(&source);
+                    relay.did_not_answer(&host);
+                }
+                Err(refusal) => return Err(refusal),
+            }
+        }
+        let brought = relay
+            .bring(
+                host,
+                &ask.for_the_relay(url),
+                self.config.request_timeout,
+                self.config.max_response_bytes,
+            )
+            .await;
+        match brought {
+            // The relay stands beside the site and reads it as this program would. What this
+            // program does not read in the clear, it does not read through the relay either.
+            Ok(brought) if brought.in_the_clear && self.config.refuse_plaintext => {
+                Err(HttpError::PlaintextRefused {
+                    host: host.to_owned(),
+                })
+            }
+            Ok(brought) => Ok(Answer {
+                status: brought.status,
+                headers: brought.headers,
+                response: brought.response,
+                route: Route::Relay,
+                in_the_clear: brought.in_the_clear,
+            }),
+            Err(NotBrought::Unanswered) => Err(HttpError::UnansweredOnBothWays {
+                host: host.to_owned(),
+                attempts: attempt,
+            }),
+            Err(NotBrought::Site(error)) => Err(error),
+            Err(NotBrought::Relay(reason)) => Err(HttpError::RelayFailed {
+                host: host.to_owned(),
+                attempts: attempt,
+                silence,
+                reason,
+            }),
+        }
+    }
+
+    /// Ask the site itself, and give its answer whatever the status.
+    ///
+    /// One request, except to a site recorded as serving no HTTPS: that one is asked over
+    /// HTTPS, and then without it if no connection could be made ([`crate::plain_http`]).
+    async fn ask_the_site(
+        &self,
+        url: &Url,
+        host: &str,
+        attempt: u32,
+        ask: &Ask,
+    ) -> Result<Direct, HttpError> {
+        if !self.allowlist.is_plain(host) {
+            let response = self.send_once(url, host, attempt, ask).await?;
+            return Ok(Direct {
+                response,
+                in_the_clear: false,
+            });
+        }
+        let encrypted = crate::plain_http::with_scheme(url, "https");
+        match self.send_once(&encrypted, host, attempt, ask).await {
+            // Nothing was sent: the connection was refused, cut or not made in time. A
+            // certificate that was refused is another error and ends here.
+            Err(HttpError::Transport { source, .. }) if source.is_connect() => {}
+            other => {
+                return other.map(|response| Direct {
+                    response,
+                    in_the_clear: false,
+                });
+            }
+        }
+        if self.config.refuse_plaintext {
+            return Err(HttpError::PlaintextRefused {
+                host: host.to_owned(),
+            });
+        }
+        let open = crate::plain_http::with_scheme(url, "http");
+        let response = self.send_once(&open, host, attempt, ask).await?;
+        Ok(Direct {
+            response,
+            in_the_clear: true,
+        })
+    }
+
+    /// One request, and its answer whatever the status.
+    async fn send_once(
+        &self,
+        url: &Url,
+        host: &str,
+        attempt: u32,
+        ask: &Ask,
+    ) -> Result<reqwest::Response, HttpError> {
         // GET rather than HEAD throughout: opendata.interieur.gov.tn resets HEAD requests.
         let request = match ask {
             Ask::Post(content_type, payload) => self
                 .inner
                 .post(url.clone())
-                .header(reqwest::header::CONTENT_TYPE, *content_type)
+                .header(reqwest::header::CONTENT_TYPE, content_type)
                 .body(payload.clone()),
             Ask::Feed => self
                 .inner
@@ -713,7 +1030,7 @@ impl PortalClient {
                 .header(reqwest::header::RANGE, format!("bytes={first}-{last}")),
         };
 
-        let response = request.send().await.map_err(|source| {
+        request.send().await.map_err(|source| {
             // A redirect refused by the redirect policy — off the allowlist, or into
             // plain HTTP — is our decision, not the portal's failure. Reported as itself
             // so a caller can tell "this portal tried to send us somewhere we do not go"
@@ -739,11 +1056,24 @@ impl PortalClient {
                 attempts: attempt,
                 source,
             })
-        })?;
+        })
+    }
 
-        let status = response.status();
-        let content_type = response
-            .headers()
+    async fn attempt(
+        &self,
+        url: &Url,
+        host: &str,
+        attempt: u32,
+        ask: &Ask,
+    ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
+        let Answer {
+            status,
+            headers,
+            response,
+            route,
+            in_the_clear,
+        } = self.ask(url, host, attempt, ask).await?;
+        let content_type = headers
             .get(reqwest::header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
@@ -757,8 +1087,7 @@ impl PortalClient {
             // for an hour, and the error told the model the portal asked for one second.
             // `max_retry_after`, which exists precisely to refuse a long wait, could
             // never fire on that form because the value was already rewritten.
-            let retry_after = response
-                .headers()
+            let retry_after = headers
                 .get(reqwest::header::RETRY_AFTER)
                 .and_then(|v| v.to_str().ok())
                 .and_then(parse_retry_after);
@@ -807,16 +1136,7 @@ impl PortalClient {
             });
         }
 
-        let headers: BTreeMap<String, String> = response
-            .headers()
-            .iter()
-            .filter_map(|(name, value)| {
-                value
-                    .to_str()
-                    .ok()
-                    .map(|v| (name.as_str().to_ascii_lowercase(), v.to_owned()))
-            })
-            .collect();
+        let headers = readable(&headers);
 
         let limit = match ask {
             Ask::Part(first, last) => {
@@ -834,6 +1154,24 @@ impl PortalClient {
                 host: host.to_owned(),
                 answered: format!("{} bytes where it announced {limit}", body.len()),
             });
+        }
+        // Said only where there are two ways: an answer names its route when a relay is
+        // configured, and is what it always was when none is.
+        if self.config.relay.is_some() {
+            tn_observability::route::note(route);
+        }
+        if in_the_clear {
+            tn_observability::route::note_in_the_clear(host);
+        }
+        if route == Route::Relay {
+            tracing::info!(
+                host,
+                route = route.as_str(),
+                "the site did not answer this program and was read through the relay"
+            );
+            if let Some(observer) = self.config.observer.as_deref() {
+                observer.relayed(host);
+            }
         }
         Ok((body, content_type, host.to_owned(), headers))
     }
@@ -884,6 +1222,19 @@ impl PortalClient {
         }
         Ok(out)
     }
+}
+
+/// The headers whose values are text, their names in lower case.
+fn readable(headers: &reqwest::header::HeaderMap) -> BTreeMap<String, String> {
+    headers
+        .iter()
+        .filter_map(|(name, value)| {
+            value
+                .to_str()
+                .ok()
+                .map(|v| (name.as_str().to_ascii_lowercase(), v.to_owned()))
+        })
+        .collect()
 }
 
 /// What a `Content-Range` header says: which bytes follow, and of how many.
@@ -1017,38 +1368,27 @@ mod post_tests {
 /// could not be reached, and counted towards marking it as one that had stopped
 /// answering.
 fn redirect_refusal(source: &reqwest::Error) -> Option<HttpError> {
-    let mut next: Option<&(dyn std::error::Error + 'static)> = std::error::Error::source(source);
-    while let Some(err) = next {
-        match err.downcast_ref::<HttpError>() {
-            Some(HttpError::RedirectedOffAllowlist { from, to }) => {
-                return Some(HttpError::RedirectedOffAllowlist {
-                    from: from.clone(),
-                    to: to.clone(),
-                });
-            }
-            Some(HttpError::RedirectDowngradedToPlaintext { from, to }) => {
-                return Some(HttpError::RedirectDowngradedToPlaintext {
-                    from: from.clone(),
-                    to: to.clone(),
-                });
-            }
-            Some(HttpError::TooManyRedirects { host, limit }) => {
-                return Some(HttpError::TooManyRedirects {
-                    host: host.clone(),
-                    limit: *limit,
-                });
-            }
-            Some(HttpError::PortNotAllowed { host, port }) => {
-                return Some(HttpError::PortNotAllowed {
-                    host: host.clone(),
-                    port: *port,
-                });
-            }
-            _ => {}
+    crate::error::layers(source).find_map(|error| match error.downcast_ref::<HttpError>()? {
+        HttpError::RedirectedOffAllowlist { from, to } => Some(HttpError::RedirectedOffAllowlist {
+            from: from.clone(),
+            to: to.clone(),
+        }),
+        HttpError::RedirectDowngradedToPlaintext { from, to } => {
+            Some(HttpError::RedirectDowngradedToPlaintext {
+                from: from.clone(),
+                to: to.clone(),
+            })
         }
-        next = std::error::Error::source(err);
-    }
-    None
+        HttpError::TooManyRedirects { host, limit } => Some(HttpError::TooManyRedirects {
+            host: host.clone(),
+            limit: *limit,
+        }),
+        HttpError::PortNotAllowed { host, port } => Some(HttpError::PortNotAllowed {
+            host: host.clone(),
+            port: *port,
+        }),
+        _ => None,
+    })
 }
 
 /// Recover the refusal the resolver raised, if that is what happened.
@@ -1056,19 +1396,15 @@ fn redirect_refusal(source: &reqwest::Error) -> Option<HttpError> {
 /// Several layers down: `reqwest` wraps the connector's error, which wraps the resolver's.
 /// Downcast for the reason [`redirect_refusal`] gives.
 fn address_refusal(source: &reqwest::Error) -> Option<HttpError> {
-    let mut next: Option<&(dyn std::error::Error + 'static)> = std::error::Error::source(source);
-    while let Some(err) = next {
-        if let Some(HttpError::AddressNotPublic { host, addresses }) =
-            err.downcast_ref::<HttpError>()
-        {
-            return Some(HttpError::AddressNotPublic {
+    crate::error::layers(source).find_map(|error| match error.downcast_ref::<HttpError>() {
+        Some(HttpError::AddressNotPublic { host, addresses }) => {
+            Some(HttpError::AddressNotPublic {
                 host: host.clone(),
                 addresses: addresses.clone(),
-            });
+            })
         }
-        next = std::error::Error::source(err);
-    }
-    None
+        _ => None,
+    })
 }
 
 /// A 4xx body excerpt fit to put in an error message a model will read.

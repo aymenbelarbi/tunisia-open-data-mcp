@@ -327,8 +327,15 @@ pub(crate) fn tuntrust_anchor() -> Result<rustls_pki_types::TrustAnchor<'static>
 /// be constructed outside `reqwest` — so the policy cannot be called from a test, and the
 /// decision inside it would otherwise be reachable only by serving TLS on loopback. This
 /// is the part worth checking against the real host table, and it is checked below.
-pub(crate) fn would_downgrade(scheme: &str, host: &str, client_profile: TlsProfile) -> bool {
-    if scheme != "http" {
+pub(crate) fn would_downgrade(
+    scheme: &str,
+    host: &str,
+    client_profile: TlsProfile,
+    allowlist: &crate::HostAllowlist,
+) -> bool {
+    // A host recorded as serving no HTTPS is asked over HTTPS first and then without it,
+    // which the client decides (`client.rs`, `ask_the_site`).
+    if scheme != "http" || allowlist.is_plain(host) {
         return false;
     }
     // Spelled as the allowlist spells it. A redirect to `http://catalog.data.gov.tn./`
@@ -362,9 +369,10 @@ pub(crate) fn hop_downgrades(
     scheme: &str,
     host: &str,
     client_profile: TlsProfile,
+    allowlist: &crate::HostAllowlist,
 ) -> bool {
     (from_scheme == Some("https") && scheme == "http")
-        || would_downgrade(scheme, host, client_profile)
+        || would_downgrade(scheme, host, client_profile, allowlist)
 }
 
 /// How many redirects to follow before giving up, unchanged from `Policy::limited(5)`.
@@ -562,6 +570,7 @@ pub(crate) fn build_client(
             attempt.url().scheme(),
             attempt.url().host_str().unwrap_or_default(),
             redirect_profile,
+            &redirect_allowlist,
         );
         if checked.is_ok() && !downgraded {
             return attempt.follow();
@@ -1087,6 +1096,7 @@ mod tests {
     /// `tests/redirect_allowlist.rs`.
     #[test]
     fn a_redirect_into_plaintext_is_a_downgrade_for_every_tls_host() {
+        let family = crate::HostAllowlist::portal_family();
         // The three profiles that mean "this host serves TLS", one host each.
         for host in [
             "catalog.data.gov.tn",      // Pinned
@@ -1103,18 +1113,18 @@ mod tests {
             "www.watchwater.tn",
         ] {
             assert!(
-                would_downgrade("http", host, TlsProfile::Standard),
+                would_downgrade("http", host, TlsProfile::Standard, &family),
                 "{host} serves TLS; a redirect to http:// is a downgrade"
             );
             // And the client's own profile must not be able to excuse it — this is the
             // exact confusion the plaintext gate had, where a PlaintextHttp client was
             // permitted to reach every family host in the clear.
             assert!(
-                would_downgrade("http", host, TlsProfile::PlaintextHttp),
+                would_downgrade("http", host, TlsProfile::PlaintextHttp, &family),
                 "{host} serves TLS, and a plaintext client must not make that acceptable"
             );
             assert!(
-                !would_downgrade("https", host, TlsProfile::Standard),
+                !would_downgrade("https", host, TlsProfile::Standard, &family),
                 "{host} over https is not a downgrade"
             );
         }
@@ -1122,7 +1132,7 @@ mod tests {
         // The two hosts that genuinely serve no TLS must stay reachable.
         for host in ["www.openculture.gov.tn", "dataportal.ins.tn"] {
             assert!(
-                !would_downgrade("http", host, TlsProfile::Standard),
+                !would_downgrade("http", host, TlsProfile::Standard, &family),
                 "{host} serves no TLS at all; refusing it takes the portal offline"
             );
         }
@@ -1148,6 +1158,7 @@ mod tests {
     /// other.
     #[test]
     fn a_redirect_to_a_tls_hosts_dotted_name_is_still_a_downgrade() {
+        let family = crate::HostAllowlist::portal_family();
         // A plaintext client following a hop to a TLS host's dotted or capitalised name.
         for spelled in [
             "catalog.data.gov.tn.",
@@ -1155,7 +1166,13 @@ mod tests {
             "catalog.data.gov.tn..",
         ] {
             assert!(
-                hop_downgrades(Some("http"), "http", spelled, TlsProfile::PlaintextHttp),
+                hop_downgrades(
+                    Some("http"),
+                    "http",
+                    spelled,
+                    TlsProfile::PlaintextHttp,
+                    &family
+                ),
                 "{spelled}"
             );
         }
@@ -1163,7 +1180,8 @@ mod tests {
         assert!(!would_downgrade(
             "http",
             "WWW.openculture.gov.tn.",
-            TlsProfile::PlaintextHttp
+            TlsProfile::PlaintextHttp,
+            &family
         ));
     }
 
@@ -1171,13 +1189,20 @@ mod tests {
     /// may be reached in plaintext; a plaintext host asked for directly still is.
     #[test]
     fn an_encrypted_chain_never_steps_down_to_plaintext() {
+        let family = crate::HostAllowlist::portal_family();
         for host in ["www.openculture.gov.tn", "dataportal.ins.tn"] {
             assert!(
-                hop_downgrades(Some("https"), "http", host, TlsProfile::Pinned),
+                hop_downgrades(Some("https"), "http", host, TlsProfile::Pinned, &family),
                 "{host} from HTTPS"
             );
             assert!(
-                !hop_downgrades(Some("http"), "http", host, TlsProfile::PlaintextHttp),
+                !hop_downgrades(
+                    Some("http"),
+                    "http",
+                    host,
+                    TlsProfile::PlaintextHttp,
+                    &family
+                ),
                 "{host} from plaintext"
             );
         }
@@ -1185,13 +1210,15 @@ mod tests {
             Some("http"),
             "http",
             "catalog.data.gov.tn",
-            TlsProfile::PlaintextHttp
+            TlsProfile::PlaintextHttp,
+            &family
         ));
         assert!(!hop_downgrades(
             Some("https"),
             "https",
             "catalog.data.gov.tn",
-            TlsProfile::Pinned
+            TlsProfile::Pinned,
+            &family
         ));
     }
 }

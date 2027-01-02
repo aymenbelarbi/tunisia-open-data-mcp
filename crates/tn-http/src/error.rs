@@ -140,9 +140,12 @@ pub enum HttpError {
 
     /// Plain HTTP was attempted against a host not marked as plaintext-only.
     ///
-    /// Two portals genuinely serve no TLS, but that has to be opted into deliberately
+    /// Some sites genuinely serve no TLS, but that has to be opted into deliberately, by name,
     /// rather than reached by accident.
-    #[error("plaintext HTTP is not permitted for `{host}`; only openculture and INS serve no TLS")]
+    #[error(
+        "plaintext HTTP is not permitted for `{host}`; only the sites recorded as serving no \
+         HTTPS are read without it"
+    )]
     PlaintextNotPermitted {
         /// The host that was going to be contacted over plain HTTP.
         host: String,
@@ -151,8 +154,8 @@ pub enum HttpError {
     /// Plain HTTP was attempted while the deployment refuses it (`TN_REFUSE_PLAINTEXT=1`, or remote mode without `TN_REFUSE_PLAINTEXT=0`).
     ///
     /// Distinct from [`Self::PlaintextNotPermitted`], which is this family's own rule and
-    /// still lets the two hosts that serve no HTTPS through: this is a deployment's
-    /// decision to reach no host in the clear, those two included, so the reason and
+    /// still lets the hosts that serve no HTTPS through: this is a deployment's
+    /// decision to reach no host in the clear, those included, so the reason and
     /// the remedy differ.
     #[error(
         "plaintext HTTP to `{host}` is refused by this deployment (TN_REFUSE_PLAINTEXT: remote mode refuses by default, `TN_REFUSE_PLAINTEXT=0` allows it)"
@@ -210,6 +213,37 @@ pub enum HttpError {
         /// The underlying reqwest failure.
         #[source]
         source: reqwest::Error,
+    },
+
+    /// Neither this process nor the relay got an answer from the site.
+    ///
+    /// The stronger of the two findings about a silent Tunisian site: it was asked from inside
+    /// the country as well, so it is down and not merely closed to the outside.
+    #[error(
+        "{host} answered neither this server nor the relay inside Tunisia, after {attempts} attempt(s)"
+    )]
+    UnansweredOnBothWays {
+        /// The host being contacted.
+        host: String,
+        /// How many attempts were made before giving up.
+        attempts: u32,
+    },
+
+    /// The site did not answer this process, and the relay could not be used.
+    ///
+    /// Says nothing about the site: it may be working and closed to the outside.
+    #[error(
+        "{host} did not answer this server after {attempts} attempt(s) ({silence}), and the relay could not be used: {reason}"
+    )]
+    RelayFailed {
+        /// The host being contacted.
+        host: String,
+        /// How many attempts were made before giving up.
+        attempts: u32,
+        /// Why the site is taken not to have answered.
+        silence: String,
+        /// What was wrong with the relay, in this crate's words.
+        reason: String,
     },
 
     /// The overall time budget of one request was spent, so the time budget and not the
@@ -361,6 +395,8 @@ impl HttpError {
         matches!(
             self,
             Self::Transport { .. }
+                | Self::UnansweredOnBothWays { .. }
+                | Self::RelayFailed { .. }
                 | Self::UpstreamServerError { .. }
                 | Self::RateLimited { .. }
                 | Self::RetryBudgetExhausted { .. }
@@ -395,6 +431,8 @@ impl HttpError {
         matches!(
             self,
             Self::Transport { .. }
+                | Self::UnansweredOnBothWays { .. }
+                | Self::RelayFailed { .. }
                 | Self::UpstreamServerError { .. }
                 | Self::RateLimited { .. }
                 | Self::RetryBudgetExhausted { .. }
@@ -406,11 +444,11 @@ impl HttpError {
     ///
     /// # Why this digs through the error chain instead of matching a string
     ///
-    /// The verifier's verdict is four levels down — `reqwest::Error` →
-    /// `hyper_util` connect error → `std::io::Error` with `kind: InvalidData` →
-    /// the [`rustls::Error`] itself, reachable through
-    /// [`std::io::Error::get_ref`]. Nothing above the bottom layer says
-    /// "certificate": the top-level display is `error sending request`.
+    /// The verifier's verdict is four or five levels down: `reqwest::Error`, `hyper_util`'s
+    /// connect error, one `std::io::Error` through a proxy and two of them without one, and
+    /// the [`rustls::Error`] itself, which only [`std::io::Error::get_ref`] reaches
+    /// (`layers`, below). Nothing above the bottom layer says "certificate": the top-level display
+    /// is `error sending request`.
     ///
     /// So this downcasts to the real type rather than searching the formatted
     /// text for a word. A string match would silently stop working the day
@@ -421,28 +459,35 @@ impl HttpError {
     /// problems — this is a narrowing, not a reclassification of everything.
     #[must_use]
     pub fn certificate_rejection(host: &str, source: &reqwest::Error) -> Option<Self> {
-        let mut next: Option<&(dyn std::error::Error + 'static)> = Some(source);
-        while let Some(error) = next {
-            let rustls = error
-                .downcast_ref::<rustls::Error>()
-                .or_else(|| {
-                    error
-                        .downcast_ref::<std::io::Error>()
-                        .and_then(std::io::Error::get_ref)
-                        .and_then(|inner| inner.downcast_ref::<rustls::Error>())
-                })
-                .filter(|e| matches!(e, rustls::Error::InvalidCertificate(_)));
-
-            if let Some(rustls) = rustls {
-                return Some(Self::CertificateRejected {
-                    host: host.to_owned(),
-                    detail: rustls.to_string(),
-                });
-            }
-            next = error.source();
-        }
-        None
+        layers(source)
+            .filter_map(|error| error.downcast_ref::<rustls::Error>())
+            .find(|error| matches!(error, rustls::Error::InvalidCertificate(_)))
+            .map(|rejected| Self::CertificateRejected {
+                host: host.to_owned(),
+                detail: rejected.to_string(),
+            })
     }
+}
+
+/// An error and everything under it, including what a `std::io::Error` was made from.
+///
+/// [`std::error::Error::source`] of such an error is the source of what it holds, so a walk by
+/// `source` alone steps over the held error without showing it. hyper-rustls puts a failed
+/// handshake, an `std::io::Error` already, into a second one: a refused certificate was then
+/// reported as a connection that failed, and tried again, by every program that does not go
+/// through a proxy.
+pub(crate) fn layers<'a>(
+    error: &'a (dyn std::error::Error + 'static),
+) -> impl Iterator<Item = &'a (dyn std::error::Error + 'static)> {
+    std::iter::successors(Some(error), |error| {
+        match error
+            .downcast_ref::<std::io::Error>()
+            .and_then(std::io::Error::get_ref)
+        {
+            Some(held) => Some(held as &(dyn std::error::Error + 'static)),
+            None => error.source(),
+        }
+    })
 }
 
 /// ` (attack id N)`, or nothing when the block page gave none.

@@ -218,8 +218,11 @@ fn the_shipped_catalogue_is_the_recorded_fixture_byte_for_byte() {
 async fn a_refusing_portal_still_lists_the_cubes_and_says_where_they_came_from() {
     let server = refusing().await.server;
 
-    let listed = server.list_ins_cubes().await.expect("the cubes").0;
+    let (listed, trip) = tn_observability::route::collect(server.list_ins_cubes()).await;
+    let listed = listed.expect("the cubes").0;
 
+    // The dispatcher writes this into the answer as `source.route` (ADR-0039).
+    assert_eq!(trip.route, Some(tn_observability::Route::Copy));
     assert_eq!(listed.data.count, 78);
     let detail = recorded_caveat(&listed.caveats).expect("the answer names the recording");
     assert!(detail.contains("INS refused the request for its catalogue"));

@@ -170,6 +170,7 @@
     "source": {
       "portal": "data-gov-tn",
       "retrieved_at": "NOW",
+      "route": "copy",
       "terms": {
         "derived": false,
         "licence": null,

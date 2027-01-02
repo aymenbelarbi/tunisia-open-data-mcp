@@ -114,6 +114,7 @@
         "terms_review_status": "unreviewed",
         "update_frequency": null
       },
+      "transport": "unencrypted",
       "url": "http://www.openculture.gov.tn"
     },
     "warnings": [

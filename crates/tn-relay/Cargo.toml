@@ -1,0 +1,36 @@
+[package]
+name = "tn-relay"
+description = "The second way to a Tunisian site: a small service for a machine in Tunisia that reads the recorded public sites for a program abroad, and nothing else."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+bytes.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# Every request to a site, with the lists, the certificates and the limits of the programs.
+tn-http.workspace = true
+# The token file, its reload, and the limits on a token and on a slow reader.
+tn-mcp-remote.workspace = true
+tn-observability.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-util.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+# A program abroad, and a site in Tunisia, both on this machine.
+tokio = { workspace = true, features = ["io-util", "test-util"] }
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

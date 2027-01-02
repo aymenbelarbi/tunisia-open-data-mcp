@@ -84,6 +84,7 @@ Steward, Security Owner, Commercial Owner or Legal Counsel.
 | [ADR-0036](ADR-0036-what-a-geographic-answer-computes.md) | A geographic answer may compare two values, and never blends them | ACCEPTED | Product Owner | Q065 and Q067, for geography | [#677](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/677) |
 | [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes, when a site counts as unreachable, and plain HTTP | ACCEPTED | Product Owner | Q057 and Q247, for access | [#681](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/681), [#686](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/686) |
 | [ADR-0038](ADR-0038-boundaries-of-delegations.md) | The outlines of delegations come from the World Bank, and answers say so | ACCEPTED | Product Owner | Q057, for boundaries | [#680](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/680), [#731](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/731) |
+| [ADR-0039](ADR-0039-route-to-tunisian-sites-from-abroad.md) | A Tunisian site that does not answer abroad is asked through a relay, then a dated copy is used | ACCEPTED | Product Owner | Q023, for sites that answer only inside Tunisia | [#696](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/696) |
 
 A record states its `Status`, its `Date` (`YYYY-MM-DD`, or `unknown`) and its `Decision owner` in
 its first table. `scripts/check-decision-records.sh`, run by `scripts/check-docs.sh`, fails when one
@@ -113,6 +114,7 @@ Later records changed earlier ones:
 | [ADR-0036](ADR-0036-what-a-geographic-answer-computes.md) | [ADR-0005](ADR-0005-query-and-analytical-execution-model.md), [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md), [ADR-0027](ADR-0027-international-sources-link-or-read.md) | Lets a geographic answer compare two values of one physical quantity |
 | [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) | Says what a robots file closes, and when a site counts as unreachable |
 | [ADR-0038](ADR-0038-boundaries-of-delegations.md) | [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md) | Names the source of outlines |
+| [ADR-0039](ADR-0039-route-to-tunisian-sites-from-abroad.md) | [ADR-0010](ADR-0010-caching-persistence-and-history.md), [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | Allows a dated copy of a few files inside a program, and says how a site is read from abroad |
 
 ## Where else decisions are written
 

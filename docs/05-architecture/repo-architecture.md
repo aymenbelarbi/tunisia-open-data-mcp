@@ -8,8 +8,8 @@ The lists are derived from the tree by `./scripts/regenerate-inventories.sh`, wh
 by hand. When the document and the tree disagree, the tree is right and this file is a bug.
 
 <!-- derived-stamp:start -->
-Derived from the tree: 15 crates, 10 binaries, 50 tools,
-26 scripts, 8 workflows, 100 conformance suites.
+Derived from the tree: 16 crates, 10 binaries, 50 tools,
+26 scripts, 8 workflows, 101 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -88,6 +88,7 @@ well, and `tn-geo-server` holds the tools of `tn-geo-mcp`.
 | `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-http`, `tn-observability` |
 | `tn-ckan-server` | The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Five portals share one implementation. | `tn-cache`, `tn-ckan-client`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-publications` | Tunisian public bodies that publish files on their own sites: which publications there are, how their tables and texts are read, and the MCP server that answers from them. | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
+| `tn-relay` | The second way to a Tunisian site: a small service for a machine in Tunisia that reads the recorded public sites for a program abroad, and nothing else. | `tn-http`, `tn-mcp-remote`, `tn-observability` |
 <!-- derived-crates:end -->
 
 The `Owns` column is each crate's manifest `description`, so the fact is stated once, in
@@ -258,6 +259,7 @@ tests/
         ├── parser_worker_docs.rs
         ├── pinned_intermediate.rs
         ├── place_resolution.rs
+        ├── plain_http_evidence.rs
         ├── portal_places.rs
         ├── protocol.rs
         ├── provenance.rs

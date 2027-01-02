@@ -11,10 +11,11 @@ tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Layers
 
-![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, tn-ins-mcp uses tn-ins-client, and tn-geo-mcp uses tn-geo-server. Tools: those five crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads tables, tn-geo knows points and units, tn-geo-grid reads grids. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
+![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, tn-ins-mcp uses tn-ins-client, and tn-geo-mcp uses tn-geo-server. Tools: those five crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface, tn-mcp-remote serves MCP over HTTP, and tn-relay, a program for a machine in Tunisia, fetches pages for servers abroad with the help of tn-mcp-remote. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads tables, tn-geo knows points and units, tn-geo-grid reads grids. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
 
-A crate uses the layers below its own and never one above. Two cases inside a layer are drawn: the arrow from
-`tn-publications` to `tn-html-crawl`, and the bottom layer, where each crate uses those to its right.
+A crate uses the layers below its own and never one above. Three cases inside a layer are drawn: the arrow from
+`tn-publications` to `tn-html-crawl`, the one from `tn-relay` to `tn-mcp-remote`, and the bottom layer, where each
+crate uses those to its right.
 
 An arrow shows which crate holds a program's tools. Every other use is written in the box of the crate that is used,
 after "used by". The programs also use `tn-mcp-remote`, `tn-observability` and, where they start a process that reads files, `tn-tabular` directly.
@@ -45,6 +46,7 @@ crate's own column, so there is no cycle.
 | **tn-geo-server** | ● | ● | ● | ● | ● | ● | ● | ● |  |  |  |
 | **tn-ckan-server** | ● | ● | ● | ● | ● |  | ● | ● | ● | ● |  |
 | **tn-publications** | ● | ● | ● | ● |  |  | ● | ● |  |  | ● |
+| **tn-relay** |  | ● |  |  |  |  | ● |  |  | ● |  |
 
 The same edges, with their reasons:
 
@@ -65,6 +67,7 @@ The same edges, with their reasons:
 | `tn-html-crawl` | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
 | `tn-publications` | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server of eight tools for publishers of files. From `tn-html-crawl` it takes the reading of links and the wording of failures. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; five portals share it by profile. |
+| `tn-relay` | `tn-http`, `tn-mcp-remote`, `tn-observability` | A program of its own, for the operator of a machine in Tunisia: it fetches a page of a recorded site for a server abroad. No MCP and no tools. It asks a site through `tn-http`, like every other crate, and takes the bearer tokens, the rate limits and the slow-reader rule from `tn-mcp-remote`. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 
 Five crates carry tools: `tn-ckan-server`, `tn-ins-client`, `tn-html-crawl`, `tn-publications` and
@@ -89,8 +92,8 @@ tools ([ADR-0033](decisions/ADR-0033-geography-crates-program-and-tools.md)).
    go to leaves that know nothing about a portal: counters, and limits.
 2. Only `tn-http` contacts a portal. Certificate trust, retry policy, rate
    limiting and the host allowlist are decided once, and a client crate that reaches for
-   `reqwest` directly bypasses all four. `tn-mcp-remote` listens, which is the other
-   direction. It makes one kind of request of its own: in OAuth mode,
+   `reqwest` directly bypasses all four. `tn-mcp-remote` and `tn-relay` listen, which is the other
+   direction; the relay asks a site through `tn-http`, like everything else. `tn-mcp-remote` makes one kind of request of its own: in OAuth mode,
    `crates/tn-mcp-remote/src/oauth/keys.rs` gets the public keys of the authorization server the
    operator named, a host the portal allowlist must not hold. `tests/conformance/tests/read_only.rs`
    checks that no other file does. Two crates list `reqwest` as a dev-dependency only, for live

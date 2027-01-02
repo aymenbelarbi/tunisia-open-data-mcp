@@ -103,6 +103,20 @@ payload: the tool is on the `tool call` line, under `call_id`. **Storage, retent
 access to these lines are the operator's duty**; the server writes to stderr and keeps
 nothing.
 
+### What a relay logs
+
+`tn-relay` ([`relay.md`](../06-runbooks/relay.md)) writes one line, `asked`, at `info`, for every request it got:
+
+| Field | What it holds |
+|---|---|
+| `caller` | the name its token has in the relay's file, or `-` |
+| `site` | the host that was asked, or `-` when the request was refused before one was |
+| `answer` | the site's status, or the reason of a refusal: `unauthorised`, `bad_request`, `not_allowed`, `too_many_requests`, `too_large`, `unanswered`, `certificate`, `failed` |
+| `bytes`, `duration_ms` | the size of the page and the time it took |
+
+It never holds the page's path or query, nor the address of a caller. A program that uses a relay says at the start
+`a relay is configured`, and never its address.
+
 ### Why a credential was refused
 
 | `reason` | Status | Mode | What it means |
@@ -196,6 +210,7 @@ The process-wide counters:
 |---|---|---|
 | `upstream_retries` | retries of portal requests: one per attempt that failed and was tried again, so a request answered on its fourth attempt adds three | every HTTP client a server builds, through `tn-http`'s transport observer |
 | `upstream_failures` | portal requests the portal did not serve, after their retries: unreachable, a server error or "too many requests" every time, or a certificate this client refuses. Not a 4xx (a dataset id a model guessed is the portal answering), and not a redirect this client refused | the same |
+| `upstream_relayed` | portal requests answered through the relay of `TN_RELAY_URL`, because the site did not answer this program. In the readiness report, `upstream.relayed` | the same |
 | `cache_hits` | cache lookups answered from a fresh entry, without waiting on a portal | every cache a server builds, through `Cache::counted_in` |
 | `cache_misses` | cache lookups that needed a refresh, whether or not it succeeded | the same |
 | `cache_stale_served` | answers served from an entry past its age because its refresh failed; each carried a `Stale` caveat | the same |

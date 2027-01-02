@@ -40,7 +40,17 @@ url.workspace = true
 [dev-dependencies]
 # `net` for the loopback server in `redirect_allowlist.rs`, which proves a redirect
 # off the allowlist is refused before the second request is sent.
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "net", "io-util", "test-util"] }
+# A server with a certificate of its own, for the test that a site on the plain HTTP list is
+# read over HTTPS from the day it serves it (`plain_http.rs`). Both are in the tree already,
+# under rustls and reqwest.
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# A listener whose queue is full, which drops connections as the barrier around some
+# Tunisian sites does (`relay_route.rs`).
+socket2.workspace = true
 
 [features]
 # Live portal tests. Excluded from required CI: three portals in this family are

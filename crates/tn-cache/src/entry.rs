@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tn_observability::Trip;
 
 use crate::policy::CachePolicy;
 
@@ -109,6 +110,11 @@ pub(crate) struct StoredEntry<T> {
     /// written before this field existed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) terms_refs: Vec<String>,
+    /// By which route the value came and which sites were read unencrypted for it, where its
+    /// refresh said so. Kept because the value is handed out long after the request that
+    /// fetched it, and each answer built from it says how it was reached (ADR-0039).
+    #[serde(default)]
+    pub(crate) trip: Trip,
     /// What the value weighs against the cache's byte budget; zero without one. Not
     /// persisted: only an in-memory cache takes a budget.
     #[serde(skip)]
@@ -123,7 +129,9 @@ pub(crate) struct StoredEntry<T> {
 /// The format entries are written in now. Raise it when the stored shape changes, even in
 /// a way that still decodes (a new field with a default): older files are then discarded
 /// at load and fetched again.
-pub(crate) const FORMAT_VERSION: u32 = 1;
+///
+/// 2 since `trip` was added.
+pub(crate) const FORMAT_VERSION: u32 = 2;
 
 /// What an entry file with no `format_version` is: the shape this field was added to.
 pub(crate) const fn legacy_format_version() -> u32 {
@@ -176,6 +184,7 @@ mod tests {
             cached_at_unix: at,
             value: Arc::new("v"),
             terms_refs: Vec::new(),
+            trip: Trip::default(),
             weight: 0,
             order: 0,
         }

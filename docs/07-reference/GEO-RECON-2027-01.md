@@ -27,6 +27,7 @@ product reads it is a separate decision, and the server's specification states i
 - [11. What was not established](#11-what-was-not-established)
 - [12. Link or read: which publishers run a server of their own](#12-link-or-read-which-publishers-run-a-server-of-their-own)
 - [13. Acts and lists behind the administrative units](#13-acts-and-lists-behind-the-administrative-units)
+- [14. From where the sites the programs read answer](#14-from-where-the-sites-the-programs-read-answer)
 
 ## 1. How the sources were examined
 
@@ -679,3 +680,61 @@ checksum `6d02d1ba04b9a8d77096be0850c83491446c3d01464e753e07e8342bc33cf643`.
 So 8 of the 86 are tied to a decree that was read, and 78 are not. The institute's code book of 2012 says that a
 municipality can hold parts of sectors and reach into several delegations, so the sectors of a municipality cannot be
 worked out from its code.
+
+## 14. From where the sites the programs read answer
+
+The barrier is not the same every day, so the same question is asked once a day from 2027-01-01 to 2027-01-07: a `HEAD`
+request for the first page, from one probe of [Globalping](https://globalping.io) in each of five countries. Each probe
+stands in a data centre. The first day, asked by another method, is in [REVERIFY-2027-01-01](REVERIFY-2027-01-01.md).
+
+`-` means that no connection was made or that it was cut before an answer. A number is the status of an answer.
+
+### 2027-01-02, 06:10 UTC
+
+| Site | Tunisia | France | Germany | United States | Egypt | So |
+|---|---|---|---|---|---|---|
+| `catalog.agridata.tn` | 302 | 302 | 302 | 302 | 302 | answers everywhere |
+| `www.onagri.nat.tn` | 404 | 404 | 404 | 404 | 404 | answers everywhere |
+| `www.openculture.gov.tn`, plain HTTP | 200 | 200 | 200 | 200 | 200 | answers everywhere |
+| `www.watchwater.tn` | 302 | 302 | 302 | 302 | 302 | answers everywhere |
+| `opendata.interieur.gov.tn` | 200 | - | - | 200 | 200 | depends on the network abroad |
+| `www.bct.gov.tn` | 301 | 500 | 500 | 500 | 500 | an error abroad |
+| `catalog.data.gov.tn` | 301 | - | - | - | - | Tunisia only |
+| `dataportal.ins.tn`, plain HTTP | 401 | - | - | - | - | Tunisia only |
+| `registre.data.gov.tn` | 502 | - | - | - | - | Tunisia only, and with an error |
+| `www.energiemines.gov.tn` | 302 | - | - | - | - | Tunisia only |
+| `www.environnement.gov.tn` | 200 | - | - | - | - | Tunisia only |
+| `www.finances.gov.tn` | 301 | - | - | - | - | Tunisia only |
+| `www.ins.tn` | 200 | - | - | - | - | Tunisia only |
+| `www.marchespublics.gov.tn` | 301 | - | - | - | - | Tunisia only |
+| `catalogue-data.transport.tn`, `data.transport.tn`, `s3-data.transport.tn` | - | - | - | - | - | nowhere |
+| `www.commune-jendouba.gov.tn`, `www.commune-metouia.gov.tn` | - | - | - | - | - | nowhere |
+| `openculture.gov.tn`, HTTPS | - | - | - | - | - | nowhere; the site serves plain HTTP |
+
+What the programs do about it is in
+[ADR-0039](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md).
+
+### What the programs returned from abroad on 2027-01-02, 07:14 UTC
+
+One call with each program, from a data centre outside Tunisia, with no relay: `scripts/check-routes.py`. A second run a
+minute later gave the same answers and the same checksums.
+
+| Program | Call | The answer came | Seconds |
+|---|---|---|---|
+| `tn-opendata-mcp`, `tn-datagovtn-mcp` | organisations of `catalog.data.gov.tn` | not at all | 10.1 |
+| `tn-agridata-mcp` | organisations | not at all: the certificate ran out on 2026-12-26 | 0.8 |
+| `tn-transport-mcp` | organisations | not at all | 10.0 |
+| `tn-openculture-mcp` | organisations | from the site | 0.8 |
+| `tn-ins-mcp` | list of cubes | from a dated copy | 20.3 |
+| `tn-environnement-mcp` | list of inventories | not at all | 52.6 |
+| `tn-interieur-mcp` | administrative divisions | from the site | 4.4 |
+| `tn-publications-mcp` | months of the budget bulletin, `finances/monthly-budget` | not at all | 51.7 |
+| `tn-publications-mcp` | months of the energy report, `energiemines/monthly-report` | not at all | 52.6 |
+| `tn-publications-mcp` | tables of the census, `ins/census-2024` | not at all | 20.3 |
+| `tn-publications-mcp` | days of the food prices, `onagri/wholesale-prices` | from the site | 3.5 |
+| `tn-publications-mcp` | public tenders, `marchespublics/tenders` | not at all | 20.2 |
+| `tn-geo-mcp` | schools in Tozeur | from a dated copy | 15.4 |
+| `tn-geo-mcp` | the area named Tozeur | from the program itself | 0.0 |
+
+The same run from a machine in Tunisia, and from abroad through a relay, is owner action OA-59 in
+[OWNER-ACTIONS.md](../01-program/OWNER-ACTIONS.md).

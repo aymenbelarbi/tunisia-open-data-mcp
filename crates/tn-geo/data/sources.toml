@@ -14,6 +14,8 @@
 #                 and a test holds the two together.
 # cite            the line to cite
 # terms_ref       its entry in crates/tn-mcp-common/data/reuse-conditions.json
+# may_be_copied   true  somebody read the terms and they let a copy be passed on, so the program
+#                       may carry one. Without the line no copy is made (ADR-0039).
 
 [[source]]
 id = "ins"
@@ -27,6 +29,7 @@ edition = "RGPH 2024 (general census of population and housing, 2024)"
 cite = "Institut National de la Statistique, RGPH 2024 (general census of population and housing, 2024)"
 terms = "reuse is free with the source and the date named"
 terms_ref = "ins"
+may_be_copied = true
 verified = "2027-01-01"
 
 [[source]]
@@ -41,6 +44,7 @@ edition = "service data of 2026-08-28; 279 delegations, the list of the 2024 cen
 cite = "World Bank, World Bank Global Administrative Divisions, second level (ADM2), Tunisia, CC BY 4.0, adapted"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "worldbank-boundaries"
+may_be_copied = true
 verified = "2027-01-01"
 
 # ------------------------------------------------------------- national, files of the portals
@@ -57,6 +61,7 @@ edition = "file of 2024-11-04"
 cite = "Centre National des Technologies en Education, Coordonnées GPS des établissements scolaires en Tunisie, Licence Nationale de Données Publiques Ouvertes"
 terms = "Licence Nationale de Données Publiques Ouvertes"
 terms_ref = "data-gov-tn"
+may_be_copied = true
 verified = "2026-12-25"
 
 [[source]]
@@ -71,6 +76,7 @@ edition = "no date stated; on the portal since 2025-02-25"
 cite = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche, Répartition géographique des lacs collinaires en Tunisie, Licence Nationale de Données Publiques Ouvertes"
 terms = "Licence Nationale de Données Publiques Ouvertes"
 terms_ref = "agridata"
+may_be_copied = true
 verified = "2026-12-25"
 
 [[source]]
@@ -85,6 +91,7 @@ edition = "no date stated; on the portal since 2025-02-26"
 cite = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche, Liste des stations pluviométriques en Tunisie, Licence Nationale de Données Publiques Ouvertes"
 terms = "Licence Nationale de Données Publiques Ouvertes"
 terms_ref = "agridata"
+may_be_copied = true
 verified = "2026-12-25"
 
 [[source]]
@@ -99,6 +106,7 @@ edition = "files of 2019-04-01"
 cite = "Ministère des Affaires Culturelles, Géolocalisation des Institutions Culturelles"
 terms = "Other (Open)"
 terms_ref = "openculture"
+may_be_copied = true
 verified = "2026-12-25"
 
 # ------------------------------------------------------------- national, map services
@@ -399,6 +407,7 @@ edition = "2026-01-30"
 cite = "Vulnerability map of the Ras Jebel aquifer, UNESCO IHP-WINS, 2026, doi:10.63253/srgy8zh5, CC BY-SA"
 terms = "Creative Commons Attribution-ShareAlike, no version stated"
 terms_ref = "ras-jebel-aquifer"
+may_be_copied = true
 verified = "2027-01-02"
 
 [[source]]

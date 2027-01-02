@@ -12,6 +12,7 @@ For you if you have installed a server and want to know what it does with your q
 - [Why these servers read files](#why-these-servers-read-files)
 - [A worked example](#a-worked-example)
 - [Which program answers which question](#which-program-answers-which-question)
+- [If you are outside Tunisia](#if-you-are-outside-tunisia)
 - [Energy figures](#energy-figures)
 - [Food prices at the wholesale market](#food-prices-at-the-wholesale-market)
 - [Rain, day by day](#rain-day-by-day)
@@ -261,6 +262,8 @@ do not merge the two, so you can see that they are two records.
 | every dataset and resource | `portal` and `page_url` |
 | every search hit | its own `terms` |
 | the place listings | `map_validated_at` and `next_offset` |
+| an answer that did not come straight from the source | `source.route`: `relay` or `copy` |
+| an answer from a site without HTTPS | `source.transport`: `unencrypted` |
 | a dataset the national catalog copied from another portal | a `partial_coverage` caveat that names the original |
 | values this software merged, calculated or transformed | `field_classes`, which names those fields |
 
@@ -289,6 +292,25 @@ Ask in any language. The assistant picks the tool and passes the publication.
 | [Datasets of UN agencies and others](#what-international-organisations-publish-about-tunisia) | `tn-opendata-mcp` | 1.9.0 | anywhere |
 
 ![Ten Tunisian sites that the programs read were asked. Four answered in Tunis and abroad. Five answered in Tunis and gave no answer to any place abroad that asked, among them the national catalogue and the statistics portal. One, the transport catalogue, answered nowhere.](../assets/diagrams/reach-inside-abroad.svg)
+
+## If you are outside Tunisia
+
+Several Tunisian public sites answer only inside Tunisia. On 2027-01-01 a probe in Tunis reached 90 sites that had given no
+answer abroad. The table above says which subjects need one of them.
+
+**What you see.** The assistant says that a site did not answer, and that *some Tunisian sites answer only inside
+Tunisia, so from abroad it may look down and be working*. Your question and the program are fine.
+
+![Flowchart of one request. The program asks the site directly. If the site answers, with any status, the answer is used and the route is direct. If it is silent and no relay is set for it, or the relay gets nothing either, the program looks for a dated copy. With a relay the relay asks the site, and its answer is used with the route relay, and for ten minutes the relay is then asked first. With a dated copy the answer comes from the copy, says its day and has the route copy. Without one the call fails and says that the site may be working inside Tunisia.](../assets/diagrams/route-to-a-site.svg)
+
+| You can | How |
+|---|---|
+| use a relay | Somebody runs `tn-relay` on a machine in Tunisia and gives you its address and a token. You put both into the program's settings ([how](DEPLOYMENT.md#from-outside-tunisia)). The program still asks each site itself first. To stop using it, remove `TN_RELAY_URL` |
+| use programs that run in Tunisia | Your assistant connects to their address, and nothing is installed on your side ([how](DEPLOYMENT.md#serve-the-programs-from-a-machine-in-tunisia)). Disconnect the address to stop |
+| go on without | The list of statistics cubes, the schools, hill lakes, rainfall stations, cultural centres and libraries have a dated copy in the programs. Some sites also open to the world on some days |
+
+No public relay or address exists yet. An answer that came through a relay has `"route": "relay"` under `source`, and one from
+a dated copy has `"route": "copy"` and the day of the copy. Give that day when you cite the figure.
 
 ## Energy figures
 
@@ -435,7 +457,7 @@ This comes from the text of the law: `read_publication_text` with `issue` set to
 ## Exchange rates, interest rates and the external debt
 
 `tn-publications-mcp` reads nine tables of the Central Bank, in every release from version 1.9.0. The bank's site answers only
-inside Tunisia, so the program has to run there.
+inside Tunisia, so the program has to run there, and no relay carries it, because the bank's robots file did not answer.
 
 > What was the euro worth on 23 December 2026?
 

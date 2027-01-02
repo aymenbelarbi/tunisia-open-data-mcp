@@ -216,12 +216,31 @@ jobs:
           echo "suite publisher_certificates finished in $((SECONDS - started))s (exit $status)" \
             | tee -a drift.log
 
+      # By which way each program reached its portal from GitHub's network, which is abroad
+      # (#702). A table for a reader, and no verdict: a site that is closed abroad is no defect of
+      # this project, so the step never fails the job.
+      - name: Which portals answer from abroad?
+        if: always()
+        continue-on-error: true
+        run: |
+          cargo build --locked --workspace --bins
+          python3 scripts/check-routes.py target/debug | tee routes-from-abroad.tsv
+          {
+            echo "### Which portals answered this machine"
+            echo
+            echo '```'
+            cat routes-from-abroad.tsv
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: portal-drift-log
-          path: drift.log
+          path: |
+            drift.log
+            routes-from-abroad.tsv
           retention-days: 90
 
       # How much of the run actually verified anything.

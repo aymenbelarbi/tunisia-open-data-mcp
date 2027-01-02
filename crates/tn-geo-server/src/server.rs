@@ -16,7 +16,7 @@ use crate::documents::{self, AreaFetchArgs, AreaSearchArgs};
 use crate::features::{self, FeaturesFound, FindFeaturesArgs};
 use crate::grids::{self, GridValues, ReadGridArgs};
 use crate::layers::{self, LayerList, ListLayersArgs};
-use crate::publishers::Publishers;
+use crate::publishers::{Publishers, StandIn};
 
 /// The program's name.
 pub(crate) const SERVER: &str = "tn-geo-mcp";
@@ -108,10 +108,21 @@ impl GeoMcpServer {
     #[doc(hidden)]
     #[must_use]
     pub fn over(stand_in: url::Url, clock: Arc<dyn Clock>) -> Self {
-        Self::assemble(clock, Some(stand_in))
+        Self::over_with_relay(stand_in, None, clock)
     }
 
-    fn assemble(clock: Arc<dyn Clock>, stand_in: Option<url::Url>) -> Self {
+    /// As [`Self::over`], with a relay to ask when that address does not answer.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn over_with_relay(
+        address: url::Url,
+        relay: Option<Arc<tn_http::Relay>>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
+        Self::assemble(clock, Some(StandIn { address, relay }))
+    }
+
+    fn assemble(clock: Arc<dyn Clock>, stand_in: Option<StandIn>) -> Self {
         let metrics = Arc::new(tn_observability::Metrics::new());
         let publishers = Publishers::new(Arc::clone(&metrics), stand_in);
         Self {

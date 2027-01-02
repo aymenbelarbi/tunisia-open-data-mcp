@@ -87,7 +87,7 @@ pub mod runtime;
 pub mod serve;
 mod session_pings;
 mod sessions;
-mod slow;
+pub mod slow;
 mod stdio;
 mod stdio_session;
 pub mod tokens;

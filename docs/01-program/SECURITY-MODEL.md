@@ -43,7 +43,7 @@ Portals, files and arguments are untrusted until they are checked. Five rules fo
 | Rule | What holds it |
 |---|---|
 | Least privilege | every tool is read only, by a test and by [a check while running](#read-only-is-verified-at-run-time-212) |
-| Explicit allowlists | every request to a portal and [every redirect](#transport-confidentiality). The one request to another host is the [fetch of an issuer's keys](#what-oauth-mode-fetches), in OAuth mode |
+| Explicit allowlists | every request to a portal and [every redirect](#transport-confidentiality). Two other hosts can be asked, both named by the operator: the [issuer of tokens](#what-oauth-mode-fetches), in OAuth mode, and a [relay](#the-relay-in-tunisia-698-699) |
 | Input checked at every boundary | every argument [declares its size](#argument-size-limits-213), and dispatch refuses a call over it |
 | Output checked before it leaves | portal text goes through the `Sanitiser`, and dispatch [scrubs every result again](#prompt-injection) |
 | Narrow scope | a capability beyond tools needs a recorded decision and a row in the [register](#capability-register-374) |
@@ -491,6 +491,24 @@ the same as a sentence in `warnings`. The first client built for each such host 
 
 `crates/tn-http/tests/plaintext_refusal.rs` shows both against a local server.
 
+An answer with that caveat also has `"transport": "unencrypted"` under `source`, for code that reads answers.
+
+### A site that serves only plain HTTP enters by name (#691)
+
+On 2027-01-01, 41 of the 90 Tunisian sites that answered in Tunis served no HTTPS.
+[ADR-0037](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md) lets one be read on four
+conditions, and `PLAIN_HTTP_HOSTS` in `crates/tn-http/src/plain_http.rs` holds them. The list is empty today.
+
+| Rule | How |
+|---|---|
+| Only a name on the list | it must stand on a normal list of hosts too. `tests/conformance/tests/plain_http_evidence.rs` fails when no dated page in `docs/07-reference/` says that the site has no HTTPS |
+| HTTPS first, on every request | plain HTTP is tried only when no HTTPS connection can be made. An answer over HTTPS ends it, and so does a refused certificate |
+| The answer says so | the caveat, its sentence and `source.transport`, also for a value read earlier and kept in a cache |
+| It leaves the list when it serves HTTPS | the live check `a_host_read_in_the_clear_still_serves_no_https` runs every week |
+| `TN_REFUSE_PLAINTEXT` applies | the client stops after HTTPS |
+
+The unit tests beside the list go through each rule with a local server.
+
 ### The caveat follows the host reached, not the portal that named it
 
 The national catalogue has HTTPS and lists files of other portals, so one of its files can come from
@@ -562,6 +580,24 @@ apply.
 | The gap is said, not closed | a client built with a proxy variable set logs one warning that names the variables, never their values |
 | The proxy must filter by address | it must refuse loopback, private, link-local, shared and metadata addresses for the portals' names. This repository cannot check a deployer's proxy |
 | When to reconsider | when a deployment is found that sets a proxy variable without meaning to. The next step would be a setting, off by default |
+
+### The relay in Tunisia (#698, #699)
+
+A program abroad can ask `tn-relay`, on a machine in Tunisia, for a page of a site that gave it no answer
+([ADR-0039](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md)). Two rules keep it from being a
+general proxy: the program sends it only what its own list of hosts admits, and the relay has the same list and checks again.
+
+| On the program's side, `crates/tn-http/src/relay.rs` | On the relay's side, `crates/tn-relay/` |
+|---|---|
+| off unless `TN_RELAY_URL` is set; a setting that cannot work stops the start | does not start without tokens and a contact address, and listens on this machine alone |
+| https, or http to this machine; the relay's certificate is checked | a token for each program, compared in constant time; `401` before the request is read |
+| only Tunisian hosts of the lists, without those of `NEVER_RELAYED` | the same hosts, and the robots rules recorded for each |
+| the token goes to the relay's address and nowhere else; no redirect of the relay is followed | one request form with fixed fields; a word it does not know is refused |
+| an answer without the relay's own header is not read | GET, and the four queries of the statistics portal; redirects only between recorded sites |
+| the size limit, the caveats and the parsers are those of a direct answer | the site's certificate is checked; the limits on size, connections and pages read at once hold for everyone |
+
+`crates/tn-http/tests/relay_route.rs` and `crates/tn-relay/tests/relay.rs` test both sides, and a fuzz target sends the relay
+malformed requests. What it does not cover: the relay can change a page, as any proxy could, and a program cannot tell.
 
 ## Capability register (#374)
 

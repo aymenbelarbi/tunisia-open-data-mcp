@@ -9,22 +9,26 @@
 //! caught and ignored, exactly as production treats it.
 //!
 //! A panic raised in *this* repository's code is still a crash. The lints deny `panic`,
-//! `unwrap` and indexing there, so one reaching this hook is a bug worth a report.
+//! `unwrap` and indexing there, so one reaching this hook is a bug worth a report. So is an
+//! `assert!` of a target that does not hold: it says what the code under test promises.
 //! libFuzzer's own hook aborts on every panic, so [`contained`] replaces it once.
 
 use std::sync::Once;
 
 static HOOK: Once = Once::new();
 
-/// Run one input through `parse`, catching a dependency's panic and aborting on ours.
+/// Run one input through `parse`, catching a dependency's panic and aborting on ours and on
+/// an assertion of the target itself.
 pub fn contained<R>(parse: impl FnOnce() -> R) {
     HOOK.call_once(|| {
         std::panic::set_hook(Box::new(|info| {
             let ours = info
                 .location()
-                .is_some_and(|l| l.file().contains("crates/tn-"));
+                .is_some_and(|l| {
+                    l.file().contains("crates/tn-") || l.file().contains("fuzz_targets/")
+                });
             if ours {
-                eprintln!("panic in this repository's code: {info}");
+                eprintln!("panic in this repository's code or its target: {info}");
                 std::process::abort();
             }
         }));

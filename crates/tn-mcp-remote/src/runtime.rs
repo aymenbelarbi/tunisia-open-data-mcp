@@ -83,6 +83,13 @@ pub enum StartupError {
     #[error("stdio mode configuration")]
     StdioConfig(#[source] ConfigError),
 
+    /// `TN_RELAY_URL` or the relay's token cannot be used, in either mode.
+    ///
+    /// Fatal, because the operator who set them expects Tunisian sites to be read from
+    /// abroad, and would otherwise learn from failing tool calls that they are not.
+    #[error("relay configuration")]
+    Relay(#[from] tn_http::RelaySettingsError),
+
     /// The Streamable HTTP service failed.
     #[error("the Streamable HTTP service failed")]
     Remote(#[from] RemoteError),
@@ -100,7 +107,8 @@ pub enum StartupError {
     Serving(#[from] tokio::task::JoinError),
 }
 
-/// Fail now if remote mode is asked for and its configuration is unusable.
+/// Fail now if remote mode is asked for and its configuration is unusable, or if a relay is
+/// configured with settings that cannot work (`TN_RELAY_URL`, ADR-0039).
 ///
 /// [`run`] reads the configuration itself, so a caller that goes straight there
 /// does not need this. It exists for callers that spend something expensive
@@ -115,9 +123,11 @@ pub enum StartupError {
 ///
 /// # Errors
 ///
-/// [`ConfigError`] if, and only if, `TN_MCP_TRANSPORT` asks for HTTP and the
+/// [`StartupError::Relay`] for the relay's settings, in both modes, and
+/// [`StartupError::Config`] if, and only if, `TN_MCP_TRANSPORT` asks for HTTP and the
 /// rest of the configuration will not support it.
-pub fn preflight() -> Result<(), ConfigError> {
+pub fn preflight() -> Result<(), StartupError> {
+    tn_http::RelaySettings::from_env()?;
     // Decided without `from_env`, which warns about an unrecognised value: the serve path
     // reads it again and warns once there (#298).
     if Transport::decide(std::env::var("TN_MCP_TRANSPORT").ok().as_deref()) == Transport::Http {

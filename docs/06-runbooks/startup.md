@@ -109,6 +109,7 @@ fails if the first answer takes more than five seconds.
 | Connection reset on 443 | openculture and INS serve HTTP only | Expected: their profiles declare plaintext, and the first client for each logs it. `TN_REFUSE_PLAINTEXT=1` refuses them instead, and remote mode refuses them unless `TN_REFUSE_PLAINTEXT=0` |
 | `plaintext HTTP to … is refused by this deployment` | `TN_REFUSE_PLAINTEXT=1` is set, or the server runs in remote mode without `TN_REFUSE_PLAINTEXT=0`, and the portal serves no HTTPS | Expected under that setting; over stdio unset it, in remote mode set `TN_REFUSE_PLAINTEXT=0`, to reach openculture and INS in plaintext |
 | HTTP 503, 798-byte maintenance page, industrie | Portal is down; cause not observable from outside | Expected as of 2026-08-17. Portal is parked; use MCP-01 |
+| `relay configuration`, and a reason | `TN_RELAY_URL` or its token cannot be used | Correct the setting the reason names, or remove the `TN_RELAY_` variables |
 | `OAuth mode does not listen on … as it stands` | `TN_MCP_BIND` is not loopback, and nothing states that TLS is in front | Bind loopback, or put a TLS proxy in front and set `TN_MCP_TLS_AT_PROXY=1` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#tls-in-front-of-oauth-mode)) |
 | 502 from registre | Known flakiness, recovered after ~10 attempts during recon | No server is built for registre; this appears only in a manual probe. Retry with backoff |
 
@@ -136,6 +137,7 @@ What an operator sets:
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only. Persists the cube catalogue only; the indicator dictionary is always held in memory. |
 | `RUST_LOG` | `info` | Standard `tracing` filter. The MCP library stays at `info` whatever it says |
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request; the openculture and INS portals then cannot be reached. Remote mode refuses unless `0` |
+| `TN_RELAY_URL` | unset | The address of a relay in Tunisia, asked when a Tunisian site does not answer. With `TN_RELAY_TOKEN` or `TN_RELAY_TOKEN_FILE`. A value that cannot be used stops the start ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#from-outside-tunisia)) |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |
 
 Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required, unless

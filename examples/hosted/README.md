@@ -68,7 +68,9 @@ client will connect. A client on `2025-11-25` or earlier sends `initialize` inst
 container. It reads the edited copy of `env.example` from `/etc/tn-opendata-mcp/env`, runs as a
 dynamic user with the usual systemd sandboxing, and waits 40 seconds on stop, longer than the
 20-second drain. `systemd-analyze verify` on systemd 255 reported nothing for it on
-2026-12-20, with a placeholder program at `/usr/local/bin/tn-opendata-mcp`. The unit has not
+2026-12-20, with a placeholder program at `/usr/local/bin/tn-opendata-mcp`. To run several
+programs on one machine, [`tn-mcp@.service`](tn-mcp@.service) is the same as a template: one settings file for each
+([where that is useful](../../docs/04-ops-reference/DEPLOYMENT.md#serve-the-programs-from-a-machine-in-tunisia)). The unit has not
 been started with the real program, and the sandbox options have not been tested against a
 long run.
 

@@ -25,7 +25,7 @@ Ask an AI assistant about Tunisian government open data, and get answers that na
 | **How much data** | When [counted in 2026](#the-portals) the portals held roughly **5,000 datasets** and **78 statistical cubes** (tables of official statistics). |
 | **What it needs** | One program and one entry in the assistant's configuration. No account, no key and no port. |
 | **What it never does** | Write to a portal. The programs only read: [Safety](#safety) says how that is held. |
-| **What to know first** | **Some sites answer only inside Tunisia.** On 2027-01-01 the national catalogue, the Central Bank, public procurement, both statistics sites and those of the ministries of finance, energy and environment worked from a network in Tunis and from none abroad ([measured](docs/07-reference/REVERIFY-2027-01-01.md)); a call to them from abroad then ends as `portal_unavailable`. Titles on the portals are French and Arabic. Most resources are files, which the servers download and read. Two portals serve no HTTPS, the agriculture portal's certificate expired on 2026-12-26 and the programs refuse it until it is renewed (still expired on 2027-01-01), and the transport portal last answered on 2026-10-05 and did not answer Tunis either. Where the statistics portal does not answer, as abroad since 2026-12-11, its server lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures. The pre-built archives are for Linux on Intel or AMD and, when the release has one, on ARM; on other systems you build from source. |
+| **What to know first** | **Some sites answer only inside Tunisia.** On 2027-01-01 the national catalogue, the Central Bank, public procurement, both statistics sites and those of the ministries of finance, energy and environment worked from a network in Tunis and from none abroad ([measured](docs/07-reference/REVERIFY-2027-01-01.md)); a call to them from abroad then ends as `portal_unavailable`, unless a relay in Tunisia is set ([how](docs/04-ops-reference/DEPLOYMENT.md#from-outside-tunisia)). Titles on the portals are French and Arabic. Most resources are files, which the servers download and read. Two portals serve no HTTPS, the agriculture portal's certificate expired on 2026-12-26 and the programs refuse it until it is renewed (still expired on 2027-01-01), and the transport portal last answered on 2026-10-05 and did not answer Tunis either. Where the statistics portal does not answer, as abroad since 2026-12-11, its server lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures. The pre-built archives are for Linux on Intel or AMD and, when the release has one, on ARM; on other systems you build from source. |
 
 Questions you can ask:
 
@@ -294,7 +294,7 @@ The assistant writes its reply from what a tool returns. Every tool except `sear
 }
 ```
 
-![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address and the time the data was retrieved, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](docs/assets/diagrams/result-envelope.svg)
+![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address, the time the data was retrieved and, where it matters, the way it came, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](docs/assets/diagrams/result-envelope.svg)
 
 | Part | What it tells you |
 |---|---|
@@ -323,7 +323,7 @@ A call that fails returns one object in place of these parts, with the remedy wh
 |---|---|---|
 | No tools appear in the assistant | It was not fully restarted, or the configuration is not valid JSON | Quit it completely and reopen. Check the file for a trailing comma or a single backslash |
 | "Server disconnected" at once | The path is wrong, or the file is not executable | Run the [terminal check](#3-check-that-it-works) with the same path |
-| Tools appear but every call fails | No network, the network needs a proxy, or you are abroad and the site answers only inside Tunisia | Ask "which portals can you reach?": `list_portals` gives each portal's status and the reason. Behind a proxy, set `HTTPS_PROXY` ([Configuration](#configuration)) |
+| Tools appear but every call fails | No network, the network needs a proxy, or you are abroad and the site answers only inside Tunisia | Ask "which portals can you reach?": `list_portals` gives each portal's status and the reason. Behind a proxy, set `HTTPS_PROXY` ([Configuration](#configuration)). Abroad, [use a relay](docs/04-ops-reference/DEPLOYMENT.md#from-outside-tunisia) |
 | A search finds nothing for an obvious word | The portals match French and Arabic words, not meanings | Search with the French or Arabic word |
 | `query_tabular_dataset` says the resource is not queryable | Normal: most resources are files | Read the same `resource_id` with `read_tabular_resource` |
 
@@ -336,6 +336,7 @@ A server started by a desktop assistant needs no configuration. To set a variabl
 | Variable | Effect |
 |---|---|
 | `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY`, `NO_PROXY` | The standard proxy variables. Set them where the portals are reached through a proxy |
+| `TN_RELAY_URL`, with `TN_RELAY_TOKEN` or `TN_RELAY_TOKEN_FILE` | A relay in Tunisia, asked only when a Tunisian site does not answer. Unset, no one but the publishers is asked ([how it works](docs/04-ops-reference/DEPLOYMENT.md#from-outside-tunisia)) |
 | `TN_REFUSE_PLAINTEXT` | `1` refuses every plain-HTTP request, so the two portals with no HTTPS cannot be reached |
 | `TN_INS_CACHE_DIR` | `tn-ins-mcp` only: a directory that keeps the cube catalogue across restarts. Unset, the catalogue is kept in memory |
 | `TN_LOG_FORMAT` | `json` or `human`. Unset: human-readable when stderr is a terminal, JSON otherwise. Logs always go to stderr |
@@ -354,7 +355,7 @@ Remote mode is one server shared by several people. It listens for HTTP requests
 | Portal text is data, never instructions | Titles, descriptions, rows and files come from the portals. They are capped in size, stripped of hidden characters and labelled `portal_sourced_text` in the answer. |
 | Connections are verified | TLS certificates are always checked, and no setting turns that off. Two portals serve no HTTPS at all: they are read in plaintext, every answer from them says so, and `TN_REFUSE_PLAINTEXT=1` refuses them. Remote mode refuses them unless the operator sets `TN_REFUSE_PLAINTEXT=0`. |
 | Nothing needs a key | The portals are public, so the servers need and store no account, key or password. Remote mode has one secret, its token, which the operator supplies. |
-| Requests go only to the portals | Outbound requests are held to a list of the portals' hosts and the hosts storing their files, and every redirect is checked against it. |
+| Requests go only to the portals | Outbound requests are held to a list of the portals' hosts and the hosts storing their files, and every redirect is checked against it. If you set a relay, it is the one address besides them. |
 
 The threat model, each control and the test that holds it are in [`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md). To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
@@ -378,7 +379,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Observability](docs/04-ops-reference/OBSERVABILITY.md) | Logs, metrics and which signal to alert on |
 | | [Data handling](docs/04-ops-reference/DATA-HANDLING.md) | What the servers keep, log and cache, and what the operator must provide |
 | | [Performance](docs/04-ops-reference/PERFORMANCE.md), [response sizes](docs/04-ops-reference/RESPONSE-SIZES.md) | What a tool call costs and how many bytes it answers with, measured on recorded portal answers |
-| | Runbooks: [startup](docs/06-runbooks/startup.md), [smoke tests](docs/06-runbooks/smoke-tests.md), [cache refresh](docs/06-runbooks/cache-refresh.md), [incident response](docs/06-runbooks/incident-response.md) | A server that will not start, live checks of each portal, refreshing a cache, a server misbehaving in production |
+| | Runbooks: [startup](docs/06-runbooks/startup.md), [smoke tests](docs/06-runbooks/smoke-tests.md), [cache refresh](docs/06-runbooks/cache-refresh.md), [incident response](docs/06-runbooks/incident-response.md), [a relay in Tunisia](docs/06-runbooks/relay.md) | A server that will not start, live checks of each portal, refreshing a cache, a server misbehaving in production, reading from abroad the sites that answer only in Tunisia |
 | **Check that it is safe** | [Security policy](SECURITY.md) | How to report a vulnerability |
 | | [Security model](docs/01-program/SECURITY-MODEL.md) | Each control and the test that holds it |
 | | [Standards](docs/04-ops-reference/STANDARDS.md) | Each MCP standard the servers meet, the test that proves it, and what is not proven |
@@ -395,7 +396,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Compatibility](docs/01-program/COMPATIBILITY.md) | The public interface and what a change to it costs |
 | | [Crate boundaries](docs/05-architecture/crate-boundaries.md), [dependency matrix](docs/05-architecture/dependency-matrix.md), [repository layout](docs/05-architecture/repo-architecture.md) | Who may depend on whom, and the tree as derived from the code |
 | | [State and cache policy](docs/05-architecture/state-and-cache-policy.md), [parser worker](docs/05-architecture/parser-worker.md), [INS request checks](docs/05-architecture/ins-request-checks.md), [publications program](docs/05-architecture/publications-program.md) | Where state may live, how an untrusted file is parsed, what is checked on a statistics request, and the design of the program for bodies that publish files |
-| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0038: what was decided, and why |
+| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0039: what was decided, and why |
 | **Change the code** | [Contributing](CONTRIBUTING.md) | The rules, and what the build enforces |
 | | [Testing strategy](docs/01-program/TESTING-STRATEGY.md) | Which kinds of test exist and what each proves |
 | | [Local gate](docs/06-runbooks/local-gate.md), [after pushing](docs/06-runbooks/after-pushing.md) | The check a change must pass, and what its verdict means |
@@ -414,7 +415,7 @@ cargo test --workspace --locked    # the tests; none contacts a portal (live sui
 ./scripts/ci-local.sh              # the gate: every step the CI workflows run
 ```
 
-The code is 15 library crates in `crates/`, 10 binaries in `servers/` and the conformance suite in `tests/conformance/`. The tests read recorded answers; [`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md) records when each portal was last probed live. A change merges only when the gate passes every step on the exact commit, and each commit names the issue it serves: [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate. Report a defect or ask for a change in the [issue tracker](../../issues).
+The code is 16 library crates in `crates/`, 10 binaries in `servers/` and the conformance suite in `tests/conformance/`. The tests read recorded answers; [`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md) records when each portal was last probed live. A change merges only when the gate passes every step on the exact commit, and each commit names the issue it serves: [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate. Report a defect or ask for a change in the [issue tracker](../../issues).
 
 ## Licence
 

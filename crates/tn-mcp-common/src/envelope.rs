@@ -287,6 +287,36 @@ pub fn unsteady_listing() -> Caveat {
     }
 }
 
+/// By which way an answer came from its source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Route {
+    /// The program asked the source itself.
+    Direct,
+    /// A relay in Tunisia asked the source, which did not answer the program.
+    Relay,
+    /// The source did not answer, and a dated copy inside the program was read.
+    Copy,
+}
+
+impl From<tn_observability::Route> for Route {
+    fn from(route: tn_observability::Route) -> Self {
+        match route {
+            tn_observability::Route::Direct => Self::Direct,
+            tn_observability::Route::Relay => Self::Relay,
+            tn_observability::Route::Copy => Self::Copy,
+        }
+    }
+}
+
+/// How the connection to a source was protected, where it was not by TLS.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Transport {
+    /// A site that serves no HTTPS was read, so the content can have been changed on its way.
+    Unencrypted,
+}
+
 /// Where an answer came from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Provenance {
@@ -300,6 +330,13 @@ pub struct Provenance {
     pub url: Option<String>,
     /// When it was fetched, RFC 3339 in UTC.
     pub retrieved_at: String,
+    /// By which way the data came. No tool sets it: the dispatcher writes it from what the HTTP
+    /// client did, and leaves it out where there was only one way (ADR-0039).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<Route>,
+    /// Present when a site without HTTPS was read. The dispatcher writes it too (ADR-0037).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transport: Option<Transport>,
     /// Producer, licence as published, register id, source update date (#178).
     #[serde(default)]
     pub terms: crate::terms::SourceTerms,
@@ -314,6 +351,8 @@ impl Provenance {
             portal,
             url: None,
             retrieved_at: rfc3339_utc(unix_seconds),
+            route: None,
+            transport: None,
             terms,
         }
     }

@@ -1,4 +1,4 @@
-//! The eight release programs, measured as a client runs them (#457).
+//! The release programs, measured as a client runs them (#457), and the relay (#699).
 //!
 //! Each program is started over stdio the way a desktop client starts it, with no network
 //! (a network namespace from `unshare -rn`, or where that is unavailable a proxy address that
@@ -21,6 +21,9 @@
 //!
 //! `PERF_RUNS` sets the number of starts per program (default 21). Linux only: memory is read
 //! from `/proc`.
+//!
+//! The relay speaks HTTP and no MCP, so its start is measured to the first answer of its health
+//! address. It is held to the same size, start-up and memory as a program.
 
 #![allow(
     clippy::expect_used,
@@ -293,6 +296,118 @@ fn release_programs_stay_within_their_budgets() {
         }
     }
     assert!(over.is_empty(), "over budget:\n  {}", over.join("\n  "));
+}
+
+/// The answer of the relay's health address, or nothing while it does not listen.
+fn healthy(address: &str) -> bool {
+    use std::io::Read as _;
+    let Ok(mut connection) = std::net::TcpStream::connect(address) else {
+        return false;
+    };
+    let _ = connection.set_read_timeout(Some(Duration::from_secs(2)));
+    let request = format!("GET /healthz HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n");
+    let mut answer = String::new();
+    connection.write_all(request.as_bytes()).is_ok()
+        && connection.read_to_string(&mut answer).is_ok()
+        && answer.starts_with("HTTP/1.1 200")
+}
+
+/// Start the relay, wait for its health address, read its memory, and stop it as systemd does.
+fn start_the_relay_once(program: &Path, home: &Path) -> (Duration, u64) {
+    let tokens = home.join("tokens");
+    std::fs::write(
+        &tokens,
+        format!("budget={}\n", "0123456789abcdef".repeat(4)),
+    )
+    .expect("a token file");
+    // A port that was free a moment ago. The relay takes no port of its own choosing.
+    let address = std::net::TcpListener::bind("127.0.0.1:0")
+        .and_then(|listener| listener.local_addr())
+        .expect("a free port")
+        .to_string();
+    let started = Instant::now();
+    let mut child = Command::new(program)
+        .env_clear()
+        .env("HOME", home)
+        .env("TN_RELAY_LISTEN", &address)
+        .env("TN_RELAY_TOKENS_FILE", &tokens)
+        .env("TN_RELAY_CONTACT", "https://relay.example.org/contact")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("the relay starts");
+    while !healthy(&address) {
+        assert!(
+            started.elapsed() < Duration::from_secs(20),
+            "the relay did not answer on {address}"
+        );
+        assert!(
+            child.try_wait().expect("its state").is_none(),
+            "the relay stopped before it answered"
+        );
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let ready = started.elapsed();
+    let peak = peak_kib(child.id());
+    let asked = Command::new("kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .expect("kill runs");
+    assert!(asked.success());
+    let status = child.wait().expect("the relay exits");
+    assert!(status.success(), "the relay exited with {status}");
+    (ready, peak)
+}
+
+#[test]
+#[ignore = "needs the release programs: see docs/04-ops-reference/PERFORMANCE.md"]
+fn the_relay_stays_within_the_budgets_of_a_program() {
+    let dir = PathBuf::from(
+        std::env::var("TN_RELEASE_BIN_DIR")
+            .expect("TN_RELEASE_BIN_DIR names the folder that holds the release programs"),
+    );
+    let runs: usize = std::env::var("PERF_RUNS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(21);
+    let program = dir.join("tn-relay");
+    let size = std::fs::metadata(&program)
+        .unwrap_or_else(|e| panic!("{}: {e}", program.display()))
+        .len();
+    let home = std::env::temp_dir().join(format!("release-relay-{}", std::process::id()));
+    std::fs::create_dir_all(&home).expect("a home folder");
+    // One start first, unmeasured: the first start reads the program from disk.
+    let _ = start_the_relay_once(&program, &home);
+    let starts: Vec<(Duration, u64)> = (0..runs)
+        .map(|_| start_the_relay_once(&program, &home))
+        .collect();
+    let _ = std::fs::remove_dir_all(&home);
+    let ready = spread(starts.iter().map(|(ready, _)| ms(*ready)).collect());
+    let peak = spread(starts.iter().map(|(_, peak)| *peak as f64).collect());
+    println!(
+        "| program | file bytes | first answer min/median/max ms | peak RSS min/median/max KiB |"
+    );
+    println!("|---|---|---|---|");
+    println!(
+        "| `tn-relay` | {size} | {:.1} / {:.1} / {:.1} | {:.0} / {:.0} / {:.0} |",
+        ready.0, ready.1, ready.2, peak.0, peak.1, peak.2
+    );
+    let budgets = budgets();
+    assert!(
+        size as f64 <= budget(&budgets, "program_bytes"),
+        "{size} bytes"
+    );
+    assert!(
+        ready.1 <= budget(&budgets, "initialize_ms_median"),
+        "first answer after {:.1} ms",
+        ready.1
+    );
+    assert!(
+        peak.2 <= budget(&budgets, "peak_rss_kib"),
+        "peak of {:.0} KiB",
+        peak.2
+    );
 }
 
 /// The budget file states every budget the test reads, and a reason for each.

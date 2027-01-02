@@ -59,6 +59,8 @@ impl From<&HttpError> for ToolFailure {
         let kind = match error {
             // The model can act on these: try a sibling portal, or wait.
             HttpError::Transport { .. }
+            | HttpError::UnansweredOnBothWays { .. }
+            | HttpError::RelayFailed { .. }
             | HttpError::UpstreamServerError { .. }
             | HttpError::RetryBudgetExhausted { .. }
             | HttpError::RateLimited { .. } => ToolErrorKind::PortalUnavailable,
@@ -122,6 +124,8 @@ impl From<&HttpError> for ToolFailure {
                 .retryable()
                 .suggesting("This server is busy with that portal; try again in a minute."),
             HttpError::Transport { host, .. }
+            | HttpError::UnansweredOnBothWays { host, .. }
+            | HttpError::RelayFailed { host, .. }
             | HttpError::UpstreamServerError { host, .. }
             | HttpError::RetryBudgetExhausted { host, .. }
             | HttpError::RateLimited { host, .. } => failure.suggesting(if is_harvested(host) {

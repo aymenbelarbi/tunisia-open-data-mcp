@@ -308,15 +308,18 @@ where
     );
     // `AssertUnwindSafe` is sound here because nothing observes the call's state
     // after a panic: the future is dropped, and the response is built fresh.
+    // With it comes how the sources were read: by which route (ADR-0039), and which of them
+    // without encryption (ADR-0037).
     let call = std::panic::AssertUnwindSafe(progress::with_phase(
         phase,
-        router.call(context).instrument(span.clone()),
+        tn_observability::route::collect(router.call(context).instrument(span.clone())),
     ))
     .catch_unwind();
     let mut call = std::pin::pin!(call);
     let too_late = tokio::time::sleep(deadline);
     let mut too_late = std::pin::pin!(too_late);
     let mut withdrawn = false;
+    let mut trip = tn_observability::Trip::default();
     let result = if let Some(refused) = refused {
         // The tool never runs: `call` is dropped unpolled.
         refused.into_tool_response()
@@ -337,7 +340,13 @@ where
                 }
                 () = &mut too_late => break too_slow(&tool, deadline),
                 caught = &mut call => {
-                    break caught.unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span));
+                    break match caught {
+                        Ok((answered, came_by)) => {
+                            trip = came_by;
+                            answered
+                        }
+                        Err(payload) => panicked(&tool, payload.as_ref(), &span),
+                    };
                 }
                 // Never ready without a progress token. Sent here, with nothing else polled,
                 // so a notification is written before the call's answer can be.
@@ -365,6 +374,8 @@ where
     };
     let result = in_family_shape(result, &tool, &accepted);
     let result = noting(result, &adjusted);
+    let result = naming_the_route(result, trip.route);
+    let result = naming_plain_http(result, &trip.in_the_clear);
     // The backstop of #335: whatever the tool did, no hidden or control character leaves
     // in a successful result.
     let result = result.map(|mut response| {
@@ -802,6 +813,138 @@ fn noting(
             }
             append(envelope, "warnings", sentence);
         }
+    }
+    if let Some(structured) = complete.structured_content.as_ref() {
+        complete.content = vec![rmcp::model::ContentBlock::text(structured.to_string())];
+    }
+    Ok(CallToolResponse::Complete(complete))
+}
+
+/// Where the route is put in the `_meta` of a successful result that is not an envelope.
+pub const ROUTE_META_KEY: &str = "io.github.aymenbelarbi/route";
+
+/// The field of an envelope's `source` that holds the route.
+pub const ROUTE_FIELD: &str = "route";
+
+/// Say by which route the sources were read: `direct`, `relay` or `copy`.
+///
+/// In the envelope's `source` and in the text copy, which is the same JSON. An answer that is
+/// not an envelope carries it in `_meta`, as it carries its notes. `None`, which is every
+/// answer while no relay is configured and no dated copy was read, leaves the answer as it is.
+///
+/// Written here and not by each tool, because no tool knows it: the HTTP client chose the
+/// route, for a request made by this call or by an earlier one whose value is still cached.
+fn naming_the_route(
+    result: Result<CallToolResponse, ErrorData>,
+    route: Option<tn_observability::Route>,
+) -> Result<CallToolResponse, ErrorData> {
+    let Some(route) = route else {
+        return result;
+    };
+    let Ok(CallToolResponse::Complete(mut complete)) = result else {
+        return result;
+    };
+    if complete.is_error == Some(true) {
+        return Ok(CallToolResponse::Complete(complete));
+    }
+    let named = serde_json::json!(crate::envelope::Route::from(route));
+    let source = complete
+        .structured_content
+        .as_mut()
+        .filter(|structured| structured.get("data").is_some())
+        .and_then(|structured| structured.get_mut("source"))
+        .and_then(serde_json::Value::as_object_mut);
+    if let Some(source) = source {
+        source.insert(ROUTE_FIELD.to_owned(), named);
+        if let Some(structured) = complete.structured_content.as_ref() {
+            complete.content = vec![rmcp::model::ContentBlock::text(structured.to_string())];
+        }
+    } else {
+        complete
+            .meta
+            .get_or_insert_with(rmcp::model::MetaObject::new)
+            .insert(ROUTE_META_KEY.to_owned(), named);
+    }
+    Ok(CallToolResponse::Complete(complete))
+}
+
+/// The field of an envelope's `source` that says a source was read without encryption.
+pub const TRANSPORT_FIELD: &str = "transport";
+
+/// What [`TRANSPORT_FIELD`] says. An answer whose sources were all read over HTTPS has no such
+/// field.
+const UNENCRYPTED: crate::envelope::Transport = crate::envelope::Transport::Unencrypted;
+
+/// Where the same is put in the `_meta` of a successful result that is not an envelope.
+pub const TRANSPORT_META_KEY: &str = "io.github.aymenbelarbi/transport";
+
+/// Say that a source was read over a connection that was not encrypted, so that its data can
+/// have been changed on the way (ADR-0037).
+///
+/// `in_the_clear` is the sites that the HTTP client read so because they serve no HTTPS. Each
+/// becomes a caveat of its own with its sentence, as the two portals that never served HTTPS
+/// have from their tools. An envelope with such a caveat, whoever wrote it, then says
+/// `"transport": "unencrypted"` in its `source`, where a program looks for it.
+fn naming_plain_http(
+    result: Result<CallToolResponse, ErrorData>,
+    in_the_clear: &std::collections::BTreeSet<String>,
+) -> Result<CallToolResponse, ErrorData> {
+    let Ok(CallToolResponse::Complete(mut complete)) = result else {
+        return result;
+    };
+    if complete.is_error == Some(true) {
+        return Ok(CallToolResponse::Complete(complete));
+    }
+    let envelope = complete
+        .structured_content
+        .as_mut()
+        .and_then(serde_json::Value::as_object_mut)
+        .filter(|object| object.contains_key("data") && object.contains_key("source"));
+    let Some(envelope) = envelope else {
+        if !in_the_clear.is_empty() {
+            complete
+                .meta
+                .get_or_insert_with(rmcp::model::MetaObject::new)
+                .insert(
+                    TRANSPORT_META_KEY.to_owned(),
+                    serde_json::json!(UNENCRYPTED),
+                );
+        }
+        return Ok(CallToolResponse::Complete(complete));
+    };
+    let warned_about = |envelope: &rmcp::model::JsonObject, host: Option<&str>| {
+        envelope
+            .get("caveats")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|caveats| {
+                caveats.iter().any(|caveat| {
+                    caveat.get("caveat").and_then(serde_json::Value::as_str)
+                        == Some("plaintext_transport")
+                        && host.is_none_or(|host| {
+                            caveat.get("host").and_then(serde_json::Value::as_str) == Some(host)
+                        })
+                })
+            })
+    };
+    for host in in_the_clear {
+        if warned_about(envelope, Some(host)) {
+            continue;
+        }
+        let caveat = crate::Caveat::PlaintextTransport { host: host.clone() };
+        let sentence = serde_json::Value::String(caveat.describe());
+        if let Ok(tagged) = serde_json::to_value(&caveat) {
+            append(envelope, "caveats", tagged);
+        }
+        append(envelope, "warnings", sentence);
+    }
+    if !warned_about(envelope, None) {
+        return Ok(CallToolResponse::Complete(complete));
+    }
+    if let Some(source) = envelope
+        .get_mut("source")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        source.insert(TRANSPORT_FIELD.to_owned(), serde_json::json!(UNENCRYPTED));
     }
     if let Some(structured) = complete.structured_content.as_ref() {
         complete.content = vec![rmcp::model::ContentBlock::text(structured.to_string())];
@@ -1509,6 +1652,129 @@ mod tests {
         let original = result_of_size(16);
         let kept = within_budget(original, "search_tunisian_open_data", &tiny());
         assert_eq!(classify(&kept), Outcome::Ok, "a small result is a success");
+    }
+
+    /// The route is in the envelope's `source` and in the text copy, in `_meta` of an answer
+    /// that is not an envelope, and nowhere in a failure or when nobody noted one.
+    #[test]
+    fn the_route_is_named_in_every_shape_of_answer_and_only_when_there_is_one() {
+        use tn_observability::Route;
+
+        let envelope = serde_json::json!({ "data": [1], "source": { "portal": "ins" } });
+        let answer = || {
+            let mut answer = CallToolResult::success(vec![rmcp::model::ContentBlock::text(
+                envelope.to_string(),
+            )]);
+            answer.structured_content = Some(envelope.clone());
+            answer
+        };
+        let complete = |result| match result {
+            Ok(CallToolResponse::Complete(complete)) => complete,
+            other => panic!("expected a completed result, got {other:?}"),
+        };
+
+        let unchanged = complete(naming_the_route(Ok(answer().into()), None));
+        assert_eq!(unchanged.structured_content, Some(envelope.clone()));
+        assert!(unchanged.meta.is_none());
+
+        let named = complete(naming_the_route(Ok(answer().into()), Some(Route::Relay)));
+        let structured = named.structured_content.expect("structured");
+        assert_eq!(
+            structured,
+            serde_json::json!({ "data": [1], "source": { "portal": "ins", "route": "relay" } })
+        );
+        let text = named
+            .content
+            .first()
+            .and_then(|block| block.as_text())
+            .expect("a text copy");
+        assert_eq!(text.text, structured.to_string());
+
+        let mut plain = CallToolResult::success(Vec::new());
+        plain.structured_content = Some(serde_json::json!({ "rows": [] }));
+        let named = complete(naming_the_route(Ok(plain.into()), Some(Route::Copy)));
+        assert_eq!(
+            named.structured_content,
+            Some(serde_json::json!({ "rows": [] }))
+        );
+        assert_eq!(
+            named.meta.and_then(|mut meta| meta.remove(ROUTE_META_KEY)),
+            Some(serde_json::json!("copy"))
+        );
+
+        let mut failed = answer();
+        failed.is_error = Some(true);
+        let failed = complete(naming_the_route(Ok(failed.into()), Some(Route::Relay)));
+        assert_eq!(failed.structured_content, Some(envelope));
+        assert!(failed.meta.is_none());
+    }
+
+    /// A source read without encryption is named once, by a caveat, its sentence and the
+    /// field of `source`, whether the client noted it or the tool had said so itself (#691).
+    #[test]
+    fn an_answer_read_in_the_clear_says_so_in_every_shape() {
+        let sites = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+        let answer = |structured: &serde_json::Value| {
+            let mut answer = CallToolResult::success(vec![rmcp::model::ContentBlock::text(
+                structured.to_string(),
+            )]);
+            answer.structured_content = Some(structured.clone());
+            answer
+        };
+        let complete = |result| match result {
+            Ok(CallToolResponse::Complete(complete)) => complete,
+            other => panic!("expected a completed result, got {other:?}"),
+        };
+        let caveat = serde_json::json!({ "caveat": "plaintext_transport", "host": "a.example" });
+        let sentence = "Fetched from a.example over plain HTTP; that portal serves no HTTPS, so \
+                        the content was not authenticated in transit.";
+        let envelope = serde_json::json!({ "data": [1], "source": { "portal": "ins" } });
+        let said = serde_json::json!({
+            "data": [1],
+            "source": { "portal": "ins", "transport": "unencrypted" },
+            "caveats": [caveat],
+            "warnings": [sentence],
+        });
+
+        let silent = complete(naming_plain_http(Ok(answer(&envelope).into()), &sites(&[])));
+        assert_eq!(silent.structured_content, Some(envelope.clone()));
+
+        let noted = complete(naming_plain_http(
+            Ok(answer(&envelope).into()),
+            &sites(&["a.example"]),
+        ));
+        assert_eq!(noted.structured_content, Some(said.clone()));
+        let text = noted.content.first().and_then(|block| block.as_text());
+        assert_eq!(text.expect("a text copy").text, said.to_string());
+
+        // The tool said it already, as the tools of the two old portals do: nothing twice.
+        let mut by_the_tool = said.clone();
+        by_the_tool["source"]
+            .as_object_mut()
+            .expect("an object")
+            .remove("transport");
+        for noted in [sites(&[]), sites(&["a.example"])] {
+            let once = complete(naming_plain_http(Ok(answer(&by_the_tool).into()), &noted));
+            assert_eq!(once.structured_content, Some(said.clone()));
+        }
+
+        let plain = serde_json::json!({ "rows": [] });
+        let outside = complete(naming_plain_http(
+            Ok(answer(&plain).into()),
+            &sites(&["a.example"]),
+        ));
+        assert_eq!(outside.structured_content, Some(plain));
+        assert_eq!(
+            outside
+                .meta
+                .and_then(|mut meta| meta.remove(TRANSPORT_META_KEY)),
+            Some(serde_json::json!("unencrypted"))
+        );
+
+        let mut failed = answer(&envelope);
+        failed.is_error = Some(true);
+        let failed = complete(naming_plain_http(Ok(failed.into()), &sites(&["a.example"])));
+        assert_eq!(failed.structured_content, Some(envelope));
     }
 
     #[test]

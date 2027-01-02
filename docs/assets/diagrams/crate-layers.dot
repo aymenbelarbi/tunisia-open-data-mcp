@@ -1,5 +1,5 @@
 // title: The crates in layers
-// alt: Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, tn-ins-mcp uses tn-ins-client, and tn-geo-mcp uses tn-geo-server. Tools: those five crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads tables, tn-geo knows points and units, tn-geo-grid reads grids. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.
+// alt: Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, tn-ins-mcp uses tn-ins-client, and tn-geo-mcp uses tn-geo-server. Tools: those five crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface, tn-mcp-remote serves MCP over HTTP, and tn-relay, a program for a machine in Tunisia, fetches pages for servers abroad with the help of tn-mcp-remote. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads tables, tn-geo knows points and units, tn-geo-grid reads grids. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.
 digraph crate_layers {
   // @style
   rankdir=TB;
@@ -9,7 +9,7 @@ digraph crate_layers {
   node [width="1.0"];
 
   // The number of a band is its height. A crate uses lower bands only, with two exceptions that
-  // are drawn: an arrow inside band 4, and the order of band 1. "used by" lists the crates that
+  // are drawn: an arrow inside bands 4 and 3, and the order of band 1. "used by" lists the crates that
   // name this one in their manifest; "all but" starts from every crate of the bands above.
   // the_crate_layers_picture_draws_the_declared_graph compares all of it with the manifests.
 
@@ -40,13 +40,14 @@ digraph crate_layers {
     l3 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r3 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
     "tn-ckan-client"  [class="k-pkg" shape=tab style=solid label=<<code>tn-ckan-client</code><BR/><small>the catalogues' interface<BR/>used by ckan-server</small>>];
     "tn-mcp-remote"   [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-remote</code><BR/><small>serves MCP over HTTP, checks tokens<BR/>used by ckan-server and the programs</small>>];
-    { rank=same; edge [kind=hidden]; l3 -> "tn-ckan-client" -> "tn-mcp-remote" -> r3; }
+    "tn-relay"        [class="k-pkg" shape=tab style=solid label=<<code>tn-relay</code><BR/><small>runs in Tunisia: fetches<BR/>pages for servers abroad</small>>];
+    { rank=same; edge [kind=hidden]; l3 -> "tn-ckan-client" -> "tn-mcp-remote" -> "tn-relay" -> r3; }
   }
 
   subgraph cluster_2_shared {
     kind=group; label="2  Shared work";
     l2 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r2 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
-    "tn-http"    [class="k-pkg" shape=tab style=solid label=<<code>tn-http</code><BR/><small>every request: host list,<BR/>certificates, pace, retries<BR/>used by ckan-client,<BR/>ckan-server, geo-server,<BR/>html-crawl, ins-client,<BR/>mcp-remote, publications</small>>];
+    "tn-http"    [class="k-pkg" shape=tab style=solid label=<<code>tn-http</code><BR/><small>every request: host list,<BR/>certificates, pace, retries<BR/>used by ckan-client,<BR/>ckan-server, geo-server,<BR/>html-crawl, ins-client,<BR/>mcp-remote, publications,<BR/>relay</small>>];
     "tn-cache"   [class="k-pkg" shape=tab style=solid label=<<code>tn-cache</code><BR/><small>answers kept,<BR/>with their age<BR/>used by ckan-server,<BR/>geo-server,<BR/>html-crawl, ins-client,<BR/>publications</small>>];
     "tn-tabular" [class="k-pkg" shape=tab style=solid label=<<code>tn-tabular</code><BR/><small>XLSX, XLS,<BR/>CSV, PDF<BR/>used by ckan-server,<BR/>geo-server,<BR/>html-crawl,<BR/>publications</small>>];
     "tn-geo"     [class="k-pkg" shape=tab style=solid label=<<code>tn-geo</code><BR/><small>points, distance,<BR/>units, sources;<BR/>no network<BR/>used by ckan-server,<BR/>geo-server,<BR/>html-crawl</small>>];
@@ -57,9 +58,9 @@ digraph crate_layers {
   subgraph cluster_1_ground {
     kind=group; label="1  Ground: each uses those to its right";
     l1 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r1 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
-    "tn-mcp-common"    [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-common</code><BR/><small>answers, errors, names; owns rmcp<BR/>used by all but cache,<BR/>geo-grid, mcp-remote</small>>];
+    "tn-mcp-common"    [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-common</code><BR/><small>answers, errors, names; owns rmcp<BR/>used by all but cache,<BR/>geo-grid, mcp-remote,<BR/>relay</small>>];
     "tn-observability" [class="k-pkg" shape=tab style=solid label=<<code>tn-observability</code><BR/><small>log and counters<BR/>used by all but ckan-client,<BR/>geo, geo-grid, tabular</small>>];
-    "tn-mcp-security"  [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-security</code><BR/><small>limits, clean text<BR/>used by all but geo,<BR/>geo-grid, mcp-remote</small>>];
+    "tn-mcp-security"  [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-security</code><BR/><small>limits, clean text<BR/>used by all but geo,<BR/>geo-grid, mcp-remote,<BR/>relay</small>>];
     { rank=same; edge [kind=hidden]; l1 -> "tn-mcp-common" -> "tn-observability" -> "tn-mcp-security" -> r1; }
   }
 
@@ -69,6 +70,7 @@ digraph crate_layers {
   p_ins  -> "tn-ins-client";
   p_geo  -> "tn-geo-server";
   "tn-publications" -> "tn-html-crawl" [constraint=false];
+  "tn-relay" -> "tn-mcp-remote" [constraint=false];
 
   // Hold the bands one under the other, and give them one width.
   edge [kind=hidden weight=100];

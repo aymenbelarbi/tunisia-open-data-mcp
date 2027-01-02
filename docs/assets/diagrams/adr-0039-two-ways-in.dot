@@ -1,0 +1,35 @@
+// title: Two ways to a Tunisian site from abroad
+// alt: Network picture with two sides. Abroad: an assistant on your computer uses a program of this project beside it, and an assistant in the cloud has none beside it. In Tunisia: the machine of an operator runs tn-relay and, if wanted, the same programs served over HTTPS, and the public sites stand beside it. The program first asks the site directly. If the site does not answer, it asks the relay over HTTPS with a token, and the relay asks the site. If neither answers, it uses a dated copy that it carries, where there is one. The assistant in the cloud talks to the served programs in Tunisia over HTTPS with a token, and they ask the sites directly.
+digraph adr_0039_two_ways_in {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.75;
+
+  subgraph cluster_abroad {
+    kind=group; label="Abroad";
+    you   [kind=actor label=<<B>Assistant on your<BR/>computer</B>>];
+    prog  [kind=program label=<<B>A program of this project</B><BR/><small>installed beside the assistant</small>>];
+    copy  [kind=doc label=<<B>Dated copy</B><BR/><small>in the program, for a<BR/>few reference files</small>>];
+    cloud [kind=actor label=<<B>Assistant in the cloud</B><BR/><small>nothing installed</small>>];
+    { rank=same; prog; copy; cloud; }
+  }
+
+  subgraph cluster_tunisia {
+    kind=group; label="In Tunisia";
+    subgraph cluster_machine {
+      kind=group; label="One machine of an operator";
+      relay  [kind=program label=<<B>tn-relay</B><BR/><small>fetches one page<BR/>of a recorded site</small>>];
+      served [kind=program label=<<B>The same programs</B><BR/><small>served over HTTP<BR/>(remote mode)</small>>];
+    }
+    site [kind=portal label=<<B>Tunisian public sites</B><BR/><small>many answer only inside Tunisia</small>>];
+  }
+
+  you -> prog;
+  prog -> copy [label="3  if neither answers"];
+  prog -> site [label="1  asks directly  "];
+  prog -> relay [label="2  if the site is silent:\lHTTPS and a token\l"];
+  cloud -> served [label="  HTTPS and a token"];
+  relay -> site;
+  served -> site;
+}

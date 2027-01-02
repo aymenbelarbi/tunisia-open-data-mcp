@@ -134,6 +134,46 @@ async fn every_value_is_the_one_that_another_reader_has() {
     assert_eq!(looked_at, compared.len(), "the comparison has other layers");
 }
 
+/// Every recorded question again, in a process that was started in an empty folder which is also
+/// its home and its place for temporary files. The answers are the same, and the folder is still
+/// empty: nothing of a grid is stored (#751, ADR-0010).
+#[test]
+fn nothing_of_a_grid_is_written_to_disk() {
+    let folder = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("grids-store-nothing");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).expect("an empty folder");
+    let mut child = std::process::Command::new(std::env::current_exe().expect("this program"));
+    child.args([
+        "--exact",
+        "every_value_is_the_one_that_another_reader_has",
+        "--test-threads=1",
+    ]);
+    for place in [
+        "HOME",
+        "TMPDIR",
+        "TEMP",
+        "TMP",
+        "XDG_CACHE_HOME",
+        "XDG_DATA_HOME",
+        "XDG_STATE_HOME",
+        "LOCALAPPDATA",
+    ] {
+        child.env(place, &folder);
+    }
+    let run = child.current_dir(&folder).output().expect("a run");
+    let said = String::from_utf8_lossy(&run.stdout);
+    assert!(
+        run.status.success() && said.contains("1 passed"),
+        "{said}{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let left: Vec<_> = std::fs::read_dir(&folder)
+        .expect("the folder")
+        .filter_map(|entry| entry.ok().map(|entry| entry.file_name()))
+        .collect();
+    assert!(left.is_empty(), "written beside the program: {left:?}");
+}
+
 /// The comparison meets each reason for which a cell has no value, apart from a missing file.
 #[test]
 fn the_comparison_has_empty_cells_and_points_outside() {

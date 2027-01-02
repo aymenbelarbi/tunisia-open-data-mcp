@@ -1,0 +1,30 @@
+// title: Which way a page of a Tunisian site comes
+// alt: Flowchart of one request. The program asks the site directly. If the site answers, with any status, the answer is used and the route is direct. If it is silent and no relay is set for it, or the relay gets nothing either, the program looks for a dated copy. With a relay the relay asks the site, and its answer is used with the route relay, and for ten minutes the relay is then asked first. With a dated copy the answer comes from the copy, says its day and has the route copy. Without one the call fails and says that the site may be working inside Tunisia.
+digraph route_to_a_site {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.42;
+
+  ask    [kind=step label=<<B>Ask the site</B><BR/><small>4 s for a connection when a<BR/>relay stands behind, else 10 s</small>>];
+  any    [kind=decision label=<Did it<BR/>answer?>];
+  direct [kind=ok label=<<B>Answer of the site</B><BR/><small>any status, 404 and 500 too<BR/>route: direct</small>>];
+  relay  [kind=step label=<<B>Ask the relay, if one is set</B><BR/><small>it asks the site from inside Tunisia</small>>];
+  got    [kind=decision label=<Did the site<BR/>answer it?>];
+  via    [kind=ok label=<<B>Answer of the site</B><BR/><small>for ten minutes the relay<BR/>is asked first<BR/>route: relay</small>>];
+  has    [kind=decision label=<Is there a<BR/>dated copy?>];
+  copy   [kind=ok label=<<B>Answer from the copy</B><BR/><small>with its day<BR/>route: copy</small>>];
+  fail   [kind=stop label=<<B>The call fails</B><BR/><small>"it may look down<BR/>and be working"</small>>];
+
+  ask -> any;
+  any -> direct [label="yes"];
+  any -> relay [label="no" kind=no];
+  relay -> got;
+  got -> via [label="yes"];
+  got -> has [label="no, or no relay" kind=no];
+  has -> copy [label="yes"];
+  has -> fail [label="no" kind=no];
+  { rank=same; any; direct; }
+  { rank=same; got; via; }
+  { rank=same; has; copy; }
+}

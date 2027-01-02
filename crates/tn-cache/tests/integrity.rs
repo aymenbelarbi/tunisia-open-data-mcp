@@ -52,10 +52,10 @@ async fn an_entry_in_another_format_version_is_discarded_and_the_next_call_refet
     }
     let file = dir.join("catalogue.json");
     let text = std::fs::read_to_string(&file).unwrap();
-    assert!(text.contains("\"format_version\":1"), "{text}");
+    assert!(text.contains("\"format_version\":2"), "{text}");
     std::fs::write(
         &file,
-        text.replace("\"format_version\":1", "\"format_version\":99"),
+        text.replace("\"format_version\":2", "\"format_version\":99"),
     )
     .unwrap();
 
@@ -84,7 +84,7 @@ async fn an_entry_in_another_format_version_is_discarded_and_the_next_call_refet
 }
 
 #[tokio::test]
-async fn a_file_written_before_versions_existed_still_loads() {
+async fn a_file_written_before_versions_existed_is_an_older_format_and_is_fetched_again() {
     let dir = scratch("legacy");
     let key = validate::cache_key("catalogue").unwrap();
     {
@@ -93,10 +93,12 @@ async fn a_file_written_before_versions_existed_still_loads() {
     }
     let file = dir.join("catalogue.json");
     let text = std::fs::read_to_string(&file).unwrap();
-    std::fs::write(&file, text.replace("\"format_version\":1,", "")).unwrap();
+    let unversioned = text.replace("\"format_version\":2,", "");
+    assert_ne!(unversioned, text);
+    std::fs::write(&file, unversioned).unwrap();
 
     let cache: Cache<u32> = Cache::open(policy(), &dir).await.unwrap();
-    assert_eq!(*cache.get(&key).await.unwrap().value, 7);
+    assert!(cache.get(&key).await.is_none());
     drop(cache);
     let _ = std::fs::remove_dir_all(&dir);
 }

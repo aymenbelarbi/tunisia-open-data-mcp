@@ -1119,6 +1119,7 @@
         "terms_review_status": "unreviewed",
         "update_frequency": null
       },
+      "transport": "unencrypted",
       "url": "http://dataportal.ins.tn"
     },
     "warnings": [

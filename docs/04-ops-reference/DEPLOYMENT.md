@@ -11,6 +11,7 @@ configuration. Everything under [Remote mode](#remote-mode) is for an operator.
 - [Deployment modes](#deployment-modes)
 - [Install flow](#install-flow)
 - [Environment](#environment)
+- [From outside Tunisia](#from-outside-tunisia)
 - [Remote mode](#remote-mode)
 - [The parse worker](#the-parse-worker)
 - [Packaging notes](#packaging-notes)
@@ -71,6 +72,9 @@ These variables apply in both modes. The remote-only variables are in
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal fingerprints persist; see `OBSERVABILITY.md` |
 | `TN_DRIFT_ACCEPT` | unset | Set to `1` for one start to record the capability changes it reports as the new baseline; until then a reported change is reported again at every start |
 | `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the catalogue of INS cubes (78 on 2026-08-01) across restarts. The directory must belong to the user running the server and not be writable by others; see [The cache directory is checked](#the-cache-directory-is-checked) |
+| `TN_RELAY_URL` | unset | The address of a relay in Tunisia, asked when a Tunisian site does not answer. Starts with `https://`, or with `http://` for a tunnel that ends on this machine. See [From outside Tunisia](#from-outside-tunisia), as for the next two |
+| `TN_RELAY_TOKEN` | unset | The token the relay's operator gave you. Needed with `TN_RELAY_URL`, here or in the file of the next one |
+| `TN_RELAY_TOKEN_FILE` | unset | A file whose first line is that token, which keeps it out of the environment |
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
 | `TN_MCP_STDIO` | `auto` | stdio mode only. `blocking` reads and writes the standard streams with the plain blocking handles, as every version before 1.2.0 did. See [Standard streams](#standard-streams) |
 | `TN_MCP_STDIO_EOF_GRACE_SECS` | `10` | stdio mode only: how many seconds a program may go on after its input ends, to finish answers it owes. `0` to `660`; `0` stops at once. Any other value is refused at start. See [When the input ends](#when-the-input-ends) |
@@ -201,6 +205,91 @@ A directory the server creates is made `0700`. One that exists is checked when i
 
 On Windows only the type of a file and its size are checked, and access to the directory is
 yours to set.
+
+## From outside Tunisia
+
+**The place of the program decides which sites answer it.** On 2027-01-01 a probe in Tunis got an answer from 90 of 98
+Tunisian public sites that had given none abroad. Of eight main ones, none answered from France, Germany or the United States,
+at home or in a data centre. On other days some of them do. The measurements are in
+[`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md), and [`PORTAL-MATRIX.md`](PORTAL-MATRIX.md) has each site.
+
+| You | What helps | What it needs |
+|---|---|---|
+| install a program on a computer abroad | a relay: the program uses it only for a site that is silent | somebody's machine in Tunisia with `tn-relay` ([`relay.md`](../06-runbooks/relay.md)), and the settings below |
+| use an assistant that runs in a cloud, or give one address to a team | the programs themselves, served from Tunisia | [a machine there](#serve-the-programs-from-a-machine-in-tunisia) |
+| have a proxy in Tunisia already | `HTTPS_PROXY` and `HTTP_PROXY` for the program | nothing else. Every request then goes through it, to sites abroad too, and the proxy has to filter addresses in place of the program |
+| are in Tunisia | nothing | |
+
+No relay is offered to the public today: who runs the machine is still to be decided
+([ADR-0039](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md)).
+
+### Use a relay
+
+```json
+{
+  "mcpServers": {
+    "tn-opendata": {
+      "command": "/usr/local/bin/tn-opendata-mcp",
+      "env": {
+        "TN_RELAY_URL": "https://relay.example.org",
+        "TN_RELAY_TOKEN_FILE": "/home/you/.config/tn-relay-token"
+      }
+    }
+  }
+}
+```
+
+![Flowchart of one request. The program asks the site directly. If the site answers, with any status, the answer is used and the route is direct. If it is silent and no relay is set for it, or the relay gets nothing either, the program looks for a dated copy. With a relay the relay asks the site, and its answer is used with the route relay, and for ten minutes the relay is then asked first. With a dated copy the answer comes from the copy, says its day and has the route copy. Without one the call fails and says that the site may be working inside Tunisia.](../assets/diagrams/route-to-a-site.svg)
+
+| Question | Answer |
+|---|---|
+| How do I see which way an answer came? | `source.route` is `direct`, `relay` or `copy`. An answer from several requests has the least direct of them. An answer that asked no site has none. Without a relay only `copy` is written |
+| What goes through the relay? | Requests for the Tunisian sites on its list that did not answer. Never a site abroad, and never more than the program would have asked the site itself |
+| What does its operator learn? | The pages you read, as any proxy would. So take a relay only from someone you would let choose your data: the program checks the relay's certificate, and the relay checks the site's |
+| What if the relay is down? | The program leaves it alone for a minute and goes on without it |
+| How do I switch it off? | Remove `TN_RELAY_URL`. Then no program asks anyone but the publishers |
+| What does a mistake in the settings do? | The program does not start, and says what is wrong. A token without an address is a mistake too |
+
+A few files have a dated copy in the programs, for when neither way works: the schools, the hill lakes, the rainfall stations,
+the cultural centres, the libraries, and the list of cubes of the statistics institute. An answer from one says "a copy of" and
+the day.
+
+### The settings of a relay
+
+For the person who runs `tn-relay` ([`relay.md`](../06-runbooks/relay.md)):
+
+| Variable | Default | Notes |
+|---|---|---|
+| `TN_RELAY_CONTACT` | *required* | Where a publisher can write to you: an https address or an e-mail address, without spaces, at most 200 characters. Every site is sent it |
+| `TN_RELAY_TOKENS_FILE` | *required* | One line for each program that may ask, `name=token`. The rules are those of [the token file](#the-token-file-is-checked) |
+| `TN_RELAY_LISTEN` | `127.0.0.1:8090` | Another address than loopback is refused, because the relay speaks plain HTTP, unless the next one is set |
+| `TN_RELAY_TLS_AT_PROXY` | unset | `1` states that a proxy ends TLS in front, and that the hop between the two is private |
+| `TN_RELAY_REQUESTS_PER_SECOND` | `2` | For each token, from 1 to 20, and fifteen seconds' worth at once |
+
+These are fixed: two requests a second to one site, eight pages read at once, 64 connections, 32 MiB for a page.
+
+### Serve the programs from a machine in Tunisia
+
+It is [remote mode](#remote-mode) on a machine that the sites answer. Nothing else is different, and no relay is needed.
+
+1. Check the machine first, with [step 1 of the relay's runbook](../06-runbooks/relay.md#1-check-that-the-machine-is-in-the-right-place).
+2. Follow [`examples/hosted/`](../../examples/hosted/README.md) for one program.
+3. For several, install the unit [`tn-mcp@.service`](../../examples/hosted/tn-mcp@.service) once. Each program gets a file of
+   settings with a port of its own, and starts with its name:
+
+   ```sh
+   sudo install -m 600 examples/hosted/env.example /etc/tn-mcp/tn-ins-mcp.env    # TN_MCP_BIND=127.0.0.1:8081
+   sudo install -m 600 examples/hosted/env.example /etc/tn-mcp/tn-geo-mcp.env    # TN_MCP_BIND=127.0.0.1:8082
+   sudo systemctl enable --now tn-mcp@tn-ins-mcp tn-mcp@tn-geo-mcp
+   ```
+
+   Give each a name of its own at the proxy, such as `ins.example.org`: every program answers at `/mcp`.
+4. Two portals serve no HTTPS, and remote mode refuses them unless you set [`TN_REFUSE_PLAINTEXT=0`](#plaintext-portals).
+   From inside Tunisia their pages cross fewer networks, and the decision stays yours.
+5. From abroad, run the [smoke tests](../06-runbooks/smoke-tests.md#from-abroad).
+
+The same machine can run both, the programs and a relay. Nobody but the author has followed this recipe, and it has not been run
+in Tunisia yet.
 
 ## Remote mode
 

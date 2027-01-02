@@ -10,13 +10,16 @@
 mod map_services;
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
-use map_services::{MapServices, request};
+use map_services::{Hands, MapServices, NOON, request};
 use rmcp::handler::server::wrapper::Parameters;
 use serde_json::{Value, json};
 use tn_geo_server::GeoMcpServer;
 use tn_geo_server::features::FindFeaturesArgs;
-use tn_mcp_common::ToolFailure;
+use tn_http::{Relay, RelaySettings};
+use tn_mcp_common::{ToolErrorKind, ToolFailure};
+use tn_observability::{Route, route};
 
 async fn ask(server: &GeoMcpServer, arguments: Value) -> Result<Value, ToolFailure> {
     let args: FindFeaturesArgs = serde_json::from_value(arguments).expect("arguments");
@@ -150,10 +153,7 @@ async fn a_category_whose_only_layer_is_silent_is_a_failure_and_not_an_empty_ans
     let failure = ask(&server, json!({ "category": "earthquake" }))
         .await
         .expect_err("nothing was read");
-    assert_eq!(
-        failure.kind(),
-        tn_mcp_common::ToolErrorKind::PortalUnavailable
-    );
+    assert_eq!(failure.kind(), ToolErrorKind::PortalUnavailable);
     // It is asked again the next time: the silence may be over.
     let before = services.asked().len();
     ask(&server, json!({ "category": "earthquake" }))
@@ -178,11 +178,12 @@ async fn a_layer_with_a_part_missing_is_not_shown_as_whole() {
 async fn a_dated_copy_stands_in_for_a_silent_portal_and_says_so() {
     let services = MapServices::start();
     let (server, hands) = services.server();
-    let found = answer(
+    let (found, trip) = route::collect(answer(
         &server,
         json!({ "category": "hill_lake", "query": "elgrib" }),
-    )
+    ))
     .await;
+    assert_eq!(trip.route, Some(Route::Copy));
     let data = &found["data"];
     assert_eq!(data["layers"][0]["read_from"], "copy");
     assert_eq!(data["sources"][0]["retrieved_at"], "2026-12-25");
@@ -202,6 +203,47 @@ async fn a_dated_copy_stands_in_for_a_silent_portal_and_says_so() {
     hands.forward(11 * 60);
     answer(&server, json!({ "category": "hill_lake" })).await;
     assert_eq!(services.asked().len(), asked + 1);
+}
+
+/// Neither the publisher nor the relay answers: what has a dated copy is answered from it, and
+/// what has none fails with the reason (#701).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn with_both_ways_closed_only_a_layer_with_a_copy_answers() {
+    // Two ports that nobody listens on.
+    let closed = || {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        format!("http://{}/", listener.local_addr().expect("address"))
+    };
+    let settings =
+        RelaySettings::new(&closed(), "0123456789abcdef0123456789abcdef").expect("settings");
+    let relay = Relay::for_sites(&settings, ["127.0.0.1"]).expect("relay");
+    let server = GeoMcpServer::over_with_relay(
+        url::Url::parse(&closed()).expect("url"),
+        Some(Arc::new(relay)),
+        Arc::new(Hands::at(NOON)),
+    );
+    // First, because the relay is left alone for a minute once it has failed.
+    let failure = ask(&server, json!({ "category": "earthquake" }))
+        .await
+        .expect_err("no copy of it is kept");
+    assert_eq!(failure.kind(), ToolErrorKind::PortalUnavailable);
+    assert!(failure.message().contains("relay"), "{}", failure.message());
+    for category in ["hill_lake", "school", "library"] {
+        let asked = answer(&server, json!({ "category": category }));
+        let (found, trip) = route::collect(asked).await;
+        assert_eq!(trip.route, Some(Route::Copy), "{category}");
+        let dated = found["data"]["sources"][0]["retrieved_at"]
+            .as_str()
+            .expect("a day")
+            .to_owned();
+        assert!(
+            found["data"]["notes"]
+                .to_string()
+                .contains(&format!("a copy of {dated}")),
+            "{category}: {}",
+            found["data"]["notes"]
+        );
+    }
 }
 
 /// The live file wins over the copy, and a workbook is read like any other file.

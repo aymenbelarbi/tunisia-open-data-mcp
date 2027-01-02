@@ -74,6 +74,10 @@ pub struct Source {
     pub terms: String,
     /// Its entry in the register of terms of reuse.
     pub terms_ref: String,
+    /// Whether the terms let a copy be passed on, as somebody read them. No copy is made
+    /// without it.
+    #[serde(default)]
+    pub may_be_copied: bool,
     /// The day it was last checked, `YYYY-MM-DD`.
     pub verified: String,
 }

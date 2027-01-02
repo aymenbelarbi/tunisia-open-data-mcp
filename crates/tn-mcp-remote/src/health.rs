@@ -182,6 +182,9 @@ pub struct UpstreamCounts {
     /// Requests the portal did not serve, after their retries: unreachable, server
     /// errors, rate limiting, a refused certificate. Not a 4xx, which is an answer.
     pub failures: u64,
+    /// Requests answered through the relay (`TN_RELAY_URL`), because the site did not answer
+    /// this server. Always 0 without one.
+    pub relayed: u64,
 }
 
 /// Cache totals.
@@ -246,6 +249,7 @@ impl HealthReport {
             upstream: UpstreamCounts {
                 retries: snapshot.upstream_retries,
                 failures: snapshot.upstream_failures,
+                relayed: snapshot.upstream_relayed,
             },
             cache: CacheCounts {
                 hits: snapshot.cache_hits,
@@ -301,6 +305,7 @@ mod tests {
         let metrics = Metrics::new();
         metrics.record_upstream_retry();
         metrics.record_upstream_failure();
+        metrics.record_upstream_relayed();
         metrics.record_cache_hit();
         metrics.record_cache_miss();
         metrics.record_cache_stale_served();
@@ -313,6 +318,7 @@ mod tests {
         for pointer in [
             "/upstream/retries",
             "/upstream/failures",
+            "/upstream/relayed",
             "/cache/hits",
             "/cache/misses",
             "/cache/stale_served",
