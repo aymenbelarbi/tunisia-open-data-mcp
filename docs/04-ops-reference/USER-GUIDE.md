@@ -292,8 +292,6 @@ Ask in any language. The assistant picks the tool and passes the publication.
 | [Schools, permits, earthquakes and other places](#what-is-near-a-place) | `tn-geo-mcp` | none yet: build it from source | anywhere; five lists from a dated copy when their portal does not answer |
 | [Datasets of UN agencies and others](#what-international-organisations-publish-about-tunisia) | `tn-opendata-mcp` | 1.9.0 | anywhere |
 
-![Ten Tunisian sites that the programs read were asked. Four answered in Tunis and abroad. Five answered in Tunis and gave no answer to any place abroad that asked, among them the national catalogue and the statistics portal. One, the transport catalogue, answered nowhere.](../assets/diagrams/reach-inside-abroad.svg)
-
 ## If you are outside Tunisia
 
 Several Tunisian public sites answer only inside Tunisia. On 2027-01-01 a probe in Tunis reached 90 sites that had given no

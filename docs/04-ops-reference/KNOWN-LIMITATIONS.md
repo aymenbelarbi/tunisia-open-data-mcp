@@ -759,8 +759,6 @@ not been re-measured ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-1
 
 ### Eight sites answer only inside Tunisia, on some days
 
-![Ten Tunisian sites that the programs read were asked. Four answered in Tunis and abroad. Five answered in Tunis and gave no answer to any place abroad that asked, among them the national catalogue and the statistics portal. One, the transport catalogue, answered nowhere.](../assets/diagrams/reach-inside-abroad.svg)
-
 On **2027-01-01** these sites answered a probe in Tunis and no probe abroad
 ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md)):
 

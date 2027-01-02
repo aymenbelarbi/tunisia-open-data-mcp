@@ -25,7 +25,7 @@ Ask an AI assistant about Tunisia and get an answer read from a published file o
 | **What it cannot do** | Change anything. The programs only read |
 
 > [!IMPORTANT]
-> **Eight of the Tunisian sites answer only inside Tunisia**, the national catalogue among them. From abroad they are silent, and the assistant will tell you that a source is unavailable. The agriculture and transport catalogues answer nobody at the moment. All the other sources work from anywhere. [Which sites](#tunisian-sources), and [how to reach them from abroad](docs/04-ops-reference/DEPLOYMENT.md#from-outside-tunisia).
+> **Eight of the 16 Tunisian sources answer only inside Tunisia**, the national catalogue among them. From abroad they are silent, and the assistant will tell you that a source is unavailable. The agriculture and transport catalogues answer nobody at the moment. All the other sources work from anywhere. [Which sites](#tunisian-sources), and [how to reach them from abroad](docs/04-ops-reference/DEPLOYMENT.md#from-outside-tunisia).
 
 <!-- release-status:start -->
 **Release status.** Version 1.9.0, dated 2027-01-01, is the latest; 1.0.0, dated 2026-12-21, was the first made for the public. Its release page may not be published yet: publishing the page is a step the repository owner performs. [Get the program](#2-get-the-program) says what to do in both cases.
