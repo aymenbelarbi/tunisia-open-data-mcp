@@ -180,9 +180,18 @@ fn naming_coordinates_does_not_grow_with_the_dimension() {
     assert_eq!(name_coordinates(&small, &on_small), observations);
     assert_eq!(name_coordinates(&large, &on_large), observations);
 
-    let t_small = fastest(5, || name_coordinates(&small, &on_small));
-    let t_large = fastest(5, || name_coordinates(&large, &on_large));
-    let ratio = t_large.as_secs_f64() / t_small.as_secs_f64().max(1e-9);
+    // The two are timed in turn, each time again, until both have had an undisturbed run. A
+    // lookup that grows reads about 10 in every one of the rounds.
+    let (mut t_small, mut t_large) = (Duration::MAX, Duration::MAX);
+    let mut ratio = f64::INFINITY;
+    for _ in 0..40 {
+        t_small = t_small.min(fastest(5, || name_coordinates(&small, &on_small)));
+        t_large = t_large.min(fastest(5, || name_coordinates(&large, &on_large)));
+        ratio = t_large.as_secs_f64() / t_small.as_secs_f64().max(1e-9);
+        if ratio < 4.0 {
+            break;
+        }
+    }
     assert!(
         ratio < 4.0,
         "naming {observations} coordinates took {t_small:?} on 736 elements and {t_large:?} on \

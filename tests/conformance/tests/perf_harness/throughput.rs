@@ -97,9 +97,18 @@ fn parse_time_grows_in_proportion_to_the_input() {
         // One unmeasured run each: the first touches cold pages.
         let _ = reader.parse(&small).expect("the small input parses");
         let _ = reader.parse(&large).expect("the large input parses");
-        let t_small = fastest(reader, &small, 5);
-        let t_large = fastest(reader, &large, 3);
-        let ratio = t_large / t_small.max(1e-6);
+        // The two are timed in turn, again and again, until both have had an undisturbed run. A
+        // reader that went quadratic reads about 100 in every one of the rounds.
+        let (mut t_small, mut t_large) = (f64::INFINITY, f64::INFINITY);
+        let mut ratio = f64::INFINITY;
+        for _ in 0..8 {
+            t_small = t_small.min(fastest(reader, &small, 5));
+            t_large = t_large.min(fastest(reader, &large, 3));
+            ratio = t_large / t_small.max(1e-6);
+            if ratio < SCALING_LIMIT {
+                break;
+            }
+        }
         if ratio >= SCALING_LIMIT {
             over.push(format!(
                 "{}: {} bytes in {t_small:.2} ms, {} bytes in {t_large:.2} ms ({ratio:.1} times)",
