@@ -1,5 +1,5 @@
 {
-  "commit": "bf9b639a900d9d8e21325872fbc777bd52ab0a0c",
+  "commit": "0d9f47727513d98663d146d558092ee7af25de29",
   "date": "2027-01-02",
   "rows": [
     {
@@ -515,13 +515,13 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 15340,
+        "data": 33675,
         "other": 0,
         "source": 205,
-        "structured": 15564,
-        "text_mirror": 15434,
+        "structured": 33899,
+        "text_mirror": 33599,
         "warnings": 0,
-        "whole_result": 32452
+        "whole_result": 70546
       },
       "server_family": "geography",
       "tool": "list_geographic_layers",
@@ -540,6 +540,21 @@
       },
       "server_family": "geography",
       "tool": "find_geographic_features",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 1222,
+        "other": 149,
+        "source": 606,
+        "structured": 2013,
+        "text_mirror": 2013,
+        "warnings": 0,
+        "whole_result": 4290
+      },
+      "server_family": "geography",
+      "tool": "read_grid_values",
       "window": "recorded answer"
     },
     {

@@ -59,7 +59,7 @@ They make no request at startup: a ministry's website is not asked for something
 | `tn-environnement-mcp` | the ministry's open-data page |
 | `tn-interieur-mcp` | its index, 21 pages per language |
 | `tn-publications-mcp` | one page and one file for a series or the newest bulletin; up to 20 pages of the ministry's list for an older bulletin |
-| `tn-geo-mcp` | for a unit or a point, nothing over the network: the unit list and the outlines ship inside it and are read once. For places, every layer of the category asked for, whole |
+| `tn-geo-mcp` | for a unit or a point, nothing over the network: the unit list and the outlines ship inside it and are read once. For places, every layer of the category asked for, whole. For a grid, the parts of a file that hold the point |
 
 `tn-ins-mcp` opens its disk cache at startup when `TN_INS_CACHE_DIR` is set. The other servers cache in memory.
 

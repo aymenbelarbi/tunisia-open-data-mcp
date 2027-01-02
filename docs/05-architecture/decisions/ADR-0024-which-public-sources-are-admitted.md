@@ -5,6 +5,7 @@
 | Status | ACCEPTED |
 | Date | 2026-12-27 |
 | Decided | 2026-12-27 by the repository owner: public data that is relevant to Tunisia is added, the absence of a licence does not stop it, the project stays open source, and the budget, energy, rainfall and food prices come first. The AI agent working on this repository wrote the five tests that make the decision checkable; the owner can change them |
+| Amended | 2027-01-02, in point 2: two more kinds of publisher, `research` and `company`, and what each kind means (#754) |
 | Decision owner | Product Owner |
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#554](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/554) |
@@ -51,8 +52,17 @@ Option C.
    4. It is not a register of private persons.
    5. The entry says how a change or a stop at the source would be noticed.
 2. **The kind of publisher is shown.** An answer carries `publisher_kind`: `public_body`,
-   `international_body`, `civil_society` or `citizen_reports`. The field arrives with the first
-   source admitted under this record. The seven existing sources are all `public_body`.
+   `international_body`, `research`, `company`, `civil_society` or `citizen_reports`. The field
+   arrived with the first source admitted under this record.
+
+   | Kind | Who |
+   |---|---|
+   | `public_body` | a Tunisian public body |
+   | `international_body` | an international organisation, or a public body of another country |
+   | `research` | a university or a research institute |
+   | `company` | a company |
+   | `civil_society` | an association |
+   | `citizen_reports` | anyone: the data are what citizens report |
 3. **Terms of reuse are reported and do not gate.** The register
    `crates/tn-mcp-common/data/reuse-conditions.json` gets one entry per publisher: the terms as
    published, or that none were found, with the date. An answer relays that. The project gives no

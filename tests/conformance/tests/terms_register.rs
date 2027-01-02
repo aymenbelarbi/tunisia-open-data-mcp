@@ -17,10 +17,10 @@
 use std::collections::BTreeSet;
 
 use tn_ckan_server::PortalId;
-use tn_mcp_common::terms::{ReviewStatus, TermsRegister, register};
+use tn_mcp_common::terms::{PUBLISHER_KINDS, ReviewStatus, TermsRegister, register};
 
 /// Every source a server in this repository serves: the CKAN portals (ids from
-/// `PortalId`) and the sources that are not CKAN.
+/// `PortalId`), the sources that are not CKAN, and the geographic sources.
 fn served_sources() -> BTreeSet<String> {
     let mut ids: BTreeSet<String> = PortalId::ALL
         .iter()
@@ -39,16 +39,14 @@ fn served_sources() -> BTreeSet<String> {
             "eurostat",
             "comtrade",
             "watchwater",
-            "worldbank-boundaries",
-            "etap",
-            "commune-sousse",
-            "usgs-earthquakes",
-            "marine-regions",
-            "igrac",
-            "efsm20",
-            "effis",
         ]
         .map(str::to_owned),
+    );
+    // The geographic ones are listed in one table, which names the entry of each.
+    ids.extend(
+        tn_geo::catalog::sources()
+            .iter()
+            .map(|source| source.terms_ref.clone()),
     );
     ids
 }
@@ -98,6 +96,16 @@ fn problems(register: &TermsRegister) -> Vec<String> {
             "source" | "resource_host" | "other_allowlisted_host"
         ) {
             out.push(format!("entry `{}` has unknown kind `{}`", e.id, e.kind));
+        }
+        let known = e
+            .publisher_kind
+            .as_deref()
+            .is_some_and(|kind| PUBLISHER_KINDS.contains(&kind));
+        if e.kind == "source" && !known {
+            out.push(format!(
+                "source `{}` has no known publisher_kind: {:?}",
+                e.id, e.publisher_kind
+            ));
         }
         if e.updated_on.len() != 10 || e.updated_on.matches('-').count() != 2 {
             out.push(format!("entry `{}` has no ISO date in updated_on", e.id));
@@ -210,6 +218,24 @@ fn cleared_and_blocked_need_a_reviewer_role_and_a_date() {
 }
 
 #[test]
+fn a_source_without_a_known_kind_of_publisher_fails_the_check() {
+    for kind in [None, Some("university".to_owned())] {
+        let mut register = register().clone();
+        let entry = register
+            .entries
+            .iter_mut()
+            .find(|e| e.id == "isdasoil")
+            .expect("the entry");
+        entry.publisher_kind = kind;
+        assert!(
+            problems(&register)
+                .iter()
+                .any(|p| p.contains("`isdasoil` has no known publisher_kind")),
+        );
+    }
+}
+
+#[test]
 fn an_entry_without_a_date_fails_the_check() {
     let mut r = register().clone();
     r.entries[0].updated_on = String::new();
@@ -226,4 +252,27 @@ fn no_entry_is_reviewed_yet() {
             .iter()
             .all(|e| e.review_status == ReviewStatus::Unreviewed)
     );
+}
+
+/// A program may ask a map service or a store only after somebody read its robots file, and only
+/// when that file leaves it open (ADR-0037). The reconnaissance has one row for each host.
+#[test]
+fn every_geographic_host_was_examined_before_a_program_may_ask_it() {
+    let path = tn_conformance::root().join("docs/07-reference/GEO-RECON-2027-01.md");
+    let evidence = std::fs::read_to_string(path).expect("the reconnaissance");
+    for host in tn_http::geo_hosts() {
+        let row = evidence
+            .lines()
+            .find(|line| line.starts_with(&format!("| `{host}` |")))
+            .unwrap_or_else(|| panic!("no row on the robots file of {host}"));
+        let verdict = row.trim_end_matches(" |").rsplit("| ").next();
+        assert!(
+            verdict.is_some_and(|verdict| {
+                ["No robots file", "Leaves the paths", "Open"]
+                    .iter()
+                    .any(|open| verdict.starts_with(open))
+            }),
+            "{host}: {row}"
+        );
+    }
 }

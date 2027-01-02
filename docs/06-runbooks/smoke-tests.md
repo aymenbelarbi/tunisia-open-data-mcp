@@ -120,6 +120,20 @@ curl -sS -o /dev/null -w 'transport old host: %{http_code}\n' "http://data.trans
 curl -sS -o /dev/null -w 'openculture apiaction: %{http_code}\n' "http://www.openculture.gov.tn/apiaction/status_show"
 ```
 
+## Maps and grids
+
+Two programs in the tree ask the map services and the stores of grids that `tn-geo-mcp` reads. Neither is part of a gate:
+
+```sh
+./scripts/check-publisher-certificates.sh
+cargo run --locked --release -p tn-geo-server --example grid_values
+```
+
+The first says which certificate runs out next, for these hosts too. The second reads each of the 19 grids at eight places
+and prints one line for each number. A line with `"absent": "not_read"`, or one that begins with `#` and a reason, is a
+publisher that did not answer: try again before you look further. To know whether a number is right, give the output to
+`scripts/check-grids.py` ([how](resource-map.md#a-layer-of-a-grid)).
+
 ## Running the live suites
 
 The `*_live.rs` test files exercise the real portals and are ignored by default. Each crate's

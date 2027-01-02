@@ -42,8 +42,10 @@ pub enum Evidence {
 pub enum ReadAs {
     /// A table in this repository.
     Recorded,
-    /// The publisher's file or service, read for the question.
+    /// The publisher's file or service of places and zones, read for the question.
     Features,
+    /// The publisher's grid, of which the cell of a point is read for the question.
+    Grid,
 }
 
 /// One source.

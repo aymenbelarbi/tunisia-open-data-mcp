@@ -6,6 +6,8 @@ The geography of Tunisia: its governorates, delegations and sectors by name or c
 
 `find_geographic_features` finds schools, hill lakes, oil and gas permits, earthquakes and other things of one category near a point, inside a unit or by name. It reads every layer of the category and merges nothing, so one place can come twice. A layer without a record of a place does not show that nothing is there.
 
+`read_grid_values` reads one layer at one point: height, rain by month, vegetation, water, land cover, soil and others. It gives the value of a single cell, whose side is `cell_metres`, and works out no total, mean or trend. `absent` means that there is no value, and never 0.
+
 `list_geographic_layers` says what this server reads, from whom, of what date and where it has records.
 
 Each record names its source in `source_id`, and `sources` gives the publisher, the edition and the line to cite. `national` means that a Tunisian public body answers for the content, `external` that somebody else does. `evidence` says how it was obtained: a register, a measurement, a satellite, a model. The outlines of the units are `external`: say that they are the World Bank's.

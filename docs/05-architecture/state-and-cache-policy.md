@@ -145,6 +145,7 @@ The values below live in `tn_cache::policy::presets`. Each has a caller (CODE-17
 | Merged place listings (`find_*` tools, one per portal and collection) | 5 min | none | Following `next_offset` through a listing would otherwise repeat the whole read of every pinned resource on every page (#157). A chosen default, not measured (ADR-0010). Never served stale: a read that fails or stops short is not held, and the next call reads again. The answer carries the listing's age. |
 | Layers of places (`find_geographic_features`) that change slowly: schools, streets, permits, sea zones | 24 h | 24 h | The whole layer is read, so its publisher never learns which place was asked about ([ADR-0030](decisions/ADR-0030-geographic-questions.md)). Ten questions cost one request. |
 | Layers of events: earthquakes and burnt areas | 1 h | 24 h | Their publishers add to them through the day. |
+| Parts of grid files (`read_grid_values`) | 24 h | 24 h | A header and a block answer every question about the cells near it. All parts of one file must carry the same mark of edition; when one differs, they are dropped and read again. The two services that answer for a point are asked each time. |
 | Downloaded PDF files (`read_pdf_resource`, by resource id) | 24 h | 24 h | The parsed-file window. Paging a document downloads it once; the text of the requested pages is extracted from the held file on each call. |
 | INS observations | never | none | MCP-03 requires downtime to fail clearly rather than serve old statistics. No cache exists for them, and no continuation token is issued (ADR-0006 adds none in v1), so each page of a long answer is a fresh fetch and parse. Recorded as the reason in #157; a window with the age reported would hold old statistics through an outage, which MCP-03 forbids. |
 | CKAN catalogue metadata and DataStore rows | never | none | Every discovery call and row query goes to the portal. The one exception is the merged place listing above, built from DataStore rows and held for five minutes. |
@@ -164,6 +165,7 @@ limit in bytes: many different reads inside one TTL would all be fresh, and all 
 | Interior ministry's dataset pages (slug) | 256 | 256 MiB | 210 pages of 40 to 250 KB of HTML each, 10 to 20 MB if every one is cached; the budget is a ceiling, not a constraint. A page the portal refuses (its home page answered for an unknown slug) is detected inside the refresh and never stored, so a repeat request goes upstream again; the request still passes the client's rate limit, and no negative result is cached. |
 | CKAN servers' downloaded PDF files (resource id) | 16 | 256 MiB | A report can run to hundreds of pages and tens of megabytes. |
 | CKAN servers' place listings (portal and collection) | 16 | 32 MiB | The largest, the transport stops, is 10,902 rows and about a megabyte; there are five collections. |
+| Parts of grid files (layer, file, first byte) | 256 | 256 MiB | A caller can name any point of the country, and a block can be 4 MiB. |
 | INS dimensions (cube and dimension) | 256 | 128 MiB | 78 cubes; the indicator tree is 2.3 MB on the wire. |
 | Publications' parsed series and file addresses | 256 | none | Six of each, and the caller chooses from that closed list. The largest series is 27 rows of 63 columns. |
 | Single-key caches: INS catalogue, crawl indices | 256 | none | One value each. |
@@ -248,6 +250,7 @@ token or the client (#368):
 | `pdf-{portal}-{resource}` | One downloaded PDF of one portal |
 | `places-{portal}-{collection}` | One place collection of one portal |
 | `geo-{layer}` | One layer of places, whole. Never the point or the words of a question |
+| `geo-grid-{layer}-{folder}-{file}-{first byte}` | Some bytes of one grid file. The name of a file says which square of the publisher's map it is, 10 to 1,000 km wide. The point is not in the key |
 | `fanout-{portal}-{kind}-{resource}` | One per-resource read of one portal |
 
 `tests/conformance/tests/cache_keys.rs` holds the rule:
@@ -288,7 +291,7 @@ and no drift-triggered invalidation.
 |---|---|
 | a command that refreshes | restart the server instead (memory starts empty). For INS, stop it and delete the `TN_INS_CACHE_DIR` directory |
 | a refresh when a portal changes | the signs below are for an operator to read |
-| `Cache::invalidate` for operators | its one caller, `crates/tn-ckan-server/src/places.rs`, drops a listing that came back incomplete |
+| `Cache::invalidate` for operators | it has two callers. `crates/tn-ckan-server/src/places.rs` drops a listing that came back incomplete, and `crates/tn-geo-server/src/grids/store.rs` drops the parts of a grid file that was replaced |
 
 These signs say that a cache may describe a world that no longer exists. They are report
 only: none touches an entry.

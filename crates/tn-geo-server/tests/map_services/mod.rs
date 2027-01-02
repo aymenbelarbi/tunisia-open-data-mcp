@@ -20,6 +20,11 @@ pub const NOON: u64 = 1_798_891_200;
 pub struct Hands(AtomicU64);
 
 impl Hands {
+    /// A clock that stands at `unix` until it is moved.
+    pub fn at(unix: u64) -> Self {
+        Self(AtomicU64::new(unix))
+    }
+
     pub fn forward(&self, seconds: u64) {
         self.0.fetch_add(seconds, Ordering::SeqCst);
     }
@@ -121,7 +126,7 @@ impl MapServices {
 
     /// The server with this stand-in and a clock that stands at [`NOON`].
     pub fn server(&self) -> (GeoMcpServer, Arc<Hands>) {
-        let hands = Arc::new(Hands(AtomicU64::new(NOON)));
+        let hands = Arc::new(Hands::at(NOON));
         let at = url::Url::parse(&format!("http://{}/", self.addr)).expect("url");
         (GeoMcpServer::over(at, Arc::clone(&hands) as _), hands)
     }

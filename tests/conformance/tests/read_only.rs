@@ -393,6 +393,58 @@ fn the_only_request_that_is_not_to_a_portal_is_the_get_of_the_issuers_keys() {
     }
 }
 
+/// The ways to write the name of the header that asks for a part of a file.
+const RANGE_HEADER: [&str; 3] = [
+    concat!("header::", "RANGE"),
+    concat!("\"Ran", "ge\""),
+    concat!("\"ran", "ge\""),
+];
+
+/// The shipped files among `files` that name the header, apart from the client's own crate.
+fn asks_for_parts(files: &[(String, String)]) -> Vec<&str> {
+    files
+        .iter()
+        .filter(|(name, _)| name.contains("/src/") && !name.starts_with("crates/tn-http/"))
+        .filter(|(_, text)| {
+            text.lines()
+                .filter(|line| !is_documentation(line))
+                .any(|line| RANGE_HEADER.iter().any(|written| line.contains(written)))
+        })
+        .map(|(name, _)| name.as_str())
+        .collect()
+}
+
+/// A part of a file is asked for in one place, `PortalClient::get_part` (#752). It holds what
+/// makes a part safe to use: the ceiling on its size, the check that the bytes that came are the
+/// bytes that were asked for, and the edition they belong to.
+#[test]
+fn only_the_portal_client_asks_for_a_part_of_a_file() {
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    rust_sources(&root.join("servers"), &mut files);
+    let files: Vec<(String, String)> = files
+        .iter()
+        .map(|file| {
+            let name = file.strip_prefix(&root).unwrap_or(file).to_string_lossy();
+            let text = std::fs::read_to_string(file).unwrap_or_default();
+            (name.replace('\\', "/"), text)
+        })
+        .collect();
+    assert_eq!(
+        asks_for_parts(&files),
+        Vec::<&str>::new(),
+        "ask for a part of a file with `tn_http::PortalClient::get_part`"
+    );
+    // The check finds the one place there is when it is somewhere else.
+    let (_, client) = files
+        .iter()
+        .find(|(name, _)| name == "crates/tn-http/src/client.rs")
+        .expect("the client");
+    let moved = [("crates/tn-geo-grid/src/lib.rs".to_owned(), client.clone())];
+    assert_eq!(asks_for_parts(&moved), ["crates/tn-geo-grid/src/lib.rs"]);
+}
+
 /// The shapes `ci.yml`'s TLS step matches, as a whitespace-stripped line reads.
 ///
 /// Its regexes allow space before the parenthesis and require it after `impl`,

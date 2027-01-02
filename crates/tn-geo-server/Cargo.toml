@@ -17,6 +17,8 @@ serde.workspace = true
 serde_json.workspace = true
 tn-cache.workspace = true
 tn-geo.workspace = true
+# One cell out of a publisher's grid file.
+tn-geo-grid.workspace = true
 tn-http = { workspace = true, features = ["mcp"] }
 tn-mcp-common.workspace = true
 tn-mcp-security.workspace = true
@@ -31,7 +33,7 @@ url.workspace = true
 
 [dev-dependencies]
 anyhow.workspace = true
-# The checksum of a file that `examples/record_layers.rs` copies.
+# The checksums of the files that `examples/record_layers.rs` copies and of the recorded study.
 sha2 = "0.10"
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 

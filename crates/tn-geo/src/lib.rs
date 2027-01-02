@@ -18,6 +18,7 @@ pub mod divisions;
 pub mod extent;
 pub mod nearby;
 pub mod pack;
+pub mod projection;
 pub mod reading;
 pub mod recorded;
 pub mod shape;

@@ -58,6 +58,9 @@ list_publication_issues issues[].period_start transformed
 list_publication_issues issues[].period_end transformed
 query_tabular_dataset columns[].value_states calculated
 read_environment_inventory column_types calculated
+read_grid_values values[].class transformed
+read_grid_values values[].file_date transformed
+read_grid_values values[].value transformed
 read_publication_table columns[].months transformed
 read_publication_table columns[].status transformed
 read_publication_table columns[].year transformed

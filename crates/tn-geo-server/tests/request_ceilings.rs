@@ -1,10 +1,11 @@
 //! Each tool of the geography program, called once, against its line in
 //! `tests/conformance/golden/request-ceilings.txt` (#362, #744).
 //!
-//! All but one answer from tables in the program, so the ceiling of each is 0. What proves it is a
+//! All but two answer from tables in the program, so the ceiling of each is 0. What proves it is a
 //! server whose publishers are a local address that counts: they leave it at nothing. The tool
-//! that reads publishers is asked for each category on an empty cache, and no category may cost
-//! more than the ceiling.
+//! that reads maps is asked for each category on an empty cache, and the one that reads grids for
+//! each layer at each test point, with more months or years than one call reads. None may cost
+//! more than the ceiling, and the costliest costs exactly that.
 
 #![allow(
     clippy::expect_used,
@@ -13,6 +14,7 @@
     clippy::indexing_slicing
 )]
 
+mod grid_publishers;
 mod map_services;
 
 use rmcp::handler::server::wrapper::Parameters;
@@ -108,5 +110,41 @@ async fn no_category_costs_more_requests_than_the_ceiling() {
     assert_eq!(
         most, ceiling,
         "the ceiling is higher than any category needs"
+    );
+}
+
+/// A cell takes up to six requests: the head of the file, the two lists of where its blocks are,
+/// and the block. A new month is a new file, so a series costs that for each of its steps. The
+/// clock stands ten years on, when the yearly layers have as many years as a call reads.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn no_grid_costs_more_requests_than_the_ceiling() {
+    let ceiling = ceiling("read_grid_values");
+    let mut most = (0, String::new());
+    for layer in tn_geo_server::grids::grid_ids() {
+        for (place, latitude, longitude) in tn_geo_server::grids::TEST_POINTS {
+            let publishers = grid_publishers::GridPublishers::start();
+            publishers.repeat_the_recorded_step();
+            let point = serde_json::json!({
+                "layer": layer, "latitude": latitude, "longitude": longitude,
+            });
+            let mut series = point.clone();
+            series["from"] = "1981".into();
+            series["to"] = "2036".into();
+            for arguments in [point, series] {
+                let (server, hands) = publishers.server();
+                hands.forward(10 * 365 * 86_400);
+                let args = serde_json::from_value(arguments).unwrap();
+                // A layer that is one map refuses a series, and then nobody was asked.
+                let _ = server.read_grid_values(Parameters(args)).await;
+                let asked = publishers.asked().len();
+                assert!(asked <= ceiling, "{layer} at {place} asks {asked} times");
+                most = most.max((asked, format!("{layer} at {place}")));
+            }
+        }
+    }
+    assert_eq!(
+        most.0, ceiling,
+        "the costliest is {}, below the ceiling",
+        most.1
     );
 }

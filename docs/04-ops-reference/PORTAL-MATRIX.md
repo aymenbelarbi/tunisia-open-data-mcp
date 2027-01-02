@@ -12,7 +12,7 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md)), and the column "Reachable" says what differed.
 
-![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, and finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals, and reads the height, rain, soil or land cover at a point from the maps of fifteen bodies outside Tunisia. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Portal by portal
 
@@ -62,6 +62,30 @@ On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 | `ggis.un-igrac.org` | IGRAC, a UNESCO centre | WFS | 1 | 3 | no terms stated |
 | `services.seismofaults.eu` | authors of EFSM20 | WFS | 1 | 6 | a model of 2020, not a survey |
 | `maps.effis.emergency.copernicus.eu` | EFFIS, European Union | WFS | 1 | 1,074 | burnt areas seen by satellite; small fires are missing |
+
+## Stores of grids
+
+`tn-geo-mcp` reads the cell at one point out of these, for `read_grid_values`. All answered from abroad on 2027-01-02.
+None was asked from Tunisia. None belongs to a Tunisian body. Terms are in
+[GEO-RECON](../07-reference/GEO-RECON-2027-01.md), and addresses in the
+[endpoint reference](ENDPOINT-REFERENCE.md#values-at-a-point-grids).
+
+| Layer | Whose | How it is read | Cell | Main risk |
+|---|---|---|---|---|
+| `elevation`, `elevation-srtm`, `elevation-aw3d30` | ESA; NASA and USGS; JAXA | parts of files | 30 m | roofs and trees count as ground |
+| `geoid-height` | US National Geospatial-Intelligence Agency | parts of one file | 4.6 km | not a survey; it turns a GPS height into one above the sea |
+| `sea-depth` | EMODnet, European Commission | a service, for one point | 115 m | the page of terms refuses programs |
+| `land-cover-2020`, `land-cover-2021` | ESA | parts of files | 10 m | two methods: the years cannot be compared |
+| `land-cover-yearly` | Impact Observatory | parts of files | 10 m | one cell that changes can be an error |
+| `tree-cover` | University of Maryland | parts of files | 30 m | the map does not say why trees were lost |
+| `vegetation`, `surface-water-yearly` | Digital Earth Africa | parts of files | 30 m | a year of months takes half a minute |
+| `surface-water` | Joint Research Centre | parts of files | 30 m | water narrower than a cell is missed |
+| `rainfall` | University of California, served by USGS | parts of files | 5 km | an estimate over 25 km², not a gauge |
+| `evapotranspiration`, `crop-year` | FAO | parts of files | 100 m | computed, not measured |
+| `aquifer-ras-jebel` | UNESCO | inside the program | 240 m | one study of one aquifer |
+| `population-2021` | University of Southampton | one file, whole | 100 m | a model, not a count |
+| `soil` | iSDA | parts of files | 30 m | a model, not a sample of the place |
+| `magnetic-anomaly` | NOAA | a service, for one point | 3.7 km | no terms stated |
 
 ## How current the reachability column is
 

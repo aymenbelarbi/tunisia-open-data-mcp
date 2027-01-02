@@ -258,6 +258,10 @@ async fn a_coordinate_reaches_no_line_of_the_log() {
                     if names.iter().any(|name| name == "category") {
                         arguments.insert("category".to_owned(), "hill_lake".into());
                     }
+                    if names.iter().any(|name| name == "layer") {
+                        // A service that is told the point, in its address.
+                        arguments.insert("layer".to_owned(), "sea-depth".into());
+                    }
                     let request =
                         CallToolRequestParams::new(tool.name.clone()).with_arguments(arguments);
                     let said = format!("{:?}", client.call_tool(request).await);

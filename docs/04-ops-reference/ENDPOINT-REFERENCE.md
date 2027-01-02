@@ -18,7 +18,7 @@ The rule: no spec may state a base URL that is not listed as verified here.
 - [Transport security per host](#transport-security-per-host)
 - [Maintainer note](#maintainer-note)
 
-![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, and finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals, and reads the height, rain, soil or land cover at a point from the maps of fifteen bodies outside Tunisia. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Verified CKAN bases
 
@@ -73,7 +73,7 @@ complete one.
 ### Which tool calls which endpoint
 
 This table is what a maintainer needs when a portal changes. It was last verified against the
-tree on 2026-12-18. The Requests column is what one call costs at default arguments, so it
+tree on 2026-12-18, and for the two geography tools on 2027-01-02. The Requests column is what one call costs at default arguments, so it
 shows which tools are cheap to retry and which are not.
 
 The count leaves out one cost. A call to an unavailable portal that has not been checked for
@@ -102,6 +102,8 @@ answered at once.
 | `find_water_resource_data` | as above | 1 + up to 25 |
 | `find_agricultural_cooperatives` | as `find_crop_production_data`, for cooperatives | 1 + up to 25 |
 | `find_taxi_lines` | `package_show`, then `datastore_search` × 20 resources | 21 |
+| `find_geographic_features` | the files and [map services](#places-and-zones-map-services-and-files) of one category | 1–4, and 0 within a day, or an hour for events |
+| `read_grid_values` | parts of the [grid files](#values-at-a-point-grids) of one layer | 1–12 for the newest or only map, none for `aquifer-ras-jebel`; up to 120 for twelve months or years |
 | `search` | `package_search` on every portal the server fronts, in parallel, each cut off after 20 s | 1 per portal (4 on `tn-opendata-mcp`) |
 | `fetch` | a dataset id: `package_show`. A resource id: what `read_tabular_resource` or `read_pdf_resource` does (a PDF is read ten pages unasked) | 1–3 |
 
@@ -154,6 +156,20 @@ downloads to a portal spend from the same one. Each of the six portals below was
 | `ggis.un-igrac.org` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
 | `services.seismofaults.eu` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
 | `maps.effis.emergency.copernicus.eu` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
+| `copernicus-dem-30m.s3.eu-central-1.amazonaws.com` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `deafrica-input-datasets.s3.af-south-1.amazonaws.com` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `deafrica-services.s3.af-south-1.amazonaws.com` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `opentopography.s3.sdsc.edu` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `esa-worldcover.s3.eu-central-1.amazonaws.com` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `io-10m-annual-lulc.s3.amazonaws.com` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `isdasoil.s3.amazonaws.com` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `storage.googleapis.com` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `s3.waw4-1.cloudferro.com` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `cdn.proj.org` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `dmsdata.cr.usgs.gov` | 5 | **unmeasured**: a [store of grid files](#values-at-a-point-grids), on the default |
+| `data.worldpop.org` | 1 | **unmeasured**: [grids](#values-at-a-point-grids) on the publisher's own site |
+| `rest.emodnet-bathymetry.eu` | 1 | **unmeasured**: [grids](#values-at-a-point-grids) on the publisher's own site |
+| `gis.ngdc.noaa.gov` | 1 | **unmeasured**: [grids](#values-at-a-point-grids) on the publisher's own site |
 | any other host, `opendata.interieur.gov.tn` included | 5 | **unmeasured**: the default, and never faster |
 
 The request counts above therefore convert to wall-clock time differently per portal.
@@ -340,6 +356,39 @@ Five files of three portals are downloaded by their own address, without the Act
 | Public libraries | `www.openculture.gov.tn` | `ebe893b4-9359-4636-b7c7-26f33cbea37d`, CSV |
 
 A dated copy of each is inside the program and answers when the portal does not. A request may take 60 seconds.
+
+### Values at a point: grids
+
+Read by `tn-geo-mcp`, for `read_grid_values` only. Each was read on 2027-01-02. Who publishes it, its terms and its robots
+file are in [GEO-RECON](../07-reference/GEO-RECON-2027-01.md), and the full address of each number is in
+[`grids.toml`](../../crates/tn-geo-server/resources/grids.toml). Twelve hosts serve grid files, and the program asks for a
+few kilobytes of a file that can have gigabytes:
+
+| Host | Layers | Path, with what the program fills in |
+|---|---|---|
+| `copernicus-dem-30m.s3.eu-central-1.amazonaws.com` | `elevation` | `/Copernicus_DSM_COG_10_N<lat>_00_E<lon>_00_DEM/….tif` |
+| `deafrica-input-datasets.s3.af-south-1.amazonaws.com` | `elevation-srtm` | `/srtm_dem/srtm_africa.tif` |
+| `opentopography.s3.sdsc.edu` | `elevation-aw3d30` | `/raster/AW3D30/AW3D30_global/ALPSMLC30_N<lat>E<lon>_DSM.tif` |
+| `cdn.proj.org` | `geoid-height` | `/us_nga_egm08_25.tif` |
+| `esa-worldcover.s3.eu-central-1.amazonaws.com` | `land-cover-2020`, `land-cover-2021` | `/v100/2020/map/…_Map.tif`, `/v200/2021/map/…_Map.tif` |
+| `io-10m-annual-lulc.s3.amazonaws.com` | `land-cover-yearly` | `/<zone><band>_<year>.tif` |
+| `deafrica-services.s3.af-south-1.amazonaws.com` | `vegetation`, `surface-water-yearly` | `/ndvi_anomaly/1-0-0/x<x>/y<y>/<month>--P1M/…`, `/wofs_ls_summary_annual/1-0-0/x<x>/y<y>/<year>--P1Y/…` |
+| `s3.waw4-1.cloudferro.com` | `surface-water` | `/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/…` |
+| `storage.googleapis.com` | `tree-cover`, `evapotranspiration`, `crop-year` | `/earthenginepartners-hansen/GFC-2025-v1.13/…`, `/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/…` |
+| `dmsdata.cr.usgs.gov` | `rainfall` | `/cogs/fews/chirps_global_month_data/data_<first day>_<last day>.tif` |
+| `isdasoil.s3.amazonaws.com` | `soil` | `/soil_data/<property>/<property>.tif` |
+| `data.worldpop.org` | `population-2021` | `/GIS/Population/Global_2015_2030/R2025A/2021/TUN/…`, 24 MB, read whole: the site sends no part of a file |
+
+Two services answer for one point. The point is rounded before it is sent:
+
+```
+https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(<longitude>%20<latitude>)                 sea-depth, three decimals
+https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=<longitude>,<latitude>&…   magnetic-anomaly, two
+```
+
+The layer `aquifer-ras-jebel` comes from inside the program and asks nobody. A month or a place without a file gives a 404
+on every one of these stores, and the answer is then `no_file`. How many requests and bytes a series takes is in
+[the report](../07-reference/GEO-GRID-CHECK-2027-01-02.md#6-what-a-series-costs).
 
 ### Register: `registre.data.gov.tn`
 

@@ -1846,11 +1846,12 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "description": "Only layers of this kind. Omit for all.\n\nWhat a layer is made of.\n\nValues: `units` — Units with codes and names, and no shape; `outlines` — Outlines of units; `features` — Places and zones, each with a position.",
+          "description": "Only layers of this kind. Omit for all.\n\nWhat a layer is made of.\n\nValues: `units` — Units with codes and names, and no shape; `outlines` — Outlines of units; `features` — Places and zones, each with a position; `grids` — A value for each cell of the ground.",
           "enum": [
             "units",
             "outlines",
             "features",
+            "grids",
             null
           ],
           "type": [
@@ -1903,7 +1904,7 @@
                       "null"
                     ]
                   },
-                  "counted_on": {
+                  "checked_on": {
                     "type": [
                       "string",
                       "null"
@@ -1912,6 +1913,44 @@
                   "coverage": {
                     "type": "string"
                   },
+                  "grid": {
+                    "properties": {
+                      "cell_metres": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "data": {
+                        "type": "string"
+                      },
+                      "every": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "first": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "measures": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "measures",
+                      "cell_metres",
+                      "data"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
                   "holds": {
                     "type": "string"
                   },
@@ -1919,7 +1958,8 @@
                     "enum": [
                       "units",
                       "outlines",
-                      "features"
+                      "features",
+                      "grids"
                     ],
                     "type": "string"
                   },
@@ -1934,7 +1974,10 @@
                   },
                   "records": {
                     "minimum": 0,
-                    "type": "integer"
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
                   },
                   "source_id": {
                     "type": "string"
@@ -1944,7 +1987,6 @@
                   "layer",
                   "kind",
                   "holds",
-                  "records",
                   "coverage",
                   "limits",
                   "read_with",
@@ -2212,6 +2254,478 @@
       "type": "object"
     },
     "title": "List the geographic layers this server reads"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Read height, rain, land cover and other values at a point"
+    },
+    "description": "Reads one layer at one point of Tunisia, from the publisher's own grid: height of the ground, depth of the sea, monthly rain since 1981, vegetation, water, land cover, tree loss, evapotranspiration, soil or modelled population. Gives the value of the one cell that holds the point, its unit or class, the month or year, and the file it is from; an empty cell is `absent` and never 0. Not a total or a mean of an area, not a picture, and nothing outside Tunisia. The size of a cell is not its accuracy. Places and zones are found with `find_geographic_features`, and what each layer holds is said by `list_geographic_layers`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "For a layer with a map a month or a year: the first one, `2025-03` or `2025`. Alone it is\nthat month or year. Omit for the newest.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "latitude": {
+          "description": "Latitude of the point, in decimal degrees.",
+          "type": "number"
+        },
+        "layer": {
+          "description": "The layer to read. `list_geographic_layers` with `kind` `grids` says what each holds.",
+          "enum": [
+            "elevation",
+            "elevation-srtm",
+            "elevation-aw3d30",
+            "geoid-height",
+            "sea-depth",
+            "land-cover-2021",
+            "land-cover-2020",
+            "land-cover-yearly",
+            "tree-cover",
+            "vegetation",
+            "surface-water",
+            "surface-water-yearly",
+            "rainfall",
+            "evapotranspiration",
+            "crop-year",
+            "aquifer-ras-jebel",
+            "population-2021",
+            "soil",
+            "magnetic-anomaly"
+          ],
+          "type": "string"
+        },
+        "longitude": {
+          "description": "Longitude of the point, in decimal degrees.",
+          "type": "number"
+        },
+        "to": {
+          "description": "The last one. At most 12 are read; `next_from` of the answer says where to go on.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "layer",
+        "latitude",
+        "longitude"
+      ],
+      "type": "object"
+    },
+    "name": "read_grid_values",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "transformed_text",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "cell_metres": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "coverage": {
+              "type": "string"
+            },
+            "data": {
+              "type": "string"
+            },
+            "holds": {
+              "type": "string"
+            },
+            "layer": {
+              "type": "string"
+            },
+            "limits": {
+              "type": "string"
+            },
+            "measures": {
+              "items": {
+                "properties": {
+                  "holds": {
+                    "type": "string"
+                  },
+                  "measure": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "measure",
+                  "holds"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "next_from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source_id": {
+              "type": "string"
+            },
+            "sources": {
+              "items": {
+                "properties": {
+                  "attribution": {
+                    "type": "string"
+                  },
+                  "authority": {
+                    "enum": [
+                      "national",
+                      "external"
+                    ],
+                    "type": "string"
+                  },
+                  "edition": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "enum": [
+                      "administrative_record",
+                      "direct_measurement",
+                      "satellite_observation",
+                      "interpolated",
+                      "model",
+                      "derived_product"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "publisher": {
+                    "type": "string"
+                  },
+                  "retrieved_at": {
+                    "type": "string"
+                  },
+                  "terms": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "publisher",
+                  "authority",
+                  "evidence",
+                  "url",
+                  "edition",
+                  "retrieved_at",
+                  "terms",
+                  "attribution"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "values": {
+              "items": {
+                "properties": {
+                  "absent": {
+                    "enum": [
+                      "no_data",
+                      "outside",
+                      "no_file",
+                      "not_read",
+                      null
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "file_date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "measure": {
+                    "type": "string"
+                  },
+                  "period": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "measure",
+                  "address"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "layer",
+            "holds",
+            "cell_metres",
+            "data",
+            "coverage",
+            "limits",
+            "measures",
+            "values",
+            "sources",
+            "source_id"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Read height, rain, land cover and other values at a point"
   },
   {
     "annotations": {

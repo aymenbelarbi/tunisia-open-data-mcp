@@ -444,6 +444,7 @@ rows that were there is still the 2026-12-19 measurement.
 | 2026-12-28 | #587 | The `response_bytes` of `list_publications` rose to 25,716, because the list names the two tables of the rainfall reports. |
 | 2027-01-02 | #744, #746 and #747 | The rows of `tn-geo-mcp` were added, measured that day on the same machine type with the same command. The first call of a process reads the census table and the outlines into memory, which is the 3.03 ms. No count of another program changed. |
 | 2027-01-02 | #749 | `find_geographic_features` was added and the rows of `tn-geo-mcp` were measured again. The case asks for the schools near a point: the map of Sousse from the loopback portal and the 6,104 records of the dated copy, which the first call parses. `list_geographic_layers` now names 20 layers of places, which is why its answer grew from 5,618 to 32,452 bytes. No count of another program changed. |
+| 2027-01-02 | #757 | `read_grid_values` was added and the rows of `tn-geo-mcp` were measured again. The case asks for the rain of November 2026 at a point: three parts, 66 KB in all, of one file of 23 MB. They are its head, the list of its blocks and the block that holds the cell. `list_geographic_layers` names 19 grids more, so its answer grew from 32,452 to 70,546 bytes. The heaviest call reads the file of people, 24 MB, whose site sends no part of a file: 49 MB of memory and 33 ms of processor time. No count of another program changed. |
 
 ![Bars for the median time of the first call of a tool, in milliseconds, measured against a local portal. get_administrative_divisions 60.73, read_publication_text 28.03, get_interior_dataset 25.36, get_ins_observations 16.54, search_ins_indicators 13.90, read_environment_inventory 10.91, search_interior_datasets 7.76, read_publication_table 3.01, list_publication_issues 2.80, list_ins_cubes 1.53. The other tools of the table take under 1.3.](../assets/diagrams/perf-tools.svg)
 
@@ -466,10 +467,11 @@ rows that were there is still the 2026-12-19 measurement.
 | `list_publication_issues` | 2.51 / 2.80 / 3.14 | 0.85 / 0.99 / 1.61 | 2 / 0 | 17,569 | 10,710 |
 | `read_publication_table` | 2.74 / 3.01 / 3.45 | 0.67 / 0.77 / 1.00 | 2 / 0 | 78,924 | 16,986 |
 | `read_publication_text` | 27.43 / 28.03 / 29.66 | 0.85 / 0.94 / 1.08 | 2 / 0 | 121,463 | 30,261 |
-| `find_administrative_areas` | 0.25 / 0.31 / 3.48 | 0.24 / 0.33 / 0.61 | 0 / 0 | 0 | 3,458 |
-| `find_containing_areas` | 0.29 / 0.44 / 2.24 | 0.25 / 0.42 / 0.68 | 0 / 0 | 0 | 8,512 |
-| `list_geographic_layers` | 0.65 / 0.73 / 1.03 | 0.60 / 0.70 / 0.85 | 0 / 0 | 0 | 32,452 |
-| `find_geographic_features` | 6.46 / 7.15 / 27.66 | 1.46 / 1.73 / 2.45 | 2 / 0 | 1,757 | 47,124 |
+| `find_administrative_areas` | 0.29 / 0.40 / 3.13 | 0.22 / 0.33 / 0.55 | 0 / 0 | 0 | 3,458 |
+| `find_containing_areas` | 0.38 / 0.46 / 2.18 | 0.32 / 0.43 / 0.82 | 0 / 0 | 0 | 8,512 |
+| `list_geographic_layers` | 1.14 / 1.32 / 1.87 | 1.13 / 1.37 / 1.64 | 0 / 0 | 0 | 70,546 |
+| `find_geographic_features` | 5.71 / 6.11 / 24.46 | 1.33 / 1.47 / 1.85 | 2 / 0 | 1,757 | 47,124 |
+| `read_grid_values` | 3.48 / 3.75 / 3.98 | 0.46 / 0.53 / 0.77 | 3 / 0 | 66,315 | 4,290 |
 
 The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment,
 interior and publications tools answer a repeat from the cache with no request, except `get_ins_observations`,

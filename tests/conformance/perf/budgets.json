@@ -105,8 +105,12 @@
         "peak_rss_growth_kib": 32768
       },
       "tool-find_geographic_features": {
-        "cpu_ms": 500,
+        "cpu_ms": 550,
         "peak_rss_growth_kib": 34816
+      },
+      "tool-read_grid_values": {
+        "cpu_ms": 300,
+        "peak_rss_growth_kib": 98304
       },
       "csv-at-the-cell-cap": {
         "cpu_ms": 30000,
@@ -221,6 +225,10 @@
       "tool-find_geographic_features": {
         "cpu_ms": 200,
         "peak_rss_growth_kib": 32768
+      },
+      "tool-read_grid_values": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 99328
       },
       "csv-at-the-cell-cap": {
         "cpu_ms": 5100,

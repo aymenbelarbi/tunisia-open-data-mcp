@@ -2788,30 +2788,30 @@
       "family": "geography",
       "timing": {
         "cold_call": {
-          "max_ms": 18.15,
-          "min_ms": 1.44,
-          "p50_ms": 1.85,
-          "p90_ms": 2.39
+          "max_ms": 17.24,
+          "min_ms": 1.55,
+          "p50_ms": 1.82,
+          "p90_ms": 2.78
         },
         "connect": {
-          "max_ms": 1.42,
-          "min_ms": 0.48,
-          "p50_ms": 0.63,
-          "p90_ms": 0.89
+          "max_ms": 0.94,
+          "min_ms": 0.56,
+          "p50_ms": 0.72,
+          "p90_ms": 0.94
         },
-        "cpu_ms_per_cold_call": 4.0,
+        "cpu_ms_per_cold_call": 4.67,
         "iterations": 15,
-        "peak_rss_growth_kib": 1980,
+        "peak_rss_growth_kib": 66956,
         "repeat_call": {
-          "max_ms": 1.98,
-          "min_ms": 1.39,
-          "p50_ms": 1.7,
-          "p90_ms": 1.91
+          "max_ms": 2.7,
+          "min_ms": 1.43,
+          "p50_ms": 1.64,
+          "p90_ms": 1.83
         },
         "stage_us_one_cold_call": {
-          "serialise": 215,
-          "size_check": 12,
-          "validate": 150
+          "serialise": 183,
+          "size_check": 10,
+          "validate": 263
         }
       },
       "tool": "find_administrative_areas",
@@ -2841,30 +2841,30 @@
       "family": "geography",
       "timing": {
         "cold_call": {
-          "max_ms": 12.24,
-          "min_ms": 6.44,
-          "p50_ms": 7.6,
-          "p90_ms": 10.58
+          "max_ms": 10.31,
+          "min_ms": 7.01,
+          "p50_ms": 7.4,
+          "p90_ms": 10.11
         },
         "connect": {
-          "max_ms": 25.65,
-          "min_ms": 17.16,
-          "p50_ms": 18.0,
-          "p90_ms": 23.65
+          "max_ms": 28.44,
+          "min_ms": 17.46,
+          "p50_ms": 18.14,
+          "p90_ms": 27.63
         },
         "cpu_ms_per_cold_call": 10.0,
         "iterations": 15,
-        "peak_rss_growth_kib": 780,
+        "peak_rss_growth_kib": 62584,
         "repeat_call": {
-          "max_ms": 4.12,
-          "min_ms": 2.88,
-          "p50_ms": 3.2,
-          "p90_ms": 3.86
+          "max_ms": 4.46,
+          "min_ms": 2.79,
+          "p50_ms": 3.17,
+          "p90_ms": 3.92
         },
         "stage_us_one_cold_call": {
-          "serialise": 219,
-          "size_check": 16,
-          "validate": 215
+          "serialise": 188,
+          "size_check": 20,
+          "validate": 262
         }
       },
       "tool": "find_administrative_areas",
@@ -2894,30 +2894,30 @@
       "family": "geography",
       "timing": {
         "cold_call": {
-          "max_ms": 11.91,
-          "min_ms": 1.98,
-          "p50_ms": 2.22,
-          "p90_ms": 3.03
+          "max_ms": 13.38,
+          "min_ms": 2.14,
+          "p50_ms": 2.53,
+          "p90_ms": 4.05
         },
         "connect": {
-          "max_ms": 0.78,
-          "min_ms": 0.47,
-          "p50_ms": 0.58,
-          "p90_ms": 0.69
+          "max_ms": 1.35,
+          "min_ms": 0.63,
+          "p50_ms": 0.8,
+          "p90_ms": 1.06
         },
-        "cpu_ms_per_cold_call": 4.0,
+        "cpu_ms_per_cold_call": 5.33,
         "iterations": 15,
-        "peak_rss_growth_kib": 440,
+        "peak_rss_growth_kib": 62260,
         "repeat_call": {
-          "max_ms": 3.33,
-          "min_ms": 2.02,
-          "p50_ms": 2.2,
-          "p90_ms": 2.72
+          "max_ms": 2.99,
+          "min_ms": 2.21,
+          "p50_ms": 2.4,
+          "p90_ms": 2.95
         },
         "stage_us_one_cold_call": {
-          "serialise": 382,
-          "size_check": 22,
-          "validate": 227
+          "serialise": 453,
+          "size_check": 15,
+          "validate": 256
         }
       },
       "tool": "find_containing_areas",
@@ -2947,30 +2947,30 @@
       "family": "geography",
       "timing": {
         "cold_call": {
-          "max_ms": 10.47,
-          "min_ms": 6.81,
-          "p50_ms": 8.04,
-          "p90_ms": 9.36
+          "max_ms": 13.95,
+          "min_ms": 7.7,
+          "p50_ms": 8.09,
+          "p90_ms": 12.58
         },
         "connect": {
-          "max_ms": 23.5,
-          "min_ms": 17.58,
-          "p50_ms": 18.71,
-          "p90_ms": 22.13
+          "max_ms": 25.08,
+          "min_ms": 17.15,
+          "p50_ms": 18.07,
+          "p90_ms": 23.3
         },
         "cpu_ms_per_cold_call": 9.33,
         "iterations": 15,
-        "peak_rss_growth_kib": 272,
+        "peak_rss_growth_kib": 63396,
         "repeat_call": {
-          "max_ms": 4.48,
-          "min_ms": 3.4,
-          "p50_ms": 3.88,
-          "p90_ms": 4.48
+          "max_ms": 4.78,
+          "min_ms": 3.38,
+          "p50_ms": 3.89,
+          "p90_ms": 4.63
         },
         "stage_us_one_cold_call": {
-          "serialise": 422,
-          "size_check": 14,
-          "validate": 264
+          "serialise": 367,
+          "size_check": 10,
+          "validate": 284
         }
       },
       "tool": "find_containing_areas",
@@ -2982,156 +2982,156 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 32452,
+          "response_bytes": 70546,
           "rows_read": null,
-          "rows_returned": 22,
+          "rows_returned": 41,
           "upstream_requests": 0
         },
         "repeat_on_same_server": {
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 32452,
+          "response_bytes": 70546,
           "rows_read": null,
-          "rows_returned": 22,
+          "rows_returned": 41,
           "upstream_requests": 0
         }
       },
       "family": "geography",
       "timing": {
         "cold_call": {
-          "max_ms": 8.97,
-          "min_ms": 4.89,
-          "p50_ms": 5.1,
-          "p90_ms": 7.29
+          "max_ms": 11.93,
+          "min_ms": 9.1,
+          "p50_ms": 9.46,
+          "p90_ms": 10.74
         },
         "connect": {
-          "max_ms": 0.83,
-          "min_ms": 0.55,
-          "p50_ms": 0.65,
-          "p90_ms": 0.83
+          "max_ms": 0.8,
+          "min_ms": 0.64,
+          "p50_ms": 0.75,
+          "p90_ms": 0.8
         },
-        "cpu_ms_per_cold_call": 7.33,
+        "cpu_ms_per_cold_call": 10.67,
         "iterations": 15,
-        "peak_rss_growth_kib": 296,
+        "peak_rss_growth_kib": 62940,
         "repeat_call": {
-          "max_ms": 5.87,
-          "min_ms": 4.82,
-          "p50_ms": 5.22,
-          "p90_ms": 5.83
+          "max_ms": 11.6,
+          "min_ms": 9.01,
+          "p50_ms": 9.52,
+          "p90_ms": 9.89
         },
         "stage_us_one_cold_call": {
-          "serialise": 1347,
-          "size_check": 17,
-          "validate": 183
-        }
-      },
-      "tool": "list_geographic_layers",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 32879,
-          "rows_read": null,
-          "rows_returned": 22,
-          "upstream_requests": 0
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 32879,
-          "rows_read": null,
-          "rows_returned": 22,
-          "upstream_requests": 0
-        }
-      },
-      "family": "geography",
-      "timing": {
-        "cold_call": {
-          "max_ms": 14.79,
-          "min_ms": 9.95,
-          "p50_ms": 10.46,
-          "p90_ms": 14.74
-        },
-        "connect": {
-          "max_ms": 27.0,
-          "min_ms": 17.35,
-          "p50_ms": 19.55,
-          "p90_ms": 26.17
-        },
-        "cpu_ms_per_cold_call": 13.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 412,
-        "repeat_call": {
-          "max_ms": 10.27,
-          "min_ms": 6.58,
-          "p50_ms": 7.28,
-          "p90_ms": 9.8
-        },
-        "stage_us_one_cold_call": {
-          "serialise": 1701,
-          "size_check": 25,
-          "validate": 221
-        }
-      },
-      "tool": "list_geographic_layers",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 1757,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 47124,
-          "rows_read": null,
-          "rows_returned": 50,
-          "upstream_requests": 2
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 47124,
-          "rows_read": null,
-          "rows_returned": 50,
-          "upstream_requests": 0
-        }
-      },
-      "family": "geography",
-      "timing": {
-        "cold_call": {
-          "max_ms": 194.24,
-          "min_ms": 39.99,
-          "p50_ms": 41.54,
-          "p90_ms": 45.75
-        },
-        "connect": {
-          "max_ms": 1.89,
-          "min_ms": 0.66,
-          "p50_ms": 0.72,
-          "p90_ms": 0.97
-        },
-        "cpu_ms_per_cold_call": 56.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 3856,
-        "repeat_call": {
-          "max_ms": 12.26,
-          "min_ms": 8.81,
-          "p50_ms": 9.18,
-          "p90_ms": 9.74
-        },
-        "stage_us_one_cold_call": {
-          "parse": 479,
-          "serialise": 2107,
+          "serialise": 3003,
           "size_check": 22,
-          "upstream_fetch": 2822,
-          "validate": 311
+          "validate": 256
+        }
+      },
+      "tool": "list_geographic_layers",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 70973,
+          "rows_read": null,
+          "rows_returned": 41,
+          "upstream_requests": 0
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 70973,
+          "rows_read": null,
+          "rows_returned": 41,
+          "upstream_requests": 0
+        }
+      },
+      "family": "geography",
+      "timing": {
+        "cold_call": {
+          "max_ms": 20.83,
+          "min_ms": 14.74,
+          "p50_ms": 15.54,
+          "p90_ms": 20.3
+        },
+        "connect": {
+          "max_ms": 23.84,
+          "min_ms": 17.46,
+          "p50_ms": 18.04,
+          "p90_ms": 23.27
+        },
+        "cpu_ms_per_cold_call": 20.67,
+        "iterations": 15,
+        "peak_rss_growth_kib": 61552,
+        "repeat_call": {
+          "max_ms": 15.33,
+          "min_ms": 10.62,
+          "p50_ms": 11.23,
+          "p90_ms": 15.23
+        },
+        "stage_us_one_cold_call": {
+          "serialise": 3310,
+          "size_check": 25,
+          "validate": 224
+        }
+      },
+      "tool": "list_geographic_layers",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 1757,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 47124,
+          "rows_read": null,
+          "rows_returned": 50,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 47124,
+          "rows_read": null,
+          "rows_returned": 50,
+          "upstream_requests": 0
+        }
+      },
+      "family": "geography",
+      "timing": {
+        "cold_call": {
+          "max_ms": 182.12,
+          "min_ms": 41.44,
+          "p50_ms": 46.12,
+          "p90_ms": 62.16
+        },
+        "connect": {
+          "max_ms": 1.35,
+          "min_ms": 0.72,
+          "p50_ms": 0.98,
+          "p90_ms": 1.13
+        },
+        "cpu_ms_per_cold_call": 59.33,
+        "iterations": 15,
+        "peak_rss_growth_kib": 65120,
+        "repeat_call": {
+          "max_ms": 13.27,
+          "min_ms": 8.77,
+          "p50_ms": 10.21,
+          "p90_ms": 13.09
+        },
+        "stage_us_one_cold_call": {
+          "parse": 478,
+          "serialise": 2024,
+          "size_check": 20,
+          "upstream_fetch": 2679,
+          "validate": 288
         }
       },
       "tool": "find_geographic_features",
@@ -3161,35 +3161,145 @@
       "family": "geography",
       "timing": {
         "cold_call": {
-          "max_ms": 64.96,
-          "min_ms": 45.49,
-          "p50_ms": 50.16,
-          "p90_ms": 64.22
+          "max_ms": 67.54,
+          "min_ms": 47.44,
+          "p50_ms": 59.16,
+          "p90_ms": 65.77
         },
         "connect": {
-          "max_ms": 27.79,
-          "min_ms": 17.47,
-          "p50_ms": 18.63,
-          "p90_ms": 25.81
+          "max_ms": 27.08,
+          "min_ms": 18.07,
+          "p50_ms": 24.03,
+          "p90_ms": 25.95
         },
-        "cpu_ms_per_cold_call": 60.67,
+        "cpu_ms_per_cold_call": 65.33,
         "iterations": 15,
-        "peak_rss_growth_kib": 1096,
+        "peak_rss_growth_kib": 62488,
         "repeat_call": {
-          "max_ms": 14.69,
-          "min_ms": 10.41,
-          "p50_ms": 11.05,
-          "p90_ms": 13.75
+          "max_ms": 15.96,
+          "min_ms": 10.51,
+          "p50_ms": 12.77,
+          "p90_ms": 15.18
         },
         "stage_us_one_cold_call": {
-          "parse": 613,
-          "serialise": 2080,
-          "size_check": 25,
-          "upstream_fetch": 2739,
-          "validate": 305
+          "parse": 561,
+          "serialise": 2374,
+          "size_check": 29,
+          "upstream_fetch": 3594,
+          "validate": 322
         }
       },
       "tool": "find_geographic_features",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 66315,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 4290,
+          "rows_read": null,
+          "rows_returned": 1,
+          "upstream_requests": 3
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 4290,
+          "rows_read": null,
+          "rows_returned": 1,
+          "upstream_requests": 0
+        }
+      },
+      "family": "geography",
+      "timing": {
+        "cold_call": {
+          "max_ms": 32.08,
+          "min_ms": 23.1,
+          "p50_ms": 23.92,
+          "p90_ms": 30.64
+        },
+        "connect": {
+          "max_ms": 1.49,
+          "min_ms": 0.68,
+          "p50_ms": 0.82,
+          "p90_ms": 1.1
+        },
+        "cpu_ms_per_cold_call": 26.0,
+        "iterations": 15,
+        "peak_rss_growth_kib": 62616,
+        "repeat_call": {
+          "max_ms": 5.66,
+          "min_ms": 3.95,
+          "p50_ms": 4.58,
+          "p90_ms": 5.48
+        },
+        "stage_us_one_cold_call": {
+          "parse": 4730,
+          "serialise": 284,
+          "size_check": 18,
+          "upstream_fetch": 4053,
+          "validate": 355
+        }
+      },
+      "tool": "read_grid_values",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 66315,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 4717,
+          "rows_read": null,
+          "rows_returned": 1,
+          "upstream_requests": 3
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 4717,
+          "rows_read": null,
+          "rows_returned": 1,
+          "upstream_requests": 0
+        }
+      },
+      "family": "geography",
+      "timing": {
+        "cold_call": {
+          "max_ms": 42.56,
+          "min_ms": 29.4,
+          "p50_ms": 38.69,
+          "p90_ms": 41.85
+        },
+        "connect": {
+          "max_ms": 28.25,
+          "min_ms": 17.48,
+          "p50_ms": 19.3,
+          "p90_ms": 27.25
+        },
+        "cpu_ms_per_cold_call": 40.0,
+        "iterations": 15,
+        "peak_rss_growth_kib": 61864,
+        "repeat_call": {
+          "max_ms": 8.34,
+          "min_ms": 5.99,
+          "p50_ms": 6.95,
+          "p90_ms": 7.61
+        },
+        "stage_us_one_cold_call": {
+          "parse": 4768,
+          "serialise": 229,
+          "size_check": 12,
+          "upstream_fetch": 4182,
+          "validate": 330
+        }
+      },
+      "tool": "read_grid_values",
       "transport": "http"
     },
     {
@@ -3216,30 +3326,30 @@
       "family": "geography",
       "timing": {
         "cold_call": {
-          "max_ms": 1.7,
-          "min_ms": 1.2,
-          "p50_ms": 1.36,
-          "p90_ms": 1.68
+          "max_ms": 2.48,
+          "min_ms": 1.37,
+          "p50_ms": 1.59,
+          "p90_ms": 2.21
         },
         "connect": {
-          "max_ms": 1.28,
-          "min_ms": 0.47,
-          "p50_ms": 0.64,
-          "p90_ms": 0.99
+          "max_ms": 1.25,
+          "min_ms": 0.6,
+          "p50_ms": 0.89,
+          "p90_ms": 1.21
         },
-        "cpu_ms_per_cold_call": 2.67,
+        "cpu_ms_per_cold_call": 2.0,
         "iterations": 15,
-        "peak_rss_growth_kib": 104,
+        "peak_rss_growth_kib": 61612,
         "repeat_call": {
-          "max_ms": 1.65,
-          "min_ms": 1.14,
-          "p50_ms": 1.29,
-          "p90_ms": 1.64
+          "max_ms": 2.63,
+          "min_ms": 1.28,
+          "p50_ms": 1.49,
+          "p90_ms": 2.1
         },
         "stage_us_one_cold_call": {
-          "serialise": 112,
+          "serialise": 121,
           "size_check": 11,
-          "validate": 179
+          "validate": 205
         }
       },
       "tool": "search",
@@ -3269,30 +3379,30 @@
       "family": "geography",
       "timing": {
         "cold_call": {
-          "max_ms": 8.82,
-          "min_ms": 6.15,
-          "p50_ms": 6.99,
-          "p90_ms": 8.62
+          "max_ms": 10.95,
+          "min_ms": 6.88,
+          "p50_ms": 8.11,
+          "p90_ms": 10.38
         },
         "connect": {
-          "max_ms": 26.73,
-          "min_ms": 17.27,
-          "p50_ms": 18.72,
-          "p90_ms": 24.05
+          "max_ms": 27.45,
+          "min_ms": 17.52,
+          "p50_ms": 20.11,
+          "p90_ms": 27.22
         },
-        "cpu_ms_per_cold_call": 8.0,
+        "cpu_ms_per_cold_call": 7.33,
         "iterations": 15,
-        "peak_rss_growth_kib": 120,
+        "peak_rss_growth_kib": 62308,
         "repeat_call": {
-          "max_ms": 3.57,
-          "min_ms": 2.61,
-          "p50_ms": 2.85,
-          "p90_ms": 3.54
+          "max_ms": 3.76,
+          "min_ms": 2.56,
+          "p50_ms": 3.18,
+          "p90_ms": 3.55
         },
         "stage_us_one_cold_call": {
-          "serialise": 96,
+          "serialise": 107,
           "size_check": 10,
-          "validate": 235
+          "validate": 193
         }
       },
       "tool": "search",
@@ -4022,19 +4132,19 @@
       },
       "family": "geography",
       "timing": {
-        "cpu_ms_per_run": 6.0,
+        "cpu_ms_per_run": 4.0,
         "iterations": 15,
-        "peak_rss_growth_kib": 120,
+        "peak_rss_growth_kib": 66864,
         "stage_us_one_run": {
-          "serialise": 335,
-          "size_check": 14,
-          "validate": 164
+          "serialise": 328,
+          "size_check": 13,
+          "validate": 333
         },
         "wall": {
-          "max_ms": 5.79,
-          "min_ms": 4.19,
-          "p50_ms": 4.49,
-          "p90_ms": 5.41
+          "max_ms": 6.75,
+          "min_ms": 4.96,
+          "p50_ms": 5.17,
+          "p90_ms": 6.43
         }
       },
       "transport": "stdio",
@@ -4077,19 +4187,19 @@
       },
       "family": "geography",
       "timing": {
-        "cpu_ms_per_run": 14.67,
+        "cpu_ms_per_run": 15.33,
         "iterations": 15,
-        "peak_rss_growth_kib": 128,
+        "peak_rss_growth_kib": 66528,
         "stage_us_one_run": {
-          "serialise": 303,
-          "size_check": 11,
-          "validate": 255
+          "serialise": 470,
+          "size_check": 17,
+          "validate": 248
         },
         "wall": {
-          "max_ms": 20.51,
-          "min_ms": 11.02,
-          "p50_ms": 12.33,
-          "p90_ms": 14.99
+          "max_ms": 17.23,
+          "min_ms": 11.21,
+          "p50_ms": 13.2,
+          "p90_ms": 16.72
         }
       },
       "transport": "http",
@@ -4329,33 +4439,43 @@
     },
     {
       "call": "the longest page of sectors that one page may hold",
-      "cpu_ms": 23.33,
+      "cpu_ms": 26.67,
       "id": "tool-find_administrative_areas",
       "input_bytes": 0,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 9228,
+      "peak_rss_growth_kib": 6016,
       "tool": "find_administrative_areas"
     },
     {
       "call": "a point in the capital, against every outline",
-      "cpu_ms": 6.67,
+      "cpu_ms": 10.0,
       "id": "tool-find_containing_areas",
       "input_bytes": 0,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 6732,
+      "peak_rss_growth_kib": 5880,
       "tool": "find_containing_areas"
     },
     {
       "call": "the schools near a point: 6,104 records of the copy and the map of a city",
-      "cpu_ms": 116.67,
+      "cpu_ms": 130.0,
       "id": "tool-find_geographic_features",
       "input_bytes": 1757,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 17212,
+      "peak_rss_growth_kib": 16924,
       "tool": "find_geographic_features"
+    },
+    {
+      "call": "people in a cell, from a site that sends the whole file of 24 MB and no part of it",
+      "cpu_ms": 70.0,
+      "id": "tool-read_grid_values",
+      "input_bytes": 24050427,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 49012,
+      "tool": "read_grid_values"
     },
     {
       "call": "CSV, 100,000 rows by 49 columns (4.9 million cells, 29 MB), parsed with the default limits",

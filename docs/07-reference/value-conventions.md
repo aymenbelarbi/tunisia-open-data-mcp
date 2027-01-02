@@ -207,6 +207,7 @@ tenants and billing is missing.
 | `list_themes` | `catalogue records` |
 | `query_tabular_dataset` | `datastore rows` |
 | `read_environment_inventory` | `spreadsheet tables` |
+| `read_grid_values` | `values of a grid` |
 | `read_pdf_resource` | `pdf text` |
 | `read_publication_table` | `yearly series` |
 | `read_publication_text` | `pdf text` |
@@ -412,6 +413,19 @@ A row whose date is not one of those shapes is counted in `unreadable_dates`, le
 | Precision and rounding | A point is returned as published. `point_kind` is `representative` for the one place that stands for a line or an area, and for a point that the publisher gives to three records or more. `distance_km` is to the nearest place on the feature, rounded to 0.01 km. `off_governorate_km` is there only when a place lies more than 5 km outside the governorate its publisher names for it. | implemented | `crates/tn-geo/src/shared.rs#SharedPoints`, `crates/tn-geo/src/shape.rs#Shape` | `crates/tn-geo-server/src/features/read.rs#a_position_given_to_three_records_is_marked_and_one_given_to_two_is_not`, `crates/tn-geo-server/src/features/read.rs#a_position_far_from_the_governorate_its_publisher_names_is_marked_and_kept`, `crates/tn-geo/src/shape.rs#the_distance_to_an_area_is_to_its_border_and_zero_inside` |
 | Dates and periods | `date` of an event is UTC. A day in a detail is written `YYYY-MM-DD` when it is one in any order; any other text stays as published. | implemented | `crates/tn-geo/src/day.rs#written`, `crates/tn-geo/src/day.rs#of_milliseconds` | `crates/tn-geo/src/day.rs#a_day_is_read_in_either_order_and_a_remark_keeps_it_from_being_one` |
 | Unit and scale | Distances are kilometres, positions degrees on WGS 84. The unit of a detail is at the end of its name (`_m3`, `_ha`, `_km2`). Nothing is converted. | implemented | `crates/tn-geo-server/src/features/table.rs#Detail` | untested |
+
+### `values of a grid`
+
+`read_grid_values`. Files and two services of 15 publishers, one cell at a time. The layers are in [`grids.toml`](../../crates/tn-geo-server/resources/grids.toml), and [the report](GEO-GRID-CHECK-2027-01-02.md) compares each number with another reader.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A cell has one record in `values` for each number of the layer and each month or year: `measure`, `period`, `value`, and `class` where the number is a code. What each number is and its unit stand once, in `measures`. | implemented | `crates/tn-geo-server/src/grids/mod.rs#CellValue`, `crates/tn-geo-server/src/grids/mod.rs#MeasureRecord` | `crates/tn-geo-server/tests/grid_values.rs#an_answer_describes_its_own_layer_and_no_other` |
+| Null and empty | A cell without a number has no `value`, and `absent` says why: `no_data`, `outside`, `no_file` or `not_read`. The publisher's mark for an empty cell is never returned as a number. | implemented | `crates/tn-geo-server/src/grids/mod.rs#Absent` | `crates/tn-geo-grid/tests/against_gdal.rs#a_place_outside_and_a_cell_without_a_value_are_never_a_number`, `crates/tn-geo-server/tests/grid_values.rs#a_month_without_a_file_is_said_to_have_none` |
+| Decimal and thousands | Numbers are read from the binary file and have no separators. One service writes its numbers as text with a point. | implemented | `crates/tn-geo-server/src/grids/mod.rs#pointed` | `crates/tn-geo-server/tests/grid_values.rs#every_value_is_the_one_that_another_reader_has` |
+| Precision and rounding | The number of the cell that the point is in, after the scale and offset the file states. Nothing is worked out between cells. A number with a fraction is given with seven digits, which is what most of the files can hold. A whole number stays whole. | implemented | `crates/tn-geo-grid/src/header.rs#look_up` | `crates/tn-geo-grid/tests/against_gdal.rs#every_cell_reads_as_gdal_reads_it` |
+| Dates and periods | `period` is a month, `2025-03`, or a year, `2025`. `data` says in words what time a map without periods is about. `file_date` is the day the publisher's file last changed, which is not the day of the data. | implemented | `crates/tn-geo-server/src/grids/period.rs#Period` | `crates/tn-geo-server/src/grids/period.rs#only_a_year_or_a_month_is_read` |
+| Unit and scale | `unit` is absent for a class. `1` is a plain number. Nothing is converted. | implemented | `crates/tn-geo-server/src/grids/table.rs#Measure` | `crates/tn-geo-server/src/grids/table.rs#the_table_reads_and_each_layer_is_whole` |
 
 ### `catalogue records`
 

@@ -434,8 +434,15 @@ is a patch. A client that split a joined string by its own rule reads two number
 `source.terms` has one more field, `publisher_kind`: `public_body`, `international_body`,
 `civil_society` or `citizen_reports`
 ([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). It is an
-added output field, so a minor change. Every program returns it: `international_body` for the
-Humanitarian Data Exchange, `public_body` for every other source so far.
+added output field, so a minor change. Every program returns it.
+
+On 2027-01-02 two values joined the four: `research` for a university or a research institute, and
+`company` (#754). `tn-geo-mcp` returns them. In the same change Marine Regions and the European Fault-Source
+Model became `research`; they were `international_body`, in no release. A client that reads the field takes an unknown value
+as text.
+
+The list of `list_geographic_layers` changed the same day, before any release had it: `counted_on` became
+`checked_on`, because a grid has a day of checking and no count, `records` is left out for a grid, and `grid` is new (#755).
 
 ### Covered period and declared update frequency (#165)
 
@@ -504,6 +511,7 @@ of its other fields are the portal's own values. Declared as of 2026-12-21:
 | `find_administrative_areas` (since 2027-01-02, #746) | `areas[].name_fr`, `areas[].name_ar` and `areas[].created` merged: a name the workbook cuts short is completed, and a decree is set beside a new delegation |
 | `find_containing_areas` (since 2027-01-02, #747) | `governorates[]`, `near_border`, `delegations[].relation` and `delegations[].border_distance_km` calculated; the names, the code and the governorate of a delegation merged from the census list |
 | `find_geographic_features` (since 2027-01-02, #749) | `features[].latitude`, `features[].longitude`, `features[].distance_km` and `features[].holds_point` calculated; `features[].date` and `features[].details` transformed |
+| `read_grid_values` (since 2027-01-02, #755) | `values[].value`, `values[].class` and `values[].file_date` transformed |
 
 The boolean `source.terms.derived` is unchanged. The per-column counts are described in
 [value-states](../07-reference/value-states.md).
@@ -779,12 +787,13 @@ And `tn-publications-mcp`, whose budget is 39,650 bytes:
 | 2027-01-01, #606 | the water cuts reported by citizens | 39,536 |
 | 2027-01-01 | `flow` takes `from_tunisia` and `to_tunisia` ([why](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)) | 39,633 |
 
-And `tn-geo-mcp`, whose budget is 30,500 bytes:
+And `tn-geo-mcp`, whose budget is 36,700 bytes:
 
 | Date, issue | What was added | Bytes after it |
 |---|---|---|
 | 2027-01-02, #744 to #748 | the program, with three tools and the pair `search` and `fetch` | 21,333 |
 | 2027-01-02, #749 | `find_geographic_features`, with 19 categories; `evidence` in every source; the budget was 21,400 ([review](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md#review-of-2027-01-02)) | 30,455 |
+| 2027-01-02, #755 | `read_grid_values`, with 19 grids; the kind `grids` in `list_geographic_layers`; the budget was 30,500 | 36,553 |
 
 ## Paging
 

@@ -203,6 +203,18 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
         ),
         (
             Family::Geography,
+            step(
+                "read_grid_values",
+                json!({
+                    "layer": "rainfall",
+                    "latitude": 35.678,
+                    "longitude": 10.096,
+                    "from": "2026-11"
+                }),
+            ),
+        ),
+        (
+            Family::Geography,
             step("search", json!({"query": "Sousse"})),
         ),
     ]
@@ -508,15 +520,26 @@ pub(crate) fn handler(family: Family) -> Handler {
             })
         }
         // The schools of Sousse from the city's map. The ministry's own file is not there, so the
-        // program reads the copy it carries, which is the larger of the two.
+        // program reads the copy it carries, which is the larger of the two. And every grid, as
+        // its publisher answered on the day of the recording.
         Family::Geography => {
             let schools = bytes("fixtures/geo/sousse-schools-1.json");
+            let grids = crate::grid_recording::recorded();
             Arc::new(move |line, _| {
                 if line.contains("C05_Equipements_publics") {
-                    (200, "application/geo+json", schools.clone())
-                } else {
-                    (404, "text/plain", Vec::new())
+                    return (200, "application/geo+json", schools.clone());
                 }
+                let mut words = line.split(' ').skip(1);
+                let path = words.next().unwrap_or_default().to_owned();
+                let range = words
+                    .nth(1)
+                    .and_then(|range| range.strip_prefix("bytes="))
+                    .map(str::to_owned);
+                grids
+                    .get(&(path, range))
+                    .map_or((404, "text/plain", Vec::new()), |grid| {
+                        (grid.status, "image/tiff", grid.body.to_vec())
+                    })
             })
         }
         Family::Interior => {

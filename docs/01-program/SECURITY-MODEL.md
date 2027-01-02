@@ -334,6 +334,27 @@ hold while the file is read, before the memory they bound is used:
 The test whether a point is in an area reads each corner once, so its time grows with the corners and with nothing a
 caller sends. `fuzz/fuzz_targets/geo_areas.rs` builds areas from random bytes.
 
+### Limits on grids (#752, #753)
+
+`read_grid_values` reads a few bytes of large files that other people made. What a file says of itself is checked before a
+byte is fetched or unpacked for it:
+
+| What | Limit | Where it is declared |
+|---|---|---|
+| First read of a file | 32 KiB | `tn_geo_grid::FIRST_READ` |
+| One block, as it is stored | 4 MiB | `tn_geo_grid::MAX_BLOCK_BYTES` |
+| One block, unpacked | 16 MiB | `tn_geo_grid::MAX_DECODED_BYTES` |
+| Rows or columns of a file | 4,000,000 | `MAX_SIDE` in `crates/tn-geo-grid/src/header.rs` |
+| Entries of a header, and bytes of one entry | 256, and 64 KiB | the same file |
+| Numbers in one cell | 16 | the same file |
+| Reads for one value | 10 | `MAX_SPANS` in `crates/tn-geo-server/src/grids/store.rs` |
+| Requests of one call | 120, and four files at a time | `MAX_STEPS` and `AT_ONCE` in `crates/tn-geo-server/src/grids/mod.rs` |
+
+`PortalClient::get_part` in `tn-http` is the one place that asks for a part of a file. A conformance test fails when
+another crate sets a `Range` header. The answer has to be the part that was asked for and no longer than that. The same
+host list, pace and retries apply as for a whole file. `fuzz/fuzz_targets/geo_grid_file.rs` and `geo_grid_block.rs`
+build files and blocks from random bytes.
+
 ## Re-measuring the PDF guard (#271)
 
 The memory model in `crates/tn-tabular/src/pdf_guard.rs` (`SCALAR_COST`, `BYTES_COST`,

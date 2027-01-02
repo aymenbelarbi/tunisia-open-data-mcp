@@ -5,6 +5,7 @@
 | Status | ACCEPTED |
 | Date | 2027-01-01 |
 | Decided | 2027-01-01. The owner approved the plan for geographic sources and told the AI agent working on this repository to implement all of it without waiting for them. The agent decided; the owner can reverse it |
+| Amended | 2027-01-02: a small grid of a finished study is recorded too ([decision 6](#decision)) |
 | Decision owner | Technical Lead |
 | Questions | Q023 and Q026 of the audit of 2026-12-12, for geography |
 | Decision issue | [#669](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/669) |
@@ -39,6 +40,7 @@ Finding the delegation of a point needs 279 outlines. They come as a 6 MB file f
 | The list of sources and indicators | the same | by a release |
 | Places on a portal (stops, museums, schools) | on the portal, read for the question | each call, with the caches of today |
 | Grids (height, rain, land cover) | at the publisher; only the blocks a point needs are read | each call |
+| A grid of a finished study, under 100 KB in all | the publisher's own files in `crates/tn-geo-server/recorded/`, compiled in | by a release |
 | A community's extract of a whole country | nowhere | |
 
 1. **A recorded table has a header** with the source's address, edition, retrieval date, licence statement, reference
@@ -51,6 +53,12 @@ Finding the delegation of a point needs 279 outlines. They come as a 6 MB file f
 5. **No index.** A look at every unit is faster than a millisecond up to the size in
    [`PERFORMANCE.md`](../../04-ops-reference/PERFORMANCE.md#places-near-a-point-and-the-delegation-of-a-point). Above it
    this point is open again.
+
+6. **A small grid of a finished study is carried as its publisher posted it** (added 2027-01-02). Three conditions: all its
+   files together are under 100 KB, the study has an end, and its licence allows the copy. The first is the vulnerability
+   map of the aquifer of Ras Jebel: six files, 64 KB, under a Creative Commons licence. The site it is on forbids
+   programs except where a licence allows the use, and asks for ten seconds between two requests, so asking it six times
+   for each question is neither welcome nor quick. The files are not converted, and their checksums are in a test.
 
 The tables have to fit the budgets for size, start-up and memory in
 `tests/conformance/perf/release-budgets.json`, like all code.

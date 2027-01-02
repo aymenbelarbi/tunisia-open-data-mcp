@@ -13,9 +13,10 @@ use tn_mcp_common::{FieldClass, ResultEnvelope, ServerIdentity, ToolFailure};
 use crate::areas::{self, AreasFound, FindAreasArgs};
 use crate::containing::{self, ContainingAreas, ContainingArgs};
 use crate::documents::{self, AreaFetchArgs, AreaSearchArgs};
-use crate::features::store::Store;
 use crate::features::{self, FeaturesFound, FindFeaturesArgs};
+use crate::grids::{self, GridValues, ReadGridArgs};
 use crate::layers::{self, LayerList, ListLayersArgs};
+use crate::publishers::Publishers;
 
 /// The program's name.
 pub(crate) const SERVER: &str = "tn-geo-mcp";
@@ -38,6 +39,10 @@ on both sides: name them all.
 things of one category near a point, inside a unit or by name. It reads every layer of the category \
 and merges nothing, so one place can come twice. A layer without a record of a place does not show \
 that nothing is there.
+
+`read_grid_values` reads one layer at one point: height, rain by month, vegetation, water, land \
+cover, soil and others. It gives the value of a single cell, whose side is `cell_metres`, and works \
+out no total, mean or trend. `absent` means that there is no value, and never 0.
 
 `list_geographic_layers` says what this server reads, from whom, of what date and where it has \
 records.
@@ -66,6 +71,7 @@ pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, FieldClass)
     of("find_administrative_areas", areas::FIELD_CLASSES)
         .chain(of("find_containing_areas", containing::FIELD_CLASSES))
         .chain(of("find_geographic_features", features::FIELD_CLASSES))
+        .chain(of("read_grid_values", grids::FIELD_CLASSES))
         .collect()
 }
 
@@ -73,8 +79,10 @@ pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, FieldClass)
 #[derive(Debug, Clone)]
 pub struct GeoMcpServer {
     metrics: Arc<tn_observability::Metrics>,
-    /// The publishers' services and files, for the tool that reads them.
-    store: Store,
+    /// The publishers' services and files of places and zones.
+    features: features::store::Store,
+    /// The publishers' grids.
+    grids: grids::store::Store,
     tool_router: ToolRouter<Self>,
     /// The tools as clients see them, built once.
     surface: tn_mcp_common::surface::AdvertisedTools,
@@ -105,8 +113,10 @@ impl GeoMcpServer {
 
     fn assemble(clock: Arc<dyn Clock>, stand_in: Option<url::Url>) -> Self {
         let metrics = Arc::new(tn_observability::Metrics::new());
+        let publishers = Publishers::new(Arc::clone(&metrics), stand_in);
         Self {
-            store: Store::new(Arc::clone(&metrics), clock, stand_in),
+            features: features::store::Store::new(publishers.clone(), &metrics, Arc::clone(&clock)),
+            grids: grids::store::Store::new(publishers, &metrics, clock),
             metrics,
             tool_router: Self::tool_router(),
             surface: tn_mcp_common::surface::AdvertisedTools::default(),
@@ -193,7 +203,34 @@ impl GeoMcpServer {
         &self,
         Parameters(args): Parameters<FindFeaturesArgs>,
     ) -> Result<Json<ResultEnvelope<FeaturesFound>>, ToolFailure> {
-        features::find(&self.store, &args).await.map(Json)
+        features::find(&self.features, &args).await.map(Json)
+    }
+
+    /// What a grid holds at a point.
+    #[tool(
+        name = "read_grid_values",
+        title = "Read height, rain, land cover and other values at a point",
+        annotations(
+            title = "Read height, rain, land cover and other values at a point",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
+        description = "Reads one layer at one point of Tunisia, from the publisher's own grid: \
+            height of the ground, depth of the sea, monthly rain since 1981, vegetation, water, \
+            land cover, tree loss, evapotranspiration, soil or modelled population. \
+            Gives the value of the one cell that holds the point, its unit or class, the month or \
+            year, and the file it is from; an empty cell is `absent` and never 0. Not a total or \
+            a mean of an area, not a picture, and nothing outside Tunisia. The size of a cell is \
+            not its accuracy. Places and zones are found with `find_geographic_features`, and \
+            what each layer holds is said by `list_geographic_layers`."
+    )]
+    pub async fn read_grid_values(
+        &self,
+        Parameters(args): Parameters<ReadGridArgs>,
+    ) -> Result<Json<ResultEnvelope<GridValues>>, ToolFailure> {
+        grids::values_at(&self.grids, &args).await.map(Json)
     }
 
     /// What this server holds.
@@ -217,7 +254,7 @@ impl GeoMcpServer {
         &self,
         Parameters(args): Parameters<ListLayersArgs>,
     ) -> Result<Json<ResultEnvelope<LayerList>>, ToolFailure> {
-        Ok(Json(layers::list(&args, self.store.now())))
+        Ok(Json(layers::list(&args, self.features.now())))
     }
 
     /// The units that answer to a name, for a client that can call nothing richer.
@@ -396,7 +433,8 @@ mod tests {
     fn the_tools_say_whether_they_ask_a_publisher_and_what_they_are_not_for() {
         for tool in GeoMcpServer::new().tool_router_surface() {
             let hints = tool.annotations.as_ref().expect("annotations");
-            let asks = tool.name == "find_geographic_features";
+            let asks =
+                ["find_geographic_features", "read_grid_values"].contains(&tool.name.as_ref());
             assert_eq!(hints.open_world_hint, Some(asks), "{}", tool.name);
             let description = tool.description.as_deref().unwrap_or_default();
             assert!(description.contains("Not "), "{}", tool.name);

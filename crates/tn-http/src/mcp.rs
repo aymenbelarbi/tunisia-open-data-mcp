@@ -39,6 +39,12 @@ fn message_for(error: &HttpError) -> String {
     }
 }
 
+/// Whether the national catalogue may hold what this host holds: it harvests the portals, and
+/// neither the publishers of files nor those of maps.
+fn is_harvested(host: &str) -> bool {
+    !crate::geo_hosts().contains(&host) && !crate::publisher_hosts().contains(&host)
+}
+
 impl From<HttpError> for ToolFailure {
     fn from(error: HttpError) -> Self {
         Self::from(&error)
@@ -89,7 +95,8 @@ impl From<&HttpError> for ToolFailure {
             HttpError::PinnedCertificate(_)
             | HttpError::MalformedJson { .. }
             | HttpError::TooManyRedirects { .. }
-            | HttpError::UnexpectedRedirectStatus { .. } => ToolErrorKind::UpstreamRejected,
+            | HttpError::UnexpectedRedirectStatus { .. }
+            | HttpError::PartNotServed { .. } => ToolErrorKind::UpstreamRejected,
 
             // Deliberately **not** `PortalUnavailable`. The portal is available
             // — it completed a handshake — and that kind's suggestion tells the
@@ -101,6 +108,7 @@ impl From<&HttpError> for ToolFailure {
             // These mean this server was configured or built wrong.
             HttpError::UrlMissingHost { .. }
             | HttpError::PostNotPermitted { .. }
+            | HttpError::PartTooLarge { .. }
             | HttpError::ClientBuild(_) => ToolErrorKind::Internal,
         };
 
@@ -113,24 +121,31 @@ impl From<&HttpError> for ToolFailure {
             HttpError::QueueWaitExceeded { .. } => failure
                 .retryable()
                 .suggesting("This server is busy with that portal; try again in a minute."),
-            HttpError::Transport { .. }
-            | HttpError::UpstreamServerError { .. }
-            | HttpError::RetryBudgetExhausted { .. }
-            | HttpError::RateLimited { .. } => failure.suggesting(
+            HttpError::Transport { host, .. }
+            | HttpError::UpstreamServerError { host, .. }
+            | HttpError::RetryBudgetExhausted { host, .. }
+            | HttpError::RateLimited { host, .. } => failure.suggesting(if is_harvested(host) {
                 "This portal is intermittently unavailable. Retry, or try the national \
-                 catalog at catalog.data.gov.tn, which harvests the sector portals.",
-            ),
+                 catalog at catalog.data.gov.tn, which harvests the sector portals."
+            } else {
+                "This publisher's site is unavailable for now. Ask again later."
+            }),
             HttpError::FirewallBlocked { .. } => failure.suggesting(
                 "The portal's web firewall refused this request because of what it contained, \
                  not because the portal is down. The same request will be refused again. \
                  Search with fewer or simpler values, one at a time; several quoted values \
                  joined by OR have tripped it.",
             ),
-            HttpError::CertificateRejected { .. } => failure.suggesting(
-                "Retrying will not help: the portal will present the same certificate and \
-                 this client will refuse it again. Use the national catalog at \
-                 catalog.data.gov.tn, which harvests the sector portals.",
-            ),
+            HttpError::CertificateRejected { host, .. } => {
+                failure.suggesting(if is_harvested(host) {
+                    "Retrying will not help: the portal will present the same certificate and \
+                     this client will refuse it again. Use the national catalog at \
+                     catalog.data.gov.tn, which harvests the sector portals."
+                } else {
+                    "Retrying will not help: the site will present the same certificate and \
+                     this client will refuse it again."
+                })
+            }
             // Worth a suggestion of its own, because the bare message reads like the
             // portal misbehaved and the useful reading is narrower: the *resource URL*
             // points somewhere this family does not go. That is a property of one
@@ -147,6 +162,11 @@ impl From<&HttpError> for ToolFailure {
                      or read the dataset's metadata for a direct link.",
                 )
             }
+            HttpError::PartNotServed { .. } => failure.suggesting(
+                "The publisher's site did not send the part of the file that holds the answer, \
+                 and the whole file is too large to read. Retrying will not help. Read \
+                 another source of the same subject.",
+            ),
             HttpError::PlaintextRefused { .. } => failure.suggesting(
                 "This deployment refuses plaintext HTTP, and this portal serves no HTTPS, so \
                  it cannot be reached here. Retrying will not help. The national catalog \
@@ -262,6 +282,30 @@ mod tests {
                     "transport failure contacting {host} after 1 attempt(s)"
                 )),
                 "{message}"
+            );
+        }
+    }
+
+    /// The national catalogue is no second way to a file that it does not harvest.
+    #[test]
+    fn only_a_portal_is_looked_for_in_the_national_catalogue() {
+        for (host, harvested) in [
+            ("catalog.agridata.tn", true),
+            ("s3-data.transport.tn", true),
+            ("earthquake.usgs.gov", false),
+            ("storage.googleapis.com", false),
+            ("www.bct.gov.tn", false),
+        ] {
+            let failure = ToolFailure::from(HttpError::UpstreamServerError {
+                host: host.to_owned(),
+                status: 503,
+                attempts: 5,
+            });
+            let suggestion = failure.suggestion().expect("a suggestion");
+            assert_eq!(
+                suggestion.contains("national catalog"),
+                harvested,
+                "{host}: {suggestion}"
             );
         }
     }

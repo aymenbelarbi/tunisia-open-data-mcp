@@ -47,6 +47,12 @@ const KEY_SITES: &[KeySite] = &[
         names: "one layer of places, whole: never the point or the words asked about",
     },
     KeySite {
+        file: "crates/tn-geo-server/src/grids/store.rs",
+        source: "\"geo-grid-{}-{folder}-{file}-{}\"",
+        doc: "geo-grid-{layer}-{folder}-{file}-{first byte}",
+        names: "some bytes of a grid file: the tile and the block of cells, and never the point",
+    },
+    KeySite {
         file: "crates/tn-html-crawl/src/interieur_server.rs",
         source: "\"interieur-index\"",
         doc: "interieur-index",

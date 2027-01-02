@@ -1,18 +1,18 @@
 # MCP-21 — the geography of Tunisia
 
 `tn-geo-mcp` answers where things are: which governorate and delegation hold a point, what a unit is called, coded and
-made of, and which schools, permits or earthquakes are near a point or in a unit. This page says what the program serves
-and from which data. It is written for the person who builds it or
-reviews it.
+made of, which schools, permits or earthquakes are near a point or in a unit, and how high, wet, green or built-up the
+ground is at a point. This page says what the program serves and from which data. It is written for the person who builds
+it or reviews it.
 
 | | |
 |---|---|
-| Status | **Built** ([#743](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/743), [#749](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/749)), in no release yet |
-| Publishers | Institut National de la Statistique, for the units. World Bank, for their outlines. Ten more for places: [section 2](#2-where-the-data-comes-from) |
-| Sites | For units and points: none, the data is recorded inside the program. For places: three CKAN portals, of which only files are read, and seven map services |
+| Status | **Built** ([#743](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/743), [#749](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/749), [#755](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/755)), in no release yet |
+| Publishers | Institut National de la Statistique, for the units. World Bank, for their outlines. Ten more for places and seventeen sources of grids: [section 2](#2-where-the-data-comes-from) |
+| Sites | For units and points: none, the data is recorded inside the program. For places: three CKAN portals, of which only files are read, and seven map services. For grids: fourteen stores and sites |
 | Tier | none. A tier ranks a portal, and this program has none |
 | Program | `tn-geo-mcp` |
-| Evidence | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md) and [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) |
+| Evidence | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md), [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) and [`GEO-GRID-CHECK-2027-01-02.md`](../07-reference/GEO-GRID-CHECK-2027-01-02.md) |
 | Recorded files | [`crates/tn-geo/data/`](../06-runbooks/geo-data.md#what-is-recorded) |
 
 ## Contents
@@ -38,6 +38,7 @@ reviews it.
 | What is the code of El Jem? Which delegation is the sector Ksibet Ech-Chatt in? | `find_administrative_areas` |
 | Which delegations does Sousse have, and which were created since 2015? | `find_administrative_areas` with `within` |
 | Which schools are within 2 km of this point? Who holds the oil and gas permits of Kébili? Where did the earth shake near Gafsa since 2020? | `find_geographic_features` |
+| How high is this hill? How much did it rain at Kairouan each month of 2025? Is the soil at this farm acid? What covered this field in 2018 and in 2025? | `read_grid_values` |
 | How good are these outlines, and who drew them? What is there on the map of Sousse? | `list_geographic_layers` |
 
 An assistant that has an address and no point has to get the point elsewhere. This program does not turn an address
@@ -82,10 +83,34 @@ agriculture portals are silent from abroad on some days ([runs](../07-reference/
 and the culture portal has answered 503 on others, so the five national files have a dated copy inside the program
 ([ADR-0032](../05-architecture/decisions/ADR-0032-recorded-geographic-data.md)).
 
+### Read when asked: values of a grid
+
+Nineteen layers with 34 numbers. Each is a file of cells, one number a cell, that its publisher keeps in an open store.
+The address rule, the numbers and the limits of each are in `crates/tn-geo-server/resources/grids.toml`. All were compared
+with another reader on 2027-01-02 ([report](../07-reference/GEO-GRID-CHECK-2027-01-02.md)). None is from a Tunisian public body,
+because no open grid of one was found.
+
+| Question | Layers | Publisher | Base address |
+|---|---|---|---|
+| Height of the ground | `elevation`, `elevation-srtm`, `elevation-aw3d30` | European Space Agency; NASA, a copy by Digital Earth Africa; JAXA, a copy by OpenTopography | `https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com`, `https://deafrica-input-datasets.s3.af-south-1.amazonaws.com`, `https://opentopography.s3.sdsc.edu` |
+| Height of the sea's level | `geoid-height` | US National Geospatial-Intelligence Agency, served by PROJ | `https://cdn.proj.org` |
+| Depth of the sea | `sea-depth` | EMODnet | `https://rest.emodnet-bathymetry.eu/depth_sample` |
+| What covers the ground | `land-cover-2020`, `land-cover-2021`, `land-cover-yearly` | European Space Agency; Impact Observatory with Esri and Microsoft | `https://esa-worldcover.s3.eu-central-1.amazonaws.com`, `https://io-10m-annual-lulc.s3.amazonaws.com` |
+| Trees and their loss | `tree-cover` | University of Maryland | `https://storage.googleapis.com/earthenginepartners-hansen` |
+| How green it is | `vegetation` | Digital Earth Africa | `https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly` |
+| Open water | `surface-water`, `surface-water-yearly` | Joint Research Centre; Digital Earth Africa | `https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water`, `https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual` |
+| Rain | `rainfall` | Climate Hazards Center, served by the US Geological Survey | `https://dmsdata.cr.usgs.gov/cogs/fews` |
+| Water used and plants grown | `evapotranspiration`, `crop-year` | FAO | `https://storage.googleapis.com/fao-gismgr-wapor-3-data` |
+| The aquifer of Ras Jebel | `aquifer-ras-jebel` | a study on UNESCO's water portal | none: six files of 64 KB together are inside the program |
+| People | `population-2021` | WorldPop | `https://data.worldpop.org` |
+| Soil | `soil` | iSDA | `https://isdasoil.s3.amazonaws.com` |
+| Magnetic field | `magnetic-anomaly` | NOAA | `https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3` |
+
 **Left out on purpose:** sites of the army and the police on the map of Sousse; pharmacies, because each is named after a
 person; and every column that names a person or an account of staff.
 
-**Looked for and not found in the open:** a national list of hospitals, clinics or pharmacies with positions.
+**Looked for and not found in the open:** a national list of hospitals, clinics or pharmacies with positions; and the
+strength of wind and sun at a place, in a form that a program may read.
 
 ## 3. How a question is answered
 
@@ -117,9 +142,25 @@ person; and every column that names a person or an account of staff.
 | `within` a unit | is tested with the World Bank's outlines, and the answer names them as a source |
 | Order | nearest first with a point, newest first for events, else as published |
 
+### How a value of a grid is read
+
+![A flowchart. The assistant names a layer and a point, and for some layers months or years. The program works out the name of the file from the point and the month. Two kinds of layers leave the path early: a service that answers for a point is asked for the point, rounded, and a recorded file is read inside the program. For every other file the reader says which bytes it needs next: the header, the lists behind it, the index, and last the block that holds the cell. Bytes read in the last 24 hours come from memory. The others are asked of the publisher, at most 4 megabytes at a time. When the block is there, the reader takes the one cell that holds the point. The answer gives its number or class, or says why there is none.](../assets/diagrams/geo-read-a-grid.svg)
+
+| Case | Rule |
+|---|---|
+| The reader | is this project's own, `crates/tn-geo-grid`. It opens the kinds of GeoTIFF that these publishers use and refuses any other with the reason ([ADR-0033](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md)) |
+| Corner or centre | the file says which its first coordinate marks, and the reader does as it says |
+| Projections | degrees on WGS 84, and three systems of metres that the files use: Web Mercator, the equal-area grid EPSG:6933 and the zones of UTM north |
+| One file cannot be read in parts | `population-2021` is read whole, 24 MB, and kept for a day |
+| Two parts of one file with different marks | the file was replaced meanwhile. It is read again from the start, once |
+| No number in the cell | `absent` says `no_data`, `outside` or `no_file`. It is never shown as zero |
+| A file that does not answer | the other values come, this one says `not_read`, and the answer has a caveat. When none can be read the call fails |
+| A layer with a map a month or a year | without `from`, the newest map is found by asking for the last four. With more than 12 maps asked for, 12 are read and `next_from` says where to go on |
+| The numbers | as the publisher has them, after its own scale and unit. Nothing is averaged, filled or smoothed ([ADR-0036](../05-architecture/decisions/ADR-0036-what-a-geographic-answer-computes.md)) |
+
 ## 4. Data model
 
-![A class diagram of four answers. AreasFound holds any number of AdministrativeArea, and a delegation created since 2015 has a CreatedBy with its decree. ContainingAreas holds any number of ContainingArea, each with its relation to the point. FeaturesFound holds any number of FeatureRecord, one or more LayerUsed with what each covers, and a LayerMissing for each layer that could not be read. LayerList holds every Layer. All four hold one or more SourceRecord: the publisher, its authority, the kind of evidence, the edition, the terms and the attribution.](../assets/diagrams/geo-answer-types.svg)
+![A class diagram of five answers. AreasFound holds any number of AdministrativeArea, and a delegation created since 2015 has a CreatedBy with its decree. ContainingAreas holds any number of ContainingArea, each with its relation to the point. FeaturesFound holds any number of FeatureRecord, one or more LayerUsed with what each covers, and a LayerMissing for each layer that could not be read. GridValues holds the MeasureRecord of each number, with its unit, and one or more CellValue, each with its period and its value or the reason why there is none. LayerList holds every Layer, and a layer of grids has GridFacts. All five hold one or more SourceRecord: the publisher, its authority, the kind of evidence, the edition, the terms and the attribution.](../assets/diagrams/geo-answer-types.svg)
 
 Codes are the institute's, as text, because they are names and not quantities. Inside the program a corner of an outline
 is a whole number of millionths of a degree, so a point is inside or outside without rounding.
@@ -136,34 +177,40 @@ A name that several units carry returns all of them, with `ambiguous` set. `leve
 by several of these together. Each layer is read whole and filtered in the program. So a page after the first costs no request, the
 rules are the same for every publisher, and none of them sees the point.
 
+`read_grid_values` takes one layer and one point, and for a layer with steps a first and a last month or year. All numbers
+of the layer come together, because one is often needed to judge another: a greenness with one clear view in the month is
+weak. Two layers on one subject, such as two heights, are two calls, and each answer names its own source.
+
 ## 6. Tools
 
-Arguments are in [TOOL-REFERENCE](../04-ops-reference/TOOL-REFERENCE.md#tn-geo-mcp--the-geography-of-tunisia-6-tools).
+Arguments are in [TOOL-REFERENCE](../04-ops-reference/TOOL-REFERENCE.md#tn-geo-mcp--the-geography-of-tunisia-7-tools).
 
 | Tool | Returns | Limits | Never returns |
 |---|---|---|---|
 | `find_administrative_areas` | units with code, names, the units above and, for a new delegation, its decree | 200 units a page | a population or another statistic, an outline, a municipality |
 | `find_containing_areas` | the governorates and delegations of one point | one point a call, inside Tunisia's extent | an outline, a sector, an address, a confidence score |
 | `find_geographic_features` | places and zones of one category, each with position, distance, details and source; what each layer covers | 200 a page; a radius of 1,000 km | an outline, an address looked up, a route, a count that stands for the country |
+| `read_grid_values` | what one map holds at one point: number or class, unit, file, date, source and limits | 12 months or years; 120 requests | a value for an area, a mean, a trend, a forecast, a picture, a value worked out between cells |
 | `list_geographic_layers` | each table and layer: what it holds, its edition, terms and limits | all in one answer | the data itself |
 | `search`, `fetch` | the units again, in the form that some assistants require | 50 hits | the same as `find_administrative_areas` |
 
 **Forbidden in this program:** the outline of a unit read over the network when a question is asked; an address, a filter
-expression or a geometry given by the caller; a geometry in an answer; a caller's point in a request to a publisher; the
-records of two publishers merged into one; a request to the Action API of the three CKAN portals; and a picture of a map
+expression or a geometry given by the caller; a geometry in an answer; a caller's point in a request to a publisher, but
+for the two services named in their layer's limits, which get it rounded; the records of two publishers merged into one; a request to the Action API of the three CKAN portals; and a picture of a map
 read as data.
 
 ## 7. Access, limits and security
 
 Every tool is read-only, and no source needs a key or an account.
 
-| | Units and points | Places |
-|---|---|---|
-| Reaches outside the program | no | yes, `openWorldHint` is true |
-| Requests | 0 | at most 4 for a category that nobody asked for lately, else 0 ([ceilings](../04-ops-reference/TOOL-REFERENCE.md)) |
-| Hosts | none | the ten of section 2, on a list of their own. On the shared map host only the paths of Sousse and ETAP are open |
-| Pace | none | one request a second for each map service; for the three portals, the pace all programs keep ([rates](../04-ops-reference/ENDPOINT-REFERENCE.md#rate-limit-per-portal)) |
-| Kept | until the next release | 24 hours, and 1 hour for earthquakes and burnt areas; an older answer is used for a day more when the publisher fails, and the answer says so |
+| | Units and points | Places | Grids |
+|---|---|---|---|
+| Reaches outside the program | no | yes, `openWorldHint` is true | yes, `openWorldHint` is true |
+| Requests | 0 | at most 4 for a category that nobody asked for lately, else 0 ([ceilings](../04-ops-reference/TOOL-REFERENCE.md)) | one to six for a value, at most 120 in a call |
+| Hosts | none | the ten of section 2, on a list of their own. On the shared map host only the paths of Sousse and ETAP are open | the fourteen of section 2, on the same list |
+| Pace | none | one request a second for each map service; for the three portals, the pace all programs keep ([rates](../04-ops-reference/ENDPOINT-REFERENCE.md#rate-limit-per-portal)) | five a second for a store, one a second for a publisher's own site |
+| Largest answer | none | 32 MB | 4 MB for a part, 16 MB once unpacked; 32 MB for the one file read whole |
+| Kept | until the next release | 24 hours, and 1 hour for earthquakes and burnt areas; an older answer is used for a day more when the publisher fails, and the answer says so | the parts of files, as for places, up to 256 MB. The answers of the two services are not kept |
 
 A point can say where a person is. It is not written to the log, and a refusal does not repeat it
 ([DATA-HANDLING](../04-ops-reference/DATA-HANDLING.md)).
@@ -176,6 +223,10 @@ A point can say where a person is. It is not written to the log, and a refusal d
 | `within` names no governorate or delegation | `not_found`, with what it accepts |
 | Half a point, a radius without a point, `from_date` for a category without dates | `invalid_arguments`, with the rule |
 | No layer of the category can be read and none has a copy | the failure of the first, `portal_unavailable` for a silent site |
+| `from` or `to` for a layer without steps, a month before the first map, or `to` before `from` | `invalid_arguments`, with the rule |
+| A grid's file is of a kind the reader does not open | `unsupported_resource`, with what was found |
+| No value of a grid could be read | the failure of the first |
+| The point is outside a grid, or its cell is empty | an answer with `absent`. It is not an error |
 | No unit has the name or the code, or no place answers | an empty list with a note. It is not an error |
 | `fetch` gets an id that is not a unit | `not_found` |
 
@@ -184,7 +235,8 @@ A point can say where a person is. It is not written to the log, and a refusal d
 | Crate | Holds |
 |---|---|
 | `crates/tn-geo` | points, lines, areas, distances, the units, the lookup and the list of sources. No network and no MCP type |
-| `crates/tn-geo-server` | the tools, the table of layers, the reader of files and map services, the five dated copies |
+| `crates/tn-geo-grid` | one cell of a GeoTIFF. It is given bytes and says which it needs next. No network |
+| `crates/tn-geo-server` | the tools, the two tables of layers, the readers of files, map services and grids, the five dated copies and the Ras Jebel study |
 | `servers/tn-geo-mcp` | the program |
 
 The picture of every crate is in [`dependency-matrix.md`](../05-architecture/dependency-matrix.md).
@@ -197,15 +249,18 @@ The picture of every crate is in [`dependency-matrix.md`](../05-architecture/dep
 | The lookup gives what a slow method gives, on 100,000 places | `crates/tn-geo/tests/invariants.rs` |
 | Known places, a shared border, the sea, refusals, over both transports | `tests/conformance/tests/geography_answers.rs` |
 | Each layer is read from an answer that its publisher sent, a silent publisher gives the copy or a missing layer, and no point reaches a publisher | `crates/tn-geo-server/tests/feature_layers.rs` |
+| The number of each grid is that of GDAL at eight places, offline and from the parts that its publisher sent | `crates/tn-geo-server/tests/grid_values.rs` |
+| Each kind of GeoTIFF is read right or refused, at its edges too | `crates/tn-geo-grid/tests/against_gdal.rs` |
 | The most requests a call can cause | `crates/tn-geo-server/tests/request_ceilings.rs` |
 | The wording of each answer | `tests/conformance/golden/recorded-answers/geo-*.json` |
 | The reader of outlines takes any input without a crash | the fuzz target `geo_areas` |
+| The reader of grids takes any file and any block without a crash | the fuzz targets `geo_grid_file` and `geo_grid_block` |
 
 ## 11. Deployment
 
 One program, over standard input and output or over HTTP, like the others
 ([DEPLOYMENT](../04-ops-reference/DEPLOYMENT.md)). Without a network it still answers for units and
-points, and for the five national lists that have a copy. It keeps what it read in memory and writes nothing to disk.
+points, for the five national lists that have a copy, and for the study of Ras Jebel. It keeps what it read in memory and writes nothing to disk.
 
 ## 12. What is still open
 
@@ -213,7 +268,10 @@ points, and for the five national lists that have a copy. It keeps what it read 
 - The orders of July 2023 that fix the sectors of 24 governorates were not read. The gazette did not answer from abroad.
 - Whether the World Bank's licence covers the Tunisian outlines is a question for a lawyer
   ([OA-58](../01-program/OWNER-ACTIONS.md#oa-58-qualified-review-of-the-questions-on-geographic-data)).
-- Values read from maps of elevation or rain are not served yet.
+- No value for a unit, such as the rain of a governorate. A mean over cells is not a figure that anybody published
+  ([ADR-0036](../05-architecture/decisions/ADR-0036-what-a-geographic-answer-computes.md)).
+- Wind and sun have no layer. The Joint Research Centre's service for the sun is closed until 4 January 2027 and will be
+  asked again after that.
 - No open list of hospitals, clinics or pharmacies with positions was found for the whole country.
 - Transport stops are in [`tn-transport-mcp`](MCP-04-data-transport-tn-4.md), whose portal has not answered since October 2026
   ([#740](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/740)).

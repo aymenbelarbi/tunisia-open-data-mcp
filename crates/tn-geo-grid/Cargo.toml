@@ -1,0 +1,22 @@
+[package]
+name = "tn-geo-grid"
+description = "The value of one cell of a grid file (GeoTIFF), read from a few of its bytes: the caller fetches the parts this crate asks for."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+# The two ways in which the grids of the layer table are compressed.
+flate2.workspace = true
+weezl.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sha2 = "0.10"
+
+[lints]
+workspace = true

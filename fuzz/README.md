@@ -24,6 +24,8 @@ The targets below look for the next such inputs.
 | `html_table` | `tn_html_crawl::read_tables` on every table of a page, then that no two cells of a row share a column (#569), and the wholesale prices of July 2026 (#589) | the recorded price files, lists and pages of the observatory, and in `fuzz/seeds/html_table/` a small table with every kind of span |
 | `geo_coordinate` | `tn_geo::reading::read_pair` on two texts and on two numbers: a pair that is accepted is a place on earth, and its own numbers are accepted again (#709) | `fuzz/seeds/geo_coordinate/`: one pair in each form the publishers use, and pairs that are exchanged, in metres, empty or not a number |
 | `geo_areas` | `tn_geo::pack::read` on a text, and `Area::new` on rings made from the bytes; an area that is accepted is then asked about points (#709) | `fuzz/seeds/geo_areas/`: three delegations of the World Bank's layer, a square with a hole, a ring that crosses itself and a flat one |
+| `geo_grid_file` | `tn_geo_grid` from the first bytes of a file to the cell of a point: the reader asks for parts, the target gives it those of the input (#753) | the small grids of `fixtures/geo/grids/` |
+| `geo_grid_block` | one block in a good file: the input picks one of six small grids and a cell, and its other bytes take the place of the first block (#753) | `fuzz/seeds/geo_grid_block/`: a block of six of those grids |
 
 ## What counts as a finding
 
@@ -127,6 +129,16 @@ passed the memory limit.
 |---|---|---|---|
 | `geo_coordinate` | 12,404,460 | 556 | 125 |
 | `geo_areas` | 12,103,049 | 709 | 123 |
+
+The two targets of the grids ran the same day, before `read_grid_values` was offered (#753): ten minutes for each row, with the same
+tools and limits, once with long inputs and once with short ones. Nothing crashed, timed out or passed the memory limit.
+
+| Target | Longest input, bytes | Runs | Coverage points (`cov`) | Peak memory, MB |
+|---|---|---|---|---|
+| `geo_grid_file` | 65,536 | 6,013,343 | 1,929 | 113 |
+| `geo_grid_file` | 2,000 | 7,275,858 | 1,764 | 110 |
+| `geo_grid_block` | 65,536 | 5,507,964 | 1,436 | 87 |
+| `geo_grid_block` | 2,000 | 5,520,202 | 1,443 | 86 |
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also

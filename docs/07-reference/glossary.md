@@ -87,11 +87,16 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `external` | `authority` | Somebody else does, such as an international body, a university or a foreign agency. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `administrative_record` | `evidence` | What a body registers or decides, such as a list of schools or a permit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `direct_measurement` | `evidence` | What an instrument measured at the place, such as an earthquake. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
-| `satellite_observation` | `evidence` | Seen from a satellite, such as a burnt area. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `satellite_observation` | `evidence` | Seen from a satellite, such as a burnt area or the height of the ground. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `interpolated` | `evidence` | Worked out between measurements. No layer has this yet. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `model` | `evidence` | The result of a model, such as the faults of a seismic hazard model. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `derived_product` | `evidence` | Made from other data, such as the outlines of delegations. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `features` | `kind` | A layer of places and zones, each with a position. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `grids` | `kind` | A map cut into cells, each with a number or a class. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `no_data` | `absent` | The map has a cell at this place, and its publisher left it empty. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `outside` | `absent` | The map does not reach this place. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `no_file` | `absent` | The publisher has no file for this month, year or place. A new month is often published weeks later. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `not_read` | `absent` | The publisher did not answer, or its file could not be read. Asking again later can give the value. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `published` | `point_kind` | The position is the one the publisher gives. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `representative` | `point_kind` | The position stands for a line, an area or several places. The publisher does not give it, or gives the same one to several records. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `point` | `drawn_as` | The publisher draws the record as a point. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |

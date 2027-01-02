@@ -368,7 +368,11 @@ impl RateProfile {
             | "geo.vliz.be"
             | "ggis.un-igrac.org"
             | "services.seismofaults.eu"
-            | "maps.effis.emergency.copernicus.eu" => Self {
+            | "maps.effis.emergency.copernicus.eu"
+            // Grids on a publisher's own site. A value takes one or two requests.
+            | "data.worldpop.org"
+            | "rest.emodnet-bathymetry.eu"
+            | "gis.ngdc.noaa.gov" => Self {
                 requests_per_second: 1,
                 burst: 2,
                 request_timeout: Duration::from_secs(
@@ -526,7 +530,38 @@ const UNMEASURED_ON_PURPOSE: &[(&str, &str)] = &[
     ("ggis.un-igrac.org", MAP_REASON),
     ("services.seismofaults.eu", MAP_REASON),
     ("maps.effis.emergency.copernicus.eu", MAP_REASON),
+    (
+        "copernicus-dem-30m.s3.eu-central-1.amazonaws.com",
+        STORE_REASON,
+    ),
+    (
+        "deafrica-input-datasets.s3.af-south-1.amazonaws.com",
+        STORE_REASON,
+    ),
+    (
+        "deafrica-services.s3.af-south-1.amazonaws.com",
+        STORE_REASON,
+    ),
+    ("opentopography.s3.sdsc.edu", STORE_REASON),
+    ("esa-worldcover.s3.eu-central-1.amazonaws.com", STORE_REASON),
+    ("io-10m-annual-lulc.s3.amazonaws.com", STORE_REASON),
+    ("isdasoil.s3.amazonaws.com", STORE_REASON),
+    ("storage.googleapis.com", STORE_REASON),
+    ("s3.waw4-1.cloudferro.com", STORE_REASON),
+    ("cdn.proj.org", STORE_REASON),
+    ("dmsdata.cr.usgs.gov", STORE_REASON),
+    ("data.worldpop.org", GRID_REASON),
+    ("rest.emodnet-bathymetry.eu", GRID_REASON),
+    ("gis.ngdc.noaa.gov", GRID_REASON),
 ];
+
+/// Why no store of files was put under load.
+const STORE_REASON: &str = "a store that serves parts of files to many at once. A question \
+                            takes a few requests, and the shared default is enough for them.";
+
+/// Why no publisher of grids was put under load.
+const GRID_REASON: &str = "a publisher's own site, asked for a value with one or two requests. \
+                           One a second is enough, so nothing was tried above it.";
 
 /// Why no map service was put under load.
 const MAP_REASON: &str = "a layer is read whole with one request, or a few, and then kept. One \

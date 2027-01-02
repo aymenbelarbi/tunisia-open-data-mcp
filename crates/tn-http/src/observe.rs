@@ -34,6 +34,13 @@ pub trait TransportObserver: Send + Sync + fmt::Debug {
         let _ = host;
     }
 
+    /// `bytes` of a file on `host` were read in one request for a part of it. Told besides
+    /// [`Self::answered`], so that the cost of an answer read out of large files can be
+    /// counted.
+    fn part_read(&self, host: &str, bytes: u64) {
+        let _ = (host, bytes);
+    }
+
     /// A request to `host` that was sent failed for good: its retries ran out, or the
     /// failure was not one a retry could fix — a 4xx, a redirect the policy refused, a
     /// body over its cap. [`HttpError::is_portal_failure`] tells the ones that mean the
@@ -91,6 +98,12 @@ impl TransportObserver for Observers {
     fn answered(&self, host: &str) {
         for observer in &self.0 {
             observer.answered(host);
+        }
+    }
+
+    fn part_read(&self, host: &str, bytes: u64) {
+        for observer in &self.0 {
+            observer.part_read(host, bytes);
         }
     }
 

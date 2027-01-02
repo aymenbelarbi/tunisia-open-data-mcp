@@ -177,6 +177,12 @@ one, so the recorded tables are checked against sources that did not make them:
   over cuts of the real answers in `fixtures/geo/`: each record has its source, a layer that cannot be read is named, and
   the point asked about is in no request. The counts of usable positions are measured on the whole files
   ([the report](../07-reference/GEO-LAYER-QUALITY-2027-01-02.md)).
+- **Every value of a grid against another reader.** GDAL read 272 cells of the publishers' files at eight places, and the
+  program must find the same numbers in the same bytes: `crates/tn-geo-server/tests/grid_values.rs` replays the parts kept in
+  `fixtures/geo/grid-parts/`. The format itself is tested on small grids that a script wrote and GDAL read,
+  cut at every byte and changed at every byte (`crates/tn-geo-grid/tests/against_gdal.rs`).
+  [The report](../07-reference/GEO-GRID-CHECK-2027-01-02.md) has the numbers, and `scripts/check-grids.py` makes the
+  comparison again from the publishers.
 - **The terms of the data.** `tests/conformance/tests/data_notices.rs` fails when a table inside a program is missing
   from `DATA-NOTICES.txt`.
 

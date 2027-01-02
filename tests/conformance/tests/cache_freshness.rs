@@ -135,6 +135,14 @@ const CACHE_SITES: &[CacheSite] = &[
                              answer carries its own date",
     },
     CacheSite {
+        file: "crates/tn-geo-server/src/grids/store.rs",
+        caches: "the parts of a grid file that hold its head, its index and the block of a cell",
+        surfaces: "held.freshness.age()",
+        reaches_the_caller: "ResultEnvelope::for_portal on read_grid_values, stamped with the \
+                             time the oldest of the parts was fetched, and a stale caveat when \
+                             one is past its window",
+    },
+    CacheSite {
         file: "crates/tn-ins-client/src/server.rs",
         caches: "the cube catalogue, and each dimension's elements",
         surfaces: "cache_age(&",

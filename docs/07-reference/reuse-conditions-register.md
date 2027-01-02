@@ -19,16 +19,16 @@ code. Every entry is `unreviewed`; the review is item OA-07 of
 
 | Field | Meaning |
 |---|---|
-| `id` | Stable id. A source uses its portal id: `data-gov-tn`, `agridata`, `transport`, `openculture`, `ins`, `interieur`, `environnement`, `finances`, `energiemines`, `onagri`, `hdx`, `bct`, `marchespublics`, `eurostat`, `comtrade`, `watchwater`, `worldbank-boundaries`, `etap`, `commune-sousse`, `usgs-earthquakes`, `marine-regions`, `igrac`, `efsm20`, `effis`. A host entry is `host:<name>`. Ids are not renamed, because results refer to them. |
+| `id` | Stable id. A source uses its portal id: `data-gov-tn`, `agridata`, `transport`, `openculture`, `ins`, `interieur`, `environnement`, `finances`, `energiemines`, `onagri`, `hdx`, `bct`, `marchespublics`, `eurostat`, `comtrade`, `watchwater`, `worldbank-boundaries`, `etap`, `commune-sousse`, `usgs-earthquakes`, `marine-regions`, `igrac`, `efsm20`, `effis`, `copernicus-dem`, `srtm`, `aw3d30`, `egm2008`, `emodnet-bathymetry`, `esa-worldcover`, `io-land-cover`, `global-forest-change`, `digital-earth-africa`, `global-surface-water`, `chirps`, `fao-wapor`, `ras-jebel-aquifer`, `worldpop`, `isdasoil`, `emag2`. A host entry is `host:<name>`. Ids are not renamed, because results refer to them. |
 | `kind` | `source`, `resource_host` (contacted only to download a resource) or `other_allowlisted_host`. |
 | `name`, `publisher` | A human name, and the publisher as the source names it (`null` where not established). |
-| `publisher_kind` | For a source: `public_body`, `international_body`, `civil_society` or `citizen_reports` ([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). Every result carries it. |
+| `publisher_kind` | For a source: `public_body`, `international_body`, `research`, `company`, `civil_society` or `citizen_reports`, as explained in point 2 of [ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md). Every result carries it. |
 | `hosts` | The hosts the entry covers. |
 | `source` | For a host entry, the source whose data it carries, where known. |
 | `licence_id`, `licence_title`, `licence_url` | As the source publishes them, or `null`. |
 | `licence_scope` | `source` when the licence fields describe everything the source serves (results then carry them), `per_record` when each record states its own (the fields are one sampled record and results read the licence from the record), `none` otherwise. |
 | `terms_page_url`, `stated_terms`, `stated_restrictions` | The publisher's text, verbatim where short; `not established` where no statement was read. The project's own attribution wording is not written here. |
-| `observed_in`, `observed_on` | Where the statement was read (a recorded fixture or a document; for a host entry that has no statement, the allowlist that names it) and the date, where known. No entry was read from a live portal. |
+| `observed_in`, `observed_on` | Where the statement was read (a recorded fixture or a document; for a host entry that has no statement, the allowlist that names it) and the date, where known. The entries of the first sources rest on recorded answers; those of publishers of files and maps name the page and the day it was read. |
 | `notes` | Free text. Never a legal conclusion. |
 | `review_status` | `unreviewed`, `cleared` or `blocked`. Only `unreviewed` is used. |
 | `reviewer_role`, `reviewed_on` | Required when the status is `cleared` or `blocked`. |
@@ -43,6 +43,7 @@ code. Every entry is `unreviewed`; the review is item OA-07 of
   entry.
 - An entry names a source that is not served, as its id or in `source`.
 - An id appears twice, or a `kind` is not one of the three.
+- A source has no `publisher_kind`, or one that is not in the list above.
 - An entry covers no host, has no ISO date in `updated_on`, or has empty `stated_terms` or
   `observed_in`.
 - An entry is `cleared` or `blocked` without a reviewer role and date.

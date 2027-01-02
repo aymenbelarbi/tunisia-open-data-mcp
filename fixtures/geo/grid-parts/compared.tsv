@@ -1,0 +1,274 @@
+# compared on 2027-01-02 with rasterio 1.5.2, GDAL 3.12.2
+layer	measure	period	place	ours	theirs	same	address
+elevation	height		Tunis	6.160082	6.160082	yes	https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N36_00_E010_00_DEM/Copernicus_DSM_COG_10_N36_00_E010_00_DEM.tif
+elevation	height		Ras Jebel	60.26281	60.26281	yes	https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E010_00_DEM/Copernicus_DSM_COG_10_N37_00_E010_00_DEM.tif
+elevation	height		Kairouan	65.5644	65.5644	yes	https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E010_00_DEM/Copernicus_DSM_COG_10_N35_00_E010_00_DEM.tif
+elevation	height		Gafsa	293.8631	293.8631	yes	https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N34_00_E008_00_DEM/Copernicus_DSM_COG_10_N34_00_E008_00_DEM.tif
+elevation	height		Gabes	10.37258	10.37258	yes	https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N33_00_E010_00_DEM/Copernicus_DSM_COG_10_N33_00_E010_00_DEM.tif
+elevation	height		Sahara	264.5555	264.5555	yes	https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N31_00_E009_00_DEM/Copernicus_DSM_COG_10_N31_00_E009_00_DEM.tif
+elevation	height		Ichkeul	0	0	yes	https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E009_00_DEM/Copernicus_DSM_COG_10_N37_00_E009_00_DEM.tif
+elevation	height		Kroumirie	924.5829	924.5829	yes	https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N36_00_E008_00_DEM/Copernicus_DSM_COG_10_N36_00_E008_00_DEM.tif
+elevation-srtm	height		Tunis	7	7	yes	https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif
+elevation-srtm	height		Ras Jebel	59	59	yes	https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif
+elevation-srtm	height		Kairouan	67	67	yes	https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif
+elevation-srtm	height		Gafsa	295	295	yes	https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif
+elevation-srtm	height		Gabes	10	10	yes	https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif
+elevation-srtm	height		Sahara	268	268	yes	https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif
+elevation-srtm	height		Ichkeul	-6	-6	yes	https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif
+elevation-srtm	height		Kroumirie	922	922	yes	https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif
+elevation-aw3d30	height		Tunis	8	8	yes	https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N036E010_DSM.tif
+elevation-aw3d30	height		Ras Jebel	62	62	yes	https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N037E010_DSM.tif
+elevation-aw3d30	height		Kairouan	68	68	yes	https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N035E010_DSM.tif
+elevation-aw3d30	height		Gafsa	303	303	yes	https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N034E008_DSM.tif
+elevation-aw3d30	height		Gabes	13	13	yes	https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N033E010_DSM.tif
+elevation-aw3d30	height		Sahara	265	265	yes	https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N031E009_DSM.tif
+elevation-aw3d30	height		Ichkeul	-6	-6	yes	https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N037E009_DSM.tif
+elevation-aw3d30	height		Kroumirie	928	928	yes	https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N036E008_DSM.tif
+geoid-height	geoid_height		Tunis	42.16103	42.16103	yes	https://cdn.proj.org/us_nga_egm08_25.tif
+geoid-height	geoid_height		Ras Jebel	42.82861	42.82861	yes	https://cdn.proj.org/us_nga_egm08_25.tif
+geoid-height	geoid_height		Kairouan	38.39865	38.39865	yes	https://cdn.proj.org/us_nga_egm08_25.tif
+geoid-height	geoid_height		Gafsa	33.74763	33.74763	yes	https://cdn.proj.org/us_nga_egm08_25.tif
+geoid-height	geoid_height		Gabes	33.52371	33.52371	yes	https://cdn.proj.org/us_nga_egm08_25.tif
+geoid-height	geoid_height		Sahara	30.05001	30.05001	yes	https://cdn.proj.org/us_nga_egm08_25.tif
+geoid-height	geoid_height		Ichkeul	42.94846	42.94846	yes	https://cdn.proj.org/us_nga_egm08_25.tif
+geoid-height	geoid_height		Kroumirie	43.39494	43.39494	yes	https://cdn.proj.org/us_nga_egm08_25.tif
+sea-depth	height		Tunis	7.013143	7.013143	yes	https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(10.181%2036.806)
+sea-depth	height		Ras Jebel	58.21074	58.21074	yes	https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(10.120%2037.215)
+sea-depth	height		Kairouan	67.2686	67.2686	yes	https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(10.096%2035.678)
+sea-depth	height		Gafsa	294.4037	294.4037	yes	https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(8.784%2034.425)
+sea-depth	height		Gabes	9.821958	9.821958	yes	https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(10.098%2033.881)
+sea-depth	height		Sahara	262.8525	262.8525	yes	https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(9.500%2031.500)
+sea-depth	height		Ichkeul	-6	-6	yes	https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(9.670%2037.165)
+sea-depth	height		Kroumirie	926.9416	926.9416	yes	https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(8.779%2036.723)
+land-cover-2021	land_cover		Tunis	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E009_Map.tif
+land-cover-2021	land_cover		Ras Jebel	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E009_Map.tif
+land-cover-2021	land_cover		Kairouan	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E009_Map.tif
+land-cover-2021	land_cover		Gafsa	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E006_Map.tif
+land-cover-2021	land_cover		Gabes	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E009_Map.tif
+land-cover-2021	land_cover		Sahara	60	60	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N30E009_Map.tif
+land-cover-2021	land_cover		Ichkeul	80	80	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E009_Map.tif
+land-cover-2021	land_cover		Kroumirie	10	10	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E006_Map.tif
+land-cover-2020	land_cover		Tunis	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N36E009_Map.tif
+land-cover-2020	land_cover		Ras Jebel	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N36E009_Map.tif
+land-cover-2020	land_cover		Kairouan	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N33E009_Map.tif
+land-cover-2020	land_cover		Gafsa	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N33E006_Map.tif
+land-cover-2020	land_cover		Gabes	50	50	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N33E009_Map.tif
+land-cover-2020	land_cover		Sahara	60	60	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N30E009_Map.tif
+land-cover-2020	land_cover		Ichkeul	80	80	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N36E009_Map.tif
+land-cover-2020	land_cover		Kroumirie	10	10	yes	https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N36E006_Map.tif
+land-cover-yearly	land_cover	2025	Tunis	7	7	yes	https://io-10m-annual-lulc.s3.amazonaws.com/32S_2025.tif
+land-cover-yearly	land_cover	2025	Ras Jebel	7	7	yes	https://io-10m-annual-lulc.s3.amazonaws.com/32S_2025.tif
+land-cover-yearly	land_cover	2025	Kairouan	7	7	yes	https://io-10m-annual-lulc.s3.amazonaws.com/32S_2025.tif
+land-cover-yearly	land_cover	2025	Gafsa	7	7	yes	https://io-10m-annual-lulc.s3.amazonaws.com/32S_2025.tif
+land-cover-yearly	land_cover	2025	Gabes	7	7	yes	https://io-10m-annual-lulc.s3.amazonaws.com/32S_2025.tif
+land-cover-yearly	land_cover	2025	Sahara	8	8	yes	https://io-10m-annual-lulc.s3.amazonaws.com/32R_2025.tif
+land-cover-yearly	land_cover	2025	Ichkeul	1	1	yes	https://io-10m-annual-lulc.s3.amazonaws.com/32S_2025.tif
+land-cover-yearly	land_cover	2025	Kroumirie	2	2	yes	https://io-10m-annual-lulc.s3.amazonaws.com/32S_2025.tif
+tree-cover	tree_cover_2000		Tunis	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_40N_010E.tif
+tree-cover	loss_year		Tunis	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_40N_010E.tif
+tree-cover	tree_cover_2000		Ras Jebel	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_40N_010E.tif
+tree-cover	loss_year		Ras Jebel	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_40N_010E.tif
+tree-cover	tree_cover_2000		Kairouan	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_40N_010E.tif
+tree-cover	loss_year		Kairouan	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_40N_010E.tif
+tree-cover	tree_cover_2000		Gafsa	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_40N_000E.tif
+tree-cover	loss_year		Gafsa	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_40N_000E.tif
+tree-cover	tree_cover_2000		Gabes	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_40N_010E.tif
+tree-cover	loss_year		Gabes	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_40N_010E.tif
+tree-cover	tree_cover_2000		Sahara	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_40N_000E.tif
+tree-cover	loss_year		Sahara	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_40N_000E.tif
+tree-cover	tree_cover_2000		Ichkeul	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_40N_000E.tif
+tree-cover	loss_year		Ichkeul	0	0	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_40N_000E.tif
+tree-cover	tree_cover_2000		Kroumirie	95	95	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_40N_000E.tif
+tree-cover	loss_year		Kroumirie	17	17	yes	https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_40N_000E.tif
+vegetation	ndvi	2026-11	Tunis	0.09108616	0.09108616	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y122/2026-11--P1M/ndvi_anomaly_x191y122_2026-11--P1M_ndvi_mean.tif
+vegetation	ndvi_anomaly	2026-11	Tunis	1.121322	1.121322	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y122/2026-11--P1M/ndvi_anomaly_x191y122_2026-11--P1M_ndvi_std_anomaly.tif
+vegetation	clear_views	2026-11	Tunis	12	12	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y122/2026-11--P1M/ndvi_anomaly_x191y122_2026-11--P1M_clear_count.tif
+vegetation	ndvi	2026-11	Ras Jebel	0.1156586	0.1156586	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y123/2026-11--P1M/ndvi_anomaly_x191y123_2026-11--P1M_ndvi_mean.tif
+vegetation	ndvi_anomaly	2026-11	Ras Jebel	-0.3101709	-0.3101709	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y123/2026-11--P1M/ndvi_anomaly_x191y123_2026-11--P1M_ndvi_std_anomaly.tif
+vegetation	clear_views	2026-11	Ras Jebel	7	7	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y123/2026-11--P1M/ndvi_anomaly_x191y123_2026-11--P1M_clear_count.tif
+vegetation	ndvi	2026-11	Kairouan	0.03460759	0.03460759	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y121/2026-11--P1M/ndvi_anomaly_x191y121_2026-11--P1M_ndvi_mean.tif
+vegetation	ndvi_anomaly	2026-11	Kairouan	-2.532232	-2.532232	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y121/2026-11--P1M/ndvi_anomaly_x191y121_2026-11--P1M_ndvi_std_anomaly.tif
+vegetation	clear_views	2026-11	Kairouan	8	8	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y121/2026-11--P1M/ndvi_anomaly_x191y121_2026-11--P1M_clear_count.tif
+vegetation	ndvi	2026-11	Gafsa	0.05950486	0.05950486	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x189/y120/2026-11--P1M/ndvi_anomaly_x189y120_2026-11--P1M_ndvi_mean.tif
+vegetation	ndvi_anomaly	2026-11	Gafsa	-1.257621	-1.257621	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x189/y120/2026-11--P1M/ndvi_anomaly_x189y120_2026-11--P1M_ndvi_std_anomaly.tif
+vegetation	clear_views	2026-11	Gafsa	11	11	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x189/y120/2026-11--P1M/ndvi_anomaly_x189y120_2026-11--P1M_clear_count.tif
+vegetation	ndvi	2026-11	Gabes	0.05114223	0.05114223	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y119/2026-11--P1M/ndvi_anomaly_x191y119_2026-11--P1M_ndvi_mean.tif
+vegetation	ndvi_anomaly	2026-11	Gabes	-3.015767	-3.015767	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y119/2026-11--P1M/ndvi_anomaly_x191y119_2026-11--P1M_ndvi_std_anomaly.tif
+vegetation	clear_views	2026-11	Gabes	6	6	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x191/y119/2026-11--P1M/ndvi_anomaly_x191y119_2026-11--P1M_clear_count.tif
+vegetation	ndvi	2026-11	Sahara	0.07607502	0.07607502	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x190/y116/2026-11--P1M/ndvi_anomaly_x190y116_2026-11--P1M_ndvi_mean.tif
+vegetation	ndvi_anomaly	2026-11	Sahara	-1.520834	-1.520834	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x190/y116/2026-11--P1M/ndvi_anomaly_x190y116_2026-11--P1M_ndvi_std_anomaly.tif
+vegetation	clear_views	2026-11	Sahara	11	11	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x190/y116/2026-11--P1M/ndvi_anomaly_x190y116_2026-11--P1M_clear_count.tif
+vegetation	ndvi	2026-11	Ichkeul	no_data	no_data	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x190/y123/2026-11--P1M/ndvi_anomaly_x190y123_2026-11--P1M_ndvi_mean.tif
+vegetation	ndvi_anomaly	2026-11	Ichkeul	no_data	no_data	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x190/y123/2026-11--P1M/ndvi_anomaly_x190y123_2026-11--P1M_ndvi_std_anomaly.tif
+vegetation	clear_views	2026-11	Ichkeul	0	0	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x190/y123/2026-11--P1M/ndvi_anomaly_x190y123_2026-11--P1M_clear_count.tif
+vegetation	ndvi	2026-11	Kroumirie	0.860916	0.860916	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x189/y122/2026-11--P1M/ndvi_anomaly_x189y122_2026-11--P1M_ndvi_mean.tif
+vegetation	ndvi_anomaly	2026-11	Kroumirie	0.4190459	0.4190459	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x189/y122/2026-11--P1M/ndvi_anomaly_x189y122_2026-11--P1M_ndvi_std_anomaly.tif
+vegetation	clear_views	2026-11	Kroumirie	7	7	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x189/y122/2026-11--P1M/ndvi_anomaly_x189y122_2026-11--P1M_clear_count.tif
+surface-water	occurrence		Tunis	0	0	yes	https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_10E_40N_v1_5_2024.tif
+surface-water	occurrence		Ras Jebel	0	0	yes	https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_10E_40N_v1_5_2024.tif
+surface-water	occurrence		Kairouan	0	0	yes	https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_10E_40N_v1_5_2024.tif
+surface-water	occurrence		Gafsa	0	0	yes	https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_0E_40N_v1_5_2024.tif
+surface-water	occurrence		Gabes	0	0	yes	https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_10E_40N_v1_5_2024.tif
+surface-water	occurrence		Sahara	0	0	yes	https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_0E_40N_v1_5_2024.tif
+surface-water	occurrence		Ichkeul	98	98	yes	https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_0E_40N_v1_5_2024.tif
+surface-water	occurrence		Kroumirie	0	0	yes	https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_0E_40N_v1_5_2024.tif
+surface-water-yearly	frequency	2025	Tunis	0	0	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x191/y122/2025--P1Y/wofs_ls_summary_annual_x191y122_2025--P1Y_frequency.tif
+surface-water-yearly	clear_views	2025	Tunis	17	17	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x191/y122/2025--P1Y/wofs_ls_summary_annual_x191y122_2025--P1Y_count_clear.tif
+surface-water-yearly	frequency	2025	Ras Jebel	0	0	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x191/y123/2025--P1Y/wofs_ls_summary_annual_x191y123_2025--P1Y_frequency.tif
+surface-water-yearly	clear_views	2025	Ras Jebel	50	50	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x191/y123/2025--P1Y/wofs_ls_summary_annual_x191y123_2025--P1Y_count_clear.tif
+surface-water-yearly	frequency	2025	Kairouan	0	0	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x191/y121/2025--P1Y/wofs_ls_summary_annual_x191y121_2025--P1Y_frequency.tif
+surface-water-yearly	clear_views	2025	Kairouan	27	27	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x191/y121/2025--P1Y/wofs_ls_summary_annual_x191y121_2025--P1Y_count_clear.tif
+surface-water-yearly	frequency	2025	Gafsa	0	0	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x189/y120/2025--P1Y/wofs_ls_summary_annual_x189y120_2025--P1Y_frequency.tif
+surface-water-yearly	clear_views	2025	Gafsa	33	33	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x189/y120/2025--P1Y/wofs_ls_summary_annual_x189y120_2025--P1Y_count_clear.tif
+surface-water-yearly	frequency	2025	Gabes	0	0	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x191/y119/2025--P1Y/wofs_ls_summary_annual_x191y119_2025--P1Y_frequency.tif
+surface-water-yearly	clear_views	2025	Gabes	24	24	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x191/y119/2025--P1Y/wofs_ls_summary_annual_x191y119_2025--P1Y_count_clear.tif
+surface-water-yearly	frequency	2025	Sahara	0	0	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x190/y116/2025--P1Y/wofs_ls_summary_annual_x190y116_2025--P1Y_frequency.tif
+surface-water-yearly	clear_views	2025	Sahara	37	37	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x190/y116/2025--P1Y/wofs_ls_summary_annual_x190y116_2025--P1Y_count_clear.tif
+surface-water-yearly	frequency	2025	Ichkeul	1	1	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x190/y123/2025--P1Y/wofs_ls_summary_annual_x190y123_2025--P1Y_frequency.tif
+surface-water-yearly	clear_views	2025	Ichkeul	37	37	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x190/y123/2025--P1Y/wofs_ls_summary_annual_x190y123_2025--P1Y_count_clear.tif
+surface-water-yearly	frequency	2025	Kroumirie	no_data	no_data	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x189/y122/2025--P1Y/wofs_ls_summary_annual_x189y122_2025--P1Y_frequency.tif
+surface-water-yearly	clear_views	2025	Kroumirie	0	0	yes	https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x189/y122/2025--P1Y/wofs_ls_summary_annual_x189y122_2025--P1Y_count_clear.tif
+rainfall	rain	2026-11	Tunis	2.154135	2.154135	yes	https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif
+rainfall	rain	2026-11	Ras Jebel	22.67511	22.67511	yes	https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif
+rainfall	rain	2026-11	Kairouan	0	0	yes	https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif
+rainfall	rain	2026-11	Gafsa	0.09573314	0.09573314	yes	https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif
+rainfall	rain	2026-11	Gabes	8.345449	8.345449	yes	https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif
+rainfall	rain	2026-11	Sahara	1.714322	1.714322	yes	https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif
+rainfall	rain	2026-11	Ichkeul	23.74833	23.74833	yes	https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif
+rainfall	rain	2026-11	Kroumirie	47.46222	47.46222	yes	https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif
+evapotranspiration	evapotranspiration	2026-11	Tunis	10	10	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif
+evapotranspiration	evapotranspiration	2026-11	Ras Jebel	10	10	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif
+evapotranspiration	evapotranspiration	2026-11	Kairouan	10	10	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif
+evapotranspiration	evapotranspiration	2026-11	Gafsa	10	10	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif
+evapotranspiration	evapotranspiration	2026-11	Gabes	11	11	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif
+evapotranspiration	evapotranspiration	2026-11	Sahara	0	0	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif
+evapotranspiration	evapotranspiration	2026-11	Ichkeul	85	85	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif
+evapotranspiration	evapotranspiration	2026-11	Kroumirie	68	68	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.2026-11.tif
+crop-year	dry_matter	2025	Tunis	42	42	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.2025.tif
+crop-year	evapotranspiration	2025	Tunis	164.3	164.3	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.2025.tif
+crop-year	dry_matter	2025	Ras Jebel	59	59	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.2025.tif
+crop-year	evapotranspiration	2025	Ras Jebel	100.3	100.3	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.2025.tif
+crop-year	dry_matter	2025	Kairouan	0	0	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.2025.tif
+crop-year	evapotranspiration	2025	Kairouan	190.4	190.4	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.2025.tif
+crop-year	dry_matter	2025	Gafsa	60	60	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.2025.tif
+crop-year	evapotranspiration	2025	Gafsa	164.6	164.6	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.2025.tif
+crop-year	dry_matter	2025	Gabes	18	18	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.2025.tif
+crop-year	evapotranspiration	2025	Gabes	110.4	110.4	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.2025.tif
+crop-year	dry_matter	2025	Sahara	9	9	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.2025.tif
+crop-year	evapotranspiration	2025	Sahara	8.2	8.2	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.2025.tif
+crop-year	dry_matter	2025	Ichkeul	0	0	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.2025.tif
+crop-year	evapotranspiration	2025	Ichkeul	1619.3	1619.3	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.2025.tif
+crop-year	dry_matter	2025	Kroumirie	35466	35466	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.2025.tif
+crop-year	evapotranspiration	2025	Kroumirie	1069.8	1069.8	yes	https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.2025.tif
+aquifer-ras-jebel	slope		Tunis	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif
+aquifer-ras-jebel	water_depth		Tunis	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif
+aquifer-ras-jebel	recharge		Tunis	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif
+aquifer-ras-jebel	vertical_vulnerability		Tunis	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif
+aquifer-ras-jebel	horizontal_vulnerability		Tunis	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif
+aquifer-ras-jebel	overall_vulnerability		Tunis	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif
+aquifer-ras-jebel	slope		Ras Jebel	90	90	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif
+aquifer-ras-jebel	water_depth		Ras Jebel	50	50	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif
+aquifer-ras-jebel	recharge		Ras Jebel	60	60	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif
+aquifer-ras-jebel	vertical_vulnerability		Ras Jebel	62.51	62.51	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif
+aquifer-ras-jebel	horizontal_vulnerability		Ras Jebel	2	2	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif
+aquifer-ras-jebel	overall_vulnerability		Ras Jebel	4	4	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif
+aquifer-ras-jebel	slope		Kairouan	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif
+aquifer-ras-jebel	water_depth		Kairouan	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif
+aquifer-ras-jebel	recharge		Kairouan	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif
+aquifer-ras-jebel	vertical_vulnerability		Kairouan	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif
+aquifer-ras-jebel	horizontal_vulnerability		Kairouan	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif
+aquifer-ras-jebel	overall_vulnerability		Kairouan	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif
+aquifer-ras-jebel	slope		Gafsa	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif
+aquifer-ras-jebel	water_depth		Gafsa	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif
+aquifer-ras-jebel	recharge		Gafsa	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif
+aquifer-ras-jebel	vertical_vulnerability		Gafsa	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif
+aquifer-ras-jebel	horizontal_vulnerability		Gafsa	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif
+aquifer-ras-jebel	overall_vulnerability		Gafsa	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif
+aquifer-ras-jebel	slope		Gabes	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif
+aquifer-ras-jebel	water_depth		Gabes	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif
+aquifer-ras-jebel	recharge		Gabes	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif
+aquifer-ras-jebel	vertical_vulnerability		Gabes	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif
+aquifer-ras-jebel	horizontal_vulnerability		Gabes	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif
+aquifer-ras-jebel	overall_vulnerability		Gabes	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif
+aquifer-ras-jebel	slope		Sahara	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif
+aquifer-ras-jebel	water_depth		Sahara	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif
+aquifer-ras-jebel	recharge		Sahara	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif
+aquifer-ras-jebel	vertical_vulnerability		Sahara	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif
+aquifer-ras-jebel	horizontal_vulnerability		Sahara	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif
+aquifer-ras-jebel	overall_vulnerability		Sahara	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif
+aquifer-ras-jebel	slope		Ichkeul	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif
+aquifer-ras-jebel	water_depth		Ichkeul	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif
+aquifer-ras-jebel	recharge		Ichkeul	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif
+aquifer-ras-jebel	vertical_vulnerability		Ichkeul	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif
+aquifer-ras-jebel	horizontal_vulnerability		Ichkeul	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif
+aquifer-ras-jebel	overall_vulnerability		Ichkeul	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif
+aquifer-ras-jebel	slope		Kroumirie	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif
+aquifer-ras-jebel	water_depth		Kroumirie	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif
+aquifer-ras-jebel	recharge		Kroumirie	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif
+aquifer-ras-jebel	vertical_vulnerability		Kroumirie	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif
+aquifer-ras-jebel	horizontal_vulnerability		Kroumirie	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif
+aquifer-ras-jebel	overall_vulnerability		Kroumirie	outside	outside	yes	https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif
+population-2021	people		Tunis	60.92963	60.92963	yes	https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif
+population-2021	people		Ras Jebel	72.50303	72.50303	yes	https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif
+population-2021	people		Kairouan	31.30011	31.30011	yes	https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif
+population-2021	people		Gafsa	18.05638	18.05638	yes	https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif
+population-2021	people		Gabes	116.2202	116.2202	yes	https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif
+population-2021	people		Sahara	no_data	no_data	yes	https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif
+population-2021	people		Ichkeul	no_data	no_data	yes	https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif
+population-2021	people		Kroumirie	0.390734	0.390734	yes	https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif
+soil	clay_0_20_cm		Tunis	26	26	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	clay_20_50_cm		Tunis	29	29	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	sand_0_20_cm		Tunis	51	51	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	sand_20_50_cm		Tunis	50	50	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	ph_0_20_cm		Tunis	6.6	6.6	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	ph_20_50_cm		Tunis	6.7	6.7	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	clay_0_20_cm		Ras Jebel	23	23	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	clay_20_50_cm		Ras Jebel	27	27	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	sand_0_20_cm		Ras Jebel	56	56	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	sand_20_50_cm		Ras Jebel	55	55	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	ph_0_20_cm		Ras Jebel	6.4	6.4	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	ph_20_50_cm		Ras Jebel	6.4	6.4	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	clay_0_20_cm		Kairouan	18	18	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	clay_20_50_cm		Kairouan	20	20	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	sand_0_20_cm		Kairouan	57	57	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	sand_20_50_cm		Kairouan	55	55	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	ph_0_20_cm		Kairouan	6.8	6.8	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	ph_20_50_cm		Kairouan	6.8	6.8	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	clay_0_20_cm		Gafsa	18	18	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	clay_20_50_cm		Gafsa	18	18	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	sand_0_20_cm		Gafsa	62	62	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	sand_20_50_cm		Gafsa	62	62	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	ph_0_20_cm		Gafsa	7.1	7.1	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	ph_20_50_cm		Gafsa	7.2	7.2	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	clay_0_20_cm		Gabes	18	18	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	clay_20_50_cm		Gabes	21	21	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	sand_0_20_cm		Gabes	67	67	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	sand_20_50_cm		Gabes	69	69	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	ph_0_20_cm		Gabes	7	7	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	ph_20_50_cm		Gabes	7	7	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	clay_0_20_cm		Sahara	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	clay_20_50_cm		Sahara	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	sand_0_20_cm		Sahara	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	sand_20_50_cm		Sahara	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	ph_0_20_cm		Sahara	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	ph_20_50_cm		Sahara	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	clay_0_20_cm		Ichkeul	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	clay_20_50_cm		Ichkeul	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	sand_0_20_cm		Ichkeul	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	sand_20_50_cm		Ichkeul	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	ph_0_20_cm		Ichkeul	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	ph_20_50_cm		Ichkeul	no_data	no_data	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	clay_0_20_cm		Kroumirie	28	28	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	clay_20_50_cm		Kroumirie	31	31	yes	https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif
+soil	sand_0_20_cm		Kroumirie	50	50	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	sand_20_50_cm		Kroumirie	47	47	yes	https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif
+soil	ph_0_20_cm		Kroumirie	5.7	5.7	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+soil	ph_20_50_cm		Kroumirie	5.7	5.7	yes	https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif
+magnetic-anomaly	anomaly		Tunis	-30.48257	-30.48257	yes	https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=10.18,36.81&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json
+magnetic-anomaly	anomaly		Ras Jebel	-28.62435	-28.62435	yes	https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=10.12,37.22&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json
+magnetic-anomaly	anomaly		Kairouan	no_data	no_data	yes	https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=10.10,35.68&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json
+magnetic-anomaly	anomaly		Gafsa	-25.82404	-25.82404	yes	https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=8.78,34.42&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json
+magnetic-anomaly	anomaly		Gabes	-12.1686	-12.1686	yes	https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=10.10,33.88&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json
+magnetic-anomaly	anomaly		Sahara	37.81993	37.81993	yes	https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=9.50,31.50&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json
+magnetic-anomaly	anomaly		Ichkeul	-31.18214	-31.18214	yes	https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=9.67,37.16&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json
+magnetic-anomaly	anomaly		Kroumirie	17.88956	17.88956	yes	https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry=8.78,36.72&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json

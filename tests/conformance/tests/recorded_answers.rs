@@ -21,6 +21,7 @@
 //! | Interior ministry | `search_interior_datasets` | `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` |
 //! | Geography | `find_administrative_areas`, `find_containing_areas`, `list_geographic_layers` | the tables in `crates/tn-geo/data/`, which the program carries |
 //! | Places and zones | `find_geographic_features` | `fixtures/geo/sousse-schools-1.json`, and the dated copy of the schools that the program carries |
+//! | Grids | `read_grid_values` | `fixtures/geo/grid-parts` |
 //!
 //! # What is scrubbed
 //!
@@ -42,6 +43,10 @@
 )]
 
 mod common;
+#[path = "../../../crates/tn-geo-server/tests/grid_publishers/mod.rs"]
+mod grid_publishers;
+#[path = "../../../crates/tn-geo-server/tests/map_services/mod.rs"]
+mod map_services;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -402,6 +407,23 @@ async fn the_recorded_geography_answers_are_pinned() {
         let answer = record(server, "no portal", tool, arguments).await;
         matches_golden(&format!("geo-{tool}"), &answer);
     }
+}
+
+/// A grid at a point, in two months of which the second is not published yet. The clock stands at
+/// the day of the recording.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_answer_about_rain_is_pinned() {
+    let publishers = grid_publishers::GridPublishers::start();
+    let (server, _) = publishers.server();
+    let arguments = json!({
+        "layer": "rainfall",
+        "latitude": 35.678,
+        "longitude": 10.096,
+        "from": "2026-11",
+        "to": "2026-12"
+    });
+    let answer = record(server, "no portal", "read_grid_values", arguments).await;
+    matches_golden("geo-read_grid_values", &answer);
 }
 
 /// Two layers of one category: the city's map answers and the ministry's file does not, so the

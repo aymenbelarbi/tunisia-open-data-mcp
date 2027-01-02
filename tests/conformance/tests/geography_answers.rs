@@ -263,6 +263,55 @@ async fn the_tool_reference_lists_every_category_as_the_program_does() {
     );
 }
 
+/// The grids in the tool reference are those the program lists, with the same numbers, units, size
+/// of cell and publisher. When this fails it prints the table as it should be.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_tool_reference_lists_every_grid_as_the_program_does() {
+    let client = common::connect(GeoMcpServer::new(), ProtocolVersion::V_2025_06_18).await;
+    let arguments = json!({ "kind": "grids" });
+    let (_, answer, _) = ask(&client, "list_geographic_layers", arguments).await;
+    let data = &answer["data"];
+    let publisher = |id: &Value| {
+        data["sources"]
+            .as_array()
+            .expect("sources")
+            .iter()
+            .find(|source| &source["id"] == id)
+            .and_then(|source| source["publisher"].as_str())
+            .expect("a publisher")
+    };
+    let table: String = data["layers"]
+        .as_array()
+        .expect("layers")
+        .iter()
+        .map(|layer| {
+            let grid = &layer["grid"];
+            let measures: Vec<&str> = grid["measures"]
+                .as_array()
+                .expect("measures")
+                .iter()
+                .map(|measure| measure.as_str().expect("a text"))
+                .collect();
+            format!(
+                "| `{}` | {} | {} | {} | {} |\n",
+                layer["layer"].as_str().expect("an id"),
+                measures.join(", "),
+                grid["cell_metres"],
+                grid["data"].as_str().expect("a text"),
+                publisher(&layer["source_id"])
+            )
+        })
+        .collect();
+    let page = std::fs::read_to_string(
+        tn_conformance::root().join("docs/04-ops-reference/TOOL-REFERENCE.md"),
+    )
+    .expect("the tool reference");
+    assert!(
+        page.contains(&format!("|---|---|---:|---|---|\n{table}\n")),
+        "the table under \"The grids\" should be:\n{table}"
+    );
+}
+
 /// What a code, a name in each language and a shared name return.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_code_and_a_name_find_their_unit_and_a_shared_name_finds_all() {
