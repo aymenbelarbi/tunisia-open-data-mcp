@@ -205,3 +205,55 @@ fn spellings_a_caller_may_use() {
         assert_eq!(resolve(nothing, None, None), None, "{nothing:?}");
     }
 }
+
+/// Every spelling of the boundary layer finds its delegation, inside the governorate and, unless
+/// another unit is published under that name, in the whole country.
+#[test]
+fn every_spelling_of_the_boundary_layer_finds_its_delegation() {
+    let table = include_str!("../data/boundary-names.tsv");
+    let rows: Vec<(&str, &str)> = table
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| {
+            let mut cells = line.split('\t').skip(1);
+            Some((cells.next()?, cells.next()?))
+        })
+        .collect();
+    assert_eq!(rows.len(), 279);
+    let mut by_alias = 0;
+    for (name, code) in rows {
+        let unit = division(code).expect("a census code");
+        let found = resolve(name, unit.parent(), Some(Level::Delegation)).expect(name);
+        assert_eq!(found.divisions, [unit], "{name}");
+        by_alias += usize::from(found.kind == Kind::Alias);
+    }
+    assert_eq!(by_alias, 16, "spellings that differ from the census");
+    for (name, code) in [("R’gim Maàtoug", "6357"), ("Hammet Jrid", "6256")] {
+        let found = resolve(name, None, None).expect(name);
+        assert_eq!(found.divisions.first().map(|d| d.code), Some(code));
+    }
+}
+
+/// The ministry of education writes many delegations as people do, and not as the census does:
+/// `El Jem` and not `El djem`.
+#[test]
+fn the_ministry_of_education_s_spellings_find_their_delegation() {
+    for (within, spelling, code) in [
+        ("11", "TUNIS EL MADINA", "1152"),
+        ("11", "تونس باب بحر", "1153"),
+        ("22", "JENDOUBA SUD", "2251"),
+        ("22", "JENDOUBA NORD", "2252"),
+        ("23", "القلعة الخصبة", "2357"),
+        ("41", "ALA", "4157"),
+        ("41", "سيدي عمر بوحجلة", "4161"),
+        ("42", "MAJEL BEN ABBES", "4263"),
+        ("33", "El Jem", "3357"),
+        ("17", "Ras Jebel", "1764"),
+        ("15", "قليبية", "1557"),
+        ("52", "Houmt Souk", "5256"),
+    ] {
+        let found = resolve(spelling, Some(within), Some(Level::Delegation)).expect(spelling);
+        let codes: Vec<&str> = found.divisions.iter().map(|d| d.code).collect();
+        assert_eq!(codes, [code], "{spelling}");
+    }
+}

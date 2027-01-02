@@ -19,11 +19,11 @@
 //! put to, is the kind of duplication that produces a confusing message on the
 //! day something else is already broken.
 //!
-//! # And now the five servers' surfaces
+//! # And now the six servers' surfaces
 //!
 //! Splitting `protocol.rs` — 994 lines, with a seam its own banner had already
 //! marked — left `surfaces()` needed on both sides of the cut. It builds all
-//! five servers in-process with nothing to connect to, which is a supported
+//! six servers in-process with nothing to connect to, which is a supported
 //! state rather than a compromise: `PortalRegistry::connect(&[])` must serve
 //! when every portal is down, so the tool surface, schemas and identity are all
 //! reachable without a single request. A conformance suite that needed live
@@ -172,8 +172,8 @@ pub const SINGLE_PORTAL_BINARIES: [&str; 4] = [
     "tn-openculture-mcp",
 ];
 
-/// The golden tool-schema files of the five recommended servers, which the documents describe
-/// tool by tool. All nine binaries are pinned in `golden/tool-schemas/` (#201); the four
+/// The golden tool-schema files of the six recommended servers, which the documents describe
+/// tool by tool. All ten binaries are pinned in `golden/tool-schemas/` (#201); the four
 /// single-portal ones are compared by `the_tool_schemas_match_the_golden_record` and are left
 /// out here, as they are from the tool counts.
 ///
@@ -208,7 +208,7 @@ pub struct Surface {
     pub info: rmcp::model::ServerConfig,
 }
 
-/// Build all five servers in-process and read their surfaces.
+/// Build all six servers in-process and read their surfaces.
 ///
 /// # Panics
 ///
@@ -225,6 +225,7 @@ pub async fn surfaces() -> Vec<Surface> {
     let env = tn_html_crawl::EnvironnementMcpServer::new().expect("environment server");
     let interieur = tn_html_crawl::InterieurMcpServer::new().expect("interior server");
     let publications = tn_publications::PublicationsMcpServer::new().expect("publications server");
+    let geo = tn_geo_server::GeoMcpServer::new();
 
     vec![
         Surface {
@@ -251,6 +252,11 @@ pub async fn surfaces() -> Vec<Surface> {
             server: "tn-publications-mcp",
             tools: publications.tool_router_surface(),
             info: publications.get_info(),
+        },
+        Surface {
+            server: "tn-geo-mcp",
+            tools: geo.tool_router_surface(),
+            info: geo.get_info(),
         },
     ]
 }

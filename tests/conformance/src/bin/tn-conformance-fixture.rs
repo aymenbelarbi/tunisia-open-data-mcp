@@ -1,12 +1,12 @@
 //! `tn-conformance-fixture`: the diagnostic tools the official conformance suite calls,
-//! served by the shared code the nine programs are built on. Test-only, never shipped.
+//! served by the shared code the ten programs are built on. Test-only, never shipped.
 //!
 //! # Why it exists
 //!
 //! The official suite (`@modelcontextprotocol/conformance`) checks tool calls by calling
 //! tools with fixed names: `test_simple_text`, `test_error_handling`,
 //! `test_tool_with_progress` and, at the 2026-07-28 revision, `test_logging_tool`. The
-//! nine programs serve Tunisian open data and have no such tools, so against them those
+//! ten programs serve Tunisian open data and have no such tools, so against them those
 //! checks can only report that the tool is missing. This program has those tools and
 //! nothing else of its own, so the same checks run against the code paths the programs
 //! share:
@@ -18,12 +18,12 @@
 //!   argument checks, the call counters, the response budget and the progress heartbeat;
 //! - the error result through [`tn_mcp_common::ToolFailure`].
 //!
-//! `tests/official-conformance/run.sh` starts it beside the nine programs, and
+//! `tests/official-conformance/run.sh` starts it beside the ten programs, and
 //! `docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md` records what the suite reported.
 //!
 //! # What it serves, and what it leaves out
 //!
-//! Only what the nine programs also have: a text result, an error result and progress
+//! Only what the ten programs also have: a text result, an error result and progress
 //! notifications. It declares the `tools` capability alone. It has no prompts, no
 //! resources, no logging, no completions, no sampling, no elicitation and no image or
 //! audio content, because no program has them, and a fixture that had them would say

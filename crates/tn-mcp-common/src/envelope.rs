@@ -7,7 +7,7 @@
 //! portal serves no TLS at all.
 //!
 //! [`ResultEnvelope`] carries the answer, where it came from, and what is wrong
-//! with it, in one shape across all nine servers — so a model learns to read
+//! with it, in one shape across all ten servers — so a model learns to read
 //! the caveats instead of learning eight different phrasings of "approximately".
 
 use schemars::JsonSchema;

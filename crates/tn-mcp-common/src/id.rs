@@ -26,7 +26,7 @@
 //!        / "environnement" / "interieur" / "ins" / "finances"
 //!        / "energiemines" / "onagri" / "bct" / "marchespublics"
 //!        / "eurostat" / "comtrade" / "watchwater"
-//! kind   = "dataset" / "resource" / "sheet" / "cube"
+//! kind   = "dataset" / "resource" / "sheet" / "cube" / "area"
 //! key    = 1*( ALPHA / DIGIT / "-" / "_" )      ; never ":", "/", "%" or space
 //! ```
 //!
@@ -74,7 +74,7 @@ const SEPARATOR: char = ':';
 
 /// What kind of thing an identifier names.
 ///
-/// Four, not six. `resource` earns its place because a CKAN dataset id and a
+/// Few on purpose. `resource` earns its place because a CKAN dataset id and a
 /// CKAN resource id are both hyphenated UUIDs — indistinguishable by shape — so
 /// without it a `fetch` would have to guess which endpoint to call, and a
 /// cross-kind retry would resolve a resource id to its parent dataset and
@@ -89,6 +89,8 @@ pub enum DocumentKind {
     Sheet,
     /// One INS statistical cube.
     Cube,
+    /// One governorate, delegation or sector of the census list, by the INS's code.
+    Area,
 }
 
 impl DocumentKind {
@@ -100,6 +102,7 @@ impl DocumentKind {
             Self::Resource => "resource",
             Self::Sheet => "sheet",
             Self::Cube => "cube",
+            Self::Area => "area",
         }
     }
 
@@ -109,6 +112,7 @@ impl DocumentKind {
             "resource" => Some(Self::Resource),
             "sheet" => Some(Self::Sheet),
             "cube" => Some(Self::Cube),
+            "area" => Some(Self::Area),
             _ => None,
         }
     }
@@ -184,7 +188,7 @@ impl DocumentId {
         let Some(kind) = DocumentKind::parse(kind) else {
             return Err(malformed(
                 raw,
-                "the second segment is not one of `dataset`, `resource`, `sheet` or `cube`",
+                "the second segment is not one of `dataset`, `resource`, `sheet`, `cube` or `area`",
             ));
         };
         // `splitn(3, _)` parks every remaining colon in the last segment, so

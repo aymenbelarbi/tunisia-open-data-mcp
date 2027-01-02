@@ -9,7 +9,7 @@ portal is marked unavailable with a reason that `list_portals` reports.
 ## Contents
 
 - [What a CKAN server does when it starts](#what-a-ckan-server-does-when-it-starts)
-- [What the other four servers do](#what-the-other-four-servers-do)
+- [What the other servers do](#what-the-other-servers-do)
 - [How to confirm a server is up](#how-to-confirm-a-server-is-up)
 - [How a server treats a portal that is down](#how-a-server-treats-a-portal-that-is-down)
 - [Expected startup failures and what they mean](#expected-startup-failures-and-what-they-mean)
@@ -49,7 +49,7 @@ Resource maps are not checked at startup. The openculture and transport maps
 schema when a `find_*` place tool runs. A mapped resource that has disappeared is reported by
 name in that tool's answer and is not skipped.
 
-## What the other four servers do
+## What the other servers do
 
 They make no request at startup: a ministry's website is not asked for something a client may never use.
 
@@ -59,6 +59,7 @@ They make no request at startup: a ministry's website is not asked for something
 | `tn-environnement-mcp` | the ministry's open-data page |
 | `tn-interieur-mcp` | its index, 21 pages per language |
 | `tn-publications-mcp` | one page and one file for a series or the newest bulletin; up to 20 pages of the ministry's list for an older bulletin |
+| `tn-geo-mcp` | nothing over the network. It reads the unit list and the outlines that ship inside it, once |
 
 `tn-ins-mcp` opens its disk cache at startup when `TN_INS_CACHE_DIR` is set. The other servers cache in memory.
 

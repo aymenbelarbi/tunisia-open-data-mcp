@@ -97,6 +97,7 @@ fn domain_modules() -> Vec<PathBuf> {
         "tn-tabular",
         "tn-mcp-security",
         "tn-ckan-client",
+        "tn-geo",
     ] {
         rust_files(&root.join("crates").join(whole).join("src"), &mut files);
     }
@@ -107,6 +108,7 @@ fn domain_modules() -> Vec<PathBuf> {
             &["environnement_server.rs", "interieur_server.rs"][..],
         ),
         ("tn-publications", &["server.rs"][..]),
+        ("tn-geo-server", &["server.rs"][..]),
     ] {
         let src = root.join("crates").join(partly).join("src");
         let mut all = Vec::new();
@@ -166,6 +168,49 @@ fn the_domain_crates_do_not_depend_on_rmcp() {
             .filter(|line| !line.trim_start().starts_with('#'))
             .any(|line| line.trim_start().starts_with("rmcp"));
         assert!(!depends, "{name} depends on rmcp: {}", manifest.display());
+    }
+}
+
+/// The geographic tables are written by programs under `crates/tn-geo/examples/` (ADR-0032).
+/// The parsers those need stay out of every shipped program: none is a plain dependency of the
+/// geographic crates, and no parser of a map format is in the workspace at all.
+#[test]
+fn the_geographic_crates_ship_no_parser_of_a_publisher_s_file() {
+    for name in ["tn-geo", "tn-geo-server"] {
+        let manifest = root().join("crates").join(name).join("Cargo.toml");
+        let text = std::fs::read_to_string(&manifest).expect("a manifest");
+        let shipped: Vec<&str> = text
+            .lines()
+            .skip_while(|line| *line != "[dependencies]")
+            .skip(1)
+            .take_while(|line| !line.starts_with('['))
+            .filter_map(|line| line.split(['.', ' ', '=']).next())
+            .collect();
+        assert!(shipped.contains(&"serde"), "{name}: the walk is broken");
+        for parser in [
+            "calamine",
+            "csv",
+            "quick-xml",
+            "serde_json",
+            "tn-tabular",
+            "zip",
+        ] {
+            assert!(!shipped.contains(&parser), "{name} ships {parser}");
+        }
+    }
+    let lock = std::fs::read_to_string(root().join("Cargo.lock")).expect("a lock file");
+    for parser in [
+        "geojson",
+        "gdal",
+        "osmpbf",
+        "osmpbfreader",
+        "shapefile",
+        "topojson",
+    ] {
+        assert!(
+            !lock.contains(&format!("name = \"{parser}\"")),
+            "{parser} is in Cargo.lock"
+        );
     }
 }
 

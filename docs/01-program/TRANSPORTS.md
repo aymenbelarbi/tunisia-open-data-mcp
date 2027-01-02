@@ -15,7 +15,7 @@ with their defaults, are in the
 | stdio | JSON-RPC over stdin and stdout | Claude Desktop, Cursor, a local command line. The default |
 | Streamable HTTP | HTTP, with a credential checked at the edge | Teams and shared deployments |
 
-All nine programs call `Transport::from_env`, which reads `TN_MCP_TRANSPORT`. Only the value
+All ten programs call `Transport::from_env`, which reads `TN_MCP_TRANSPORT`. Only the value
 `http` opens a port. Anything else means stdio, so a typing error cannot put a server on a
 network. An environment variable is used because these programs read no command line, remote
 mode is set by environment anyway, and a container passes environment easily.

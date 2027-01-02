@@ -19,6 +19,7 @@
 //! | INS statistics | `list_ins_cubes` | `fixtures/ins/get_structure.xml` |
 //! | Environment ministry | `list_environment_inventories` | `fixtures/html/environnement_open_data.html` |
 //! | Interior ministry | `search_interior_datasets` | `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` |
+//! | Geography | `find_administrative_areas`, `find_containing_areas`, `list_geographic_layers` | the tables in `crates/tn-geo/data/`, which the program carries |
 //!
 //! # What is scrubbed
 //!
@@ -380,4 +381,25 @@ async fn the_recorded_interior_answer_is_pinned() {
     let server = tn_html_crawl::InterieurMcpServer::over(client);
     let answer = record(server, &address, "search_interior_datasets", json!({})).await;
     matches_golden("interieur-search_interior_datasets", &answer);
+}
+
+/// The geography program reads no portal, so its answers depend on the recorded tables alone:
+/// a delegation created after 2012, a point near several borders, and the list of layers.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_geography_answers_are_pinned() {
+    for (tool, arguments) in [
+        (
+            "find_administrative_areas",
+            json!({ "query": "Ain Jeloula", "level": "delegation" }),
+        ),
+        (
+            "find_containing_areas",
+            json!({ "latitude": 36.8008, "longitude": 10.1865 }),
+        ),
+        ("list_geographic_layers", json!({})),
+    ] {
+        let server = tn_geo_server::GeoMcpServer::new();
+        let answer = record(server, "no portal", tool, arguments).await;
+        matches_golden(&format!("geo-{tool}"), &answer);
+    }
 }

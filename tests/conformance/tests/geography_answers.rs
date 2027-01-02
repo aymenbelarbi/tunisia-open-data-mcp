@@ -1,0 +1,244 @@
+//! What the geography program answers about places whose delegation is known, through a real
+//! client over both transports (#746, #747).
+//!
+//! The unit tests of `tn-geo` check the outlines and those of `tn-geo-server` the wording. This
+//! checks what reaches a client: the same answer over a pipe and over HTTP, the relation of each
+//! unit to the point, and the refusals a model reads.
+
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+mod common;
+
+use rmcp::model::{CallToolRequestParams, ProtocolVersion};
+use serde_json::{Value, json};
+use tn_geo_server::GeoMcpServer;
+
+/// A point, what it is, and the units the answer must give: code and relation, in order.
+struct Case {
+    place: &'static str,
+    latitude: f64,
+    longitude: f64,
+    near_border: bool,
+    governorates: &'static [(&'static str, &'static str)],
+    delegations: &'static [(&'static str, &'static str)],
+}
+
+/// Read on a map, one at a time.
+const CASES: &[Case] = &[
+    Case {
+        place: "the Roman theatre of El Jem",
+        latitude: 35.2964,
+        longitude: 10.7068,
+        near_border: false,
+        governorates: &[("33", "inside")],
+        delegations: &[("3357", "inside")],
+    },
+    Case {
+        place: "Houmt Souk, on the island of Djerba",
+        latitude: 33.8750,
+        longitude: 10.8570,
+        near_border: false,
+        governorates: &[("52", "inside")],
+        delegations: &[("5256", "inside")],
+    },
+    Case {
+        place: "the clock tower of Tunis, 1 km from several borders",
+        latitude: 36.8008,
+        longitude: 10.1865,
+        near_border: true,
+        governorates: &[("11", "inside")],
+        delegations: &[("1153", "inside")],
+    },
+    Case {
+        place: "the sea, some 50 km east of Hammam Ghezaz",
+        latitude: 36.9,
+        longitude: 11.7,
+        near_border: false,
+        governorates: &[("15", "nearest")],
+        delegations: &[("1558", "nearest")],
+    },
+];
+
+async fn ask(
+    client: &common::Client,
+    tool: &'static str,
+    arguments: Value,
+) -> (bool, Value, String) {
+    let Value::Object(arguments) = arguments else {
+        panic!("arguments are an object")
+    };
+    let result = client
+        .call_tool(CallToolRequestParams::new(tool).with_arguments(arguments))
+        .await
+        .expect("the call is answered");
+    let mut answer = result.structured_content.clone().unwrap_or(Value::Null);
+    if let Some(at) = answer.pointer_mut("/source/retrieved_at") {
+        *at = json!("NOW");
+    }
+    (
+        result.is_error == Some(true),
+        answer,
+        common::text_of(&result),
+    )
+}
+
+fn units(answer: &Value, level: &str) -> Vec<(String, String)> {
+    answer["data"][level]
+        .as_array()
+        .unwrap_or_else(|| panic!("no {level} in {answer}"))
+        .iter()
+        .map(|unit| {
+            (
+                unit["code"].as_str().expect("a code").to_owned(),
+                unit["relation"].as_str().expect("a relation").to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn known_places_get_the_same_answer_over_both_transports() {
+    let pipe = common::connect(GeoMcpServer::new(), ProtocolVersion::V_2025_06_18).await;
+    let (http, edge) =
+        common::connect_over_http(GeoMcpServer::new(), ProtocolVersion::V_2026_07_28).await;
+    for case in CASES {
+        let point = json!({ "latitude": case.latitude, "longitude": case.longitude });
+        let (failed, answer, text) = ask(&pipe, "find_containing_areas", point.clone()).await;
+        assert!(!failed, "{}: {text}", case.place);
+        let (_, over_http, _) = ask(&http, "find_containing_areas", point).await;
+        assert_eq!(answer, over_http, "{}", case.place);
+
+        let place = case.place;
+        assert_eq!(answer["data"]["near_border"], case.near_border, "{place}");
+        for (level, expected) in [
+            ("governorates", case.governorates),
+            ("delegations", case.delegations),
+        ] {
+            let found = units(&answer, level);
+            let first: Vec<(&str, &str)> = found
+                .iter()
+                .take(expected.len())
+                .map(|(code, relation)| (code.as_str(), relation.as_str()))
+                .collect();
+            assert_eq!(first, expected, "{place}: {found:?}");
+            // Anything after the units named here is on the other side of a near border.
+            assert!(
+                found
+                    .iter()
+                    .skip(expected.len())
+                    .all(|(_, relation)| case.near_border && relation == "beside"),
+                "{place}: {found:?}"
+            );
+        }
+    }
+    edge.abort();
+}
+
+/// A corner that the outlines of two delegations share is on the border of both.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_point_on_a_shared_border_lists_both_sides() {
+    let outlines = tn_geo::containing::areas().expect("the outlines");
+    let all: Vec<_> = outlines.units().collect();
+    let (latitude, longitude, one, other) = all
+        .iter()
+        .find_map(|(unit, area)| {
+            area.rings()[0].iter().find_map(|corner| {
+                let (latitude, longitude) = (
+                    f64::from(corner.latitude) / 1e6,
+                    f64::from(corner.longitude) / 1e6,
+                );
+                let point = tn_geo::Coordinate::new(tn_geo::Degrees {
+                    latitude,
+                    longitude,
+                })
+                .ok()?;
+                let (other, _) = all.iter().find(|(d, a)| {
+                    d.code != unit.code && a.position_of(point) == tn_geo::Position::Border
+                })?;
+                Some((latitude, longitude, unit.code, other.code))
+            })
+        })
+        .expect("two delegations share a corner");
+    let client = common::connect(GeoMcpServer::new(), ProtocolVersion::V_2025_06_18).await;
+    let (_, answer, _) = ask(
+        &client,
+        "find_containing_areas",
+        json!({ "latitude": latitude, "longitude": longitude }),
+    )
+    .await;
+    assert_eq!(answer["data"]["near_border"], true);
+    let found = units(&answer, "delegations");
+    for code in [one, other] {
+        assert!(
+            found.contains(&(code.to_owned(), "on_border".to_owned())),
+            "{code}: {found:?}"
+        );
+    }
+    assert!(found.iter().all(|(_, relation)| relation != "inside"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_point_elsewhere_is_refused_with_a_way_forward() {
+    let client = common::connect(GeoMcpServer::new(), ProtocolVersion::V_2025_06_18).await;
+    for (place, latitude, longitude, says) in [
+        (
+            "Sousse, the two numbers exchanged",
+            10.6084,
+            35.8256,
+            "exchanged",
+        ),
+        ("Algiers", 36.7538, 3.0588, "Tunisia"),
+    ] {
+        let (failed, _, text) = ask(
+            &client,
+            "find_containing_areas",
+            json!({ "latitude": latitude, "longitude": longitude }),
+        )
+        .await;
+        assert!(failed, "{place} was answered: {text}");
+        assert!(text.contains(says), "{place}: {text}");
+        // The refusal is logged and shown: it does not repeat where the caller is.
+        assert!(!text.contains(&latitude.to_string()), "{place}: {text}");
+    }
+}
+
+/// What a code, a name in each language and a shared name return.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_code_and_a_name_find_their_unit_and_a_shared_name_finds_all() {
+    let client = common::connect(GeoMcpServer::new(), ProtocolVersion::V_2025_06_18).await;
+    let codes = |answer: &Value| -> Vec<String> {
+        answer["data"]["areas"]
+            .as_array()
+            .expect("areas")
+            .iter()
+            .map(|a| a["code"].as_str().expect("a code").to_owned())
+            .collect()
+    };
+    for query in ["4162", "Ain Jeloula", "عين جلولة"] {
+        let (_, answer, _) = ask(
+            &client,
+            "find_administrative_areas",
+            json!({ "query": query, "level": "delegation" }),
+        )
+        .await;
+        assert_eq!(codes(&answer), ["4162"], "{query}");
+        let area = &answer["data"]["areas"][0];
+        assert_eq!(area["created"]["decree"], "2016-487", "{area}");
+    }
+    let (_, answer, _) = ask(
+        &client,
+        "find_administrative_areas",
+        json!({ "query": "El Medina", "level": "sector", "limit": 200 }),
+    )
+    .await;
+    let found = codes(&answer);
+    assert!(found.len() > 1, "{found:?}");
+    let mut sorted = found.clone();
+    sorted.sort();
+    assert_eq!(found, sorted);
+}

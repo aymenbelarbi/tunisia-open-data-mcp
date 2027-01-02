@@ -1,0 +1,117 @@
+Data recorded in the programs of Tunisia Open Data MCP
+======================================================
+
+The code is under the Apache License 2.0 (LICENSE). The data below is not: each set belongs to
+the publisher named with it and has that publisher's terms. This file says what each set is,
+where it came from, what its publisher states about reuse and what was changed.
+
+The programs read all other data from the publishers when a question is asked. Their answers name
+the source and its terms, and docs/07-reference/reuse-conditions-register.md lists them.
+
+This is a record of what was read on the dates given, not legal advice. No lawyer has approved
+the attribution lines, so they are provisional. The notices for software inside the programs are
+in THIRD-PARTY-NOTICES.txt.
+
+
+1. Governorates, delegations and sectors of the 2024 census
+-----------------------------------------------------------
+File          crates/tn-geo/data/divisions.tsv
+Program       tn-geo-mcp
+Publisher     Institut National de la Statistique
+Title         Population par secteur, âge et sexe
+Edition       RGPH 2024 (general census of population and housing, 2024)
+Address       https://www.ins.tn/sites/default/files-ftp3/files/2025-05/Population_Secteur_Age_Sexe_Dynamique.xlsx
+Read on       2026-12-25
+Terms         https://www.ins.tn/conditions-utilisation, read on 2026-12-19: "La présente licence
+              permet la réutilisation commerciale et non commerciale de toutes données publiques
+              et informations mises à disposition par le producteur dans les conditions prévues
+              ci-dessous." "La réutilisation ne peut être valablement faite sans mention
+              préalable de la paternité de données ou de l’information, sa source (a minima le
+              nom du « producteur ») et la date de sa dernière mise à jour."
+Attribution   Institut National de la Statistique, RGPH 2024 (general census of population and
+              housing, 2024), workbook placed on www.ins.tn in May 2025
+Changes       One row per code. Population summed over age and sex and over the units below.
+              Spaces at the ends of names removed.
+
+
+2. Outlines and names of the delegations
+----------------------------------------
+Files         crates/tn-geo/data/delegations.tsv
+              crates/tn-geo/data/boundary-names.tsv
+Program       tn-geo-mcp
+Publisher     World Bank
+Title         World Bank Global Administrative Divisions, second level (ADM2), Tunisia
+Edition       Service data of 2026-08-28
+Address       https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries
+Read on       2027-01-01
+Terms         Creative Commons Attribution 4.0 International,
+              https://creativecommons.org/licenses/by/4.0/. The service adds: "National borders
+              and administrative boundaries are for illustrative purposes only and do not reflect
+              a policy or legal position regarding Non-Determined Legal Status Areas on the part
+              of the World Bank Group."
+Attribution   World Bank, World Bank Global Administrative Divisions, second level (ADM2),
+              Tunisia, CC BY 4.0, adapted
+Changes       Tunisia only. Each corner rounded to a millionth of a degree. The layer's own codes
+              replaced by those of the statistics institute. No corner was removed.
+
+
+3. Codes of the governorates
+----------------------------
+File          crates/tn-mcp-common/data/gazetteer-governorates.tsv
+Programs      every program
+Publisher     Institut National de la Statistique
+Title         Region dimension of the data portal (RDS_DICT_REGIONS_NSO)
+Edition       Last updated by the institute on 2024-02-26
+Address       https://dataportal.ins.tn
+Read on       In the repository since 2026-12-08
+Terms         The institute's conditions of use, quoted under 1, are those of www.ins.tn. Whether
+              they cover the data portal is not established.
+Attribution   Institut National de la Statistique, region dimension of the data portal, last
+              updated 2024-02-26
+Changes       Two codes per governorate kept. The French names follow the interior ministry's
+              spelling, and this project added the other spellings a caller may write.
+
+
+4. Catalogue of the institute's data portal
+-------------------------------------------
+File          crates/tn-ins-client/recorded/get_structure.xml
+Program       tn-ins-mcp
+Publisher     Institut National de la Statistique
+Title         Answer of the data portal to GetStructure: cubes, dimensions and periods
+Edition       As the portal sent it on 2026-08-02. It holds no observation.
+Address       https://dataportal.ins.tn
+Read on       2026-08-02
+Terms         As under 3.
+Attribution   Institut National de la Statistique, catalogue of the data portal, 2026-08-02
+Changes       None.
+
+
+5. Creation of delegations since 2015, and spellings of their names
+-------------------------------------------------------------------
+File          crates/tn-geo/data/divisions-notes.tsv
+Program       tn-geo-mcp
+Publisher     This project, from two sources. The decrees are in the Journal Officiel de la
+              République Tunisienne; each row gives the number, the issue and the page. The
+              spellings are those of the Centre National des Technologies en Éducation in
+              "Coordonnées GPS des établissements scolaires en Tunisie".
+Edition       Decrees of 2015 to 2020; the file of schools as the catalogue dates it, 2024-11-04
+Address       https://catalog.data.gov.tn/dataset/9e84a521-5a90-461a-8fd9-8b30ba85bcc3
+Read on       2026-12-25 to 2027-01-02
+Terms         The catalogue states "LNDPO-TN" for the file of schools, which are the initials of
+              the national licence of open public data:
+              https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf
+Attribution   Spellings of delegations: Centre National des Technologies en Éducation, national
+              open data catalogue, file of 2024-11-04
+Changes       Only the names of delegations that differ from the census were kept. No school, no
+              position and no personal data was.
+
+
+6. Files this project wrote
+---------------------------
+They hold no publisher's data set. Three describe sources and one is a measurement.
+
+Files         crates/tn-mcp-common/data/reuse-conditions.json     the terms each publisher states
+              crates/tn-ckan-server/resources/openculture.toml    columns of pinned resources
+              crates/tn-ckan-server/resources/transport.toml      columns of pinned resources
+              crates/tn-geo/data/boundary-differences.tsv         where the city of Sousse draws
+                                                                  a delegation otherwise

@@ -1,7 +1,9 @@
 //! The recorded boundaries: that the file is whole, and what they say about known places.
 #![allow(clippy::expect_used)]
 
-use tn_geo::containing::{Areas, Containing, NEAR_A_BORDER_M, Relation, areas, source};
+use tn_geo::containing::{
+    Areas, Containing, NEAR_A_BORDER_M, Relation, areas, differences, source,
+};
 use tn_geo::divisions::{Level, inside};
 use tn_geo::{Coordinate, Degrees, Position};
 
@@ -30,7 +32,8 @@ fn every_delegation_of_the_census_is_drawn_once() {
     assert_eq!(drawn, census);
     let corners: usize = areas.units().map(|(_, area)| area.corners()).sum();
     let largest = areas.units().map(|(_, area)| area.corners()).max();
-    assert_eq!((corners, largest), (38_728, Some(396)));
+    let rings: usize = areas.units().map(|(_, area)| area.rings().len()).sum();
+    assert_eq!((rings, corners, largest), (318, 38_728, Some(396)));
     let head = source().expect("the head is complete");
     assert_eq!(head.publisher, "World Bank");
     assert!(head.terms.starts_with("Creative Commons Attribution 4.0"));
@@ -181,5 +184,36 @@ fn an_older_edition_names_what_it_does_not_draw() {
 fn a_file_for_something_else_is_refused() {
     for text in ["115151\t0 0 0 9 9 0\n", "9999\t0 0 0 9 9 0\n", "11\tx\n"] {
         assert!(Areas::read(text).is_err());
+    }
+}
+
+/// The city of Sousse draws Sidi Abdelhamid over ground that the boundaries give to its
+/// neighbour. An answer there names both; nowhere else does one mention it.
+#[test]
+fn where_the_city_of_sousse_draws_otherwise_the_answer_knows() {
+    let rows = include_str!("../data/boundary-differences.tsv");
+    let written = rows.lines().filter(|l| !l.starts_with('#')).count();
+    assert_eq!(differences().len(), written, "a row does not read");
+
+    let areas = areas().expect("the file reads");
+    let in_dispute = areas.containing(at(35.7853, 10.6437));
+    assert_eq!(codes(&in_dispute, Relation::Inside), ["3166"]);
+    let named: Vec<_> = in_dispute
+        .differences
+        .iter()
+        .map(|d| (d.drawn.code, d.other.code, d.body))
+        .collect();
+    assert_eq!(named, [("3166", "3154", "the city of Sousse")]);
+
+    for (latitude, longitude) in [
+        // In the box and not in the ground: the boundaries give it to 3154 as the city does.
+        (35.8000, 10.6600),
+        // In 3166 and not in the box.
+        (35.7600, 10.6200),
+        (36.8008, 10.1865),
+    ] {
+        let found = areas.containing(at(latitude, longitude));
+        assert!(!codes(&found, Relation::Inside).is_empty());
+        assert!(found.differences.is_empty(), "{latitude} {longitude}");
     }
 }

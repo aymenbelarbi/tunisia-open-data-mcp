@@ -5,7 +5,7 @@
 //! one `server/discover` returns. A JSON-RPC error is not a result and carries none, and a
 //! result at an earlier revision is as it was.
 //!
-//! The nine programs are asked over an in-memory pipe that carries the stdio framing, with
+//! The ten programs are asked over an in-memory pipe that carries the stdio framing, with
 //! no portal reachable, and the answers are read as they are on the wire.
 
 #![allow(clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
@@ -53,7 +53,7 @@ async fn every_answer_is_named(method: &str, params: Value, only_with_resources:
 async fn discovery_names_the_server() {
     assert_eq!(
         every_answer_is_named("server/discover", json!({}), false).await,
-        9
+        10
     );
 }
 
@@ -61,7 +61,7 @@ async fn discovery_names_the_server() {
 async fn a_tool_list_names_the_server() {
     assert_eq!(
         every_answer_is_named("tools/list", json!({}), false).await,
-        9
+        10
     );
 }
 
@@ -90,7 +90,7 @@ async fn the_end_of_a_subscription_names_the_server() {
     let nothing = json!({"notifications": {}});
     assert_eq!(
         every_answer_is_named("subscriptions/listen", nothing, false).await,
-        9
+        10
     );
 }
 

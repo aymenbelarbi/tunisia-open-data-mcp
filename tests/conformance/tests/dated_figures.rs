@@ -213,6 +213,11 @@ fn is_not_a_measurement(tokens: &[String], i: usize, sentence: &str) -> bool {
     if digits.len() == 3 && sentence.contains("HTTP") {
         return true;
     }
+    // The range of a coordinate, in an argument's description. The numbers are the extent that
+    // `tn-geo` checks a point against (ADR-0034), which is decided and not measured.
+    if sentence.contains("decimal degrees") {
+        return true;
+    }
     // The governorates.
     digits == "24"
 }

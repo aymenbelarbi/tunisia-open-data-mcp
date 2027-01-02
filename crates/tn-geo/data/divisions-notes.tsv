@@ -21,6 +21,14 @@
 #     ins-regions   the institute's region dimension, fixtures/ins/dimension_regions.xml
 #     order-2005    title of the interior minister's order of 28 March 2005 on the areas of the
 #                   delegations of Sousse Riadh and this one, official gazette index
+#
+# spelling rows
+#   `spelling`, code, language (`fr` or `ar`), how another publisher writes the name, which one
+#     schools-2024  the ministry of education's positions of schools, resource
+#                   ff93e73a-1b67-4f63-bc9a-0ad4f4043789 of the national catalogue: the names
+#                   that are not those of the census. Each was paired by the other language of
+#                   the same row, and the twelve with neither by where their schools lie
+#                   (GEO-BOUNDARY-CHECK-2027-01-02.md)
 created	4363	2015-220	2015-05-21	no. 43 of 2015-05-29, p. 1409	4361	title
 created	6162	2015-240	2015-06-01	no. 44 of 2015-06-02, p. 1430	6155	lists
 created	6163	2015-240	2015-06-01	no. 44 of 2015-06-02, p. 1430	6161	lists
@@ -42,3 +50,131 @@ name	3154	fr	Sousse Sidi Abdelhamid	ins-regions
 name	3166	fr	Zaouia - Ksiba - Thrayet	ins-regions
 name	3263	fr	Sayada-Lamta Bou-Hjar	ins-regions
 name	3166	ar	الزاوية - القصيبة - الثريات	order-2005
+spelling	1152	fr	Tunis El Madina	schools-2024
+spelling	1152	ar	تونس المدينة	schools-2024
+spelling	1153	fr	Tunis Bab Bhar	schools-2024
+spelling	1153	ar	تونس باب بحر	schools-2024
+spelling	1156	fr	El Omrane Sup.	schools-2024
+spelling	1159	fr	El Khadra	schools-2024
+spelling	1161	fr	Sejoumi	schools-2024
+spelling	1163	fr	El Harayria	schools-2024
+spelling	1165	fr	El Ouerdia	schools-2024
+spelling	1166	fr	Kabbaria	schools-2024
+spelling	1167	fr	Tunis Sidi El Bechir	schools-2024
+spelling	1167	ar	تونس سيدي البشير	schools-2024
+spelling	1168	fr	Jebel Jloud	schools-2024
+spelling	1170	fr	El Krem	schools-2024
+spelling	1171	fr	El Marsa	schools-2024
+spelling	1251	ar	أريانة	schools-2024
+spelling	1252	fr	Sokra	schools-2024
+spelling	1254	fr	Kalaat El Andaloss	schools-2024
+spelling	1256	fr	Cite Tadhamon	schools-2024
+spelling	1355	fr	Hammam Echatt	schools-2024
+spelling	1356	fr	Boumhel Bassatine	schools-2024
+spelling	1360	fr	Mhamdia	schools-2024
+spelling	1452	fr	Daouar Hicher	schools-2024
+spelling	1453	ar	واد الليل	schools-2024
+spelling	1455	fr	Borj El Amri	schools-2024
+spelling	1456	fr	Jedaida	schools-2024
+spelling	1552	ar	دارشعبان	schools-2024
+spelling	1557	ar	قليبية	schools-2024
+spelling	1558	fr	Hammam Ghezaz	schools-2024
+spelling	1558	ar	حمام غزاز	schools-2024
+spelling	1561	fr	Slimane	schools-2024
+spelling	1564	ar	قرمبالية	schools-2024
+spelling	1652	fr	Zriba	schools-2024
+spelling	1653	fr	Bir Mcharga	schools-2024
+spelling	1754	fr	Sejnane	schools-2024
+spelling	1755	fr	Joumine	schools-2024
+spelling	1757	fr	Ghazala	schools-2024
+spelling	1761	fr	Ghar El Melh	schools-2024
+spelling	1762	fr	Menzel Jemil	schools-2024
+spelling	1764	fr	Ras Jebel	schools-2024
+spelling	2156	fr	Thibar	schools-2024
+spelling	2158	fr	Goubellate	schools-2024
+spelling	2159	fr	Mejez El Bab	schools-2024
+spelling	2251	fr	Jendouba Sud	schools-2024
+spelling	2251	ar	جندوبة الجنوبية	schools-2024
+spelling	2258	fr	Oued Mliz	schools-2024
+spelling	2258	ar	واد مليز	schools-2024
+spelling	2259	fr	Balta Bouaouene	schools-2024
+spelling	2351	fr	El Kef Ouest	schools-2024
+spelling	2352	fr	El Kef Est	schools-2024
+spelling	2356	fr	Kalaat Senan	schools-2024
+spelling	2357	fr	Kalaa Khasba	schools-2024
+spelling	2357	ar	القلعة الخصبة	schools-2024
+spelling	2358	fr	Jerissa	schools-2024
+spelling	2361	fr	Le Sers	schools-2024
+spelling	3151	fr	Sousse El Medina	schools-2024
+spelling	3155	fr	Hammem Sousse	schools-2024
+spelling	3157	ar	القلعة الكبيرة	schools-2024
+spelling	3160	fr	Enfida	schools-2024
+spelling	3165	fr	Kalaa Sghira	schools-2024
+spelling	3165	ar	القلعة الصغيرة	schools-2024
+spelling	3252	ar	الوردنين	schools-2024
+spelling	3254	fr	Zaramdine	schools-2024
+spelling	3256	fr	Jemmal	schools-2024
+spelling	3257	ar	بمبلة	schools-2024
+spelling	3259	ar	البقالط	schools-2024
+spelling	3261	fr	Ksar Hellal	schools-2024
+spelling	3352	fr	Boumardass	schools-2024
+spelling	3356	fr	Souassi	schools-2024
+spelling	3357	fr	El Jem	schools-2024
+spelling	3359	fr	Mellouleche	schools-2024
+spelling	3361	fr	Ksour Essaf	schools-2024
+spelling	3451	fr	Sfax El Madina	schools-2024
+spelling	3452	ar	صفاقس الغربية	schools-2024
+spelling	3454	ar	ساقية الدير	schools-2024
+spelling	3458	fr	Jebeniana	schools-2024
+spelling	3459	fr	El Amera	schools-2024
+spelling	3462	fr	El Ghraiba	schools-2024
+spelling	3463	fr	Bir Ali B Khalifa	schools-2024
+spelling	3465	fr	El Mahres	schools-2024
+spelling	3466	fr	Kerkena	schools-2024
+spelling	4153	fr	Chebika	schools-2024
+spelling	4155	fr	Oueslatia	schools-2024
+spelling	4157	fr	Ala	schools-2024
+spelling	4157	ar	العلا	schools-2024
+spelling	4159	fr	Sidi Ali Ben Nasrallah	schools-2024
+spelling	4159	ar	سيدي علي بن نصر الله	schools-2024
+spelling	4160	fr	Cherarda	schools-2024
+spelling	4161	fr	Sidi Amor Bou Hajla	schools-2024
+spelling	4161	ar	سيدي عمر بوحجلة	schools-2024
+spelling	4162	fr	Ain Jalloula	schools-2024
+spelling	4254	fr	Hassi Frid	schools-2024
+spelling	4255	fr	Sebitla	schools-2024
+spelling	4257	fr	Jedeliane	schools-2024
+spelling	4259	fr	Tala	schools-2024
+spelling	4260	fr	Haidra	schools-2024
+spelling	4263	fr	Majel Ben Abbes	schools-2024
+spelling	4263	ar	ماجل بن عباس	schools-2024
+spelling	4353	fr	Jelma	schools-2024
+spelling	4354	fr	Cebbala	schools-2024
+spelling	4355	fr	Bir El Haffey	schools-2024
+spelling	4356	fr	Ben Aoune	schools-2024
+spelling	4357	fr	Menzel Bouzayene	schools-2024
+spelling	4358	fr	Maknassy	schools-2024
+spelling	4360	fr	Mazzouna	schools-2024
+spelling	5151	fr	Gabes El Medina	schools-2024
+spelling	5154	fr	Ghannouche	schools-2024
+spelling	5157	fr	Hamma	schools-2024
+spelling	5158	ar	مطماطة القديمة	schools-2024
+spelling	5159	fr	Matmata Neuve	schools-2024
+spelling	5161	fr	Dhkilet Toujen	schools-2024
+spelling	5253	fr	Beni Kheddache	schools-2024
+spelling	5254	fr	Ben Guerdene	schools-2024
+spelling	5255	fr	Jarjis	schools-2024
+spelling	5256	fr	Houmt Souk	schools-2024
+spelling	5259	fr	Sidi Makhlouf	schools-2024
+spelling	5353	ar	السمار	schools-2024
+spelling	5356	fr	Dhiba	schools-2024
+spelling	6152	fr	Sidi Aiche	schools-2024
+spelling	6155	fr	Moulares	schools-2024
+spelling	6161	fr	Sened	schools-2024
+spelling	6163	fr	Zanouch	schools-2024
+spelling	6252	fr	Degache	schools-2024
+spelling	6253	fr	Tamaghza	schools-2024
+spelling	6256	fr	Hammet Ejrid	schools-2024
+spelling	6351	fr	Kebilli Sud	schools-2024
+spelling	6352	fr	Kebilli Nord	schools-2024
+spelling	6353	fr	Souk Lahad	schools-2024

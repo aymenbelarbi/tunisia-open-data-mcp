@@ -53,9 +53,11 @@ const SECURITY_MODEL: &str = include_str!("../../../docs/01-program/SECURITY-MOD
 /// Where each tool's result is assembled, and whether it carries portal text.
 ///
 /// `portal_text: false` is a claim about the tool, not an excuse: it means the
-/// result is built entirely from values this repository authored. There is
-/// exactly one, and it is audited in
-/// [`a_tool_exempt_from_cleaning_returns_nothing_the_portal_wrote`].
+/// result is built entirely from values this repository holds, written here or
+/// recorded here and reviewed. The tools that make it are pinned in
+/// [`only_a_tool_over_recorded_tables_is_exempt_from_cleaning`], and the recorded
+/// text is put through the sanitiser in
+/// [`the_recorded_names_are_what_the_sanitiser_leaves`].
 struct Assembler {
     tool: &'static str,
     /// Every module involved in building this tool's result.
@@ -319,6 +321,33 @@ const ASSEMBLERS: &[Assembler] = &[
         }],
         portal_text: true,
     },
+    // ---- tn-geo-mcp ------------------------------------------------------
+    // Names of administrative units, recorded in `crates/tn-geo/data/` and reviewed there.
+    // Nothing is read from a publisher while the program runs.
+    Assembler {
+        tool: "find_administrative_areas",
+        modules: &[Module {
+            path: "crates/tn-geo-server/src/areas.rs",
+            source: include_str!("../../../crates/tn-geo-server/src/areas.rs"),
+        }],
+        portal_text: false,
+    },
+    Assembler {
+        tool: "find_containing_areas",
+        modules: &[Module {
+            path: "crates/tn-geo-server/src/containing.rs",
+            source: include_str!("../../../crates/tn-geo-server/src/containing.rs"),
+        }],
+        portal_text: false,
+    },
+    Assembler {
+        tool: "list_geographic_layers",
+        modules: &[Module {
+            path: "crates/tn-geo-server/src/layers.rs",
+            source: include_str!("../../../crates/tn-geo-server/src/layers.rs"),
+        }],
+        portal_text: false,
+    },
     // ---- tn-ins-mcp ------------------------------------------------------
     Assembler {
         tool: "list_ins_cubes",
@@ -413,7 +442,7 @@ const ASSEMBLERS: &[Assembler] = &[
         portal_text: true,
     },
     // The deep-research pair. One entry each rather than four, because the
-    // ledger is keyed by tool *name* and all five servers publish these two
+    // ledger is keyed by tool *name* and all six servers publish these two
     // names — so every module that assembles either is listed together, and a
     // server that added `search` without cleaning would be caught by the module
     // it was added to being absent from this list.
@@ -593,7 +622,7 @@ fn every_tool_that_returns_portal_text_says_so() {
 }
 
 #[test]
-fn a_tool_exempt_from_cleaning_returns_nothing_the_portal_wrote() {
+fn only_a_tool_over_recorded_tables_is_exempt_from_cleaning() {
     // An exemption is a claim, and a claim needs a reviewer. Keeping the count
     // pinned means adding one shows up as a diff on this line rather than as a
     // quiet `portal_text: false`.
@@ -603,14 +632,43 @@ fn a_tool_exempt_from_cleaning_returns_nothing_the_portal_wrote() {
         .map(|a| a.tool)
         .collect();
 
-    // Empty since 2026-12-09: the one exemption, `list_portals`, turned out to return two
-    // strings the portal wrote.
-    assert!(
-        exempt.is_empty(),
-        "{exempt:?} now claim to return no portal-authored text. Each claim is a promise \
-         that every field of the result was measured or configured in this repository; the \
-         last one was wrong. Re-read the tool and update this test deliberately."
+    // Empty from 2026-12-09, when the one exemption, `list_portals`, turned out to return two
+    // strings the portal wrote, until the geography tools of 2027-01-02: they answer from
+    // tables in the repository, and the test below proves those hold nothing to clean (#746).
+    assert_eq!(
+        exempt,
+        [
+            "find_administrative_areas",
+            "find_containing_areas",
+            "list_geographic_layers"
+        ],
+        "the set of tools that claim to return no text a portal wrote at run time has \
+         changed. Each claim is a promise that every field of the result was measured, \
+         configured or recorded in this repository. Re-read the tool and update this test \
+         deliberately."
     );
+}
+
+/// The exemption above, proved rather than promised: every name in the recorded tables is
+/// exactly what the sanitiser would have left of it.
+#[test]
+fn the_recorded_names_are_what_the_sanitiser_leaves() {
+    let mut clean = tn_mcp_security::Sanitiser::new(tn_mcp_security::Budget::default());
+    let mut read = 0;
+    for unit in tn_geo::divisions::divisions() {
+        let names = [
+            Some(unit.french),
+            Some(unit.arabic),
+            unit.full_french,
+            unit.full_arabic,
+        ];
+        for name in names.into_iter().flatten() {
+            assert_eq!(clean.text(name), name, "unit {}", unit.code);
+            read += 1;
+        }
+    }
+    assert!(read > 4_000, "only {read} names were read");
+    assert!(!clean.changed());
 }
 
 #[test]

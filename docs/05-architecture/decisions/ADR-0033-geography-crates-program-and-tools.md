@@ -41,7 +41,9 @@ tool costs between 3,500 and 5,500.
 4. **`tn-geo-mcp`** is the program: a thin `main.rs`, its own budget, its own list of hosts.
 5. **The tools, with verbs in use:** `find_administrative_areas`, `find_containing_areas`,
    `list_geographic_layers`, `find_geographic_features`, `read_grid_values`, `find_geographic_sources` and
-   `get_geographic_evidence`. No tool is added per subject or per publisher: a new source is a row.
+   `get_geographic_evidence`. No tool is added per subject or per publisher: a new source is a row. The program also has
+   the pair `search` and `fetch`, as every program of this project that answers from its own records does: an assistant that
+   knows only that pair finds a unit by name and reads it.
 6. **The three place tools stay where they are,** with their names.
 7. **Two checks of the suite change.** A `find_*` tool has to point to the general search only where its program has that
    search; elsewhere its description says what it is not for. `openWorldHint` is recorded per tool: true when it reads a

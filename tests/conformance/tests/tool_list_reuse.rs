@@ -92,4 +92,14 @@ async fn every_server_builds_its_tool_list_once_and_its_clones_share_it() {
         &publications.clone().tool_router_surface(),
         name.and_then(|name| publications.get_tool(&name)),
     );
+
+    let geo = tn_geo_server::GeoMcpServer::new();
+    let first = geo.tool_router_surface();
+    let name = first.first().map(|tool| tool.name.to_string());
+    reused(
+        "tn-geo-mcp",
+        &first,
+        &geo.clone().tool_router_surface(),
+        name.and_then(|name| geo.get_tool(&name)),
+    );
 }

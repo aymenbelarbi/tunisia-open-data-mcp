@@ -1,0 +1,21 @@
+// title: What the geography tools return
+// alt: A class diagram. AreasFound holds any number of AdministrativeArea, each with its code, level, names, the unit above it and, for a delegation created since 2015, a CreatedBy with the decree. ContainingAreas holds any number of ContainingArea, each with its code, names, relation to the point and distance to the border. Both hold one or more SourceRecord: the publisher, the edition, the day it was read, the terms and the attribution.
+digraph geo_answer_types {
+  // @style
+  rankdir=LR;
+  nodesep=0.3;
+  ranksep=0.8;
+
+  f [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>AreasFound</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>edition, match_kind</code><BR/><code>ambiguous, matched</code><BR/><code>next_offset, notes</code></TD></TR></TABLE>>];
+  c [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>ContainingAreas</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>near_border</code><BR/><code>notes</code></TD></TR></TABLE>>];
+  a [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>AdministrativeArea</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>code, level</code><BR/><code>name_fr, name_ar</code><BR/><code>iso_code, governorate</code></TD></TR></TABLE>>];
+  s [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>SourceRecord</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>publisher, authority</code><BR/><code>edition, retrieved_at</code><BR/><code>terms, attribution</code></TD></TR></TABLE>>];
+  p [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>ContainingArea</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>code, name_fr, name_ar</code><BR/><code>relation, governorate</code><BR/><code>border_distance_km</code></TD></TR></TABLE>>];
+  d [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>CreatedBy</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>decree, signed_on</code><BR/><code>gazette, taken_from</code><BR/><code>taken_from_basis</code></TD></TR></TABLE>>];
+
+  f -> a [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+  f -> s [label=<1..*> dir=both arrowtail=diamond arrowhead=none];
+  c -> s [label=<1..*> dir=both arrowtail=diamond arrowhead=none];
+  c -> p [label=<0..*> dir=both arrowtail=diamond arrowhead=none];
+  a -> d [label=<0..1> dir=both arrowtail=diamond arrowhead=none];
+}

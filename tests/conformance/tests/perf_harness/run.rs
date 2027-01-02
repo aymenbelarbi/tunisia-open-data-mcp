@@ -8,18 +8,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use rmcp::model::{CallToolRequestParams, CallToolResult, ProtocolVersion};
-use rmcp::service::{ClientLifecycleMode, ClientServiceExt as _};
-use rmcp::transport::StreamableHttpClientTransport;
-use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
 use serde_json::{Value, json};
-use tn_mcp_remote::{PortalReporter, RemoteConfig, serve_on};
-use tn_observability::Metrics;
 
 use crate::cases::{Family, Step};
 use crate::common::{self, Client, loopback_http};
 use crate::portal::{Counts, Portal};
-
-const TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 /// The two transports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -139,6 +132,10 @@ macro_rules! with_server {
                 let $make = $crate::run::publications_server(&a);
                 $body
             }
+            $crate::cases::Family::Geography => {
+                let $make = tn_geo_server::GeoMcpServer::new();
+                $body
+            }
         }
     };
 }
@@ -177,50 +174,7 @@ where
             edge: None,
         },
         Transport::Http => {
-            let pairs = [
-                ("TN_MCP_TOKEN", TOKEN.to_owned()),
-                ("TN_MCP_BIND", "127.0.0.1:0".to_owned()),
-            ];
-            let config = RemoteConfig::resolve(move |key| {
-                pairs
-                    .iter()
-                    .find(|(k, _)| *k == key)
-                    .map(|(_, v)| v.clone())
-            })
-            .expect("valid configuration");
-            let listener = tokio::net::TcpListener::bind(config.bind)
-                .await
-                .expect("bind");
-            let address = listener.local_addr().expect("address");
-            let edge = tokio::spawn(async move {
-                let _ = serve_on(
-                    listener,
-                    "tn-perf-harness",
-                    &config,
-                    Arc::new(Metrics::new()),
-                    PortalReporter::fixed(Vec::new()),
-                    move || Ok(server.clone()),
-                )
-                .await;
-            });
-            let http = reqwest::Client::builder()
-                .no_proxy()
-                .build()
-                .expect("client");
-            let transport = StreamableHttpClientTransport::with_client(
-                http,
-                StreamableHttpClientTransportConfig::with_uri(format!("http://{address}/mcp"))
-                    .auth_header(TOKEN),
-            );
-            let client = common::client_asking_for(version.clone())
-                .serve_with_lifecycle(
-                    transport,
-                    ClientLifecycleMode::Discover {
-                        preferred_versions: vec![version],
-                    },
-                )
-                .await
-                .expect("server/discover over HTTP completes");
+            let (client, edge) = common::connect_over_http(server, version).await;
             Connection {
                 client,
                 edge: Some(edge),

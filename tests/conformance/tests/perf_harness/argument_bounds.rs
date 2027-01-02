@@ -62,7 +62,7 @@ const PROVED_IN_THE_SERVER_CRATE: &[(&str, &str)] = &[
 /// A closed port on the loopback interface.
 const NOWHERE: &str = "127.0.0.1:9";
 
-/// The nine programs, none able to reach a portal.
+/// The ten programs, none able to reach a portal.
 async fn programs() -> Vec<(&'static str, Client)> {
     let version = Transport::Stdio.revision();
     let clients: BTreeMap<_, _> = [
@@ -101,8 +101,10 @@ async fn programs() -> Vec<(&'static str, Client)> {
     let publications = run::publications_server(NOWHERE);
     all.push((
         "tn-publications-mcp",
-        common::connect(publications, version).await,
+        common::connect(publications, version.clone()).await,
     ));
+    let geo = tn_geo_server::GeoMcpServer::new();
+    all.push(("tn-geo-mcp", common::connect(geo, version).await));
     all
 }
 
@@ -198,6 +200,9 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
                     json!("marchespublics/tenders")
                 }
                 "publication" => json!("finances/borrowing"),
+                "id" if program == "tn-geo-mcp" => json!("ins:area:34"),
+                "latitude" => json!(36.8),
+                "longitude" => json!(10.18),
                 "product" => json!("150920"),
                 "flow" => json!("from_tunisia"),
                 "year" => json!(2026),

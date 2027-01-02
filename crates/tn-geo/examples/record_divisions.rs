@@ -47,8 +47,9 @@ const HEADER: &str = "\
 # address      https://www.ins.tn/sites/default/files-ftp3/files/2025-05/Population_Secteur_Age_Sexe_Dynamique.xlsx
 # edition      RGPH 2024 (general census of population and housing, 2024)
 # retrieved    2026-12-25
-# terms        https://www.ins.tn/conditions-utilisation, read 2026-12-19, quoted in
-#              crates/tn-mcp-common/data/gazetteer-governorates.tsv
+# terms        Reuse allowed, commercial or not, when the producer, the source and the date of
+#              the last update are named, stated at https://www.ins.tn/conditions-utilisation
+#              and read 2026-12-19
 ";
 
 /// The columns read, by the heading the workbook gives them.
@@ -124,6 +125,9 @@ fn table(bytes: &[u8], expected: &Expected) -> Result<String, Vec<String>> {
          #              over age and sex, and over the units below\n\
          # as published names are not corrected: five French delegation names are cut at 20\n\
          #              characters and capitals are irregular\n\
+         # not in it    three sectors that the Interior ministry lists: Galite island in Bizerte\n\
+         #              Nord, Borj El Khadra in Remada and Ain Ouled El Ghrissi in Hazoua. So the\n\
+         #              ministry has 2,085 sectors and this table 2,082 (checked 2027-01-02)\n\
          # columns      code, French name, Arabic name, population, district (governorates only)\n",
         expected.sha256
     );

@@ -97,8 +97,8 @@ has, where a glibc build made on a newer machine refuses to start on an older on
 the container image be `FROM scratch`.
 
 Each archive carries every server binary plus `LICENSE`, `THIRD-PARTY-NOTICES.txt` (the
-notices for the script inside the [table preview](TABLE-PREVIEW.md) page), `DEPLOYMENT.md`,
-the whole of `examples/`, and a `README.md`. `scripts/readme-for-archive.sh` generates that
+notices for the script inside the [table preview](TABLE-PREVIEW.md) page), `DATA-NOTICES.txt`
+(the publishers' data some programs hold, each set with its terms), `DEPLOYMENT.md`, the whole of `examples/`, and a `README.md`. `scripts/readme-for-archive.sh` generates that
 `README.md` from the repository copy instead of copying it: it drops the sections that only
 make sense with a checkout, replaces the install section with one that says what the archive
 holds, computes the program list from the tree, and rewrites every archive filename to the
@@ -108,7 +108,7 @@ of those.
 ### The container image
 
 The `Dockerfile` builds the remote-mode image from the binaries of a release. The image is
-`FROM scratch` plus one file of trust anchors. The HTTP client verifies portal chains with the
+`FROM scratch` plus `LICENSE`, the two notice files and one file of trust anchors. The HTTP client verifies portal chains with the
 platform verifier, which reads the system locations, so the `Dockerfile` copies
 `/etc/ssl/certs/ca-certificates.crt` from a build stage (`alpine:3.22` with
 `ca-certificates`, Mozilla's roots) and sets `SSL_CERT_FILE` to it. The bundle is whatever

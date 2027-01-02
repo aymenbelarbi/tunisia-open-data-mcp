@@ -1,0 +1,71 @@
+{
+  "is_error": false,
+  "request": {
+    "arguments": {},
+    "tool": "list_geographic_layers"
+  },
+  "result": {
+    "data": {
+      "count": 2,
+      "layers": [
+        {
+          "coverage": "the whole country",
+          "holds": "24 governorates, 279 delegations and 2082 sectors of the 2024 census, with codes and with names in French and Arabic",
+          "kind": "units",
+          "layer": "administrative-units",
+          "limits": "No shapes, and no municipalities: the ministry's list of them names no delegation.",
+          "read_with": "find_administrative_areas",
+          "records": 2385,
+          "source_id": "ins"
+        },
+        {
+          "coverage": "the land and the islands, inside latitude 29 to 38.5, longitude 6 to 13.7",
+          "holds": "the outline of each delegation, tied to the code of the census",
+          "kind": "outlines",
+          "layer": "delegation-outlines",
+          "limits": "Simplified and for illustration, not the legal limits. Within 1 km of a border the units on both sides are given. Sectors are not drawn.",
+          "read_with": "find_containing_areas",
+          "records": 279,
+          "source_id": "worldbank-boundaries"
+        }
+      ],
+      "sources": [
+        {
+          "attribution": "Institut National de la Statistique, RGPH 2024 (general census of population and housing, 2024)",
+          "authority": "official",
+          "edition": "RGPH 2024 (general census of population and housing, 2024)",
+          "id": "ins",
+          "publisher": "Institut National de la Statistique",
+          "retrieved_at": "NOW",
+          "terms": "Reuse allowed, commercial or not, when the producer, the source and the date of the last update are named, stated at https://www.ins.tn/conditions-utilisation and read 2026-12-19",
+          "title": "Population par secteur, âge et sexe (workbook of the census results)",
+          "url": "https://www.ins.tn/sites/default/files-ftp3/files/2025-05/Population_Secteur_Age_Sexe_Dynamique.xlsx"
+        },
+        {
+          "attribution": "World Bank, World Bank Global Administrative Divisions, second level (ADM2), Tunisia, CC BY 4.0, adapted",
+          "authority": "derived",
+          "edition": "service data of 2026-08-28; 279 delegations, the list of the 2024 census",
+          "id": "worldbank-boundaries",
+          "publisher": "World Bank",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0, stated at https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries and read 2027-01-01. The service adds: \"National borders and administrative boundaries are for illustrative purposes only and do not reflect a policy or legal position regarding Non-Determined Legal Status Areas on the part of the World Bank Group.\"",
+          "title": "World Bank Global Administrative Divisions, second level (ADM2), Tunisia",
+          "url": "https://services.arcgis.com/iQ1dY19aHwbSDYIF/arcgis/rest/services/World_Bank_Global_Administrative_Divisions/FeatureServer/3/query"
+        }
+      ]
+    },
+    "source": {
+      "portal": "tn-geo-mcp",
+      "retrieved_at": "NOW",
+      "terms": {
+        "derived": false,
+        "licence": null,
+        "period_end": null,
+        "period_start": null,
+        "producer": null,
+        "source_updated_at": null,
+        "update_frequency": null
+      }
+    }
+  }
+}

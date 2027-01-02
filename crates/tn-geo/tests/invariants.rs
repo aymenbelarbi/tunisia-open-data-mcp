@@ -5,6 +5,7 @@
 //! point. The seed is in the source, so a failure is the same failure on every machine.
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
+use tn_geo::containing::{Relation, areas};
 use tn_geo::distance::metres;
 use tn_geo::nearby::within;
 use tn_geo::{Area, Coordinate, Corner, Degrees, Position, TUNISIA};
@@ -218,4 +219,67 @@ fn the_area_test_agrees_with_a_count_of_turns() {
     }
     assert!(seen.iter().sum::<usize>() >= 100_000);
     assert!(seen.iter().all(|n| *n > 5_000), "{seen:?}");
+}
+
+/// The recorded outlines, asked about 100,000 places: each is in the delegations around which a
+/// count of turns finds it, and in no more than one.
+#[test]
+fn the_recorded_outlines_answer_as_a_count_of_turns_does() {
+    let areas = areas().expect("the file reads");
+    let outlines: Vec<(&str, [i32; 4], &tn_geo::Area)> = areas
+        .units()
+        .map(|(division, area)| {
+            let corners = || area.rings().iter().flatten();
+            let latitudes = || corners().map(|c| c.latitude);
+            let longitudes = || corners().map(|c| c.longitude);
+            let edges = [
+                latitudes().min(),
+                latitudes().max(),
+                longitudes().min(),
+                longitudes().max(),
+            ]
+            .map(|edge| edge.expect("an area has corners"));
+            (division.code, edges, area)
+        })
+        .collect();
+
+    let mut draw = Draw(20_270_102);
+    let mut held = 0_usize;
+    for round in 0..100_000 {
+        let point = at(draw.between(30.2, 37.6), draw.between(7.5, 11.6));
+        let p = Corner::nearest(point);
+        let expected: Vec<&str> = outlines
+            .iter()
+            .filter(|(_, [south, north, west, east], _)| {
+                (*south..=*north).contains(&p.latitude) && (*west..=*east).contains(&p.longitude)
+            })
+            .filter(|(_, _, area)| {
+                let around: Vec<Option<i32>> =
+                    area.rings().iter().map(|ring| turns(ring, p)).collect();
+                let holding = around.iter().filter(|n| n.is_some_and(|n| n != 0)).count();
+                around.contains(&None) || holding % 2 == 1
+            })
+            .map(|(code, ..)| *code)
+            .collect();
+        let got: Vec<&str> = outlines
+            .iter()
+            .filter(|(.., area)| area.position_of(point) != Position::Outside)
+            .map(|(code, ..)| *code)
+            .collect();
+        assert_eq!(got, expected, "{p:?}");
+        assert!(got.len() <= 1, "two delegations hold {p:?}");
+        held += got.len();
+        // The answer measures distances too, which is slow in a test build.
+        if round % 50 == 0 {
+            let found = areas.containing(point);
+            let inside: Vec<&str> = found
+                .delegations
+                .iter()
+                .filter(|m| m.relation != Relation::Beside)
+                .map(|m| m.division.code)
+                .collect();
+            assert_eq!(inside, expected, "{p:?}");
+        }
+    }
+    assert!(held > 45_000, "{held} of the places are in Tunisia");
 }

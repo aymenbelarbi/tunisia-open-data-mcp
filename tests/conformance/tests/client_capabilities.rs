@@ -293,6 +293,7 @@ async fn a_client_declaring_every_capability_gets_the_same_results_and_no_reques
             version,
         )
         .await;
+        compare("tn-geo-mcp", tn_geo_server::GeoMcpServer::new, version).await;
     }
 }
 

@@ -14,7 +14,8 @@ in the [README](../../README.md#1-install) stay the main ones.
 ## Which bundles exist
 
 From version 0.13.0, the local release route packs one bundle for each server. The fifth,
-`tn-publications-mcp`, joined with version 1.5.0.
+`tn-publications-mcp`, joined with version 1.5.0. The sixth, `tn-geo-mcp`, joins with the first
+release after 1.9.0.
 The four single-portal programs are for debugging a portal and have none.
 
 | Bundle | What the server reads |
@@ -24,6 +25,7 @@ The four single-portal programs are for debugging a portal and have none.
 | `tn-environnement-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Environment's data inventories |
 | `tn-interieur-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of the Interior's catalogue |
 | `tn-publications-mcp-<version>-<platform>-<processor>.mcpb` | What public bodies put on their own sites: the finance ministry's budget and debt series, bulletins and laws, the energy reports, wholesale food prices and daily rain, the Central Bank's rates and external debt, public tenders, foreign trade and the census files; what Eurostat and UN Comtrade recorded of Tunisia's trade; and the water cuts that citizens reported |
+| `tn-geo-mcp-<version>-<platform>-<processor>.mcpb` | Nothing over the network: the codes and names of the administrative units and the outlines of delegations are inside it |
 
 A bundle holds one program for one operating system and one processor.
 
@@ -39,7 +41,8 @@ Windows, the Linux bundles do not serve it: either
 [build a bundle yourself](#build-a-bundle-for-your-own-machine) or install the program as
 the README describes.
 
-Each bundle also carries `LICENSE` and `THIRD-PARTY-NOTICES.txt`. From version 0.14.0 the
+Each bundle also carries `LICENSE`, `DATA-NOTICES.txt` and `THIRD-PARTY-NOTICES.txt`. The data
+notices name the publisher and the terms of each data set a program holds. From version 0.14.0 the
 `tn-opendata-mcp` program serves a [table preview](TABLE-PREVIEW.md) page, and the notices
 are for the script inside that page.
 

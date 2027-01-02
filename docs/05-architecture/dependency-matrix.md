@@ -11,7 +11,7 @@ tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Layers
 
-![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, and tn-ins-mcp uses tn-ins-client. Tools: those four crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads files, tn-geo knows points and units. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
+![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, tn-ins-mcp uses tn-ins-client, and tn-geo-mcp uses tn-geo-server. Tools: those five crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads files, tn-geo knows points and units. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
 
 A crate uses the layers below its own and never one above. Two cases inside a layer are drawn: the arrow from
 `tn-publications` to `tn-html-crawl`, and the bottom layer, where each crate uses those to its right.
@@ -41,6 +41,7 @@ crate's own column, so there is no cycle.
 | **tn-mcp-remote** |  | ● |  |  |  | ● |  |  |  |  |
 | **tn-html-crawl** | ● | ● | ● | ● | ● | ● | ● |  |  |  |
 | **tn-ins-client** | ● | ● | ● | ● |  | ● |  |  |  |  |
+| **tn-geo-server** |  | ● |  | ● | ● | ● |  |  |  |  |
 | **tn-ckan-server** | ● | ● | ● | ● | ● | ● | ● | ● | ● |  |
 | **tn-publications** | ● | ● | ● | ● |  | ● | ● |  |  | ● |
 
@@ -58,22 +59,25 @@ The same edges, with their reasons:
 | `tn-http` | `tn-mcp-common` *(feature `mcp`)*, `tn-mcp-security`, `tn-observability` | The only crate that opens a socket to a portal. The observability edge is for the transport observer: `Metrics` counts the retries and failures a client reports. The security edge is for the 4xx excerpt a model reads, cleaned with the same list of hidden characters as result text. |
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
+| `tn-geo-server` | `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-observability` | One server: the units of Tunisia by name or code, the units a point is in, and the recorded layers. The questions are answered in `tn-geo`; this crate adds the schemas, the sources and the notes. |
 | `tn-html-crawl` | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
 | `tn-publications` | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server of eight tools for publishers of files. From `tn-html-crawl` it takes the reading of links and the wording of failures. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; five portals share it by profile. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 
-Four crates carry tools: `tn-ckan-server`, `tn-ins-client`, `tn-html-crawl` and `tn-publications`.
-They sit above the clients and below the binaries. `tn-ins-client` and `tn-html-crawl` hold their own
-tools, and each server in them has exactly one consumer, so neither gains a one-portal server crate
-that would exist only for symmetry. `tn-publications` was a module of `tn-html-crawl` until it passed
-4,000 lines ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)).
+Five crates carry tools: `tn-ckan-server`, `tn-ins-client`, `tn-html-crawl`, `tn-publications` and
+`tn-geo-server`. They sit above the clients and below the binaries. `tn-ins-client` and `tn-html-crawl`
+hold their own tools, and each server in them has exactly one consumer, so neither gains a one-portal
+server crate that would exist only for symmetry. `tn-publications` was a module of `tn-html-crawl`
+until it passed 4,000 lines ([ADR-0025](decisions/ADR-0025-one-program-for-publishers-of-files.md)).
+`tn-geo-server` is apart from `tn-geo` because two other crates use the geography and need none of its
+tools ([ADR-0033](decisions/ADR-0033-geography-crates-program-and-tools.md)).
 
 ## Rules
 
 1. The SDK boundary is `tn-mcp-common`. It owns and re-exports `rmcp`. The crates that
-   define tools or host the transport (`tn-ckan-server`, `tn-html-crawl`, `tn-ins-client`,
-   `tn-publications`, `tn-mcp-remote`) also name `rmcp` in their own manifests, because the `#[tool]` macros
+   define tools or host the transport (`tn-ckan-server`, `tn-geo-server`, `tn-html-crawl`,
+   `tn-ins-client`, `tn-publications`, `tn-mcp-remote`) also name `rmcp` in their own manifests, because the `#[tool]` macros
    and the Streamable HTTP service expand against it; the clients, `tn-http`, `tn-cache` and
    the parsers do not, which `the_domain_modules_never_name_rmcp` in
    `tests/conformance/tests/crate_boundaries.rs` checks. The crate is not a leaf, since it depends on `tn-observability` and
@@ -119,7 +123,7 @@ So the mapping lives in the client crates behind an optional `mcp` feature, off 
 Servers turn it on. `tn-ckan-client/mcp` enables `tn-http/mcp` transitively, so the two
 mappings cannot be pulled in separately and drift apart.
 
-The alternative is for each of the nine binaries to map transport errors to tool errors
+The alternative is for each of the ten binaries to map transport errors to tool errors
 itself. That is the drift the shared crates exist to prevent, and it would be invisible: a
 portal outage misclassified as a protocol error still compiles and returns, and stops the
 model from ever learning the portal is down.

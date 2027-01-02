@@ -49,6 +49,66 @@ pub(crate) fn client_asking_for(version: ProtocolVersion) -> ClientConfig {
     info
 }
 
+/// 64 hex characters, as `TN_MCP_TOKEN` must be at least 32.
+const EDGE_TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+/// Connect a client of `version` to `server` over Streamable HTTP, through the hosted edge on a
+/// loopback port. The edge is handed clones of the server, as `tn_mcp_remote::run` does, so its
+/// caches are shared across requests as in a deployment. Abort the returned task to stop it.
+pub(crate) async fn connect_over_http<S>(
+    server: S,
+    version: ProtocolVersion,
+) -> (Client, tokio::task::JoinHandle<()>)
+where
+    S: ServerHandler + Clone + Send + Sync + 'static,
+{
+    use rmcp::transport::StreamableHttpClientTransport;
+    use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
+    use tn_mcp_remote::{PortalReporter, RemoteConfig, serve_on};
+
+    let config = RemoteConfig::resolve(|key| match key {
+        "TN_MCP_TOKEN" => Some(EDGE_TOKEN.to_owned()),
+        "TN_MCP_BIND" => Some("127.0.0.1:0".to_owned()),
+        _ => None,
+    })
+    .expect("valid configuration");
+    let listener = tokio::net::TcpListener::bind(config.bind)
+        .await
+        .expect("bind");
+    let address = listener.local_addr().expect("address");
+    let edge = tokio::spawn(async move {
+        let _ = serve_on(
+            listener,
+            "tn-conformance-edge",
+            &config,
+            std::sync::Arc::new(tn_observability::Metrics::new()),
+            PortalReporter::fixed(Vec::new()),
+            move || Ok(server.clone()),
+        )
+        .await;
+    });
+    // These requests never leave the machine, so no ambient proxy may see them.
+    let http = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("client");
+    let transport = StreamableHttpClientTransport::with_client(
+        http,
+        StreamableHttpClientTransportConfig::with_uri(format!("http://{address}/mcp"))
+            .auth_header(EDGE_TOKEN),
+    );
+    let client = client_asking_for(version.clone())
+        .serve_with_lifecycle(
+            transport,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![version],
+            },
+        )
+        .await
+        .expect("server/discover over HTTP completes");
+    (client, edge)
+}
+
 /// Connect a pinned client to `server` over an in-memory pipe.
 pub(crate) async fn connect<S>(server: S, version: ProtocolVersion) -> Client
 where
@@ -327,7 +387,7 @@ where
     }
 }
 
-/// The nine programs, built as their `main` functions build them, each connected at
+/// The ten programs, built as their `main` functions build them, each connected at
 /// `version` over an in-memory pipe, with no portal reachable.
 pub(crate) async fn every_program(version: &ProtocolVersion) -> Vec<(&'static str, Client)> {
     let mut all = Vec::new();
@@ -355,7 +415,9 @@ pub(crate) async fn every_program(version: &ProtocolVersion) -> Vec<(&'static st
         "tn-publications-mcp",
         connect(publications, version.clone()).await,
     ));
-    assert_eq!(all.len(), 9);
+    let geo = tn_geo_server::GeoMcpServer::new();
+    all.push(("tn-geo-mcp", connect(geo, version.clone()).await));
+    assert_eq!(all.len(), 10);
     all
 }
 
@@ -458,7 +520,7 @@ impl Wire {
     }
 }
 
-/// The nine programs as [`every_program`] builds them, each on a [`Wire`].
+/// The ten programs as [`every_program`] builds them, each on a [`Wire`].
 pub(crate) async fn every_program_on_the_wire() -> Vec<(&'static str, Wire)> {
     let bundle = tn_ckan_server::CkanMcpServer::new(
         "tn-opendata-mcp",
@@ -477,6 +539,7 @@ pub(crate) async fn every_program_on_the_wire() -> Vec<(&'static str, Wire)> {
     all.push(("tn-interieur-mcp", Wire::to(interior)));
     let publications = tn_publications::PublicationsMcpServer::new().expect("publications server");
     all.push(("tn-publications-mcp", Wire::to(publications)));
-    assert_eq!(all.len(), 9);
+    all.push(("tn-geo-mcp", Wire::to(tn_geo_server::GeoMcpServer::new())));
+    assert_eq!(all.len(), 10);
     all
 }

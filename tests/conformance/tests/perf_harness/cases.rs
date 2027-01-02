@@ -1,6 +1,6 @@
 //! The workload: which tool is called with which arguments against which recorded bytes.
 //!
-//! Five families, one fake portal each. A case is one tool call; a workflow is a short
+//! Six families, one fake portal each; the geography program asks its own nothing. A case is one tool call; a workflow is a short
 //! sequence a client would make for one question. Every body is a fixture from the
 //! repository. Tools with no recorded fixture are listed in [`UNMEASURED`] with the reason,
 //! so a gap shows in the report instead of looking like a fast tool.
@@ -25,15 +25,18 @@ pub(crate) enum Family {
     Interior,
     /// The finance ministry's recorded pages and its six workbooks.
     Publications,
+    /// The geography program, over the tables compiled into it.
+    Geography,
 }
 
 impl Family {
-    pub(crate) const ALL: [Family; 5] = [
+    pub(crate) const ALL: [Family; 6] = [
         Family::Ckan,
         Family::Ins,
         Family::Environment,
         Family::Interior,
         Family::Publications,
+        Family::Geography,
     ];
 
     pub(crate) fn label(self) -> &'static str {
@@ -43,6 +46,7 @@ impl Family {
             Family::Environment => "environment",
             Family::Interior => "interior",
             Family::Publications => "publications",
+            Family::Geography => "geography",
         }
     }
 }
@@ -171,6 +175,25 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
             Family::Publications,
             step("search", json!({"query": "dette"})),
         ),
+        (
+            Family::Geography,
+            step(
+                "find_administrative_areas",
+                json!({"query": "Sousse Jawhara"}),
+            ),
+        ),
+        (
+            Family::Geography,
+            step(
+                "find_containing_areas",
+                json!({"latitude": 36.8, "longitude": 10.18}),
+            ),
+        ),
+        (Family::Geography, step("list_geographic_layers", json!({}))),
+        (
+            Family::Geography,
+            step("search", json!({"query": "Sousse"})),
+        ),
     ]
 }
 
@@ -296,6 +319,20 @@ pub(crate) fn workflows() -> Vec<Workflow> {
                 step(
                     "read_publication_table",
                     json!({"publication": "finances/monthly-budget", "table": "tax-revenue"}),
+                ),
+            ],
+        },
+        Workflow {
+            name: "from a governorate's name to its delegations",
+            family: Family::Geography,
+            steps: vec![
+                step(
+                    "find_administrative_areas",
+                    json!({"query": "Sfax", "level": "governorate"}),
+                ),
+                step(
+                    "find_administrative_areas",
+                    json!({"within": "34", "limit": 50}),
                 ),
             ],
         },
@@ -459,6 +496,8 @@ pub(crate) fn handler(family: Family) -> Handler {
                 })
             })
         }
+        // It asks nobody, so a request here is a mistake and gets no data.
+        Family::Geography => Arc::new(|_, _| (404, "text/plain", Vec::new())),
         Family::Interior => {
             let dir = "crates/tn-html-crawl/fixtures";
             let pages: BTreeMap<&str, Vec<u8>> = [

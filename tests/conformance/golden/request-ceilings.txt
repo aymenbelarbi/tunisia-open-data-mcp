@@ -20,6 +20,11 @@ tn-environnement-mcp fetch single-entity 2 whole
 tn-environnement-mcp list_environment_inventories single-entity 1 whole
 tn-environnement-mcp read_environment_inventory single-entity 2 whole
 tn-environnement-mcp search single-entity 1 whole
+tn-geo-mcp fetch single-entity 0 whole
+tn-geo-mcp find_administrative_areas single-entity 0 whole
+tn-geo-mcp find_containing_areas single-entity 0 whole
+tn-geo-mcp list_geographic_layers single-entity 0 whole
+tn-geo-mcp search single-entity 0 whole
 tn-ins-mcp describe_ins_cube single-entity 1 whole
 tn-ins-mcp fetch single-entity 1 whole
 tn-ins-mcp get_ins_observations several-identifiers 12 per-item

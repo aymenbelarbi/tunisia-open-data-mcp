@@ -442,8 +442,9 @@ rows that were there is still the 2026-12-19 measurement.
 | 2026-12-28 | #589 | The `response_bytes` of `list_publications` rose to 22,546, because the list has one publication more, the wholesale food prices. |
 | 2026-12-28 | #586 | The `response_bytes` of `list_publications` rose to 25,692, because the list has the daily rainfall too, and answers over HTTP by 29 bytes, because the program's description names it. |
 | 2026-12-28 | #587 | The `response_bytes` of `list_publications` rose to 25,716, because the list names the two tables of the rainfall reports. |
+| 2027-01-02 | #744, #746 and #747 | The rows of `tn-geo-mcp` were added, measured that day on the same machine type with the same command. The first call of a process reads the census table and the outlines into memory, which is the 3.03 ms. No count of another program changed. |
 
-![Bars for the median time of the first call of a tool, in milliseconds, measured against a local portal. get_administrative_divisions 60.73, read_publication_text 28.03, get_interior_dataset 25.36, get_ins_observations 16.54, search_ins_indicators 13.90, read_environment_inventory 10.91, search_interior_datasets 7.76, read_publication_table 3.01, list_publication_issues 2.80, list_ins_cubes 1.53. The other seven take under 1.3.](../assets/diagrams/perf-tools.svg)
+![Bars for the median time of the first call of a tool, in milliseconds, measured against a local portal. get_administrative_divisions 60.73, read_publication_text 28.03, get_interior_dataset 25.36, get_ins_observations 16.54, search_ins_indicators 13.90, read_environment_inventory 10.91, search_interior_datasets 7.76, read_publication_table 3.01, list_publication_issues 2.80, list_ins_cubes 1.53. The other tools of the table take under 1.3.](../assets/diagrams/perf-tools.svg)
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -464,6 +465,9 @@ rows that were there is still the 2026-12-19 measurement.
 | `list_publication_issues` | 2.51 / 2.80 / 3.14 | 0.85 / 0.99 / 1.61 | 2 / 0 | 17,569 | 10,710 |
 | `read_publication_table` | 2.74 / 3.01 / 3.45 | 0.67 / 0.77 / 1.00 | 2 / 0 | 78,924 | 16,986 |
 | `read_publication_text` | 27.43 / 28.03 / 29.66 | 0.85 / 0.94 / 1.08 | 2 / 0 | 121,463 | 30,261 |
+| `find_administrative_areas` | 0.24 / 0.30 / 3.03 | 0.22 / 0.28 / 0.59 | 0 / 0 | 0 | 3,384 |
+| `find_containing_areas` | 0.32 / 0.37 / 2.11 | 0.31 / 0.36 / 0.47 | 0 / 0 | 0 | 8,374 |
+| `list_geographic_layers` | 0.24 / 0.33 / 0.47 | 0.21 / 0.28 / 0.62 | 0 / 0 | 0 | 5,618 |
 
 The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment,
 interior and publications tools answer a repeat from the cache with no request, except `get_ins_observations`,

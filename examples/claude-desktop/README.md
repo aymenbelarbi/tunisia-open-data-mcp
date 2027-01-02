@@ -48,8 +48,8 @@ over stdin and stdout, and remote mode would leave it with nothing to talk to.
 ## Adding more servers
 
 Each server is a separate entry. The statistics, environment, interior and publications servers
-cover sources the CKAN portals do not. `tn-publications-mcp` is in every release from
-version 1.5.0:
+cover sources the CKAN portals do not, and the geography server holds the administrative map. `tn-publications-mcp` is in every release from
+version 1.5.0. `tn-geo-mcp` is newer than version 1.9.0, so leave its line out unless you built it:
 
 ```json
 {
@@ -58,7 +58,8 @@ version 1.5.0:
     "tn-ins": { "command": "/usr/local/bin/tn-ins-mcp" },
     "tn-environnement": { "command": "/usr/local/bin/tn-environnement-mcp" },
     "tn-interieur": { "command": "/usr/local/bin/tn-interieur-mcp" },
-    "tn-publications": { "command": "/usr/local/bin/tn-publications-mcp" }
+    "tn-publications": { "command": "/usr/local/bin/tn-publications-mcp" },
+    "tn-geo": { "command": "/usr/local/bin/tn-geo-mcp" }
   }
 }
 ```

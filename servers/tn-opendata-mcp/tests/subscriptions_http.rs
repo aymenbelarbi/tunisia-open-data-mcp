@@ -6,7 +6,7 @@
 //! sends `notifications/cancelled` for the request and answers it with a final result, after
 //! which the stream closes. This runs the
 //! real program with HTTP serving on, so it covers the stream the edge writes; the in-memory
-//! check for all nine programs is `tests/conformance/tests/subscriptions.rs`.
+//! check for all ten programs is `tests/conformance/tests/subscriptions.rs`.
 
 #![allow(
     clippy::unwrap_used,

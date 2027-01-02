@@ -1,0 +1,60 @@
+# The `openWorldHint` of every tool: `<server> <tool> <true|false>`, sorted.
+#
+# The rule is point 7 of
+# docs/05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md:
+#
+#   true   the tool asks a publisher, in every call or in some
+#   false  the tool answers only from tables recorded in the program
+#
+# tests/conformance/tests/protocol.rs compares each line with what the tool advertises and
+# with its request ceiling in request-ceilings.txt: a tool that may make a request is `true`.
+# `list_portals`, and `list_publications` and `search` of tn-publications-mcp, make none in a
+# call and are `true`, as they shipped.
+tn-environnement-mcp fetch true
+tn-environnement-mcp list_environment_inventories true
+tn-environnement-mcp read_environment_inventory true
+tn-environnement-mcp search true
+tn-geo-mcp fetch false
+tn-geo-mcp find_administrative_areas false
+tn-geo-mcp find_containing_areas false
+tn-geo-mcp list_geographic_layers false
+tn-geo-mcp search false
+tn-ins-mcp describe_ins_cube true
+tn-ins-mcp fetch true
+tn-ins-mcp get_ins_observations true
+tn-ins-mcp list_ins_cubes true
+tn-ins-mcp search true
+tn-ins-mcp search_ins_indicators true
+tn-interieur-mcp fetch true
+tn-interieur-mcp get_administrative_divisions true
+tn-interieur-mcp get_interior_dataset true
+tn-interieur-mcp search true
+tn-interieur-mcp search_interior_datasets true
+tn-opendata-mcp fetch true
+tn-opendata-mcp find_agricultural_cooperatives true
+tn-opendata-mcp find_crop_production_data true
+tn-opendata-mcp find_cultural_events true
+tn-opendata-mcp find_cultural_sites true
+tn-opendata-mcp find_taxi_lines true
+tn-opendata-mcp find_transport_stops true
+tn-opendata-mcp find_water_resource_data true
+tn-opendata-mcp get_climate_observations true
+tn-opendata-mcp get_dataset_metadata true
+tn-opendata-mcp get_resource_schema true
+tn-opendata-mcp list_climate_stations true
+tn-opendata-mcp list_organizations true
+tn-opendata-mcp list_portals true
+tn-opendata-mcp list_themes true
+tn-opendata-mcp query_tabular_dataset true
+tn-opendata-mcp read_pdf_resource true
+tn-opendata-mcp read_tabular_resource true
+tn-opendata-mcp search true
+tn-opendata-mcp search_tunisian_open_data true
+tn-publications-mcp fetch true
+tn-publications-mcp get_foreign_trade true
+tn-publications-mcp list_publication_issues true
+tn-publications-mcp list_publications true
+tn-publications-mcp read_publication_table true
+tn-publications-mcp read_publication_text true
+tn-publications-mcp search true
+tn-publications-mcp search_public_procurement true

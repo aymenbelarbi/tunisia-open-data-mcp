@@ -47,6 +47,7 @@ durations are the presets in `tn_cache::policy::presets`.
 | Downloaded PDF files | all CKAN servers | 24 hours, 24 hours grace | Paging a PDF downloads it once |
 | Parsed tabular files | all (via `tabular`) | 24 hours, 24 hours grace | Files change rarely; parsing is expensive. A CKAN entry also holds the resource's download URL, format and source terms, so a cached read makes no `resource_show` call |
 | Resource maps (`crates/tn-ckan-server/resources/*.toml`) | MCP-04/05 | committed to git | Dated with `validated`; restamp with `scripts/stamp-resource-map.sh` |
+| Geographic tables (`crates/tn-geo/data/`) | `tn-geo-mcp` | committed to git | A server never refreshes them. A new edition is a new release: [`geo-data.md`](geo-data.md) |
 | INS catalogue (78 cubes on 2026-08-01) | MCP-03 | 24 hours, 12 hours grace | Metadata only; observations always live |
 | Environment workbook list | MCP-07 | 12 hours, 12 hours grace | The list of files found on the open-data page (7 on 2026-08-01); the files themselves are in the parsed-files row |
 | Interior crawl index | MCP-06 | 12 hours, 12 hours grace | French and Arabic listings, 21 pages each |

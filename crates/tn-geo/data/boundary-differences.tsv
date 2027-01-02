@@ -1,0 +1,8 @@
+# Where a Tunisian public body draws a delegation otherwise than the recorded outlines do.
+#
+# Kept by hand, from docs/07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md, which measures each
+# row. A point in the box whose outline is `drawn` gets a note that names `other` and the body.
+# The box is that of the ground in dispute, in degrees.
+#
+# columns  drawn, other, south, west, north, east, body
+3166	3154	35.7673	10.6144	35.8031	10.6787	the city of Sousse

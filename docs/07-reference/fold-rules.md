@@ -13,6 +13,11 @@ holds the tests of each.
 
 ![Each of two spellings goes through fold, which applies the Unicode normalisation rules first and the letter rules after, and gives a key. The names match when the two keys are equal. The text shown to the user is never altered.](../assets/diagrams/fold-order.svg)
 
+Names of places go one step further, through `place_key` (`crates/tn-mcp-common/src/governorates.rs`): after `fold` it
+drops spaces, hyphens, underscores, apostrophes and dots, the Arabic word for "governorate of" and the Arabic article.
+So `Sidi-Bou Said` meets `Sidi bou said`, and `الكاف` meets `كاف`. A spelling that no rule reaches, `El Jem` for the
+census's `El djem`, is a recorded row in `crates/tn-geo/data/divisions-notes.tsv` or `boundary-names.tsv`.
+
 ## Unicode normalisation, applied first (#229)
 
 | Rule | Input | Output | Kind | Why |

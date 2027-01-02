@@ -38,7 +38,7 @@ struct Module {
     source: &'static str,
 }
 
-/// The modules that assemble tool results, across all three servers.
+/// The modules that assemble tool results, across every server.
 ///
 /// Kept in step with the sanitisation ledger by
 /// [`the_two_ledgers_cover_the_same_modules`], so a module added to one and
@@ -91,6 +91,18 @@ const MODULES: &[Module] = &[
     Module {
         path: "crates/tn-ins-client/src/server.rs",
         source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
+    },
+    Module {
+        path: "crates/tn-geo-server/src/areas.rs",
+        source: include_str!("../../../crates/tn-geo-server/src/areas.rs"),
+    },
+    Module {
+        path: "crates/tn-geo-server/src/containing.rs",
+        source: include_str!("../../../crates/tn-geo-server/src/containing.rs"),
+    },
+    Module {
+        path: "crates/tn-geo-server/src/layers.rs",
+        source: include_str!("../../../crates/tn-geo-server/src/layers.rs"),
     },
     Module {
         path: "crates/tn-ins-client/src/observations.rs",
@@ -214,13 +226,14 @@ fn every_module_that_builds_a_result_uses_a_named_constructor() {
 }
 
 #[test]
-fn for_server_is_used_by_two_tools() {
+fn for_server_is_used_by_three_tools() {
     // The exemption, pinned. `list_portals` reports which portals answered,
     // from measurements this process took — there is no upstream document to
     // cite. `list_publications` returns the list that program holds in its own
-    // code, and asks the ministry nothing (#571). A third use of `for_server`
-    // means a third tool has decided its answer has no source, which is worth a
-    // reviewer looking at.
+    // code, and asks the ministry nothing (#571). `list_geographic_layers` lists
+    // what its own program holds; each layer in it names its publisher (#748). A
+    // fourth use of `for_server` means a fourth tool has decided its answer has no
+    // source, which is worth a reviewer looking at.
     let users: Vec<&str> = MODULES
         .iter()
         .filter(|m| m.source.contains("ResultEnvelope::for_server"))
@@ -231,7 +244,8 @@ fn for_server_is_used_by_two_tools() {
         users,
         [
             "crates/tn-ckan-server/src/server.rs",
-            "crates/tn-publications/src/server.rs"
+            "crates/tn-publications/src/server.rs",
+            "crates/tn-geo-server/src/layers.rs"
         ],
         "`for_server` means \"this answer has no upstream document\". Adding a \
          use of it is a claim about a tool, not a convenience."

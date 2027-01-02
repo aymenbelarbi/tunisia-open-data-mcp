@@ -85,4 +85,8 @@ diff to review.
 | publications | `get_foreign_trade` | recorded answer | 2862 | 1326 | 1326 | 542 | 434 | 34 | 105 | 152 |
 | publications | `search_public_procurement` | recorded answer | 7780 | 3693 | 3693 | 2880 | 467 | 34 | 105 | 148 |
 | publications | `search` | recorded answer | 9776 | 4651 | 4651 | 0 | 0 | 0 | 0 | 4639 |
+| geography | `find_administrative_areas` | recorded answer | 3384 | 1568 | 1578 | 964 | 445 | 0 | 0 | 133 |
+| geography | `find_containing_areas` | recorded answer | 8374 | 3946 | 3966 | 2880 | 637 | 0 | 0 | 413 |
+| geography | `list_geographic_layers` | recorded answer | 5618 | 2676 | 2696 | 2472 | 205 | 0 | 0 | 0 |
+| geography | `search` | recorded answer | 1360 | 612 | 612 | 0 | 0 | 0 | 0 | 600 |
 <!-- response-sizes:end -->

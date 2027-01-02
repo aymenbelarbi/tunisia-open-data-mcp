@@ -71,6 +71,9 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `search_public_procurement` | `publication`, `award` | | `query` | | | `published_from`, `published_to` | `limit`, `offset` | portal: its own list finds the words and the days | `limit` ≤ 50 (default 10) |
 | `read_publication_table` | `publication`, `issue`, `table` | | `find` | | | `first_year`, for a yearly series | `limit`, `offset` | server: the file is downloaded and parsed, then the columns of a yearly series are cut at `first_year`, the rows picked by their name with `find`, and windowed | `limit` ≤ 500 (default 50); five years of columns unless `first_year` is given |
 | `read_publication_text` | `publication`, `issue` | | `find` | | | | `from_page`, `pages` | server: the document is found in the publisher's list, downloaded and its text extracted; the pages that have the words are kept, then windowed | `pages` ≤ 10 (default 3) |
+| `find_administrative_areas` | | `level`, `within` | `query` | | | | `limit`, `offset` | server: a recorded list, no request. `query` is a code, a whole name or the words of one, accents and case ignored | `limit` ≤ 200 (default 50) |
+| `find_containing_areas` | `latitude`, `longitude` | `level` | | | | | | server: recorded outlines, no request | none |
+| `list_geographic_layers` | | `kind` | | | | | | server: its own fixed list, no request | none |
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | | | | | | | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |
 
@@ -98,8 +101,9 @@ equality, which the portal evaluates, and leaving a dimension out expands it rat
 meaning "the total".
 
 `query` is full text run by the portal on `search_tunisian_open_data` and
-`query_tabular_dataset`. On every other tool that takes it, it is a substring match run in
-the server, accents and case ignored.
+`query_tabular_dataset`. On `find_administrative_areas` it is a code or a name: a whole name wins
+over a name that only holds the words. On every other tool that takes it, it is a substring match
+run in the server, accents and case ignored.
 
 `from` and `to` are applied by the server to the rows already fetched, so they cannot reach
 older rows than the fetch did. `from_year` and `to_year` are sent to the INS portal.

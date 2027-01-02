@@ -1,6 +1,6 @@
 //! `search` and `fetch` return the same facts as the typed tools they sit beside (#217).
 //!
-//! Five servers declare the generic pair for clients that can call nothing else. The pair is a
+//! Six servers declare the generic pair for clients that can call nothing else. The pair is a
 //! second door to what the typed tools already read, and nothing compared the two: a change to
 //! the window or the matching rule of one side could not fail a test. These cases ask both
 //! sides the same question of one offline fixture, served from a local socket, and compare the
@@ -16,6 +16,7 @@
 //! | `tn-interieur-mcp` | `search` | `search_interior_datasets` | slugs for a French and for an Arabic query, the Arabic title, the page link, the count |
 //! | `tn-environnement-mcp` | `search` | `list_environment_inventories` | agencies, links |
 //! | `tn-ins-mcp` | `search` / `fetch` | `list_ins_cubes` / `describe_ins_cube` | cube ids and names, dimensions |
+//! | `tn-geo-mcp` | `search` / `fetch` | `find_administrative_areas` | the units a name finds, their codes and names, and the units inside the one fetched |
 //!
 //! # Divergences that stay, and why
 //!
@@ -29,6 +30,7 @@
 //!   typed interior tool returns 25 by default and says `matched`.
 //! - **INS `search` reads cubes only.** The typed `search_ins_indicators` searches the indicator
 //!   dictionary, a different corpus (2.3 MB); the comparison is with `list_ins_cubes`.
+//! - **The geography `search` stops at 50 units** and says so; `find_administrative_areas` pages.
 
 #![allow(
     clippy::expect_used,
@@ -553,6 +555,73 @@ async fn the_publications_search_and_fetch_agree_with_the_list_and_the_table() {
         }
     }
     assert_eq!(answers[2]["url"], answers[3]["source"]["url"]);
+}
+
+// ------------------------------------------------------------------------------- geography
+
+/// The code at the end of each id of a list of hits.
+fn codes_of_hits(answer: &Value) -> Vec<String> {
+    strings(array(answer, "/results"), "id")
+        .into_iter()
+        .map(|id| id.strip_prefix("ins:area:").expect("an area id").to_owned())
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_geography_search_and_fetch_agree_with_the_typed_tool() {
+    let answers = call(
+        tn_geo_server::GeoMcpServer::new(),
+        vec![
+            ("search", json!({ "query": "سوسة جوهرة" })),
+            (
+                "find_administrative_areas",
+                json!({ "query": "سوسة جوهرة" }),
+            ),
+            ("search", json!({ "query": "Ennour" })),
+            ("find_administrative_areas", json!({ "query": "Ennour" })),
+            ("fetch", json!({ "id": "ins:area:3154" })),
+            (
+                "find_administrative_areas",
+                json!({ "within": "3154", "limit": 200 }),
+            ),
+            ("search", json!({ "query": "el" })),
+            ("find_administrative_areas", json!({ "query": "el" })),
+        ],
+    )
+    .await;
+
+    for pair in [0, 2] {
+        let (generic, typed) = (&answers[pair], &answers[pair + 1]);
+        let areas = array(typed, "/data/areas");
+        assert_eq!(codes_of_hits(generic), strings(areas, "code"));
+        for (hit, area) in array(generic, "/results").iter().zip(areas) {
+            let title = hit["title"].as_str().expect("a title");
+            for key in ["name_fr", "name_ar"] {
+                assert!(
+                    title.contains(area[key].as_str().expect("a name")),
+                    "{title}"
+                );
+            }
+        }
+    }
+
+    // What `fetch` says of a delegation: itself, and every sector that the typed tool lists in it.
+    let text = answers[4]["text"].as_str().expect("text");
+    let inside = array(&answers[5], "/data/areas");
+    assert!(!inside.is_empty());
+    for sector in inside {
+        for key in ["code", "name_fr"] {
+            let value = sector[key].as_str().expect("text");
+            assert!(text.contains(value), "`{value}` is not in the document");
+        }
+    }
+
+    // More units than the pair can show: it stops at 50 and says how many there were.
+    let matched = answers[7]["data"]["matched"].as_u64().expect("a count");
+    assert!(matched > 50, "{matched} units match `el`");
+    assert_eq!(codes_of_hits(&answers[6]).len(), 50);
+    let said = answers[6]["caveats"].to_string();
+    assert!(said.contains(&matched.to_string()), "{said}");
 }
 
 // ------------------------------------------------------------------------------------- INS

@@ -146,6 +146,7 @@ fn ceiling_test_file(server: &str) -> &'static str {
             "crates/tn-html-crawl/tests/request_ceilings.rs"
         }
         "tn-publications-mcp" => "crates/tn-publications/tests/publications_server.rs",
+        "tn-geo-mcp" => "crates/tn-geo-server/tests/request_ceilings.rs",
         other => panic!("`{other}` has no ceiling test file; name it here"),
     }
 }

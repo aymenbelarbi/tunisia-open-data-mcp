@@ -26,6 +26,10 @@ sha2 = "0.10"
 zip.workspace = true
 
 [[example]]
+name = "compare_areas"
+test = true
+
+[[example]]
 name = "pack_areas"
 test = true
 

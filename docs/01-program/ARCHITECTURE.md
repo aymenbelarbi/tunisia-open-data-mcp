@@ -1,6 +1,6 @@
 # Architecture overview
 
-What do the nine programs share, and what differs from one source to the next? This page
+What do the ten programs share, and what differs from one source to the next? This page
 answers that for a contributor. Each property can be checked, and where a test checks it, the
 test is named.
 
@@ -9,7 +9,7 @@ test is named.
 | To find | Read |
 |---|---|
 | Which crates, programs and tools exist | [`repo-architecture.md`](../05-architecture/repo-architecture.md), generated from the tree |
-| What each source is and what this project does with it | [`../02-server-specs/`](../02-server-specs/), twenty documents |
+| What each source is and what this project does with it | [`../02-server-specs/`](../02-server-specs/), twenty-one documents |
 | Why four of those sources have no program | [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) |
 
 ## The problem
@@ -24,6 +24,9 @@ Seventeen sources are read. They speak five ways, and several answer only some o
 | Publisher of files | workbooks, PDF reports, tables and posts on its own site | 7 |
 | International statistics | the JSON interfaces of Eurostat and UN Comtrade | 2 |
 
+One program asks none of them. `tn-geo-mcp` carries the units of the 2024 census and the outlines of the
+delegations inside it, and answers from those ([below](#the-program-for-geography)).
+
 The transport portal has not answered since 2026-10-12, two portals serve no HTTPS, one sends
 a broken certificate chain, and eight sites answered only inside Tunisia on 2027-01-01
 ([measurements](../04-ops-reference/PORTAL-MATRIX.md)).
@@ -31,9 +34,9 @@ a broken certificate chain, and eight sites answered only inside Tunisia on 2027
 A model that asks a question should not have to know any of that. So every source answers in
 one shape, and each answer says where it differs.
 
-## What is identical in all nine programs
+## What is identical in all ten programs
 
-![Each of the nine programs is served by one of five server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp and tn-environnement-mcp are served by two servers in tn-html-crawl, and tn-publications-mcp by the one in tn-publications. All five share the same dispatch, result envelope and transport entry point, and all reach a portal only through the tn-http client.](../assets/diagrams/server-implementations.svg)
+![Each of the ten programs is served by one of six server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp and tn-environnement-mcp are served by two servers in tn-html-crawl, tn-publications-mcp by the one in tn-publications, and tn-geo-mcp by the one in tn-geo-server. All six share the same dispatch, result envelope and transport entry point, and those that ask a portal do it only through the tn-http client.](../assets/diagrams/server-implementations.svg)
 
 | What is shared | Where it lives | Why it matters |
 |---|---|---|
@@ -93,7 +96,7 @@ table, and when a file or a name in the table no longer exists.
 | `tests/conformance/tests/protocol.rs` | `LIST_BUDGET` | The size budget of the new program's tool list |
 | `tests/conformance/golden/single-portal-surface.txt` | The tool names each single-portal program lists | The new program's tools, with golden files beside it under `tool-schemas/` and `instructions/` |
 
-## The five server implementations
+## The six server implementations
 
 They differ in what each one holds in memory:
 
@@ -104,12 +107,15 @@ They differ in what each one holds in memory:
 | The interior server in `tn-html-crawl` | `tn-interieur-mcp` | An index of the datasets, and pages. The portal has no API, so the index does the work |
 | The environment server in `tn-html-crawl` | `tn-environnement-mcp` | The list of workbooks, and the parsed ones |
 | The server in `tn-publications` | `tn-publications-mcp` | The addresses of files, the lists of documents, parsed tables and the text of documents |
+| `tn-geo-server` | `tn-geo-mcp` | The list of administrative units and the outlines of the delegations, compiled into the program. Nothing is fetched, so nothing is cached |
 
 They share one cache policy: one owner, complete values only, and an age that is always shown
 ([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md)).
 
-The five CKAN portals differ only by profile, so one crate serves them all. Each of the other
-servers has one user, so its tools stay in the crate of its client.
+The five CKAN portals differ only by profile, so one crate serves them all. The geography has a
+crate without tools, `tn-geo`, because the place tools of `tn-ckan-server` measure distances with it
+too; its server is `tn-geo-server`. Each of the other servers has one user, so its tools stay in the
+crate of its client.
 
 ### The program for publishers of files
 
@@ -129,13 +135,30 @@ Its crate has one adapter per publisher
 | Eurostat, UN Comtrade | trade with Tunisia as its partners recorded it |
 | Water observatory | monthly alerts on water cuts, from an association |
 
+### The program for geography
+
+`tn-geo-mcp` turns the name of a place into its official code, and a point into the unit that holds it
+([ADR-0033](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md)). It answers
+from two tables that a script records from the publishers' files
+([runbook](../06-runbooks/geo-data.md)). Each keeps the publisher, the address, the edition and the
+checksum of its file, and every answer names them.
+
+| Table | Whose | What it holds |
+|---|---|---|
+| `crates/tn-geo/data/divisions.tsv` | the statistics institute | the governorates, delegations and sectors of the 2024 census, with codes and names in French and Arabic |
+| `crates/tn-geo/data/delegations.tsv` | the World Bank | an outline of each delegation, for illustration and not the legal limit ([ADR-0038](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md)) |
+
+The tables are in the program because no publisher answers such a question one unit at a time, and the
+files together are small enough to compile in
+([ADR-0032](../05-architecture/decisions/ADR-0032-recorded-geographic-data.md)).
+
 ## What the design leaves out
 
 | Left out | How you can check it |
 |---|---|
 | Microservices | One process per program. `tn-opendata-mcp` reads five portals from one process, so its error can name another portal to try. The caller makes that second call ([failure semantics](COMPATIBILITY.md#failure-semantics)) |
 | Tools registered while running | Every tool is a typed `#[tool]`. The list is a committed golden file, so a renamed tool shows in review |
-| Domain code that depends on the MCP SDK | `agri.rs`, `climate.rs`, `places.rs` and `taxi.rs` never name `rmcp`. In `tn-ckan-server` only `server.rs`, and one test in `registry.rs`, do |
+| Domain code that depends on the MCP SDK | `agri.rs`, `climate.rs`, `places.rs` and `taxi.rs` never name `rmcp`, and neither does the crate `tn-geo`. In `tn-ckan-server` only `server.rs`, and one test in `registry.rs`, do |
 | State tied to a transport | A server value is built per session. What a tool returns does not depend on how the request came |
 
 ## Related documents

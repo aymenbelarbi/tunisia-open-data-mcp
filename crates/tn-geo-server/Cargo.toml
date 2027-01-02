@@ -1,0 +1,25 @@
+[package]
+name = "tn-geo-server"
+description = "The geography tools: units of Tunisia by name or code, the units a point is in, and what each recorded layer holds, each answer with its sources."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
+schemars.workspace = true
+serde.workspace = true
+tn-geo.workspace = true
+tn-http = { workspace = true, features = ["mcp"] }
+tn-mcp-common.workspace = true
+tn-observability.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[lints]
+workspace = true

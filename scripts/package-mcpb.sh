@@ -142,6 +142,8 @@ cp "$ROOT/LICENSE" "$STAGE/LICENSE"
 # The notices for the script inside the table preview page (ADR-0014). The file says which
 # programs hold that page, so it is true in every bundle.
 cp "$ROOT/crates/tn-ckan-server/widget/THIRD-PARTY-NOTICES.txt" "$STAGE/THIRD-PARTY-NOTICES.txt"
+# The notices for the data some programs hold. Each entry names its programs.
+cp "$ROOT/DATA-NOTICES.txt" "$STAGE/DATA-NOTICES.txt"
 
 # 3. Checked and packed by the official tool.
 echo "==> mcpb validate"

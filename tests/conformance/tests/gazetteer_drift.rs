@@ -10,11 +10,12 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
+use tn_geo::divisions::{self, Level};
 use tn_html_crawl::{
-    CAPITALS, DELEGATIONS_COUNTED, DELEGATIONS_LISTED, IMADAS_COUNTED, InterieurClient, Sources,
-    assemble, parse_detail,
+    CAPITALS, DELEGATIONS_COUNTED, DELEGATIONS_LISTED, IMADAS_COUNTED, InterieurClient, Locale,
+    Sources, assemble, parse_detail, parse_detail_in,
 };
 use tn_mcp_common::{governorate, governorates};
 
@@ -173,4 +174,122 @@ fn a_changed_code_and_a_missing_governorate_are_reported() {
 fn recorded_dimension() -> String {
     std::fs::read_to_string(tn_conformance::root().join("fixtures/ins/dimension_regions.xml"))
         .expect("the recorded dimension")
+}
+
+/// The sectors the Interior ministry names on its Arabic page: governorate code, delegation, name.
+fn sectors_of_the_ministry() -> Vec<(&'static str, String, String)> {
+    let html = std::fs::read_to_string(
+        tn_conformance::root()
+            .join("crates/tn-html-crawl/fixtures/interieur-arabic-imadas-2026-08-17.html"),
+    )
+    .expect("the recorded page");
+    let base = InterieurClient::base().expect("base");
+    let slug = "secteurs-territoriaux-par-gouvernorat-et-delegation";
+    let detail = parse_detail_in(&html, slug, &base, Locale::Arabic).expect("it parses");
+    let table = detail.tables.first().expect("one table");
+    table
+        .rows
+        .iter()
+        .flat_map(|row| {
+            let [governorate_name, delegation, _, names] = row.as_slice() else {
+                panic!("four columns: {row:?}");
+            };
+            let code = governorate(governorate_name)
+                .unwrap_or_else(|| panic!("`{governorate_name}` is a governorate"))
+                .ins_code;
+            names
+                .split('،')
+                .map(|name| name.trim_matches([' ', '.', '\u{a0}']))
+                .filter(|name| !name.is_empty())
+                .map(move |name| (code, delegation.clone(), name.to_owned()))
+        })
+        .collect()
+}
+
+/// Why two official counts of sectors differ (issue #729): the ministry names three that the
+/// census table has not, one in each of three governorates, and the other 21 have equal counts.
+/// Spellings differ elsewhere, so the names are compared only where the counts do.
+#[test]
+fn the_ministry_lists_three_sectors_that_the_census_has_not() {
+    let ministry = sectors_of_the_ministry();
+    let census: Vec<_> = divisions::inside(None, Level::Sector).collect();
+    assert_eq!((ministry.len(), census.len()), (2_085, 2_082));
+
+    let mut more: BTreeMap<&str, i64> = BTreeMap::new();
+    for (code, _, _) in &ministry {
+        *more.entry(code).or_default() += 1;
+    }
+    for sector in &census {
+        *more.entry(&sector.code[..2]).or_default() -= 1;
+    }
+    more.retain(|_, difference| *difference != 0);
+    assert_eq!(more, BTreeMap::from([("17", 1), ("53", 1), ("62", 1)]));
+
+    for (code, delegation, name) in [
+        ("17", "بنزرت الشمالية", "جزيرة جالطة"),
+        ("53", "رمادة", "برج الخضراء"),
+        ("62", "حزوة", "عين أولاد الغريسي"),
+    ] {
+        assert!(
+            ministry
+                .iter()
+                .any(|(c, d, n)| *c == code && d == delegation && n == name),
+            "the ministry lists {name} in {delegation}"
+        );
+        let asked = tn_mcp_common::fold(name);
+        assert!(
+            divisions::inside(Some(code), Level::Sector)
+                .all(|s| tn_mcp_common::fold(s.arabic) != asked),
+            "the census has no {name}"
+        );
+        // The rest of the delegation is the same in both, so nothing was renamed in its place.
+        let named = ministry
+            .iter()
+            .filter(|(c, d, _)| *c == code && d == delegation);
+        let parent = divisions::inside(Some(code), Level::Delegation)
+            .find(|d| tn_mcp_common::fold(d.arabic) == tn_mcp_common::fold(delegation))
+            .unwrap_or_else(|| panic!("the census has {delegation}"));
+        assert_eq!(
+            named.count(),
+            divisions::inside(Some(parent.code), Level::Sector).count() + 1,
+            "{delegation}"
+        );
+    }
+}
+
+/// The gazetteer page and the evidence document list the decrees of the recorded table, with the
+/// delegations of each and the count after it.
+#[test]
+fn the_pages_list_the_decrees_of_the_table() {
+    let mut decrees: BTreeMap<(&str, &str), Vec<String>> = BTreeMap::new();
+    for unit in divisions::inside(None, Level::Delegation) {
+        if let Some(created) = &unit.created {
+            decrees
+                .entry((created.date, created.decree))
+                .or_default()
+                .push(format!("({})", unit.code));
+        }
+    }
+    assert_eq!(decrees.len(), 7);
+    let page = |file: &str| {
+        std::fs::read_to_string(tn_conformance::root().join("docs/07-reference").join(file))
+            .expect("the page")
+    };
+    let (gazetteer, evidence) = (page("gazetteer.md"), page("GEO-RECON-2027-01.md"));
+    let mut count = 264;
+    for ((date, decree), codes) in decrees {
+        count += codes.len();
+        for (name, text) in [("gazetteer", &gazetteer), ("evidence", &evidence)] {
+            let row = text
+                .lines()
+                .find(|line| line.starts_with(&format!("| {decree} | {date} |")))
+                .unwrap_or_else(|| panic!("the {name} has no row for {decree} of {date}"));
+            assert!(codes.iter().all(|code| row.contains(code)), "{name}: {row}");
+            assert_eq!(row.matches('(').count(), codes.len(), "{name}: {row}");
+            if name == "gazetteer" {
+                assert!(row.ends_with(&format!("| {count} |")), "{count}: {row}");
+            }
+        }
+    }
+    assert_eq!(count, divisions::inside(None, Level::Delegation).count());
 }

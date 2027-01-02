@@ -122,11 +122,11 @@
       "stated_restrictions": "« La réutilisation ne peut être valablement faite sans mention préalable de la paternité de données ou de l’information, sa source (a minima le nom du « producteur ») et la date de sa dernière mise à jour. »",
       "observed_in": "https://www.ins.tn/conditions-utilisation, read on 2026-12-19 and quoted in crates/tn-mcp-common/data/gazetteer-governorates.tsv",
       "observed_on": "2026-12-19",
-      "notes": "Whether the website's terms cover the data portal dataportal.ins.tn is not established. The server's own per-indicator attribution sentence is a different thing: it carries the portal's source and unit text, not terms. The website's trade, census and survey files are read by tn-publications-mcp since 2027-01-01; the terms page answered in Tunis that day, and only the first 10,000 characters of its HTML, which hold none of the terms, could be read from there, so the reading of 2026-12-19 is the latest.",
+      "notes": "Whether the website's terms cover the data portal dataportal.ins.tn is not established. The server's own per-indicator attribution sentence is a different thing: it carries the portal's source and unit text, not terms. The website's trade, census and survey files are read by tn-publications-mcp since 2027-01-01; the terms page answered in Tunis that day, and only the first 10,000 characters of its HTML, which hold none of the terms, could be read from there, so the reading of 2026-12-19 is the latest. The names and codes of the units of the 2024 census, which tn-geo-mcp answers from, are recorded from the website's workbook of population by sector.",
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2027-01-01",
+      "updated_on": "2027-01-02",
       "licence_scope": "none"
     },
     {
@@ -398,6 +398,31 @@
       "reviewed_on": null,
       "updated_on": "2027-01-01",
       "licence_scope": "per_record"
+    },
+    {
+      "id": "worldbank-boundaries",
+      "kind": "source",
+      "name": "World Bank Global Administrative Divisions, second level, Tunisia",
+      "publisher": "World Bank",
+      "publisher_kind": "international_body",
+      "hosts": [
+        "datacatalog.worldbank.org"
+      ],
+      "source": null,
+      "licence_id": "cc-by-4.0",
+      "licence_title": "Creative Commons Attribution 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "terms_page_url": "https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries",
+      "stated_terms": "The dataset's page names the licence Creative Commons Attribution 4.0.",
+      "stated_restrictions": "National borders and administrative boundaries are for illustrative purposes only and do not reflect a policy or legal position regarding Non-Determined Legal Status Areas on the part of the World Bank Group.",
+      "observed_in": "https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries and the description of the map service, read on 2027-01-01",
+      "observed_on": "2027-01-01",
+      "notes": "The World Bank does not say where its Tunisian outlines come from; the question is with the owner (docs/05-architecture/decisions/ADR-0038-boundaries-of-delegations.md). The outlines are recorded in crates/tn-geo/data/delegations.tsv and read from there by tn-geo-mcp; no program asks the World Bank for them.",
+      "review_status": "unreviewed",
+      "reviewer_role": null,
+      "reviewed_on": null,
+      "updated_on": "2027-01-02",
+      "licence_scope": "source"
     },
     {
       "id": "host:s3.us-east-1.amazonaws.com",

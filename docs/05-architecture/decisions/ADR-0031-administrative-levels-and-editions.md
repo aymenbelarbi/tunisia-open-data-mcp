@@ -60,8 +60,11 @@ June 2020.
    institute's list of 2012.
 6. **The name as the institute writes it is kept.** Other spellings find a unit and are never shown as its name.
 
-Two gaps stay open. The institute's census presentation counts 2,085 sectors and its workbook has 2,082 codes. The 24
-orders of July 2023 that fix the limits of sectors were not read.
+The institute's census presentation counts 2,085 sectors and its workbook has 2,082 codes. On 2027-01-02 the Interior
+ministry's list named the three that the workbook leaves out: Galite island in Bizerte Nord, Borj El Khadra in Remada
+and Ain Ouled El Ghrissi in Hazoua. An answer does not add them, because the census gives them no code.
+
+One gap stays open: the 24 orders of July 2023 that fix the limits of sectors were not read.
 
 ## Consequences and trade-offs
 

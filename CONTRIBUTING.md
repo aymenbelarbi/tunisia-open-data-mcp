@@ -122,12 +122,23 @@ accept it; read the difference before you accept it.
 | Its title, description and schemas | `tests/conformance/golden/tool-schemas/`, one file for every program that serves the tool | `the_tool_schemas_match_the_golden_record` in `tests/conformance/tests/protocol.rs` |
 | The server's instructions, when they name the tool | `tests/conformance/golden/instructions/` | `the_server_instructions_match_the_golden_record` in `tests/conformance/tests/protocol.rs` |
 | Its class, platform or domain | `tests/conformance/golden/tool-classes.txt` | `every_tool_has_one_class_and_no_class_names_a_tool_that_is_gone` in `tests/conformance/tests/tool_classes.rs` |
+| Whether it asks a publisher (`openWorldHint`) | `tests/conformance/golden/open-world.txt` | `each_tool_says_truthfully_whether_it_reads_a_publisher` in `tests/conformance/tests/protocol.rs` |
+| The most requests one call makes | `tests/conformance/golden/request-ceilings.txt` | the `request_ceilings.rs` of the server's crate |
+| When to choose a `find_*` tool | its description | `the_search_tools_say_which_to_pick_and_each_find_tool_says_when` in `tests/conformance/tests/protocol.rs` |
 | Its entry in the sanitisation ledger | the ledger in `tests/conformance/tests/sanitisation.rs` | `every_published_tool_has_an_entry` in `tests/conformance/tests/sanitisation.rs` |
 | Its row in the README | `README.md` | `every_tool_the_family_serves_appears_in_the_readme` in `tests/conformance/tests/documented_counts.rs` |
 | Its rows in the tool reference | `docs/04-ops-reference/TOOL-REFERENCE.md` | `every_golden_tool_has_a_row_and_its_derived_columns_are_current` in `tests/conformance/tests/tool_contract_page.rs` |
 | A tool count a document states | `README.md` and `docs/` | `every_document_that_states_a_tool_count_states_a_real_one` in `tests/conformance/tests/documented_counts.rs` |
 | The size of the tool list | the budget in `tests/conformance/tests/protocol.rs` | `every_tool_list_fits_its_budget` in `tests/conformance/tests/protocol.rs`. A budget rises only with a dated entry in `docs/01-program/COMPATIBILITY.md`. |
 | The changelog | `CHANGELOG.md`, under `## Unreleased` | `./scripts/check-contract-change.sh`, for a removed tool, a removed or retyped field and a newly required argument. An addition needs an entry too, and no test asks for it. |
+
+Two of these rules depend on the program:
+
+- **`openWorldHint`** is `true` when a call may ask a publisher, even if most calls do not. It is `false` only for a
+  tool that answers from tables inside the program.
+- **A `find_*` tool** says when to prefer it to `search_tunisian_open_data`, on a program that has that search. On any
+  other program its description has a sentence that begins with "Not", says what the tool is not for, and names the tool
+  that is.
 
 A rename removes one name and adds another, so it is a breaking change. The old name stays,
 marked deprecated, for at least one minor release, and is removed only in a major one. The
@@ -314,7 +325,7 @@ RUSTFLAGS="-D warnings" cargo check --target x86_64-pc-windows-gnu --workspace -
 | Output safety | `tests/conformance/tests/sanitisation_behaviour.rs` and `tests/conformance/tests/sanitisation_behaviour_others.rs` serve every server a poisoned upstream from loopback and check every byte of every tool's answer; a new tool is covered without being named |
 | Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
 | Protocol | MCP revision **2026-07-28** via `rmcp` 3.16; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `tests/conformance/tests/client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `tests/conformance/tests/remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for five minutes; tool errors are text, never `structuredContent` |
-| Layout | 13 library crates in `crates/`, 9 binaries in `servers/`, conformance suite in `tests/conformance/` |
+| Layout | 14 library crates in `crates/`, 10 binaries in `servers/`, conformance suite in `tests/conformance/` |
 | README length | `README.md` has a working limit of 500 lines. `the_readme_keeps_headroom_under_its_length_limit` in `documented_tree.rs` fails at 490, so a change moves detail only an operator or a contributor needs into a linked document, and never deletes a fact to fit |
 
 ## Running a live suite

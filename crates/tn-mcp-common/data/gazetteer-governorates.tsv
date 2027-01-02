@@ -38,9 +38,9 @@
 #   `published` spellings are those the national catalogue held on 2026-12-11. `Tatouine` is
 #   the spelling the interior ministry's capitals dataset publishes for Tataouine.
 #
-# Out of scope: delegations, sectors, municipalities and boundaries. The two interior
-# ministry delegation lists (264 and 274) disagree and neither is called current; no
-# delegation code was found in a source this repository holds.
+# Out of scope: delegations, sectors, municipalities and boundaries. Delegations and sectors,
+# with their codes, are in crates/tn-geo/data/divisions.tsv. The two interior ministry
+# delegation lists (264 and 274) disagree, and neither is called current.
 #
 # Update procedure: see docs/07-reference/gazetteer.md. A change is a new row with
 # valid_from, valid_to and replaced_by set on the rows it affects, never an edit in place, and
