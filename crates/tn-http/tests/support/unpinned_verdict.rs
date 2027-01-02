@@ -41,9 +41,12 @@ pub(crate) fn verdict<T>(result: &Result<T, HttpError>) -> Verdict {
             "the chain should fail because the intermediate is missing, not for some other \
              reason: {detail}"
         )),
-        // Display is `transport failure contacting <host> after N attempt(s)`, the one
-        // wording the drift report reads as unreachable.
-        Err(error @ HttpError::Transport { host, .. }) => Verdict::DidNotAnswer(format!(
+        // Display is one of the two wordings the drift report reads as out of service:
+        // `transport failure contacting <host>`, `the certificate of <host> has run out`.
+        Err(
+            error
+            @ (HttpError::Transport { host, .. } | HttpError::CertificateExpired { host, .. }),
+        ) => Verdict::DidNotAnswer(format!(
             "{host} did not answer ({error}); skipping rather than failing"
         )),
         Err(other) => Verdict::Differs(format!(

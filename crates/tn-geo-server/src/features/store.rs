@@ -29,6 +29,9 @@ use crate::publishers::{Publishers, host_of, will_repeat};
 /// caller little, and only once in ten minutes ([`presets::map_layers`]).
 const WAIT_BESIDE_A_COPY: Duration = Duration::from_secs(15);
 
+/// How a GeoPackage begins, which is an SQLite database.
+const GEOPACKAGE: &[u8] = b"SQLite format 3\0";
+
 /// The most one service can be asked in pages, whatever the table says.
 const MAX_PAGES: u32 = 5;
 
@@ -189,6 +192,36 @@ impl Store {
                 None => Err(failure),
             },
         }
+    }
+
+    /// How many records the publisher of `layer` has, asked of it now: no cache and no copy.
+    /// A file that is too large to read is recognised by its first bytes and its length.
+    ///
+    /// # Errors
+    ///
+    /// Why the publisher could not be read.
+    pub(crate) async fn count(&self, layer: &'static Layer) -> Result<usize, ToolFailure> {
+        let client = self.publishers.client(layer.address())?;
+        let Some(summary) = &layer.summary else {
+            let read = self.clone().ask(client, layer).await?;
+            return Ok(read.features.len() + read.without());
+        };
+        let url = self.publishers.aim(&summary.address)?;
+        let head = client.get_part(&url, 0, GEOPACKAGE.len() as u64).await?;
+        if head.bytes != GEOPACKAGE || head.file_bytes != Some(summary.file_bytes) {
+            return Err(ToolFailure::new(
+                ToolErrorKind::UnsupportedResource,
+                format!(
+                    "the file of {} is not the one that was summarised: it has {} bytes, and that \
+                     one had {}",
+                    layer.id,
+                    head.file_bytes
+                        .map_or_else(|| "?".to_owned(), |n| n.to_string()),
+                    summary.file_bytes
+                ),
+            ));
+        }
+        Ok(layer.records as usize)
     }
 
     /// Ask the publisher, for a limited time where a copy stands by.

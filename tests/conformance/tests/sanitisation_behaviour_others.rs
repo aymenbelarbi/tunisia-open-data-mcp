@@ -1,5 +1,5 @@
-//! No tool of the INS or ministry servers returns a hidden character a hostile upstream
-//! sent it (SEC-10, M10's first exit criterion).
+//! No tool of the INS, ministry or geography servers returns a hidden character a hostile
+//! upstream sent it (SEC-10, M10's first exit criterion; #766).
 //!
 //! `sanitisation_behaviour.rs` does this for the CKAN server. These three servers read
 //! different things — the INS portal's XML, the interior ministry's HTML, the environment
@@ -32,6 +32,9 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
+
+#[path = "../../../crates/tn-geo-server/tests/map_services/mod.rs"]
+mod map_services;
 
 use std::collections::BTreeSet;
 use std::io::{Read as _, Write as _};
@@ -1658,4 +1661,123 @@ async fn an_empty_arabic_page_keeps_the_both_read_caveat() {
         "{all}"
     );
     assert!(!all.contains("could not be read"), "{all}");
+}
+
+// ---------------------------------------------------------------------------- Geography
+
+/// A map service's answer with [`HOSTILE`] after every text a record carries.
+fn poison_geojson(answer: &[u8]) -> Vec<u8> {
+    let mut answer: Value = serde_json::from_slice(answer).expect("a recorded answer");
+    for feature in answer["features"].as_array_mut().expect("features") {
+        let columns = feature["properties"].as_object_mut().expect("properties");
+        for value in columns.values_mut() {
+            if let Value::String(text) = value {
+                text.push_str(HOSTILE);
+            }
+        }
+    }
+    serde_json::to_vec(&answer).expect("serialises")
+}
+
+/// A recorded list of places with [`HOSTILE`] after every cell that holds a letter, below the
+/// names of the columns.
+fn poison_csv(answer: &[u8]) -> Vec<u8> {
+    let text = std::str::from_utf8(answer).expect("UTF-8");
+    let (columns, rows) = text.split_once('\n').expect("a header");
+    let rows = rows.replace(',', &format!("{HOSTILE},"));
+    // A number stays a number, or no position could be read.
+    let number = |cell: &str| cell.trim_end_matches(HOSTILE).parse::<f64>().is_ok();
+    let rows: Vec<String> = rows
+        .lines()
+        .map(|row| {
+            let cells = row.split(',').map(|cell| {
+                if number(cell) {
+                    cell.trim_end_matches(HOSTILE)
+                } else {
+                    cell
+                }
+            });
+            cells.collect::<Vec<_>>().join(",")
+        })
+        .collect();
+    format!("{columns}\n{}\n", rows.join("\n")).into_bytes()
+}
+
+/// Every text of every map service and portal is hostile, and one service sends its text as an
+/// error. Each kind of place is asked for, and the evidence that reads them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_geography_tool_returns_a_hidden_character_from_a_hostile_map_service() {
+    let services = map_services::MapServices::start();
+    let faults = map_services::request("crustal-faults", 1);
+    services.change(|request, answer| {
+        if request == faults {
+            return json!({ "error": { "code": 400, "message": format!("no{HOSTILE}") } })
+                .to_string()
+                .into_bytes();
+        }
+        match answer.first() {
+            Some(b'{') => poison_geojson(answer),
+            // The workbook of stations stays as it is: nothing here writes its format.
+            Some(0xD0) => answer.to_vec(),
+            _ => poison_csv(answer),
+        }
+    });
+    let schemas: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            tn_conformance::root().join("tests/conformance/golden/tool-schemas/tn-geo-mcp.json"),
+        )
+        .expect("the schemas"),
+    )
+    .expect("JSON");
+    let categories = schemas
+        .as_array()
+        .expect("tools")
+        .iter()
+        .find(|tool| tool["name"] == "find_geographic_features")
+        .and_then(|tool| tool["inputSchema"]["properties"]["category"]["enum"].as_array())
+        .expect("the categories")
+        .clone();
+    let mut extra: Vec<(&str, Value)> = categories
+        .iter()
+        .map(|category| {
+            let arguments = json!({ "category": category, "limit": 200 });
+            ("find_geographic_features", arguments)
+        })
+        .collect();
+    for indicator in ["library", "maritime_zone", "hydrocarbon_permit"] {
+        extra.push((
+            "get_geographic_evidence",
+            json!({ "indicator": indicator, "latitude": 36.8, "longitude": 10.17 }),
+        ));
+    }
+    let report = call_every_tool(
+        services.server().0,
+        &|_, argument| match argument {
+            "latitude" | "near_latitude" => Some(json!(36.8)),
+            "longitude" | "near_longitude" => Some(json!(10.17)),
+            "category" | "indicator" => Some(json!("library")),
+            _ => None,
+        },
+        extra,
+        9,
+        false,
+    )
+    .await;
+    assert_no_leak("tn-geo-mcp", &report);
+    for tool in ["find_geographic_features", "get_geographic_evidence"] {
+        assert!(
+            report.carried.contains(tool),
+            "no answer of `{tool}` carried the text, so nothing was checked:\n\n{}",
+            shown(&report)
+        );
+    }
+    let refused = report
+        .answers
+        .iter()
+        .find(|(_, text)| text.contains("noPAYLOAD"));
+    assert!(
+        refused.is_some(),
+        "the service's own error reached nobody:\n\n{}",
+        shown(&report)
+    );
 }

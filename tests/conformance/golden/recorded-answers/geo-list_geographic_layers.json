@@ -36,6 +36,7 @@
           "kind": "features",
           "layer": "schools",
           "limits": "Some positions are wrong by tens of kilometres. The file gives no date for a position.",
+          "no_answer_on": "2027-01-02",
           "read_with": "find_geographic_features",
           "records": 6104,
           "source_id": "tn-schools"
@@ -48,6 +49,7 @@
           "kind": "features",
           "layer": "hill-lakes",
           "limits": "The file states neither the reference system of its degrees nor the date of a capacity.",
+          "no_answer_on": "2027-01-02",
           "read_with": "find_geographic_features",
           "records": 908,
           "source_id": "tn-hill-lakes"
@@ -60,6 +62,7 @@
           "kind": "features",
           "layer": "rainfall-stations",
           "limits": "Where a station is, not what it measured.",
+          "no_answer_on": "2027-01-02",
           "read_with": "find_geographic_features",
           "records": 125,
           "source_id": "tn-rainfall-stations"

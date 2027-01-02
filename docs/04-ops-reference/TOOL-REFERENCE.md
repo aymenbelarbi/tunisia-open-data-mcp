@@ -133,9 +133,11 @@ class that its arguments contradict.
 | Writing, editing or uploading anything | No write operation exists in the code. |
 | Company or business-register lookups | `registre.data.gov.tn` publishes 6 records, 3 of them test data. |
 | Earlier versions of a dataset | The servers read what a portal publishes now. They keep no history. |
+| The position of a town, beach, street or address by its name | `find_administrative_areas` knows the 2,385 units of the 2024 census by name, and answers any other name with an empty list. `find_geographic_features` finds a place by name within one kind, such as schools. There is no gazetteer and no geocoder ([ADR-0030](../05-architecture/decisions/ADR-0030-geographic-questions.md)). |
 
 The full list of limits, with the measurement behind each, is
-[`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md).
+[`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md). Thirteen cases about places, those without a good
+answer among them, are played from recorded files in `tests/conformance/tests/geography_scenarios.rs`.
 
 ## What every result carries
 

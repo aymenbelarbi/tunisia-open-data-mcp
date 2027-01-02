@@ -113,6 +113,7 @@ the current facts.
 | [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) | How far the recorded outlines of delegations agree with the positions of schools and with the city of Sousse. |
 | [`GEO-LAYER-QUALITY-2027-01-02.md`](../07-reference/GEO-LAYER-QUALITY-2027-01-02.md) | Which layers of places exist, which are read, and how many records of each have a position that can be used. |
 | [`GEO-GRID-CHECK-2027-01-02.md`](../07-reference/GEO-GRID-CHECK-2027-01-02.md) | The number each grid gives at eight places, by this program and by GDAL, what a series of months costs, and which grids are not read and why. |
+| [`GEO-DATA-QUALITY.md`](../07-reference/GEO-DATA-QUALITY.md) | How whole and how old each map, grid and recorded table is, which errors are known, and what the tools do about them. |
 | [`GEO-USE-CASE-GAPS-2027-01-02.md`](../07-reference/GEO-USE-CASE-GAPS-2027-01-02.md) | What five real questions on places could not be answered with, and which Tunisian source would close each gap. |
 | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md) | Which geographic sources on Tunisia answer, what they hold, on which terms, and what each robots file says. |
 | [`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) | Which sources answered a network in Tunisia on 2027-01-01, and which answered abroad. |

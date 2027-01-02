@@ -18,6 +18,7 @@
 # changes          how a new edition shows: in the file's name, or in the date its site gives it.
 #                  Two parts of one file are never put together when their marks differ.
 # looked_on        the day the layer was last compared with another reader.
+# no_answer_on     the day a later look got no answer. It goes when one is answered.
 # box              the area it covers, where that is not the country: a name of tn_geo::extent.
 # only_at_a_point  why a unit that the question names has no value of it, as the first half of a
 #                  sentence.

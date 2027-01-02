@@ -12,8 +12,10 @@
 //! back, and decides from it:
 //!
 //! - a host that fails three weekly runs in a row, at least two weeks apart from first
-//!   to last, **fails the run**, retitles the issue to name it and the weeks, and labels
-//!   it `priority:P1`;
+//!   to last, **fails the run, once**, retitles the issue to name it and the weeks, and
+//!   labels it `priority:P1`. The runs after that keep the count in the issue. Many Tunisian
+//!   sites are closed to the network the run is on, and a run that is red every Monday for
+//!   the same reason hides the Monday on which it is red for another;
 //! - a host that answers again is dropped, and when none is left **the issue closes**;
 //! - a run in which a suite was cut short by its own timeout cannot say a host answered,
 //!   so it drops nothing.
@@ -100,6 +102,8 @@ pub struct Outage {
     pub since: Day,
     /// Runs in a row on which it did not answer, this one included.
     pub runs: u32,
+    /// Whether a run has failed for it already.
+    pub told: bool,
 }
 
 impl Outage {
@@ -140,7 +144,8 @@ pub fn read_state(body: &str) -> State {
         .filter_map(|(host, entry)| {
             let since = Day::parse(entry.get("since")?.as_str()?)?;
             let runs = u32::try_from(entry.get("runs")?.as_u64()?).ok()?;
-            Some((host, Outage { since, runs }))
+            let told = entry.get("told").and_then(serde_json::Value::as_bool) == Some(true);
+            Some((host, Outage { since, runs, told }))
         })
         .collect()
 }
@@ -169,10 +174,12 @@ pub fn advance(previous: &State, run: &Run<'_>) -> (State, Vec<String>) {
             Outage {
                 since: run.today,
                 runs: 1,
+                told: false,
             },
             |was| Outage {
                 since: was.since,
                 runs: was.runs.saturating_add(1),
+                told: was.told,
             },
         );
         next.insert(host.clone(), outage);
@@ -240,7 +247,13 @@ fn escalation_title(title: &str) -> bool {
 #[must_use]
 pub fn decide(issue_body: Option<&str>, issue_title: Option<&str>, run: &Run<'_>) -> Decision {
     let previous = issue_body.map(read_state).unwrap_or_default();
-    let (state, recovered) = advance(&previous, run);
+    let (mut state, recovered) = advance(&previous, run);
+    // The first run past the limit fails, and no later one does for the same outage.
+    let mut fail = false;
+    for outage in state.values_mut().filter(|o| o.escalated(run.today)) {
+        fail |= !outage.told;
+        outage.told = true;
+    }
     let escalated: Vec<(&String, &Outage)> = state
         .iter()
         .filter(|(_, outage)| outage.escalated(run.today))
@@ -345,7 +358,7 @@ pub fn decide(issue_body: Option<&str>, issue_title: Option<&str>, run: &Run<'_>
                 unlabel,
                 // A new issue's body already says all of it.
                 comment: issue.is_some().then_some(comment),
-                fail: !escalated.is_empty(),
+                fail,
             }
         }
     }
@@ -362,10 +375,13 @@ fn section(state: &State, run: &Run<'_>) -> String {
     let json: serde_json::Map<String, serde_json::Value> = state
         .iter()
         .map(|(host, outage)| {
-            (
-                host.clone(),
-                serde_json::json!({"since": outage.since.to_string(), "runs": outage.runs}),
-            )
+            let (since, runs) = (outage.since.to_string(), outage.runs);
+            let entry = if outage.told {
+                serde_json::json!({"since": since, "runs": runs, "told": true})
+            } else {
+                serde_json::json!({"since": since, "runs": runs})
+            };
+            (host.clone(), entry)
         })
         .collect();
     let mut out = format!("{BEGIN}{} -->\n", serde_json::Value::Object(json));
@@ -385,8 +401,8 @@ fn section(state: &State, run: &Run<'_>) -> String {
     let _ = write!(
         out,
         "\nA host that fails {ESCALATE_AFTER_RUNS} runs in a row, {ESCALATE_AFTER_DAYS} days \
-         or more from first to last, fails the run, retitles this issue and labels it \
-         `{ESCALATED}`. When every host answers again, the next run closes it. Updated \
+         or more from first to last, fails that run, retitles this issue and labels it \
+         `{ESCALATED}`. Later runs count on and do not fail for it. When every host answers again, the next run closes it. Updated \
          {} by {}.\n{END}",
         run.today, run.url
     );
@@ -514,6 +530,38 @@ mod tests {
         );
     }
 
+    /// The run fails once for an outage. A second host that reaches the limit fails another run,
+    /// and so does the same host when it goes silent again after it had answered.
+    #[test]
+    fn an_outage_fails_one_run_and_a_new_one_fails_another() {
+        let both: &[&str] = &[TRANSPORT, CULTURE];
+        let decisions = weekly(
+            None,
+            &[
+                ("2026-10-12", &[TRANSPORT]),
+                ("2026-10-19", &[TRANSPORT]),
+                ("2026-10-26", both),
+                ("2026-11-02", both),
+                ("2026-11-09", both),
+                ("2026-11-16", &[CULTURE]),
+                ("2026-11-23", both),
+                ("2026-11-30", both),
+                ("2026-12-07", both),
+                ("2026-12-14", both),
+            ],
+        );
+        let failed: Vec<bool> = decisions.iter().map(|d| d.fail).collect();
+        let (yes, no) = (true, false);
+        assert_eq!(failed, [no, no, yes, no, yes, no, no, no, yes, no]);
+        // The issue goes on saying how long each has been silent.
+        let last = decisions.last().expect("ten runs");
+        assert_eq!(
+            last.title.as_deref(),
+            Some("Portal drift: www.openculture.gov.tn unverified for 8 weeks (and 1 more)")
+        );
+        assert!(last.labels.contains(&ESCALATED));
+    }
+
     /// Three runs in one afternoon — a maintainer dispatching it by hand — are not
     /// three weeks.
     #[test]
@@ -568,14 +616,16 @@ mod tests {
             state[CULTURE],
             Outage {
                 since: day("2026-10-26"),
-                runs: 1
+                runs: 1,
+                told: false,
             }
         );
         assert_eq!(
             state[TRANSPORT],
             Outage {
                 since: day("2026-10-12"),
-                runs: 3
+                runs: 3,
+                told: true,
             }
         );
     }
@@ -592,7 +642,8 @@ mod tests {
             read_state(&second.body)[TRANSPORT],
             Outage {
                 since: day("2026-10-12"),
-                runs: 1
+                runs: 1,
+                told: false,
             },
             "neither answered nor counted"
         );

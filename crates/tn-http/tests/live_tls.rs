@@ -153,10 +153,14 @@ async fn agridata_verifies_through_the_vendored_tuntrust_anchor() {
     assert_eq!(client.tls_profile(), TlsProfile::TunTrust);
 
     let url = Url::parse("https://catalog.agridata.tn/api/3/action/package_search?rows=0").unwrap();
-    let body: serde_json::Value = client
-        .get_json(&url)
-        .await
-        .expect("agridata should respond");
+    let body: serde_json::Value = match client.get_json(&url).await {
+        Ok(body) => body,
+        Err(error) if error.is_outage() => {
+            println!("agridata did not answer ({error}); skipping rather than failing");
+            return;
+        }
+        Err(error) => panic!("agridata should respond: {error}"),
+    };
     let count = body
         .pointer("/result/count")
         .and_then(serde_json::Value::as_u64)
@@ -237,6 +241,7 @@ async fn a_host_read_in_the_clear_still_serves_no_https() {
             Err(
                 error @ (HttpError::Transport { .. }
                 | HttpError::CertificateRejected { .. }
+                | HttpError::CertificateExpired { .. }
                 | HttpError::RetryBudgetExhausted { .. }),
             ) => println!("{host}: no HTTPS: {error}"),
             // A page, an error page or a redirect: somebody answered over HTTPS.

@@ -83,3 +83,55 @@ pub fn recorded_in(name: &str) -> Answers {
     }
     answers
 }
+
+/// One line of the comparison with another reader: what it has for one number at one place.
+#[derive(Debug, Clone)]
+pub struct Compared {
+    pub layer: String,
+    pub measure: String,
+    /// The month or the year, or nothing.
+    pub period: String,
+    pub place: String,
+    /// The number, or why there is none.
+    pub theirs: String,
+    pub same: String,
+    pub address: String,
+}
+
+impl Compared {
+    /// Whether `value`, one of `data.values`, is what the other reader has.
+    pub fn is(&self, value: &Value) -> bool {
+        match self.theirs.parse::<f64>() {
+            Ok(theirs) => {
+                let near = theirs.abs().mul_add(1e-6, 1e-9);
+                let ours = value["value"].as_f64();
+                ours.is_some_and(|ours| (ours - theirs).abs() <= near)
+                    && value.get("absent").is_none()
+            }
+            Err(_) => value["absent"] == self.theirs.as_str() && value.get("value").is_none(),
+        }
+    }
+}
+
+/// The comparison of 2027-01-02, line by line.
+pub fn compared() -> Vec<Compared> {
+    let text = std::fs::read_to_string(folder().join("compared.tsv")).expect("the comparison");
+    text.lines()
+        .filter(|line| !line.starts_with('#'))
+        .skip(1)
+        .map(|line| {
+            let fields: Vec<String> = line.split('\t').map(str::to_owned).collect();
+            let [layer, measure, period, place, _, theirs, same, address] =
+                fields.try_into().expect("eight fields");
+            Compared {
+                layer,
+                measure,
+                period,
+                place,
+                theirs,
+                same,
+                address,
+            }
+        })
+        .collect()
+}

@@ -1,5 +1,5 @@
 {
-  "commit": "19d3061374efaba3b89834a4eedba6d93d9be09e",
+  "commit": "5585b779821e9387dd8218a70d74d8657b443e70",
   "date": "2027-01-02",
   "rows": [
     {
@@ -515,13 +515,13 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 34674,
+        "data": 34758,
         "other": 0,
         "source": 205,
-        "structured": 34898,
-        "text_mirror": 34588,
+        "structured": 34982,
+        "text_mirror": 34672,
         "warnings": 0,
-        "whole_result": 72612
+        "whole_result": 72792
       },
       "server_family": "geography",
       "tool": "list_geographic_layers",

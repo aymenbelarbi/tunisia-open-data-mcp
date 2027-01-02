@@ -27,11 +27,13 @@ number each one carried before.
 - `tn-relay`, the program that runs on the machine in Tunisia, with a runbook, a service unit and a proxy file. It reads 12 recorded sites for programs that hold a token, keeps their robots rules and stores nothing. It is built from source and is in no archive, and no public relay exists (#699).
 - When neither the site nor a relay answers, the schools, hill lakes, rainfall stations, cultural centres and libraries come from a dated copy, and the answer says `"route": "copy"` and the day (#701).
 - An answer read from a site without HTTPS says `"transport": "unencrypted"` under `source`, beside the caveat it had. A site that serves only plain HTTP can now be added by name, with its evidence; none is yet (#691).
+- Every layer and grid of `tn-geo-mcp` is compared with its publisher every Monday. `list_geographic_layers` says when a layer was last found as it was (`checked_on`) and when a later check got no answer (`no_answer_on`) (#761).
 - `scripts/check-routes.py` makes one call with every program and says by which way each answer came (#702).
 - `list_geographic_layers` lists those 19 grids too, with the size of a cell, the unit of each number and the time it is about (#755).
 - `find_cultural_sites` finds cultural centres and public libraries too: 2,028 rows in seven resources. Their names are in Arabic only (#738).
 - A place tool says when several of the places it returns share one point, which is then that of a site or a town (#741).
 - A place that lies more than 5 km outside the governorate its own file names is marked in the answer with the distance: 105 of the 7,701 places in the national files, such as a school of Zaghouan in the middle of Sousse (#741).
+- One page says how whole and how old each map, grid and recorded table is, which errors are known, and what the tools do about them (#763).
 - A report on every layer of places that was examined: what is read, what is not and why, and how many positions can be used (#737, #741).
 - A name as the Ministry of Education writes it finds its delegation too, such as El Jem for the census's Eljem: 116 delegations have such a second spelling (#726, #727).
 - The outlines were checked against 6,096 schools whose delegation the ministry names, and against the city of Sousse's own map. 94 % of the schools are in the delegation named. Where the city draws a border otherwise, `find_containing_areas` says so (#734).
@@ -47,6 +49,8 @@ number each one carried before.
 - A place is accepted up to longitude 13.7, which was 12.5: the offshore petroleum blocks the state publishes reach 13.64 (#715).
 - The reuse-conditions register quotes the statistics institute's terms, read on 2026-12-19, where it said that they were not read (#685).
 - Decision records name files and functions, and no line numbers, which had moved (#721).
+- The weekly check of the live sites skips a site whose certificate has run out, and counts it as out of service. It fails once for an outage, when it reaches three weeks, and no longer every Monday after that (#761).
+- An answer from a site whose certificate has run out says so, and that the operator has to renew it (#761).
 - The tool lists are shorter, by 754 bytes for the environment program to 2,652 for the opendata program: an output schema no longer repeats `default` for a field that may be absent. Input schemas keep theirs (#698).
 
 ### Fixed

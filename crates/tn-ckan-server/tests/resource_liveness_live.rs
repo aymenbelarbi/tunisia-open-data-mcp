@@ -128,7 +128,7 @@ use std::collections::BTreeMap;
 
 use tn_ckan_client::SearchQuery;
 use tn_ckan_server::PortalId;
-use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
+use tn_http::{HostAllowlist, HttpError, PortalClient, PortalClientConfig};
 use url::Url;
 
 mod common;
@@ -496,6 +496,9 @@ struct Reading {
     family: usize,
     /// How many URLs were attempted.
     tried: usize,
+    /// Whether the host let its certificate run out. Its files are then neither served nor
+    /// gone, and the test judges nothing.
+    ran_out: bool,
 }
 
 impl Reading {
@@ -574,6 +577,7 @@ async fn read_sample(host: &str, chosen: &[&String]) -> (Reading, Option<String>
         probe: 0,
         family: 0,
         tried: 0,
+        ran_out: false,
     };
 
     for url in chosen {
@@ -599,6 +603,7 @@ async fn read_sample(host: &str, chosen: &[&String]) -> (Reading, Option<String>
                 }
                 Ok(_) => {}
                 Err(e) => {
+                    reading.ran_out |= matches!(e, HttpError::CertificateExpired { .. });
                     if first_error.is_none() {
                         first_error = Some(e.to_string());
                     }
@@ -722,6 +727,14 @@ async fn every_resource_host_still_does_what_it_was_recorded_doing() {
                 r.probe, r.tried, r.family, r.tried
             )),
         );
+
+        if verdict == Verdict::Dead && first.ran_out {
+            println!(
+                "{host} did not answer ({}); skipping rather than failing",
+                error.as_deref().unwrap_or("")
+            );
+            continue;
+        }
 
         match was {
             Some(was) if was != verdict => {
@@ -875,8 +888,15 @@ async fn the_agridata_apex_resources_still_answer_under_the_catalog_hostname() {
     // was how this check came to assert a threshold the population does not
     // meet: two draws of twelve gave 7/12 and 4/12 around a true 24/53.
     let all: Vec<&String> = corrected.iter().collect();
-    let (reading, _) = read_sample("catalog.agridata.tn", &all).await;
+    let (reading, error) = read_sample("catalog.agridata.tn", &all).await;
     let (live, tried) = (reading.live, reading.tried);
+    if live == 0 && reading.ran_out {
+        println!(
+            "catalog.agridata.tn did not answer ({}); skipping rather than failing",
+            error.as_deref().unwrap_or("")
+        );
+        return;
+    }
     println!(
         "  {live}/{tried} of {} answer once the host is corrected",
         urls.len()

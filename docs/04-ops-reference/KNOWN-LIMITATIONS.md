@@ -389,6 +389,9 @@ has to get the coordinates first: from you, from a map application, or from a ro
 A point outside Tunisia gets an empty list with a caveat. When the latitude and the longitude look exchanged, the
 caveat says so, and the tool does not exchange them itself (#713).
 
+How whole and how old each map, grid and table is, and what the tools do with a wrong record, is in
+[the data-quality page](../07-reference/GEO-DATA-QUALITY.md). Below is what that means for an answer.
+
 ### The outlines of delegations are simplified, and sectors have none
 
 `find_containing_areas` answers from outlines that the World Bank publishes for illustration
@@ -777,9 +780,9 @@ renewed answers `portal_unavailable` with that reason.
 ### MCP-02 agridata — expired certificate since 2026-12-26
 
 The certificate of `catalog.agridata.tn` was valid until 2026-12-26 at 07:18 UTC and had not been
-renewed on 2027-01-01. No server of this family accepts an expired certificate, so every
-agriculture and climate tool answers `portal_unavailable` and says why: *presented a certificate
-this client will not accept: invalid peer certificate: certificate expired*. The portal is asked
+renewed on 2027-01-02. No server of this family accepts an expired certificate, so every
+agriculture and climate tool answers `portal_unavailable` and says why: *the certificate of
+catalog.agridata.tn has run out: invalid peer certificate: certificate expired*. The portal is asked
 again every five minutes, and the tools work again as soon as its operator installs a new
 certificate. Nothing needs to change here. The certificate names the Observatoire National de
 l'Agriculture as its holder ([evidence](../07-reference/RECON-2026-12-27.md#5-the-agriculture-catalogue-could-not-be-compared)).
@@ -817,8 +820,8 @@ terms and its calendar ended on 2021-06-30, so it is not read; a request for wri
 [the letters](../01-program/OWNER-ACTIONS.md#oa-57-ask-five-bodies-for-boundaries-lists-and-written-terms) to publishers. `find_transport_stops` stays as it is (#740): its table is pinned, its
 refusal says that no other portal serves these files, and it works again on the day the portal does.
 
-**How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the open issue labelled `portal-unreachable`, and from
-the third labels it P1. [`incident-response.md`](../06-runbooks/incident-response.md) says how to keep or continue a count by hand.
+**How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the open issue labelled `portal-unreachable`. On
+the third it fails once and labels the issue P1. [`incident-response.md`](../06-runbooks/incident-response.md) says how to keep or continue a count by hand.
 
 ### MCP-03 INS — refused every request from the development network on 2026-12-11
 

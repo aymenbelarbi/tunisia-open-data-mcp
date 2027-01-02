@@ -105,7 +105,9 @@ impl From<&HttpError> for ToolFailure {
             // model to retry, which here is advice to do the one thing that
             // cannot work. It sits with the other certificate-chain failures,
             // where the model gets to read what happened.
-            HttpError::CertificateRejected { .. } => ToolErrorKind::UpstreamRejected,
+            HttpError::CertificateRejected { .. } | HttpError::CertificateExpired { .. } => {
+                ToolErrorKind::UpstreamRejected
+            }
 
             // These mean this server was configured or built wrong.
             HttpError::UrlMissingHost { .. }
@@ -148,6 +150,16 @@ impl From<&HttpError> for ToolFailure {
                 } else {
                     "Retrying will not help: the site will present the same certificate and \
                      this client will refuse it again."
+                })
+            }
+            HttpError::CertificateExpired { host, .. } => {
+                failure.suggesting(if is_harvested(host) {
+                    "No program should read this portal until its operator renews the \
+                     certificate, so retrying today will not help. Use the national catalog at \
+                     catalog.data.gov.tn, which harvests the sector portals."
+                } else {
+                    "No program should read this site until its operator renews the certificate. \
+                     Ask again in a few days."
                 })
             }
             // Worth a suggestion of its own, because the bare message reads like the

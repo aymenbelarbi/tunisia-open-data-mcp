@@ -13,7 +13,7 @@ it or reviews it.
 | Sites | For units and points: none, the data is recorded inside the program. For places: three CKAN portals, of which only files are read, seven map services, and the coast, which is recorded. For grids: fourteen stores and sites |
 | Tier | none. A tier ranks a portal, and this program has none |
 | Program | `tn-geo-mcp` |
-| Evidence | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md), [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) and [`GEO-GRID-CHECK-2027-01-02.md`](../07-reference/GEO-GRID-CHECK-2027-01-02.md) |
+| Evidence | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md), [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) and [`GEO-GRID-CHECK-2027-01-02.md`](../07-reference/GEO-GRID-CHECK-2027-01-02.md), [`GEO-DATA-QUALITY.md`](../07-reference/GEO-DATA-QUALITY.md) |
 | Recorded files | [`crates/tn-geo/data/`](../06-runbooks/geo-data.md#what-is-recorded) |
 
 ## Contents

@@ -31,6 +31,10 @@ tokio = { workspace = true, features = ["time"] }
 toml.workspace = true
 url.workspace = true
 
+[features]
+# Opt-in tests that ask the publishers themselves. See `tests/geo_live.rs`.
+live-tests = []
+
 [dev-dependencies]
 anyhow.workspace = true
 # The checksums of the files that `examples/record_layers.rs` copies and of the recorded study.

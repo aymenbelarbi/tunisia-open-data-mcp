@@ -447,6 +447,7 @@ and none was renamed.
 
 The list of `list_geographic_layers` changed the same day, before any release had it: `counted_on` became
 `checked_on`, because a grid has a day of checking and no count, `records` is left out for a grid, and `grid` is new (#755).
+`no_answer_on` says when a later check got no answer (#761).
 
 ### Covered period and declared update frequency (#165)
 
@@ -566,6 +567,7 @@ change. Each part counts as follows.
 | `source.transport`: `unencrypted`, on answers that already carried the `plaintext_transport` caveat; for `search` and `fetch` in `_meta` as `io.github.aymenbelarbi/transport` | minor: a new output field |
 | The `default` keyword is gone from every output schema. Input schemas keep theirs | patch: the keyword constrains nothing, so what was valid stays valid |
 | `TN_RELAY_URL`, `TN_RELAY_TOKEN`, `TN_RELAY_TOKEN_FILE` | minor: new variables. Unset, nothing changes, which is the safe outcome |
+| A certificate that has run out has its own message, *the certificate of HOST has run out*, and the advice to wait for the operator. The `code` is the one it was | patch: the text of an error |
 | A certificate this client refuses is reported as such at once. On a direct connection it was reported as a transport failure after five attempts | patch: a bug fix with an unchanged shape |
 | Entries of the on-disk cache of `tn-ins-mcp` have a new format; older ones are discarded and fetched again | patch |
 
@@ -816,6 +818,7 @@ And `tn-geo-mcp`, whose budget is 59,450 bytes:
 | 2027-01-02, #755 | `read_grid_values`, with 19 grids; the kind `grids` in `list_geographic_layers`; the budget was 30,500 | 36,553 |
 | 2027-01-02, #698 | `route` and `transport`; the `default` keywords left the output schemas | 35,463 |
 | 2027-01-02, #773, #774, #775 | `find_geographic_sources` (10,153 bytes) and `get_geographic_evidence` (12,740), with 59 indicators; `next_call` on the four tools that read one thing; `population` of a unit; the category `shoreline_change`; `to_date`; the budget was 35,560 | 59,394 |
+| 2027-01-02, #761 | `no_answer_on` of a layer, the day a check got no answer | 59,436 |
 
 ## Paging
 

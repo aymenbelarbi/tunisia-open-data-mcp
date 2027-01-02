@@ -122,14 +122,43 @@ curl -sS -o /dev/null -w 'openculture apiaction: %{http_code}\n' "http://www.ope
 
 ## Maps and grids
 
-Two programs in the tree ask the map services and the stores of grids that `tn-geo-mcp` reads. Neither is part of a gate:
+Every layer and every grid that `tn-geo-mcp` reads has a live check. The weekly workflow runs it, no gate does, and this
+runs it by hand:
+
+```sh
+cargo test --locked -p tn-geo-server --features live-tests --test geo_live -- --ignored --nocapture
+```
+
+| It looks at | It asks for | The layer is as it was when | It costs the publishers |
+|---|---|---|---|
+| the 21 layers of places and zones | the whole layer, as the tool reads it, past the cache and the dated copy | the columns are there, and the number of records is within 10% of the one in `features.toml`. A layer of events may have more | at most 27 requests, in 41 s on 2027-01-02 |
+| the 19 grids | one cell near Ras Jebel, for the month or the year that was compared with another reader | the number is the one in `fixtures/geo/grid-parts/compared.tsv` | at most 71 requests, in 31 s on 2027-01-02 |
+| the dated copies | nothing | none is older than 366 days | none |
+
+The file of the coast has 2.3 GB. Only its first 16 bytes are asked for, and its length tells whether it is still the file
+that was summarised.
+
+Each layer prints one line.
+
+| The line says | What happened | What to do |
+|---|---|---|
+| `same` | the layer is as it was | set `looked_on` of the layer to the day of the run, and remove its `no_answer_on` |
+| `skip` | the publisher did not answer, or its certificate has run out | set `no_answer_on` of the layer to the day of the run. The issue labelled `portal-unreachable` counts the host ([how](incident-response.md#upstream-outage)) |
+| the test fails and names the layer | a column has another name, records are gone, a number moved, or a copy is old | open the address of the layer in `features.toml` or `grids.toml` and compare. [A layer of places](geo-data.md) and [a layer of a grid](resource-map.md#a-layer-of-a-grid) say how to take over a new edition |
+
+Both days are in the answer of `list_geographic_layers`, as `checked_on` and `no_answer_on`.
+
+On 2027-01-02, 18 of the 21 layers and all 19 grids were as they were. The schools did not answer, and the hill lakes and
+the rainfall stations are on a site whose certificate has run out.
+
+Two more programs ask these hosts, and neither is part of a gate:
 
 ```sh
 ./scripts/check-publisher-certificates.sh
 cargo run --locked --release -p tn-geo-server --example grid_values
 ```
 
-The first says which certificate runs out next, for these hosts too. The second reads each of the 19 grids at eight places
+The first says which certificate runs out next. The second reads each of the 19 grids at eight places
 and prints one line for each number. A line with `"absent": "not_read"`, or one that begins with `#` and a reason, is a
 publisher that did not answer: try again before you look further. To know whether a number is right, give the output to
 `scripts/check-grids.py` ([how](resource-map.md#a-layer-of-a-grid)).
@@ -145,9 +174,12 @@ cargo test --locked -p tn-ckan-server --features live-tests --test resource_map_
 ```
 
 The other suites are in `crates/tn-ckan-server/tests/`, `crates/tn-html-crawl/tests/`,
-`crates/tn-ins-client/tests/` and `tests/conformance/tests/`. The list the workflow ran is in
-`.github/workflows/portal-drift.yml`. A failure from a portal that is down or flaky is a
-finding about the portal and not a regression: run again before filing it.
+`crates/tn-ins-client/tests/`, `crates/tn-geo-server/tests/` and `tests/conformance/tests/`. The list the workflow ran is in
+`.github/workflows/portal-drift.yml`.
+
+A suite skips when nobody can read the site: there is no connection, or its certificate has run out. Every other answer is
+judged, and a failure from a portal that is flaky is a finding about the portal and not a regression: run again before
+filing it.
 
 ### Publishers of files
 

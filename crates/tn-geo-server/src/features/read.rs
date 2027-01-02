@@ -509,6 +509,9 @@ struct RawFeature {
     geometry: Option<Geometry>,
 }
 
+/// The most characters of a service's own error that a caller is shown.
+const MOST_OF_A_REFUSAL: usize = 300;
+
 /// ArcGIS answers a wrong question with HTTP 200 and this.
 #[derive(Deserialize)]
 struct ServiceError {
@@ -592,8 +595,8 @@ pub(crate) fn from_geojson(layer: &'static Layer, answer: &[u8]) -> Result<Layer
             .collect::<Vec<_>>()
             .join("; ");
         // The service's own words go to a model: cleaned and cut like any text of a publisher.
-        let said = tn_mcp_security::Sanitiser::new(tn_mcp_security::Budget::default())
-            .text(said.get(..300).unwrap_or(&said));
+        let said: String = said.chars().take(MOST_OF_A_REFUSAL).collect();
+        let said = tn_mcp_security::Sanitiser::new(tn_mcp_security::Budget::default()).text(&said);
         return Err(ReadError::Refused(said));
     }
     let Some(features) = read.features else {
@@ -851,6 +854,81 @@ mod tests {
         // No record is an answer: there may have been no fire.
         let none = from_geojson(layer("burnt-areas"), br#"{"features":[]}"#).expect("a layer");
         assert!(none.features.is_empty());
+    }
+
+    /// Cut by characters and not by bytes, so that Arabic is cut as Latin is.
+    #[test]
+    fn a_long_refusal_is_cut_in_every_script() {
+        for letter in ["a", "\u{639}"] {
+            let answer = format!(
+                r#"{{"error":{{"message":" {}"}}}}"#,
+                letter.repeat(MOST_OF_A_REFUSAL * 2)
+            );
+            let Err(ReadError::Refused(said)) =
+                from_geojson(layer("sousse-quarters"), answer.as_bytes())
+            else {
+                panic!("{letter}: not refused")
+            };
+            assert!(said.chars().count() <= MOST_OF_A_REFUSAL, "{letter}");
+        }
+    }
+
+    /// The recorded answers, cut after every byte, and with every byte changed. Nothing that is
+    /// cut passes for an answer, and no change stops the program.
+    #[test]
+    fn an_answer_cut_or_changed_at_any_byte_is_read_or_refused() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/geo");
+        for (id, file) in [
+            ("sousse-schools", "sousse-schools-1.json"),
+            ("earthquakes", "earthquakes-1.json"),
+            ("sousse-streets", "sousse-streets-1.json"),
+        ] {
+            let answer = std::fs::read(folder.join(file)).expect("a recorded answer");
+            let whole = answer.trim_ascii_end().len();
+            let layer = layer(id);
+            for end in 0..whole {
+                let cut = answer.get(..end).expect("a start");
+                assert!(from_geojson(layer, cut).is_err(), "{file}, {end} bytes");
+            }
+            for at in 0..whole {
+                for now in [b'0', b'-', b'"', b'[', b'}', 0xFF] {
+                    let mut changed = answer.clone();
+                    *changed.get_mut(at).expect("a byte of the answer") = now;
+                    let _ = from_geojson(layer, &changed);
+                }
+            }
+        }
+    }
+
+    /// An outline has as many corners as its publisher likes. One over the limit is left out and
+    /// counted, and the others stay.
+    #[test]
+    fn an_outline_over_the_limit_is_left_out_and_counted() {
+        let record = |corners: usize| {
+            let ring = "[10.6,35.8],[10.7,35.8],".repeat(corners / 2 - 1);
+            format!(
+                r#"{{"properties":{{"ID":1}},"geometry":{{"type":"Polygon","coordinates":[[{ring}[10.7,35.9],[10.6,35.8]]]}}}}"#
+            )
+        };
+        let layer = layer("burnt-areas");
+        let columns = |record: String| {
+            let all: serde_json::Map<String, serde_json::Value> = layer
+                .columns()
+                .map(|(column, _)| (column.to_owned(), serde_json::Value::from("1")))
+                .collect();
+            record.replace(
+                r#"{"ID":1}"#,
+                &serde_json::to_string(&all).expect("serialises"),
+            )
+        };
+        let answer = format!(
+            r#"{{"features":[{},{}]}}"#,
+            columns(record(4)),
+            columns(record(tn_geo::area::MAX_CORNERS + 2))
+        );
+        let data = from_geojson(layer, answer.as_bytes()).expect("a layer");
+        assert_eq!(data.features.len(), 1);
+        assert_eq!(data.left_out, BTreeMap::from([(LeftOut::NoPosition, 1)]));
     }
 
     #[test]

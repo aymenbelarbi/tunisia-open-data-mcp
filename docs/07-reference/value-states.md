@@ -50,6 +50,8 @@ in `absent` for `read_grid_values` and in `no_value_reason` for `get_geographic_
 | `no_file` | The publisher has no file for that place, month or year. A new month often comes weeks later. | next month |
 | `not_read` | The publisher did not answer. | later |
 
+Which grid has no value where is in [the data-quality page](GEO-DATA-QUALITY.md#grids).
+
 None of them is zero. `not_comparable` is no absence: both values are there, and nobody has stated how far apart two
 good ones may be, or they measure different things.
 

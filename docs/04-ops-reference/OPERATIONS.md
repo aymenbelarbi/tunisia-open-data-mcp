@@ -54,4 +54,7 @@ tool call ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)).
 - Size a fix as [`CONTRIBUTING.md`](../../CONTRIBUTING.md#commit-size-as-measured-rather-than-as-wished)
   says: one coherent unit per commit, bounded by the unit and not by a line count.
 - Re-run live checks only when necessary, by hand. They are not part of the local gate.
+- After a live check of the maps and grids, write its day into `features.toml` and `grids.toml`: callers read there
+  when a layer was last compared with its publisher, and whether a later check got no answer
+  ([`smoke-tests.md`](../06-runbooks/smoke-tests.md#maps-and-grids)).
 - Record maintenance changes in the changelog.

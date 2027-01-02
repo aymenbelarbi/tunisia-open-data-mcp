@@ -75,7 +75,7 @@ process's `VmHWM` once both answers are in. `tn-geo-mcp` was measured again that
 | `tn-environnement-mcp` | 16,191,440 | 6.6 / 6.9 / 15.9 | 0.93 / 0.99 / 1.31 | 11,822 | 11,320 / 11,336 / 11,364 |
 | `tn-interieur-mcp` | 15,388,560 | 7.4 / 7.9 / 33.9 | 1.36 / 1.49 / 2.13 | 19,673 | 11,396 / 11,428 / 11,516 |
 | `tn-publications-mcp` | 21,332,080 | 24.1 / 24.7 / 32.9 | 2.53 / 2.74 / 4.89 | 38,475 | 15,164 / 15,208 / 15,288 |
-| `tn-geo-mcp` | 20,973,264 | 8.0 / 8.6 / 10.6 | 4.16 / 4.72 / 5.79 | 59,438 | 15,280 / 15,296 / 15,380 |
+| `tn-geo-mcp` | 20,973,264 | 8.0 / 8.6 / 10.6 | 4.16 / 4.72 / 5.79 | 59,480 | 15,280 / 15,296 / 15,380 |
 | `tn-datagovtn-mcp` | 19,678,704 | 9.3 / 15.2 / 21.2 | 3.27 / 4.41 / 7.21 | 51,795 | 14,920 / 16,548 / 16,692 |
 | `tn-agridata-mcp` | 19,678,704 | 8.4 / 8.8 / 10.7 | 4.60 / 4.88 / 6.51 | 76,112 | 15,716 / 17,432 / 17,560 |
 | `tn-transport-mcp` | 19,678,704 | 8.7 / 9.4 / 11.5 | 3.80 / 4.24 / 6.19 | 62,059 | 15,156 / 16,572 / 16,708 |
@@ -455,6 +455,7 @@ rows that were there is still the 2026-12-19 measurement.
 | 2027-01-02 | #757 | `read_grid_values` was added and the rows of `tn-geo-mcp` were measured again. The case asks for the rain of November 2026 at a point: three parts, 66 KB in all, of one file of 23 MB. They are its head, the list of its blocks and the block that holds the cell. `list_geographic_layers` names 19 grids more, so its answer grew from 32,452 to 70,546 bytes. The heaviest call reads the file of people, 24 MB, whose site sends no part of a file: 49 MB of memory and 33 ms of processor time. No count of another program changed. |
 | 2027-01-02 | #691, #698 and #701 | The handshake `tools_list_bytes` fell by 1,644 in both transports: every output schema names `route` and `transport`, and none repeats a `default` any more. The `response_bytes` of the four INS tools rose by 56, because the statistics portal serves plain HTTP and the answer now says so, and those of `find_geographic_features` by 34, because part of its answer comes from a dated copy. |
 | 2027-01-02 | #773 to #776 | `find_geographic_sources` and `get_geographic_evidence` were added and the rows of `tn-geo-mcp` were measured again. The case of the second asks for the height of a point with a check: four parts, 2.8 MB in all, of the files of two publishers. The other answers of the program grew by up to 2,066 bytes: `next_call`, the population of a unit, and the coast in the list of layers. No count of another program changed. |
+| 2027-01-02 | #761 | The `response_bytes` of `list_geographic_layers` rose by 180 in both transports, because a layer whose publisher gave no answer to its last check now says on which day (`no_answer_on`). The tool list of `tn-geo-mcp` rose by 42 for the same field. The times are those measured for #773, before the change. |
 
 ![Bars for the median time of the first call of a tool, in milliseconds, measured against a local portal. get_administrative_divisions 60.73, read_publication_text 28.03, get_interior_dataset 25.36, get_ins_observations 16.54, search_ins_indicators 13.90, read_environment_inventory 10.91, search_interior_datasets 7.76, get_geographic_evidence 6.56, find_geographic_features 3.26, read_publication_table 3.01, list_publication_issues 2.80, read_grid_values 2.36, list_geographic_layers 1.68, list_ins_cubes 1.53. The other tools of the table take at most 1.27.](../assets/diagrams/perf-tools.svg)
 
@@ -479,7 +480,7 @@ rows that were there is still the 2026-12-19 measurement.
 | `read_publication_text` | 27.43 / 28.03 / 29.66 | 0.85 / 0.94 / 1.08 | 2 / 0 | 121,463 | 30,261 |
 | `find_administrative_areas` | 0.33 / 0.42 / 3.50 | 0.29 / 0.47 / 0.71 | 0 / 0 | 0 | 3,778 |
 | `find_containing_areas` | 0.39 / 0.48 / 2.13 | 0.35 / 0.46 / 0.69 | 0 / 0 | 0 | 8,512 |
-| `list_geographic_layers` | 1.26 / 1.68 / 2.49 | 1.19 / 1.49 / 2.13 | 0 / 0 | 0 | 72,612 |
+| `list_geographic_layers` | 1.26 / 1.68 / 2.49 | 1.19 / 1.49 / 2.13 | 0 / 0 | 0 | 72,792 |
 | `find_geographic_features` | 2.97 / 3.26 / 21.55 | 1.33 / 1.53 / 1.85 | 2 / 0 | 1,757 | 47,462 |
 | `read_grid_values` | 2.11 / 2.36 / 5.21 | 0.49 / 0.64 / 1.24 | 3 / 0 | 66,315 | 4,586 |
 | `find_geographic_sources` | 0.56 / 0.60 / 0.83 | 0.48 / 0.55 / 0.87 | 0 / 0 | 0 | 8,954 |
@@ -666,6 +667,10 @@ the CPU rounded up to 50 ms with a floor of 200 ms, and twice the peak growth ro
 with a floor of 32 MiB); a budget over the 30-second parse limit is never set, because such a
 parse is cut off.
 
+A heaviest-call case that is over its budget is measured up to twice more, and its lowest CPU time
+and its lowest memory count. Other work on the machine only ever adds to these figures. A case whose
+own work grew is over its budget all three times and fails the test.
+
 ## What a user sees from a slow portal
 
 The portals' network latency is not measured here: it depends on networks and servers this
@@ -719,6 +724,9 @@ therefore not in the baseline; the INS indicator search over the largest recorde
 milliseconds in a release build). Live latency to the portals is a separate, manual, opt-in
 characterisation and is not covered here.
 
+Of `tn-geo-mcp`, one layer of places, one grid and one question with a check are measured. The other
+20 layers, 18 grids and 58 questions are not.
+
 ## Running the harness
 
 ```
@@ -732,7 +740,8 @@ PERF_EDGE=1 PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --tes
 `PERF_ITERATIONS` sets how many fresh servers each case is run on (default 15; the release baseline
 uses 21) and `PERF_DATE` overrides the date written into the document. Use `--release` for timings:
 a debug build is ten to thirty times slower on the parsers. The harness is Linux only (it reads
-`/proc/self`); elsewhere CPU time and memory read `n/a` and the budget tests do not apply. To replace
+`/proc/self`); elsewhere CPU time and memory read `n/a`, so no case can be over its budget there, and
+the test that lowers the budgets compares figures it is given. To replace
 a baseline after a deliberate change, run the command and copy the output over the file; the count
 test then holds the new counts. `baseline-2026-12-19-debug.json` is a debug-build run of 15
 iterations at commit `68cebcc`, kept for its debug CPU and memory figures.

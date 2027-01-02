@@ -51,6 +51,19 @@ async fn a_portal_that_did_not_answer_skips_with_the_line_the_drift_report_count
 }
 
 #[test]
+fn a_certificate_that_ran_out_skips_with_the_other_line_the_drift_report_counts() {
+    let error = InsError::Http(HttpError::CertificateExpired {
+        host: "dataportal.ins.tn".to_owned(),
+        detail: "invalid peer certificate: certificate expired".to_owned(),
+    });
+    let line = skip_line(&error).expect("an outage is a skip");
+    assert!(
+        line.contains("(the certificate of dataportal.ins.tn has run out: "),
+        "{line}"
+    );
+}
+
+#[test]
 fn incorrect_request_for_get_structure_skips_and_names_the_host_without_counting_it_dark() {
     let error = parse_structure(
         r#"<?xml version="1.0" encoding="utf-8"?><Structure Status="IncorrectRequest"/>"#,
@@ -86,6 +99,11 @@ fn every_other_error_is_judged() {
             host: "dataportal.ins.tn".to_owned(),
             status: 404,
             body_excerpt: String::new(),
+        }),
+        // A certificate refused for another reason may be this project's to repair.
+        InsError::Http(HttpError::CertificateRejected {
+            host: "dataportal.ins.tn".to_owned(),
+            detail: "UnknownIssuer".to_owned(),
         }),
         InsError::Http(HttpError::RetryBudgetExhausted {
             host: "dataportal.ins.tn".to_owned(),

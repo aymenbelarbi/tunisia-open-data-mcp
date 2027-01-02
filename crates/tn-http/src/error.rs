@@ -197,6 +197,20 @@ pub enum HttpError {
         detail: String,
     },
 
+    /// The site let its certificate run out.
+    ///
+    /// Apart from [`Self::CertificateRejected`] because of who has to act. Any other refusal can
+    /// be this project's doing: a pinned certificate that no longer fits, an authority that is
+    /// missing from the list. This one ends when the site's operator installs a new certificate,
+    /// and nothing here can bring that day nearer.
+    #[error("the certificate of {host} has run out: {detail}")]
+    CertificateExpired {
+        /// The host being contacted.
+        host: String,
+        /// The verifier's own words, with the day it ran out.
+        detail: String,
+    },
+
     /// The request never produced a response: DNS, connect or read failure.
     ///
     /// Not certificate rejection — that is [`Self::CertificateRejected`], for
@@ -419,7 +433,7 @@ impl HttpError {
 
     /// Whether this failure means the portal did not serve the request: it could not be
     /// reached, kept answering with server errors or "too many requests" past the retries,
-    /// or presented a certificate this client will not accept.
+    /// or presented a certificate that has run out or that this client will not accept.
     ///
     /// What `upstream_failures` counts. Not a 4xx, which is the portal answering that the
     /// request was wrong — a dataset id a model guessed, a filter on a column that does
@@ -437,6 +451,21 @@ impl HttpError {
                 | Self::RateLimited { .. }
                 | Self::RetryBudgetExhausted { .. }
                 | Self::CertificateRejected { .. }
+                | Self::CertificateExpired { .. }
+        )
+    }
+
+    /// Whether the site is out of service for everybody: it cannot be reached, or its
+    /// certificate has run out.
+    ///
+    /// A weekly check of a live site skips on these and on nothing else, and the report counts
+    /// the host by the wording of these two messages (`scripts/drift-unreachable.sh`). Every
+    /// other failure is an answer that the check has to judge.
+    #[must_use]
+    pub const fn is_outage(&self) -> bool {
+        matches!(
+            self,
+            Self::Transport { .. } | Self::CertificateExpired { .. }
         )
     }
 
@@ -461,11 +490,20 @@ impl HttpError {
     pub fn certificate_rejection(host: &str, source: &reqwest::Error) -> Option<Self> {
         layers(source)
             .filter_map(|error| error.downcast_ref::<rustls::Error>())
-            .find(|error| matches!(error, rustls::Error::InvalidCertificate(_)))
-            .map(|rejected| Self::CertificateRejected {
-                host: host.to_owned(),
-                detail: rejected.to_string(),
-            })
+            .find_map(|error| Self::of_the_verdict(host, error))
+    }
+
+    /// What a verdict on a certificate says about `host`. `None` for an error that is none.
+    fn of_the_verdict(host: &str, error: &rustls::Error) -> Option<Self> {
+        use rustls::CertificateError::{Expired, ExpiredContext};
+        let rustls::Error::InvalidCertificate(verdict) = error else {
+            return None;
+        };
+        let (host, detail) = (host.to_owned(), error.to_string());
+        Some(match verdict {
+            Expired | ExpiredContext { .. } => Self::CertificateExpired { host, detail },
+            _ => Self::CertificateRejected { host, detail },
+        })
     }
 }
 
@@ -598,6 +636,32 @@ mod tests {
             !message.contains("transport failure"),
             "that is the sentence that got two live portals recorded as down: {message}"
         );
+    }
+
+    /// A certificate that ran out is the operator's to renew. Any other verdict may be ours to
+    /// repair, so the two are never confused.
+    #[test]
+    fn a_certificate_that_ran_out_is_told_apart_from_one_that_is_refused() {
+        use rustls::CertificateError::{Expired, NotValidYet, UnknownIssuer};
+        let read = |verdict| {
+            let error = rustls::Error::InvalidCertificate(verdict);
+            HttpError::of_the_verdict("catalog.agridata.tn", &error).expect("a verdict")
+        };
+        let ran_out = read(Expired);
+        assert!(matches!(ran_out, HttpError::CertificateExpired { .. }));
+        assert!(ran_out.is_outage() && ran_out.is_portal_failure() && !ran_out.is_transient());
+        assert!(
+            ran_out
+                .to_string()
+                .starts_with("the certificate of catalog.agridata.tn has run out: ")
+        );
+        for other in [NotValidYet, UnknownIssuer] {
+            let refused = read(other);
+            assert!(matches!(refused, HttpError::CertificateRejected { .. }));
+            assert!(!refused.is_outage());
+        }
+        let not_a_verdict = rustls::Error::DecryptError;
+        assert!(HttpError::of_the_verdict("catalog.agridata.tn", &not_a_verdict).is_none());
     }
 
     #[tokio::test]

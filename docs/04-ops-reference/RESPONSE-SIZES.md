@@ -87,7 +87,7 @@ diff to review.
 | publications | `search` | recorded answer | 9776 | 4651 | 4651 | 0 | 0 | 0 | 0 | 4639 |
 | geography | `find_administrative_areas` | recorded answer | 3778 | 1752 | 1762 | 1097 | 445 | 0 | 0 | 184 |
 | geography | `find_containing_areas` | recorded answer | 8512 | 4011 | 4031 | 2945 | 637 | 0 | 0 | 413 |
-| geography | `list_geographic_layers` | recorded answer | 72612 | 34588 | 34898 | 34674 | 205 | 0 | 0 | 0 |
+| geography | `list_geographic_layers` | recorded answer | 72792 | 34672 | 34982 | 34758 | 205 | 0 | 0 | 0 |
 | geography | `find_geographic_features` | recorded answer | 47462 | 22233 | 22243 | 20862 | 528 | 179 | 236 | 379 |
 | geography | `read_grid_values` | recorded answer | 4586 | 2151 | 2151 | 1360 | 606 | 0 | 0 | 149 |
 | geography | `find_geographic_sources` | recorded answer | 8954 | 4221 | 4241 | 3826 | 205 | 0 | 0 | 174 |
