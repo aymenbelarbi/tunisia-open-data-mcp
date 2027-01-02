@@ -17,6 +17,20 @@ about 80 hosts an hour. Anyone can see what is asked there, so ask about public 
 
 A silent host takes up to 90 seconds, and 16 hosts are asked at once. Keep the output with the date: it is the evidence.
 
+## Every week
+
+Without a host, the script asks every site that the programs read, and the six that have answered nobody so far:
+
+```sh
+python3 scripts/probe-from-tunisia.py --ladder
+```
+
+The job `reach` of `.github/workflows/portal-drift.yml` does this every Monday at 06:00 UTC. Its table stands on the page of the
+run and is kept as the file `reach` for 90 days. It takes about a minute. When a site moves from one outcome to another and stays
+there for two weeks, correct [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md).
+
+A new Tunisian source goes into the list `READ_BY_THE_PROGRAMS` of the script. A test fails until it is there.
+
 ## Read the outcome
 
 | Outcome | It means | Example of 2027-01-02 | What to do |

@@ -8,6 +8,8 @@ the standing practice is. Each topic has one owner document, and this page point
 | To | Read |
 |---|---|
 | Install or run a server, set environment variables, run remote mode | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
+| Put a server online, update it, roll it back or take it down, place by place | [`hosting/README.md`](hosting/README.md) |
+| Check a deployed server from outside | `scripts/check-deployment.py`, with its address and its token file |
 | Check service health (`/healthz`, `/readyz`, `list_portals`) | [`DEPLOYMENT.md`](DEPLOYMENT.md#endpoints), [`startup.md`](../06-runbooks/startup.md) |
 | Monitor error logs and counters; know which signal to alert on | [`OBSERVABILITY.md`](OBSERVABILITY.md) |
 | Watch for upstream portal drift | [`OBSERVABILITY.md`](OBSERVABILITY.md#portal-drift), [`smoke-tests.md`](../06-runbooks/smoke-tests.md) |
