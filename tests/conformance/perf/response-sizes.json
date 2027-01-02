@@ -1,5 +1,5 @@
 {
-  "commit": "0d9f47727513d98663d146d558092ee7af25de29",
+  "commit": "81f3a7d2a0756abd8ee1ac372ec6743f06759ea7",
   "date": "2027-01-02",
   "rows": [
     {
@@ -82,11 +82,11 @@
         "caveats": 94,
         "data": 18476,
         "other": 0,
-        "source": 369,
-        "structured": 19214,
-        "text_mirror": 19214,
+        "source": 395,
+        "structured": 19240,
+        "text_mirror": 19240,
         "warnings": 233,
-        "whole_result": 40462
+        "whole_result": 40518
       },
       "server_family": "ins",
       "tool": "list_ins_cubes",
@@ -97,11 +97,11 @@
         "caveats": 94,
         "data": 662,
         "other": 0,
-        "source": 369,
-        "structured": 1400,
-        "text_mirror": 1400,
+        "source": 395,
+        "structured": 1426,
+        "text_mirror": 1426,
         "warnings": 233,
-        "whole_result": 3018
+        "whole_result": 3074
       },
       "server_family": "ins",
       "tool": "describe_ins_cube",
@@ -112,11 +112,11 @@
         "caveats": 599,
         "data": 106,
         "other": 0,
-        "source": 369,
-        "structured": 1825,
-        "text_mirror": 1825,
+        "source": 395,
+        "structured": 1851,
+        "text_mirror": 1851,
         "warnings": 709,
-        "whole_result": 3830
+        "whole_result": 3886
       },
       "server_family": "ins",
       "tool": "search_ins_indicators",
@@ -127,11 +127,11 @@
         "caveats": 140,
         "data": 704,
         "other": 490,
-        "source": 368,
-        "structured": 2058,
-        "text_mirror": 2058,
+        "source": 394,
+        "structured": 2084,
+        "text_mirror": 2084,
         "warnings": 297,
-        "whole_result": 4432
+        "whole_result": 4488
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
@@ -142,11 +142,11 @@
         "caveats": 140,
         "data": 1064,
         "other": 490,
-        "source": 368,
-        "structured": 2418,
-        "text_mirror": 2418,
+        "source": 394,
+        "structured": 2444,
+        "text_mirror": 2444,
         "warnings": 297,
-        "whole_result": 5208
+        "whole_result": 5264
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
@@ -157,11 +157,11 @@
         "caveats": 94,
         "data": 1950,
         "other": 490,
-        "source": 368,
-        "structured": 3194,
-        "text_mirror": 3194,
+        "source": 394,
+        "structured": 3220,
+        "text_mirror": 3220,
         "warnings": 233,
-        "whole_result": 6888
+        "whole_result": 6944
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
@@ -532,11 +532,11 @@
         "caveats": 179,
         "data": 20719,
         "other": 379,
-        "source": 513,
-        "structured": 22085,
-        "text_mirror": 22075,
+        "source": 528,
+        "structured": 22100,
+        "text_mirror": 22090,
         "warnings": 236,
-        "whole_result": 47124
+        "whole_result": 47158
       },
       "server_family": "geography",
       "tool": "find_geographic_features",

@@ -8,8 +8,8 @@ portals' own network latency is not measured
 | Question | Answer |
 |---|---|
 | How long does a tool call take? | the slowest 61 ms at the median, every other under 26 ms; from the cache under 35 ms |
-| How fast does a program start? | the eight release programs measured answer `initialize` in under 25 ms at the median, and list their tools in under 5 ms the first time, under 1 ms after it |
-| How much does it need? | under 16 MiB at rest, and under 17.5 MB on disk |
+| How fast does a program start? | the ten release programs answer `initialize` in under 25 ms at the median, and list their tools in under 6 ms the first time, under 1 ms after it |
+| How much does it need? | under 18 MiB at rest, and under 21.4 MB on disk |
 | Beside a reference server on the official Python SDK | `tn-opendata-mcp` lists the same tools 3.8 times faster over stdio and serves 3.5 to 8 times the requests per second over HTTP ([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)) |
 | Beside four reference servers by the protocol's maintainers | the 1.3.0 programs start at least 5 times faster, hold at least 4.5 times less memory and have a lower median `ping` ([comparison](#the-same-measure-on-130)) |
 | What is the heaviest parse allowed? | a 29 MB CSV at the cell cap: about 1.5 s and 300 MiB |
@@ -36,9 +36,9 @@ portals' own network latency is not measured
 
 ![A test harness drives a server over the in-memory pipe and over Streamable HTTP, calling each tool and representative workflows. The server reads loopback portals on 127.0.0.1 that answer from files in the repository, so no real portal is contacted. The harness reports counts of requests, bytes and rows, which are held exactly, and times and memory, which depend on the machine and are held as ratios or as limits about ten times the median.](../assets/diagrams/perf-harness.svg)
 
-The date of a figure is 2026-12-19, except for the release programs and the comparison with a
-reference server built here, measured on 2026-12-21, and the comparison with the reference
-servers of the protocol's maintainers, measured on 2026-12-22. The machine of the last reports
+The date of a figure is 2026-12-19, except for the release programs, measured on 2027-01-02, the
+comparison with a reference server built here, measured on 2026-12-21, and the comparison with the
+reference servers of the protocol's maintainers, measured on 2026-12-22. The machine of the last reports
 the same processor name and core count as the one below:
 
 | | |
@@ -48,7 +48,7 @@ the same processor name and core count as the one below:
 | Load | shared on 2026-12-19: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given. Nothing else was running on 2026-12-21. The machine was idle on 2026-12-22: load average 0.45 at the start of the first run and 1.22 at the end of the second |
 | Build | release profile (`lto = "thin"`, `codegen-units = 1`, `strip = true`) unless a row says debug |
 | Code | commit `468a586` plus the changes committed as `1ffc668` and `72135c2`; the release programs were built before `72135c2`, which does not touch start-up. The figures of 2026-12-21 are commit `cf71c32`. Those of 2026-12-22 are the released 1.1.0 programs |
-| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it. Version 1.1.0 changes the statistics server: the response sizes that changed with it are among the counts replaced later, below. The only timings of 1.1.0 on this page are those of 2026-12-22 |
+| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it. Version 1.1.0 changes the statistics server: the response sizes that changed with it are among the counts replaced later, below. The only timings of 1.1.0 on this page are those of 2026-12-22. The release programs of 2027-01-02 are the code of 1.9.0 with the changes that `CHANGELOG.md` lists as unreleased on that day |
 | Network | none: portals are sockets on `127.0.0.1` answering from files in the repository, and the release programs, and on 2026-12-22 the other servers, run in a network namespace of their own (`unshare -rn`) |
 | Runs | 21 per figure, unless a row says otherwise |
 
@@ -59,7 +59,7 @@ can.
 
 ## The release programs: size, start-up, tool list, memory
 
-Measured on 2026-12-21 on the static build that the release archives hold, with nothing else
+Measured on 2027-01-02 on the static build that the release archives hold, with nothing else
 running. Command: `cargo build --release --locked --target x86_64-unknown-linux-musl`, then
 `TN_RELEASE_BIN_DIR=target/x86_64-unknown-linux-musl/release cargo test -p tn-conformance --test release_programs -- --ignored --nocapture`.
 Each program is started over stdio with an empty home and cache folder and no network, once
@@ -69,24 +69,31 @@ process's `VmHWM` once both answers are in.
 
 | Program | File bytes (stripped) | `initialize` min / median / max ms | `tools/list` min / median / max ms | `tools/list` bytes | Peak resident min / median / max KiB |
 |---|---|---|---|---|---|
-| `tn-opendata-mcp` | 17,431,984 | 8.0 / 21.1 / 21.8 | 4.67 / 4.94 / 13.13 | 96,095 | 15,008 / 15,020 / 15,128 |
-| `tn-ins-mcp` | 12,893,232 | 7.0 / 7.3 / 8.1 | 1.59 / 1.66 / 1.76 | 23,926 | 9,192 / 9,196 / 9,244 |
-| `tn-environnement-mcp` | 14,318,416 | 6.4 / 6.7 / 41.2 | 0.99 / 1.05 / 1.13 | 12,275 | 8,892 / 8,900 / 8,948 |
-| `tn-interieur-mcp` | 13,515,536 | 7.0 / 7.4 / 12.4 | 1.31 / 1.42 / 1.58 | 20,170 | 9,268 / 9,272 / 9,324 |
-| `tn-datagovtn-mcp` | 17,431,984 | 8.5 / 16.9 / 17.5 | 2.98 / 3.17 / 5.87 | 51,214 | 12,612 / 13,988 / 14,048 |
-| `tn-agridata-mcp` | 17,431,984 | 8.3 / 8.5 / 9.6 | 4.13 / 4.27 / 4.80 | 75,592 | 12,824 / 14,168 / 14,260 |
-| `tn-transport-mcp` | 17,431,984 | 8.7 / 9.2 / 10.1 | 3.61 / 3.80 / 4.28 | 61,470 | 12,940 / 14,120 / 14,160 |
-| `tn-openculture-mcp` | 17,431,984 | 11.0 / 17.4 / 19.8 | 3.47 / 3.68 / 7.70 | 61,461 | 14,172 / 14,180 / 14,268 |
+| `tn-opendata-mcp` | 19,678,704 | 12.1 / 24.6 / 144.0 | 5.43 / 5.86 / 19.95 | 96,588 | 17,464 / 17,536 / 17,716 |
+| `tn-ins-mcp` | 14,922,000 | 7.7 / 8.1 / 16.7 | 1.78 / 1.91 / 2.54 | 23,561 | 11,200 / 11,216 / 11,240 |
+| `tn-environnement-mcp` | 16,191,440 | 6.6 / 6.9 / 15.9 | 0.93 / 0.99 / 1.31 | 11,822 | 11,320 / 11,336 / 11,364 |
+| `tn-interieur-mcp` | 15,388,560 | 7.4 / 7.9 / 33.9 | 1.36 / 1.49 / 2.13 | 19,673 | 11,396 / 11,428 / 11,516 |
+| `tn-publications-mcp` | 21,332,080 | 24.1 / 24.7 / 32.9 | 2.53 / 2.74 / 4.89 | 38,475 | 15,164 / 15,208 / 15,288 |
+| `tn-geo-mcp` | 20,006,544 | 5.4 / 5.7 / 7.8 | 2.40 / 2.56 / 3.86 | 35,507 | 12,852 / 12,896 / 12,920 |
+| `tn-datagovtn-mcp` | 19,678,704 | 9.3 / 15.2 / 21.2 | 3.27 / 4.41 / 7.21 | 51,795 | 14,920 / 16,548 / 16,692 |
+| `tn-agridata-mcp` | 19,678,704 | 8.4 / 8.8 / 10.7 | 4.60 / 4.88 / 6.51 | 76,112 | 15,716 / 17,432 / 17,560 |
+| `tn-transport-mcp` | 19,678,704 | 8.7 / 9.4 / 11.5 | 3.80 / 4.24 / 6.19 | 62,059 | 15,156 / 16,572 / 16,708 |
+| `tn-openculture-mcp` | 19,678,704 | 9.5 / 18.5 / 20.1 | 3.87 / 4.29 / 9.33 | 62,007 | 15,140 / 16,600 / 16,728 |
 
 `initialize` does not wait for the portal checks a CKAN program starts at launch; they run in the
 background. The `tools/list` time here is the first one in a new process, which builds the list.
 A later call reuses it and takes 0.16 to 0.72 ms at the median
-([comparison below](#compared-with-a-reference-server-on-the-official-python-sdk)). The `tools/list` bytes are the whole JSON-RPC line; the budget on the
-list itself is `LIST_BUDGET` (see [Budgets](#budgets-and-the-tests-that-hold-them)).
+([comparison below](#compared-with-a-reference-server-on-the-official-python-sdk)). The `tools/list`
+bytes are the whole JSON-RPC line; the budget on the list itself is `LIST_BUDGET` (see
+[Budgets](#budgets-and-the-tests-that-hold-them)).
 
-The table of 2026-12-19 was measured on a glibc build (`cargo build --release --locked`) while
-the machine was shared. Its largest figures were 17,147,800 bytes, a 24.0 ms `initialize` median,
-a 4.06 ms `tools/list` median and a 20,244 KiB peak.
+`tn-relay`, which speaks HTTP and no MCP, is measured by the same test to the first answer of its
+health address: 7,867,248 bytes, 24.5 / 25.7 / 35.2 ms (min / median / max) and a peak of
+5,280 / 5,300 / 5,336 KiB.
+
+The same commit built against glibc (`cargo build --release --locked`) gives files about 140 KB
+smaller, and a larger peak: 13,924 to 22,000 KiB at the median. This table had 17,431,984 bytes
+and a peak of 15,128 KiB at most when it was measured for version 0.17.0, on 2026-12-21.
 
 ## Compared with a reference server on the official Python SDK
 
@@ -445,6 +452,7 @@ rows that were there is still the 2026-12-19 measurement.
 | 2027-01-02 | #744, #746 and #747 | The rows of `tn-geo-mcp` were added, measured that day on the same machine type with the same command. The first call of a process reads the census table and the outlines into memory, which is the 3.03 ms. No count of another program changed. |
 | 2027-01-02 | #749 | `find_geographic_features` was added and the rows of `tn-geo-mcp` were measured again. The case asks for the schools near a point: the map of Sousse from the loopback portal and the 6,104 records of the dated copy, which the first call parses. `list_geographic_layers` now names 20 layers of places, which is why its answer grew from 5,618 to 32,452 bytes. No count of another program changed. |
 | 2027-01-02 | #757 | `read_grid_values` was added and the rows of `tn-geo-mcp` were measured again. The case asks for the rain of November 2026 at a point: three parts, 66 KB in all, of one file of 23 MB. They are its head, the list of its blocks and the block that holds the cell. `list_geographic_layers` names 19 grids more, so its answer grew from 32,452 to 70,546 bytes. The heaviest call reads the file of people, 24 MB, whose site sends no part of a file: 49 MB of memory and 33 ms of processor time. No count of another program changed. |
+| 2027-01-02 | #691, #698 and #701 | The handshake `tools_list_bytes` fell by 1,644 in both transports: every output schema names `route` and `transport`, and none repeats a `default` any more. The `response_bytes` of the four INS tools rose by 56, because the statistics portal serves plain HTTP and the answer now says so, and those of `find_geographic_features` by 34, because part of its answer comes from a dated copy. |
 
 ![Bars for the median time of the first call of a tool, in milliseconds, measured against a local portal. get_administrative_divisions 60.73, read_publication_text 28.03, get_interior_dataset 25.36, get_ins_observations 16.54, search_ins_indicators 13.90, read_environment_inventory 10.91, search_interior_datasets 7.76, read_publication_table 3.01, list_publication_issues 2.80, list_ins_cubes 1.53. The other tools of the table take under 1.3.](../assets/diagrams/perf-tools.svg)
 
@@ -523,7 +531,7 @@ XLSX 10.9, PDF 10.6 from the medians above). The heaviest parse, the CSV at the 
 
 | What | Peak | Method |
 |---|---|---|
-| A release program at rest, after `initialize` and `tools/list` | 8,900 to 15,020 KiB at the median, 15,128 KiB at most | `VmHWM` of the process, table above |
+| A release program at rest, after `initialize` and `tools/list` | 11,216 to 17,536 KiB at the median, 17,716 KiB at most | `VmHWM` of the process, table above |
 | One cold tool call, any tool | at most 18,672 KiB of growth | growth of the test process's `VmHWM` per case, harness report |
 | The heaviest legal call of a tool other than the file readers | at most 5,572 KiB of growth (`get_interior_dataset`) | each case in its own process, three runs |
 | CSV at the cell cap, 28.9 MB | 302,912 KiB of growth | as above |
@@ -634,11 +642,11 @@ are in [Compared with a reference server on the official Python SDK](#compared-w
 
 | Budget | Value | Kind | Test, and where it runs |
 |---|---|---|---|
-| Size of each release program | 20 MiB (largest measured 17,431,984 bytes) | bytes | `release_programs_stay_within_their_budgets` in `tests/conformance/tests/release_programs.rs`; `scripts/ci-local.sh`, test job |
-| Start-up to the `initialize` answer | median 250 ms per program (slowest median measured 21.1 ms) | wall clock, about twelve times the median | same test |
-| `tools/list` answer time | median 50 ms per program (slowest median measured 4.94 ms, the first call in a new process) | wall clock, about ten times the median | same test |
-| Peak memory at rest | 40 MiB per program (largest measured 15,128 KiB on the static build, 20,244 KiB on a glibc build) | memory | same test |
-| Standard output carries only the protocol | one line per request; no shipped code writes to stdout | count | same test, and `nothing_but_the_protocol_writes_to_standard_output` in `tests/conformance/tests/stdio_hygiene.rs` (conformance suite) |
+| Size of each release program | 24 MiB (largest measured 21,332,080 bytes, `tn-publications-mcp`) | bytes | `release_programs_stay_within_their_budgets` and, for `tn-relay`, `the_relay_stays_within_the_budgets_of_a_program` in `tests/conformance/tests/release_programs.rs`; `scripts/ci-local.sh`, test job |
+| Start-up to the `initialize` answer | median 250 ms per program (slowest median measured 24.7 ms) | wall clock, about ten times the median | same tests |
+| `tools/list` answer time | median 50 ms per program (slowest median measured 5.86 ms, the first call in a new process) | wall clock, about nine times the median | `release_programs_stay_within_their_budgets` |
+| Peak memory at rest | 40 MiB per program (largest measured 17,716 KiB on the static build, 22,624 KiB on a glibc build) | memory | both tests |
+| Standard output carries only the protocol | one line per request; no shipped code writes to stdout | count | `release_programs_stay_within_their_budgets`, and `nothing_but_the_protocol_writes_to_standard_output` in `tests/conformance/tests/stdio_hygiene.rs` (conformance suite) |
 | Size of each program's tool list | `LIST_BUDGET`, per program | bytes | `every_tool_list_fits_its_budget` in `tests/conformance/tests/protocol.rs` (conformance suite) |
 | Response size of each tool on its fixture | exactly the recorded size; 1 MiB limit on any result | bytes | `the_response_size_table_is_current` in `tests/conformance/tests/perf_harness/main.rs` (conformance suite); [RESPONSE-SIZES.md](RESPONSE-SIZES.md) |
 | Upstream requests and bytes per call, cold and repeated; none on a cache hit for the cached tools | exactly the baseline's counts | count | `a_second_run_reproduces_every_count_and_the_baseline_holds` in `tests/conformance/tests/perf_harness/main.rs` (conformance suite) |

@@ -26,6 +26,7 @@ The targets below look for the next such inputs.
 | `geo_areas` | `tn_geo::pack::read` on a text, and `Area::new` on rings made from the bytes; an area that is accepted is then asked about points (#709) | `fuzz/seeds/geo_areas/`: three delegations of the World Bank's layer, a square with a hole, a ring that crosses itself and a flat one |
 | `geo_grid_file` | `tn_geo_grid` from the first bytes of a file to the cell of a point: the reader asks for parts, the target gives it those of the input (#753) | the small grids of `fixtures/geo/grids/` |
 | `geo_grid_block` | one block in a good file: the input picks one of six small grids and a cell, and its other bytes take the place of the first block (#753) | `fuzz/seeds/geo_grid_block/`: a block of six of those grids |
+| `relay_request` | what the relay makes of a caller's request: `tn_relay::sites::read_request`, then `Sites::admit`. An address that is admitted is on a site of the recorded lists and is the address the client would ask for (#699) | `fuzz/seeds/relay_request/`: a page, a part of a file, a query of the statistics portal, and addresses written to look like a site of the list |
 
 ## What counts as a finding
 
@@ -139,6 +140,19 @@ tools and limits, once with long inputs and once with short ones. Nothing crashe
 | `geo_grid_file` | 2,000 | 7,275,858 | 1,764 | 110 |
 | `geo_grid_block` | 65,536 | 5,507,964 | 1,436 | 87 |
 | `geo_grid_block` | 2,000 | 5,520,202 | 1,443 | 86 |
+
+Until 2027-01-02 a target's own assertions were lost: libFuzzer ends the process on a panic only through a hook that the
+harness had replaced. A crash inside this repository's code was always a finding, but a target that checked a rule and saw it
+broken said nothing. `fuzz/src/lib.rs` now ends the process, and the targets that check rules were run again that day, ten
+minutes each, with `-rss_limit_mb=512 -timeout=60`. None found anything. The runs above this line say nothing about such rules.
+
+| Target | Runs | Coverage points (`cov`) | Peak memory, MB |
+|---|---|---|---|
+| `geo_coordinate` | 13,624,737 | 570 | 120 |
+| `geo_areas` | 12,403,327 | 719 | 122 |
+| `geo_grid_file` | 4,445,468 | 1,913 | 119 |
+| `relay_request` | 3,606,573 | 5,266 | 172 |
+| `html_table` | 15,303 | 5,285 | 197 |
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also

@@ -18,6 +18,11 @@ const COMMON_VARIABLES: &[(&str, &str)] = &[
         "TN_REFUSE_PLAINTEXT",
         "1 refuses every plain-HTTP request to a portal that serves no HTTPS",
     ),
+    (
+        "TN_RELAY_URL",
+        "the address of a relay in Tunisia, asked when a Tunisian site does not answer this program \
+         (with TN_RELAY_TOKEN or TN_RELAY_TOKEN_FILE)",
+    ),
     ("TN_LOG_FORMAT", "json or human; logs always go to stderr"),
     ("RUST_LOG", "log filter, info by default"),
     (

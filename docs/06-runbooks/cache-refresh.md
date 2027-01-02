@@ -49,6 +49,7 @@ durations are the presets in `tn_cache::policy::presets`.
 | Resource maps (`crates/tn-ckan-server/resources/*.toml`) | MCP-04/05 | committed to git | Dated with `validated`; restamp with `scripts/stamp-resource-map.sh` |
 | Geographic tables (`crates/tn-geo/data/`) | `tn-geo-mcp` | committed to git | A server never refreshes them. A new edition is a new release: [`geo-data.md`](geo-data.md) |
 | Layers of places and parts of grid files | `tn-geo-mcp` | 24 hours, 24 hours grace; earthquakes and burnt areas 1 hour | A restart empties them. A grid file that its publisher replaced is noticed by its mark of edition and read again |
+| Dated copies of five lists of places (`crates/tn-geo-server/recorded/`) | `tn-geo-mcp` | committed to git | Read only when the site answers neither the program nor a relay. Each copy's first lines name its source, day, checksum and terms. Past 366 days the live check reports it. To renew one: [`resource-map.md`](resource-map.md) |
 | INS catalogue (78 cubes on 2026-08-01) | MCP-03 | 24 hours, 12 hours grace | Metadata only; observations always live |
 | Environment workbook list | MCP-07 | 12 hours, 12 hours grace | The list of files found on the open-data page (7 on 2026-08-01); the files themselves are in the parsed-files row |
 | Interior crawl index | MCP-06 | 12 hours, 12 hours grace | French and Arabic listings, 21 pages each |

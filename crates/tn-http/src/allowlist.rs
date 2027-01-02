@@ -294,6 +294,9 @@ pub struct HostAllowlist {
     hosts: BTreeSet<String>,
     /// Host and port pairs permitted exactly, from `host:port` entries.
     ports: BTreeSet<(String, u16)>,
+    /// The hosts among them that serve no HTTPS and may be read without it
+    /// ([`crate::plain_http`]).
+    plain: BTreeSet<String>,
 }
 
 impl HostAllowlist {
@@ -303,7 +306,9 @@ impl HostAllowlist {
         Self {
             hosts: API_HOSTS.iter().map(|h| (*h).to_owned()).collect(),
             ports: BTreeSet::new(),
+            plain: BTreeSet::new(),
         }
+        .with_recorded_plain_hosts()
     }
 
     /// API hosts plus the harvested resource-download hosts.
@@ -319,7 +324,9 @@ impl HostAllowlist {
                 .map(|h| (*h).to_owned())
                 .collect(),
             ports: BTreeSet::new(),
+            plain: BTreeSet::new(),
         }
+        .with_recorded_plain_hosts()
     }
 
     /// The publishers of files, and nothing else.
@@ -331,7 +338,9 @@ impl HostAllowlist {
         Self {
             hosts: PUBLISHER_HOSTS.iter().map(|h| (*h).to_owned()).collect(),
             ports: BTreeSet::new(),
+            plain: BTreeSet::new(),
         }
+        .with_recorded_plain_hosts()
     }
 
     /// The hosts of `tn-geo-mcp`: the map services, and the three portals whose files of places
@@ -345,7 +354,30 @@ impl HostAllowlist {
                 .map(|h| (*h).to_owned())
                 .collect(),
             ports: BTreeSet::new(),
+            plain: BTreeSet::new(),
         }
+        .with_recorded_plain_hosts()
+    }
+
+    /// The hosts of [`crate::plain_http::PLAIN_HTTP_HOSTS`] that are on this list.
+    fn with_recorded_plain_hosts(self) -> Self {
+        self.with_plain_hosts(crate::plain_http::PLAIN_HTTP_HOSTS)
+    }
+
+    /// Allow those of `hosts` that are on this list to be read without encryption. Only for
+    /// this crate: no program can add a host of its own.
+    pub(crate) fn with_plain_hosts(mut self, hosts: &[&str]) -> Self {
+        self.plain = hosts
+            .iter()
+            .map(|host| normalise(host))
+            .filter(|host| self.permits(host))
+            .collect();
+        self
+    }
+
+    /// Whether `host` is one that serves no HTTPS and may be read without it.
+    pub(crate) fn is_plain(&self, host: &str) -> bool {
+        self.plain.contains(&normalise(host))
     }
 
     /// Build from an explicit list, for tests and for narrowly scoped clients.
@@ -362,6 +394,7 @@ impl HostAllowlist {
         let mut list = Self {
             hosts: BTreeSet::new(),
             ports: BTreeSet::new(),
+            plain: BTreeSet::new(),
         };
         for entry in hosts {
             match split_port(entry.as_ref()) {

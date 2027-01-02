@@ -85,6 +85,7 @@ come back. A finished item is removed; the last section says how.
 | OA-56 | Ask the city of Sousse to make two map layers public again | letter to a publisher | #693 | The city's sector limits of 2020 and its urban growth layers |
 | OA-57 | Ask five bodies for boundaries, lists and written terms | letter to a publisher | #680, #682, #728, #731 | Official outlines in place of the World Bank's; municipalities; stations and voting centres |
 | OA-58 | Qualified review of the questions on geographic data | legal review | #680, #681, #682 | Confidence in the outlines' origin, and a position on coordinates and robots files |
+| OA-59 | Run the relay and the programs on a machine in Tunisia | live portal access | #696, #699, #700, #702 | Reading from abroad the sites that answer only inside Tunisia |
 
 ## Publish the release
 
@@ -933,6 +934,28 @@ figures as the dam reports of the agriculture observatory, on ten dates (#590). 
 
 From #590, #594, #596, #597, #600, #602, #603, #728, #729 and #790.
 
+### OA-59 Run the relay and the programs on a machine in Tunisia
+
+On 2027-01-01 you left open who runs the machine. Until one exists, a person abroad cannot read the sites that answer only
+inside Tunisia. The programs, the relay and the steps are ready.
+
+1. Choose the machine. [ADR-0039](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md) compares
+   the two: a rented server in Tunisia, recommended, from about 30 dinars a month; or a computer on your own line there,
+   which needs only the outbound tunnel. Before you pay for a year, rent one month and do step 1 of the runbook.
+2. Follow [`relay.md`](../06-runbooks/relay.md). It takes a name for the relay, a contact address that every site will see,
+   and one token for each person.
+3. From abroad, and again on the machine in Tunisia, make the runs of
+   [From abroad](../06-runbooks/smoke-tests.md#from-abroad), and give the files to the agent. It compares them and records the
+   result in `docs/07-reference/`.
+4. Optional: serve the programs from the same machine
+   ([how](../04-ops-reference/DEPLOYMENT.md#serve-the-programs-from-a-machine-in-tunisia)), for an assistant that runs in
+   a cloud.
+
+If you would rather not run anything, say so. The programs then stay as they are, and the documents say that no relay will
+be offered.
+
+From #696, #699, #700 and #702.
+
 ## Ask a person with the right skill or machine
 
 ### OA-32 Security Owner signs off the threat model and the data-handling page
@@ -1225,6 +1248,7 @@ recommended and wrote it down. You can reverse any of these:
 | [ADR-0036](../05-architecture/decisions/ADR-0036-what-a-geographic-answer-computes.md) | Two values of one physical quantity may be compared. This loosens the rule that no difference between two sources is computed, for geographic answers only |
 | [ADR-0037](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes; your exception for the three catalogues; plain HTTP on four conditions |
 | [ADR-0038](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md) | The World Bank's outlines, until a Tunisian body publishes its own |
+| [ADR-0039](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md) | A relay in Tunisia, off unless a user sets it, and dated copies of a few files. Who runs the machine is yours to decide (OA-59) |
 
 The earlier decisions, and work done since, settled these items of #68, which therefore do not
 appear above:

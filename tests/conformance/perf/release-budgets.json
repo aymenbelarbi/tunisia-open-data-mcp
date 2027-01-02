@@ -1,15 +1,15 @@
 {
-  "measured": "2026-12-21, release profile, static build for x86_64-unknown-linux-musl, 4-core Intel Xeon Processor with 15 GiB and nothing else running, 21 starts per program, no network (unshare -rn); figures in docs/04-ops-reference/PERFORMANCE.md",
+  "measured": "2027-01-02, release profile, static build for x86_64-unknown-linux-musl, 4-core Intel Xeon Processor with 15 GiB and nothing else running, 21 starts per program, no network (unshare -rn); figures in docs/04-ops-reference/PERFORMANCE.md",
   "budgets": {
-    "program_bytes": 20971520,
+    "program_bytes": 25165824,
     "initialize_ms_median": 250,
     "tools_list_ms_median": 50,
     "peak_rss_kib": 40960
   },
   "why": {
-    "program_bytes": "20 MiB: the largest program measured 17,431,984 bytes stripped; the margin is about 20 percent, so a new dependency of a few MB is noticed",
-    "initialize_ms_median": "a wall-clock budget, because nothing else measures start-up: the slowest median measured was 21.1 ms, and 250 ms is about twelve times that, for a shared or slow machine",
-    "tools_list_ms_median": "a wall-clock budget: the slowest median measured was 4.94 ms, for the first call in a new process, which builds the list; 50 ms is about ten times that. The byte size of the list has its own budget (LIST_BUDGET in protocol.rs)",
-    "peak_rss_kib": "40 MiB at idle after initialize and tools/list: the largest peak measured was 15,128 KiB on the static build and 20,244 KiB on a glibc build; twice the larger"
+    "program_bytes": "24 MiB: the largest program, tn-publications-mcp, measured 21,332,080 bytes stripped; the margin is about 18 percent, so a new dependency of a few MB is noticed. It was 20 MiB until 2027-01-02, while the largest had 17,431,984 bytes and that program did not exist",
+    "initialize_ms_median": "a wall-clock budget, because nothing else measures start-up: the slowest median measured was 24.7 ms, and 250 ms is about ten times that, for a shared or slow machine. The relay is held to it too, from its start to the first answer of its health address (25.7 ms)",
+    "tools_list_ms_median": "a wall-clock budget: the slowest median measured was 5.86 ms, for the first call in a new process, which builds the list; 50 ms is about nine times that. The byte size of the list has its own budget (LIST_BUDGET in protocol.rs)",
+    "peak_rss_kib": "40 MiB at idle after initialize and tools/list: the largest peak measured was 17,716 KiB on the static build and 22,624 KiB on a glibc build, the machine of a developer"
   }
 }

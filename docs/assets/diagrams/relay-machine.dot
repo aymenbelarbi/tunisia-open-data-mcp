@@ -1,0 +1,27 @@
+// title: A relay's machine and what may reach what
+// alt: Network picture of a relay. Abroad, a program of this project sends its request over HTTPS, port 443, with a token. In Tunisia, on one machine, a proxy or the end of a tunnel receives it, ends the encryption and passes it to tn-relay, which listens on 127.0.0.1, port 8090, and on nothing else. tn-relay reads the file of tokens and the recorded list of sites with their robots rules. It asks the listed public sites over port 443, and those that serve no encryption over port 80. It writes one line for each request to the system journal. No other port of the machine has to be open.
+digraph relay_machine {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.55;
+
+  prog [kind=program label=<<B>A program of this project</B><BR/><small>abroad, with TN_RELAY_URL</small>>];
+
+  subgraph cluster_machine {
+    kind=group; label="One machine in Tunisia";
+    door   [kind=step label=<<B>Proxy, or the end of a tunnel</B><BR/><small>ends the encryption</small>>];
+    tokens [kind=doc label=<<B>File of tokens</B><BR/><small>one line for each program;<BR/>read again when it changes</small>>];
+    relay  [kind=program label=<<B>tn-relay</B><BR/><small>token, pace, list of sites,<BR/>robots rules, then one request</small>>];
+    log    [kind=store label=<<B>System journal</B><BR/><small>site, status, size, time;<BR/>never the page</small>>];
+    { rank=same; tokens; relay; log; }
+  }
+
+  site [kind=portal label=<<B>The recorded public sites</B>>];
+
+  prog -> door [label="  HTTPS, port 443, a token"];
+  door -> relay [label="  127.0.0.1, port 8090"];
+  tokens -> relay;
+  relay -> log;
+  relay -> site [label="  port 443; port 80 for\l  the sites without HTTPS\l"];
+}

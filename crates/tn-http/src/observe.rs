@@ -41,6 +41,12 @@ pub trait TransportObserver: Send + Sync + fmt::Debug {
         let _ = (host, bytes);
     }
 
+    /// A request to `host` was answered through the relay, because the site did not answer
+    /// this process. Told besides [`Self::answered`].
+    fn relayed(&self, host: &str) {
+        let _ = host;
+    }
+
     /// A request to `host` that was sent failed for good: its retries ran out, or the
     /// failure was not one a retry could fix — a 4xx, a redirect the policy refused, a
     /// body over its cap. [`HttpError::is_portal_failure`] tells the ones that mean the
@@ -58,6 +64,10 @@ pub trait TransportObserver: Send + Sync + fmt::Debug {
 impl TransportObserver for tn_observability::Metrics {
     fn retrying(&self, _host: &str, _attempt: u32, _error: &HttpError) {
         self.record_upstream_retry();
+    }
+
+    fn relayed(&self, _host: &str) {
+        self.record_upstream_relayed();
     }
 
     /// Only failures that mean the portal did not serve. A 404 for a dataset id a model
@@ -104,6 +114,12 @@ impl TransportObserver for Observers {
     fn part_read(&self, host: &str, bytes: u64) {
         for observer in &self.0 {
             observer.part_read(host, bytes);
+        }
+    }
+
+    fn relayed(&self, host: &str) {
+        for observer in &self.0 {
+            observer.relayed(host);
         }
     }
 

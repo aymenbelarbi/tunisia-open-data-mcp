@@ -35,6 +35,7 @@ them ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-
 | Asset | Why it matters | Control | Test |
 |---|---|---|---|
 | Static bearer tokens (remote mode, default) | A token is the only credential; whoever holds one can spend the server's portal capacity | Constant-time compare, labels instead of tokens in logs, file mode and owner checks, re-read without restart | `crates/tn-mcp-remote/tests/edge.rs::a_token_removed_from_the_file_is_refused_without_a_restart`; `crates/tn-mcp-remote/src/tokens.rs::debug_never_prints_a_token` |
+| The token of a relay (`TN_RELAY_TOKEN`) | Its holder can read the recorded sites through someone's machine in Tunisia, at that token's rate | Sent only to the relay's address, over https or inside this machine; never printed; on the relay one line for each program, removed by editing a file | `crates/tn-http/src/relay.rs::nothing_prints_the_address_or_the_token`; `crates/tn-relay/tests/relay.rs::a_token_over_its_rate_is_told_when_to_come_back` |
 | OAuth access tokens (OAuth mode) | A token admits its holder until it expires | Signature, issuer, audience, time and scope checks; no token or claim in a log or an answer | `crates/tn-mcp-remote/tests/oauth.rs::each_wrong_token_is_refused_with_the_class_of_what_is_wrong`; `crates/tn-mcp-remote/tests/oauth.rs::no_log_line_holds_a_token_or_the_value_of_a_claim` |
 | Portals' capacity | Government portals are fragile; INS went down once from unthrottled requests | Per-portal rate limit, per-token and global buckets, a rate of tool calls over stdio, admission caps, authentication at the edge | `crates/tn-mcp-remote/tests/edge.rs::the_rate_limit_returns_429_with_retry_after`; `tests/conformance/tests/admission.rs::calls_beyond_the_in_flight_cap_are_refused_at_once_and_never_reach_the_portal` |
 | Integrity of model-facing text | Portal text reaches a model that may act on it | Scrub at the sanitiser, again at dispatch, envelope separation, `portal_sourced_text` caveat | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` |
@@ -57,6 +58,8 @@ does not control, and two portals have no HTTPS. Remote mode refuses those two u
 | Network attacker on the path | Yes | TLS verification never bypassed; pinned intermediate for `*.data.gov.tn` | The two plaintext portals in stdio mode: declared per host, caveated on every result |
 | Unauthenticated remote caller | Yes | An `Origin` that is not allowed is refused with `403`, then the bearer check, both before the protocol; refusals sampled and counted; unauthenticated floods do not use the quota | None known beyond volume at the proxy's layer |
 | Authenticated client or malicious token holder | Partly | Per-label rate bucket, removal by label within about 30 seconds | Authenticated clients are indistinguishable in what they may do: one gate over read-only tools. A holder can spend its bucket and read public data. Recorded for the Security Owner to accept or reject |
+| Operator of a relay | Trusted for the pages it brings | A program asks it only for the recorded Tunisian sites, and only when one is silent; the answer says `route: relay` | It can read and change those pages. Use a relay only from someone you would let choose your data |
+| Holder of a relay token, or someone who found the relay | Yes | `401` without a token; a list of sites, robots rules, one request form, a rate for each token and for each site | A holder can spend the rate and read public pages |
 | Authorization server (OAuth mode) | Trusted for who gets a token | `https`, the issuer compared exactly, a time and size limit on what is fetched; the last good keys stay in force when it fails | Whoever controls it, or its signing key, can admit any caller to the read-only tools. A token it withdraws works until it expires |
 | Model steered by injected portal text (prompt injection) | Mitigated, not prevented | Labelling, scrub, separation of data, caveats and provenance | Injected text that is visible and well formed reaches the model. Recorded for the Security Owner to accept or reject |
 | Local user on the host | Partly | `0700` cache directory, token file checks | A user who is the server's own user, or root |
@@ -73,6 +76,8 @@ does not control, and two portals have no HTTPS. Remote mode refuses those two u
 | 2. Server edge to tool dispatch | `crates/tn-mcp-common/src/instrument.rs` (admission, deadline, scrub, byte ceiling) | `tests/conformance/tests/admission.rs::calls_beyond_the_in_flight_cap_are_refused_at_once_and_never_reach_the_portal` | None |
 | 3. Server to portal | `crates/tn-http/src/allowlist.rs`, `tls.rs`; no tool takes a URL from the caller | `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent` | The portal's own correctness; its certificate chain where pinned |
 | 4. Server to its disk cache | `crates/tn-cache/src/private.rs` | `crates/tn-cache/tests/private_dir.rs::a_directory_other_users_can_write_to_is_refused` | The directory belongs to the server user |
+| 3a. Server to relay, where one is set | `crates/tn-http/src/relay.rs` | `crates/tn-http/tests/relay_route.rs::an_answer_that_no_relay_wrote_is_not_read` | The operator of the relay is honest |
+| 3b. Relay to portal | `crates/tn-relay/src/sites.rs`, `robots.rs`, and the allowlist of 3 | `crates/tn-relay/tests/relay.rs::what_the_relay_does_not_carry_is_refused_before_the_site_is_asked` | The tunnel or proxy in front of it ends TLS on the same machine |
 | 5. Result to model | `crates/tn-mcp-security/src/sanitise.rs`, `crates/tn-mcp-common/src/backstop.rs` | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` | What the model host does with the text |
 
 ## Abuse cases by published capability
@@ -110,6 +115,22 @@ dispatch ([Argument size limits](SECURITY-MODEL.md#argument-size-limits-213)).
 | `read_grid_values` | A grid file built to exhaust memory or to keep the program asking: a header that claims a huge image, a block that unpacks to gigabytes, an index that points in circles; a file that is replaced between two reads; an answer that ignores the range and sends the whole file | Size, number of entries, block and unpacked block have limits that are checked before anything is fetched or unpacked for them, and a value may take ten reads at most; parts with different marks of edition are dropped and read again; an answer longer than what was asked for is refused; every address is fixed in a table, and the caller chooses only a layer, a point and a time | `crates/tn-geo-grid/tests/against_gdal.rs`, `crates/tn-http/tests/partial_read.rs`, `parts_of_two_editions_are_never_put_together` in `crates/tn-geo-server/tests/grid_values.rs`, and two fuzz targets |
 | `get_ins_observations` | Deeply nested XML; a request that makes the INS portal do heavy work | Depth and node caps; request checks; rate limit | `docs/05-architecture/ins-request-checks.md` names the checks |
 | `get_climate_observations`, `find_agricultural_cooperatives`, `find_crop_production_data`, `find_cultural_events`, `find_cultural_sites`, `find_taxi_lines`, `find_transport_stops`, `find_water_resource_data` | Repeated paging to extract a whole table; fan-out reads that hammer a portal | Per-call row and page budgets; per-portal rate limit; no extraction detection in v1 (ADR-0007 item 5) | `crates/tn-mcp-remote/tests/edge.rs::the_rate_limit_returns_429_with_retry_after` |
+
+## Abuse cases of the relay
+
+`tn-relay` is no MCP server and offers no tool. It answers one request, `POST /fetch`, and a health check that asks no site.
+
+![Network picture of a relay. Abroad, a program of this project sends its request over HTTPS, port 443, with a token. In Tunisia, on one machine, a proxy or the end of a tunnel receives it, ends the encryption and passes it to tn-relay, which listens on 127.0.0.1, port 8090, and on nothing else. tn-relay reads the file of tokens and the recorded list of sites with their robots rules. It asks the listed public sites over port 443, and those that serve no encryption over port 80. It writes one line for each request to the system journal. No other port of the machine has to be open.](../assets/diagrams/relay-machine.svg)
+
+| What an attacker tries | What stops it | Test |
+|---|---|---|
+| Use it as an open proxy | The site must be on the recorded list, and the address must be that site's own form: https, its default port, no user name | `crates/tn-relay/src/sites.rs::the_recorded_sites_are_admitted_and_no_other_host` |
+| Reach the machine's own network through it | The same refusal of addresses that are not public as in every program, on each redirect too | `crates/tn-http/tests/redirect_allowlist.rs` |
+| Make it write to a site | GET, and four queries that only read | `crates/tn-relay/tests/relay.rs::the_four_queries_of_the_statistics_portal_are_carried_and_no_other_post` |
+| Overload a small public site | Two requests a second to one site whoever asks, a rate for each token, eight pages at once | `crates/tn-relay/tests/relay.rs::a_token_over_its_rate_is_told_when_to_come_back` |
+| Learn from its log what people read | A line has the site and no path, query or address of a caller | `crates/tn-relay/tests/log.rs::the_log_of_a_run_holds_no_path_no_query_and_no_address_of_a_caller` |
+| Break it with a malformed request | At most 256 KiB within ten seconds, strict fields | the fuzz target `relay_request` |
+| Put its own page in front of a program | An answer without the relay's header is not read | `crates/tn-http/tests/relay_route.rs::an_answer_that_no_relay_wrote_is_not_read` |
 
 ## Properties that hold whatever the client does
 

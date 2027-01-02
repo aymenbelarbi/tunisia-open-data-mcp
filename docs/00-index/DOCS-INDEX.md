@@ -47,6 +47,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`smoke-tests.md`](../06-runbooks/smoke-tests.md) | Cheap live checks that each portal still behaves as documented, run outside the gate. |
 | [`cache-refresh.md`](../06-runbooks/cache-refresh.md) | How each cache is refreshed, and what may be served while a refresh runs. |
 | [`incident-response.md`](../06-runbooks/incident-response.md) | What to do when a server misbehaves in production, mostly because a portal drifted. |
+| [`relay.md`](../06-runbooks/relay.md) | How to run `tn-relay` in Tunisia, so that programs abroad can read the sites that answer only there. |
 
 ## Check that it is safe
 
@@ -180,6 +181,7 @@ the current facts.
 | [`ADR-0036`](../05-architecture/decisions/ADR-0036-what-a-geographic-answer-computes.md) | The four things a geographic answer may compute, and the five it may not. |
 | [`ADR-0037`](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes, when a site counts as unreachable, and when plain HTTP is allowed. |
 | [`ADR-0038`](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md) | Whose outlines of governorates and delegations are used, and which words describe them. |
+| [`ADR-0039`](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md) | In which order a site is asked directly, through a relay in Tunisia and from a dated copy, and what the relay never does. |
 
 ## Change the code
 

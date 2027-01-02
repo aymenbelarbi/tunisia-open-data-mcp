@@ -200,7 +200,7 @@ its own answer to "how long is a list of datasets good for".
 | A write to disk fails | it is logged, and the value in memory is still served | the value was fetched; a poorer cache should not become a failed request |
 | A write is interrupted | a reader sees the old entry or the new one. It is staged as `<key>.<n>.json.tmp` and renamed | |
 | An entry no longer decodes | it is skipped with a warning | a change of the stored type should cost one fetch, not a program that will not start |
-| An entry has another `format_version` (#280) | it is discarded, counted as `other_version` and fetched again. One without the field is version 1 | a new field with a default would otherwise load old entries as the new shape. Raise `FORMAT_VERSION` in `crates/tn-cache/src/entry.rs` with such a change |
+| An entry has another `format_version` (#280) | it is discarded, counted as `other_version` and fetched again. One without the field is version 1. Version 2, of 2027-01-02, keeps beside the value by which way it came and which sites were read without encryption | a new field with a default would otherwise load old entries as the new shape. Raise `FORMAT_VERSION` in `crates/tn-cache/src/entry.rs` with such a change |
 | Two inserts of one key at once | the newer stays on disk: files are written one at a time, and only if memory still holds that entry | |
 | A key evicted and inserted again | its file survives | |
 | Someone changes a file | nothing detects it. The directory is private, and whoever can write there as the server's user can change the server too, so a checksum would add nothing (ADR-0009) | |

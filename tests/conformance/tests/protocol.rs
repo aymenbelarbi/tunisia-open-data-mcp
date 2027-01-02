@@ -1109,17 +1109,22 @@ fn differences(
 /// `tn-geo-mcp` began with 21,333 bytes. Raised for #749, its tool on places with the 19
 /// categories a caller may ask for: 30,455 bytes. Raised for #755, its tool on grids with their 19
 /// names: 36,553 bytes. ADR-0033 reviews the program at 60,000.
+///
+/// Lowered for #698 on every server. The source of an answer has two fields more, `route` and
+/// `transport`, 70 bytes a tool, and output schemas lost their `default` keywords, which told a
+/// client nothing. Together from 754 bytes less (`tn-environnement-mcp`) to 2,652
+/// (`tn-opendata-mcp`).
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 99_300),
-    ("tn-ins-mcp", 24_600),
-    ("tn-environnement-mcp", 12_620),
-    ("tn-interieur-mcp", 20_600),
-    ("tn-publications-mcp", 39_650),
-    ("tn-geo-mcp", 36_700),
-    ("tn-agridata-mcp", 78_370),
-    ("tn-datagovtn-mcp", 53_500),
-    ("tn-transport-mcp", 63_970),
-    ("tn-openculture-mcp", 63_960),
+    ("tn-opendata-mcp", 96_650),
+    ("tn-ins-mcp", 23_620),
+    ("tn-environnement-mcp", 11_880),
+    ("tn-interieur-mcp", 19_730),
+    ("tn-publications-mcp", 38_530),
+    ("tn-geo-mcp", 35_560),
+    ("tn-agridata-mcp", 76_170),
+    ("tn-datagovtn-mcp", 51_850),
+    ("tn-transport-mcp", 62_120),
+    ("tn-openculture-mcp", 62_070),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

@@ -989,12 +989,15 @@ const ACCEPT_LOG_EVERY: u32 = 20;
 /// The pause after failed accepts. An error such as descriptor exhaustion repeats for as
 /// long as the cause does; retrying at once spun a core and filled the log (#298). The
 /// pause starts short, so one client's reset costs next to nothing, and grows to a second.
-struct AcceptPause {
+#[derive(Debug, Default)]
+pub struct AcceptPause {
     failures: u32,
 }
 
 impl AcceptPause {
-    const fn new() -> Self {
+    /// No failure yet.
+    #[must_use]
+    pub const fn new() -> Self {
         Self { failures: 0 }
     }
 
@@ -1018,7 +1021,10 @@ impl AcceptPause {
 
 /// `accept` until it yields, pausing after each failure. Cancel-safe: the pause is an
 /// ordinary await, so a shutdown signal ends it.
-async fn accept_with_pause<T, Fut>(mut accept: impl FnMut() -> Fut, pause: &mut AcceptPause) -> T
+pub async fn accept_with_pause<T, Fut>(
+    mut accept: impl FnMut() -> Fut,
+    pause: &mut AcceptPause,
+) -> T
 where
     Fut: std::future::Future<Output = std::io::Result<T>>,
 {
@@ -1121,7 +1127,7 @@ fn origin_policy(allowed: &[String], own_served: bool) -> String {
 /// `SIGTERM` as well as `SIGINT`, because an orchestrator sends the first and
 /// a terminal sends the second — a server that only handled Ctrl-C would be
 /// killed hard by every rolling deploy.
-async fn shutdown_signal() {
+pub async fn shutdown_signal() {
     let interrupt = async {
         let _ = tokio::signal::ctrl_c().await;
     };

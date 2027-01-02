@@ -58,12 +58,12 @@ diff to review.
 | ckan | `list_themes` | recorded answer | 2762 | 1287 | 1287 | 719 | 387 | 34 | 105 | 0 |
 | ckan | `search` | recorded answer | 3546 | 1686 | 1686 | 0 | 0 | 215 | 0 | 1431 |
 | ckan | `list_portals` | recorded answer | 2422 | 1130 | 1130 | 900 | 211 | 0 | 0 | 0 |
-| ins | `list_ins_cubes` | recorded answer | 40462 | 19214 | 19214 | 18476 | 369 | 94 | 233 | 0 |
-| ins | `describe_ins_cube` | recorded answer | 3018 | 1400 | 1400 | 662 | 369 | 94 | 233 | 0 |
-| ins | `search_ins_indicators` | recorded answer | 3830 | 1825 | 1825 | 106 | 369 | 599 | 709 | 0 |
-| ins | `get_ins_observations` | limit 1 | 4432 | 2058 | 2058 | 704 | 368 | 140 | 297 | 490 |
-| ins | `get_ins_observations` | limit 5 | 5208 | 2418 | 2418 | 1064 | 368 | 140 | 297 | 490 |
-| ins | `get_ins_observations` | limit 15 | 6888 | 3194 | 3194 | 1950 | 368 | 94 | 233 | 490 |
+| ins | `list_ins_cubes` | recorded answer | 40518 | 19240 | 19240 | 18476 | 395 | 94 | 233 | 0 |
+| ins | `describe_ins_cube` | recorded answer | 3074 | 1426 | 1426 | 662 | 395 | 94 | 233 | 0 |
+| ins | `search_ins_indicators` | recorded answer | 3886 | 1851 | 1851 | 106 | 395 | 599 | 709 | 0 |
+| ins | `get_ins_observations` | limit 1 | 4488 | 2084 | 2084 | 704 | 394 | 140 | 297 | 490 |
+| ins | `get_ins_observations` | limit 5 | 5264 | 2444 | 2444 | 1064 | 394 | 140 | 297 | 490 |
+| ins | `get_ins_observations` | limit 15 | 6944 | 3220 | 3220 | 1950 | 394 | 94 | 233 | 490 |
 | ins | `search` | recorded answer | 12204 | 5766 | 5766 | 0 | 0 | 0 | 0 | 5754 |
 | environment | `list_environment_inventories` | recorded answer | 4576 | 2156 | 2156 | 1518 | 457 | 34 | 105 | 0 |
 | environment | `read_environment_inventory` | limit 1 | 4072 | 1913 | 1913 | 1212 | 457 | 34 | 105 | 46 |
@@ -88,7 +88,7 @@ diff to review.
 | geography | `find_administrative_areas` | recorded answer | 3458 | 1603 | 1613 | 999 | 445 | 0 | 0 | 133 |
 | geography | `find_containing_areas` | recorded answer | 8512 | 4011 | 4031 | 2945 | 637 | 0 | 0 | 413 |
 | geography | `list_geographic_layers` | recorded answer | 70546 | 33599 | 33899 | 33675 | 205 | 0 | 0 | 0 |
-| geography | `find_geographic_features` | recorded answer | 47124 | 22075 | 22085 | 20719 | 513 | 179 | 236 | 379 |
+| geography | `find_geographic_features` | recorded answer | 47158 | 22090 | 22100 | 20719 | 528 | 179 | 236 | 379 |
 | geography | `read_grid_values` | recorded answer | 4290 | 2013 | 2013 | 1222 | 606 | 0 | 0 | 149 |
 | geography | `search` | recorded answer | 1360 | 612 | 612 | 0 | 0 | 0 | 0 | 600 |
 <!-- response-sizes:end -->

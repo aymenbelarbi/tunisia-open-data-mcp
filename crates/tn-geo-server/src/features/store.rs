@@ -17,6 +17,7 @@ use tn_cache::{ByteBudget, Cache, Clock};
 use tn_geo::recorded::Recorded;
 use tn_http::PortalClient;
 use tn_mcp_common::{CacheAge, ToolErrorKind, ToolFailure};
+use tn_observability::{Route, route};
 use tn_tabular::{IngestLimits, isolation};
 
 use super::read::{LayerData, ReadError, from_copy, from_geojson, from_table};
@@ -177,12 +178,15 @@ impl Store {
                 plaintext,
             }),
             Err(failure) => match copy_of(layer) {
-                Some(copy) => Ok(LayerRead {
-                    layer,
-                    data: Arc::clone(&copy.data),
-                    origin: Origin::Copy(copy, failure.message().to_owned()),
-                    plaintext: None,
-                }),
+                Some(copy) => {
+                    route::note(Route::Copy);
+                    Ok(LayerRead {
+                        layer,
+                        data: Arc::clone(&copy.data),
+                        origin: Origin::Copy(copy, failure.message().to_owned()),
+                        plaintext: None,
+                    })
+                }
                 None => Err(failure),
             },
         }

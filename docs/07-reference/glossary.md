@@ -35,6 +35,10 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `plaintext_transport` | `caveat` | The host serves no HTTPS, so the content was not authenticated in transit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `transformed_text` | `caveat` | Text in the answer is not letter for letter what the file holds; the caveat's `detail` says what was done. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-28 |
 | `portal_sourced_text` | `caveat` | The answer carries free text the portal wrote. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `direct` | `route` | The program asked the source itself. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `relay` | `route` | A relay in Tunisia asked the source, because it did not answer the program. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `copy` | `route` | The source did not answer, and a dated copy inside the program was read. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `unencrypted` | `transport` | A site that serves no HTTPS was read, so the content can have been changed on its way. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `source` | `class` | A field value the portal published, passed through. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `transformed` | `class` | A field value read from the portal's text by this product, the text kept beside it. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `calculated` | `class` | A field value this product computed. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |

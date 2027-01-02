@@ -211,3 +211,40 @@ async fn plaintext_is_refused_for_tls_capable_hosts() {
         "got {err}"
     );
 }
+
+/// A site read without encryption is read so because it serves none. The day it serves HTTPS
+/// with a certificate that verifies, this fails: a site on the plain HTTP list leaves the list,
+/// and the profile of one of the two old portals changes (ADR-0037).
+#[tokio::test]
+#[ignore = "asks every site that is read without encryption for HTTPS; run deliberately"]
+async fn a_host_read_in_the_clear_still_serves_no_https() {
+    let portals = ["www.openculture.gov.tn", "dataportal.ins.tn"];
+    let mut encrypted = Vec::new();
+    for host in portals.iter().chain(tn_http::plain_http::PLAIN_HTTP_HOSTS) {
+        // The ordinary checks of a certificate, whatever the host's own profile says.
+        let client = PortalClient::with_profile(
+            TlsProfile::Standard,
+            HostAllowlist::from_hosts([*host]),
+            PortalClientConfig {
+                retry: tn_http::RetryPolicy::none(),
+                ..config()
+            },
+        )
+        .expect("client should build");
+        let url = Url::parse(&format!("https://{host}/")).unwrap();
+        match client.get_bytes(&url).await {
+            // No connection, or one that cannot be trusted: nothing changed.
+            Err(
+                error @ (HttpError::Transport { .. }
+                | HttpError::CertificateRejected { .. }
+                | HttpError::RetryBudgetExhausted { .. }),
+            ) => println!("{host}: no HTTPS: {error}"),
+            // A page, an error page or a redirect: somebody answered over HTTPS.
+            Ok(_) | Err(_) => encrypted.push(*host),
+        }
+    }
+    assert!(
+        encrypted.is_empty(),
+        "these sites now answer over HTTPS, so read them over it: {encrypted:?}"
+    );
+}

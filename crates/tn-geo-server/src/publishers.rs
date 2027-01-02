@@ -7,18 +7,26 @@ use tn_http::{HostAllowlist, PortalClient, PortalClientConfig, TlsProfile};
 use tn_mcp_common::{ToolErrorKind, ToolFailure};
 use url::Url;
 
+/// What takes the place of every publisher in a test.
+#[derive(Debug, Clone)]
+pub(crate) struct StandIn {
+    /// A server on this machine.
+    pub address: Url,
+    /// The relay to ask when that server does not answer.
+    pub relay: Option<Arc<tn_http::Relay>>,
+}
+
 /// The clients, built on first use: most questions need one host of the many.
 #[derive(Debug, Clone)]
 pub(crate) struct Publishers {
     clients: Arc<Mutex<HashMap<String, PortalClient>>>,
-    /// In a test, the server that stands for every publisher.
-    stand_in: Option<Url>,
+    stand_in: Option<StandIn>,
     metrics: Arc<tn_observability::Metrics>,
 }
 
 impl Publishers {
     /// The publishers, or `stand_in` in their place.
-    pub(crate) fn new(metrics: Arc<tn_observability::Metrics>, stand_in: Option<Url>) -> Self {
+    pub(crate) fn new(metrics: Arc<tn_observability::Metrics>, stand_in: Option<StandIn>) -> Self {
         Self {
             clients: Arc::default(),
             stand_in,
@@ -42,7 +50,7 @@ impl Publishers {
         let Some(stand_in) = &self.stand_in else {
             return Ok(url);
         };
-        let mut aimed = stand_in.clone();
+        let mut aimed = stand_in.address.clone();
         aimed.set_path(url.path());
         aimed.set_query(url.query());
         Ok(aimed)
@@ -68,12 +76,13 @@ impl Publishers {
             None => PortalClient::for_host(&host, HostAllowlist::geographic(), config)?,
             Some(stand_in) => PortalClient::with_profile(
                 TlsProfile::PlaintextHttp,
-                HostAllowlist::from_hosts([stand_in.authority()]),
+                HostAllowlist::from_hosts([stand_in.address.authority()]),
                 PortalClientConfig {
                     requests_per_second: 1_000,
                     burst: 1_000,
                     retry: tn_http::RetryPolicy::none(),
                     refuse_plaintext: false,
+                    relay: stand_in.relay.clone(),
                     ..config
                 },
             )?,

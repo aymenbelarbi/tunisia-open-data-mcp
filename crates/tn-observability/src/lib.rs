@@ -26,6 +26,8 @@
 //!   snapshot-able into anything.
 //! - [`drift`] — the signals above, and the [`Baseline`] that makes
 //!   "changed since last startup" answerable.
+//! - [`route`] — whether an answer's data came directly, through the operator's relay or
+//!   from a dated copy.
 //!
 //! # One dependency inside the workspace, deliberately
 //!
@@ -60,6 +62,7 @@ pub mod drift;
 pub mod logging;
 pub mod metrics;
 pub mod parse_slots;
+pub mod route;
 pub mod stage;
 
 pub use admission::{AdmissionGauges, PROCESS_ADMISSION};
@@ -70,4 +73,5 @@ pub use logging::{
 };
 pub use metrics::{InFlightGuard, LatencyBucket, Metrics, MetricsSnapshot, Outcome, ToolStats};
 pub use parse_slots::{PROCESS_PARSE_SLOTS, ParseSlotGauges};
+pub use route::{Route, Trip};
 pub use stage::{Stage, stage, stage_in, staged};

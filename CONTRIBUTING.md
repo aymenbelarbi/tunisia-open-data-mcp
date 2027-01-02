@@ -325,7 +325,7 @@ RUSTFLAGS="-D warnings" cargo check --target x86_64-pc-windows-gnu --workspace -
 | Output safety | `tests/conformance/tests/sanitisation_behaviour.rs` and `tests/conformance/tests/sanitisation_behaviour_others.rs` serve every server a poisoned upstream from loopback and check every byte of every tool's answer; a new tool is covered without being named |
 | Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
 | Protocol | MCP revision **2026-07-28** via `rmcp` 3.16; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `tests/conformance/tests/client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `tests/conformance/tests/remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for five minutes; tool errors are text, never `structuredContent` |
-| Layout | 15 library crates in `crates/`, 10 binaries in `servers/`, conformance suite in `tests/conformance/` |
+| Layout | 16 library crates in `crates/`, 10 binaries in `servers/`, conformance suite in `tests/conformance/` |
 | README length | `README.md` has a working limit of 500 lines. `the_readme_keeps_headroom_under_its_length_limit` in `documented_tree.rs` fails at 490, so a change moves detail only an operator or a contributor needs into a linked document, and never deletes a fact to fit |
 
 ## Running a live suite

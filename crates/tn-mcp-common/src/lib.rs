@@ -92,8 +92,8 @@ pub use discovery::{
     SourceState, SourceStatus, UNTRUSTED_TEXT_NOTICE,
 };
 pub use envelope::{
-    CacheAge, Caveat, FieldClass, FieldClassEntry, Provenance, ResultEnvelope, page, rfc3339_utc,
-    truncate, unsteady_listing,
+    CacheAge, Caveat, FieldClass, FieldClassEntry, Provenance, ResultEnvelope, Route, Transport,
+    page, rfc3339_utc, truncate, unsteady_listing,
 };
 pub use error::{
     DEPRECATED_ERROR_META_KEY, ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key,
@@ -107,8 +107,9 @@ pub use governorates::{
 pub use id::{DocumentId, DocumentKind};
 pub use identity::{PROJECT_URL, ServerIdentity};
 pub use instrument::{
-    DEPRECATED_NOTES_META_KEY, NOTES_META_KEY, Pacing, TOOL_DEADLINE, dispatch, dispatch_admitted,
-    dispatch_paced, dispatch_within,
+    DEPRECATED_NOTES_META_KEY, NOTES_META_KEY, Pacing, ROUTE_FIELD, ROUTE_META_KEY, TOOL_DEADLINE,
+    TRANSPORT_FIELD, TRANSPORT_META_KEY, dispatch, dispatch_admitted, dispatch_paced,
+    dispatch_within,
 };
 pub use portable::portable;
 pub use reading_order::{facing_brackets, reading_order, signs_in_arabic};

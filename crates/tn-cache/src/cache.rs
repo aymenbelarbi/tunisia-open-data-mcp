@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tn_mcp_security::SafeKey;
+use tn_observability::{Trip, route::note_trip};
 use tokio::sync::{Mutex, RwLock};
 
 use crate::budget::ByteBudget;
@@ -297,7 +298,18 @@ where
     /// Returns `None` for a miss, for a value past
     /// [`CachePolicy::max_age`], and always when the policy is
     /// [`CachePolicy::never`].
+    ///
+    /// What was noted when the value was fetched is noted again for the answer being built:
+    /// its route, and whether the connection was encrypted ([`tn_observability::route`]).
     pub async fn get(&self, key: &SafeKey) -> Option<Cached<Arc<T>>> {
+        let (hit, trip) = self.look_up(key).await?;
+        note_trip(&trip);
+        Some(hit)
+    }
+
+    /// [`get`](Self::get) without noting anything: the value may yet be replaced by a
+    /// refresh, which has a route of its own.
+    async fn look_up(&self, key: &SafeKey) -> Option<(Cached<Arc<T>>, Trip)> {
         if !self.inner.policy.is_enabled() {
             return None;
         }
@@ -305,11 +317,12 @@ where
         let memory = self.inner.memory.read().await;
         let entry = memory.get(key)?;
         let freshness = entry.freshness(now, &self.inner.policy)?;
-        Some(Cached {
+        let hit = Cached {
             value: Arc::clone(&entry.value),
             freshness,
             terms_refs: entry.terms_refs.clone(),
-        })
+        };
+        Some((hit, entry.trip.clone()))
     }
 
     /// Drop a key from the cache.
@@ -446,7 +459,7 @@ where
             return Ok(());
         }
         let value = value.into();
-        let Some(persisted) = self.publish(key, value, terms_refs).await else {
+        let Some(persisted) = self.publish(key, value, terms_refs, Trip::default()).await else {
             return Ok(());
         };
         self.persist(key, persisted).await;
@@ -463,6 +476,7 @@ where
         key: &SafeKey,
         value: Arc<T>,
         terms_refs: Vec<String>,
+        trip: Trip,
     ) -> Option<StoredEntry<T>> {
         // Weighed before anything else is read: weighing a large table takes long enough
         // for another insert to start and finish meanwhile.
@@ -474,6 +488,7 @@ where
             weight,
             value,
             terms_refs,
+            trip,
             order: 0,
         };
         let mut persisted = self.inner.disk.as_ref().map(|_| StoredEntry {
@@ -482,6 +497,7 @@ where
             weight: 0,
             value: Arc::clone(&entry.value),
             terms_refs: entry.terms_refs.clone(),
+            trip: entry.trip.clone(),
             order: 0,
         });
 
@@ -740,14 +756,15 @@ where
         Fut: Future<Output = Result<T, E>> + Send + 'static,
         E: fmt::Display + Clone + Send + Sync + 'static,
     {
-        let first = match self.get(key).await {
-            Some(hit) if !hit.freshness.is_stale() => {
+        let first = match self.look_up(key).await {
+            Some((hit, trip)) if !hit.freshness.is_stale() => {
                 // A hit is an answer that did not wait on the portal. Everything below
                 // waited on a refresh — its own or another caller's — and is a miss,
                 // whether the refresh succeeded or not.
                 if let Some(metrics) = self.metrics() {
                     metrics.record_cache_hit();
                 }
+                note_trip(&trip);
                 return Ok(hit);
             }
             stale => stale,
@@ -793,7 +810,12 @@ where
         };
 
         // Whoever was ahead of us may have just filled it.
-        if let Some(hit) = self.get(key).await.filter(|hit| !hit.freshness.is_stale()) {
+        if let Some((hit, trip)) = self
+            .look_up(key)
+            .await
+            .filter(|(hit, _)| !hit.freshness.is_stale())
+        {
+            note_trip(&trip);
             return Ok(hit);
         }
         // Or just failed, while we waited: that failure is our answer too, rather than
@@ -807,7 +829,9 @@ where
         let cache = self.clone();
         let task_key = key.clone();
         let task_hold = hold.another();
-        let pending = refresh();
+        // The refresh runs on a task of its own, where nothing it notes would reach the
+        // caller: it is collected there, kept with the value, and noted here.
+        let pending = tn_observability::route::collect(refresh());
         let mut task = tokio::spawn(async move {
             // Dropped in reverse: the lock first, then the hold, which may then release
             // the key's gate.
@@ -815,8 +839,8 @@ where
             let _guard = guard;
             let abandoned = _hold.gate.abandoned(ABANDONED_REFRESH_BOUND);
             tokio::pin!(pending, abandoned);
-            let result = tokio::select! {
-                result = &mut pending => result.map(Arc::new),
+            let (result, trip) = tokio::select! {
+                (result, trip) = &mut pending => (result.map(Arc::new), trip),
                 () = &mut abandoned => {
                     tracing::warn!(key = %task_key, "every caller gave up on this refresh; stopping it");
                     _hold.gate.end(None);
@@ -831,7 +855,12 @@ where
                     // without them (#151).
                     let persisted = if cache.inner.policy.is_enabled() {
                         cache
-                            .publish(&task_key, Arc::clone(value), cache.default_terms_refs())
+                            .publish(
+                                &task_key,
+                                Arc::clone(value),
+                                cache.default_terms_refs(),
+                                trip.clone(),
+                            )
                             .await
                     } else {
                         None
@@ -852,7 +881,7 @@ where
                     _hold.gate.end(Some(Arc::new(e.clone())));
                 }
             }
-            Some(result)
+            Some((result, trip))
         });
         let joined = match patience {
             // Dropping the join handle at the deadline detaches the refresh: it goes on
@@ -866,8 +895,8 @@ where
             },
             None => task.await,
         };
-        let result = match joined {
-            Ok(Some(result)) => result,
+        let (result, trip) = match joined {
+            Ok(Some(refreshed)) => refreshed,
             // Not reachable while this caller waits: its interest keeps the refresh alive.
             Ok(None) => std::panic::resume_unwind(Box::new(
                 "the cache refresh was stopped while a caller was still waiting",
@@ -881,13 +910,16 @@ where
         drop(hold);
 
         match result {
-            Ok(value) => Ok(Cached {
-                value,
-                freshness: crate::Freshness::Fresh {
-                    age: std::time::Duration::ZERO,
-                },
-                terms_refs: self.inner.terms_refs.get().cloned().unwrap_or_default(),
-            }),
+            Ok(value) => {
+                note_trip(&trip);
+                Ok(Cached {
+                    value,
+                    freshness: crate::Freshness::Fresh {
+                        age: std::time::Duration::ZERO,
+                    },
+                    terms_refs: self.inner.terms_refs.get().cloned().unwrap_or_default(),
+                })
+            }
             Err(e) => self.fall_back(key, e).await,
         }
     }
@@ -1245,7 +1277,7 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use super::{Cache, Flight};
+    use super::{Cache, Flight, Trip};
     use crate::CachePolicy;
 
     /// The rule `failed_since` exists for, checked directly. The integration tests cannot
@@ -1336,11 +1368,11 @@ mod tests {
         let key = tn_mcp_security::validate::cache_key("ordered").expect("key");
 
         let older = cache
-            .publish(&key, Arc::new(1), Vec::new())
+            .publish(&key, Arc::new(1), Vec::new(), Trip::default())
             .await
             .expect("persisted");
         let newer = cache
-            .publish(&key, Arc::new(2), Vec::new())
+            .publish(&key, Arc::new(2), Vec::new(), Trip::default())
             .await
             .expect("persisted");
         cache.persist(&key, newer).await;
@@ -1368,15 +1400,15 @@ mod tests {
 
         // x is written, then y evicts it, then x is inserted again (evicting y).
         let first_x = cache
-            .publish(&x, Arc::new(1), Vec::new())
+            .publish(&x, Arc::new(1), Vec::new(), Trip::default())
             .await
             .expect("persisted");
         let y_entry = cache
-            .publish(&y, Arc::new(5), Vec::new())
+            .publish(&y, Arc::new(5), Vec::new(), Trip::default())
             .await
             .expect("persisted");
         let second_x = cache
-            .publish(&x, Arc::new(2), Vec::new())
+            .publish(&x, Arc::new(2), Vec::new(), Trip::default())
             .await
             .expect("persisted");
         cache.persist(&x, second_x).await;

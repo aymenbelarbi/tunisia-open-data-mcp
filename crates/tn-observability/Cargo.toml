@@ -16,6 +16,8 @@ authors.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+# For the task-local that carries an answer's route to the dispatcher (`route.rs`).
+tokio = { workspace = true, features = ["rt"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 # For the one definition of hidden formatting characters: the human log format
@@ -23,6 +25,9 @@ tracing-subscriber.workspace = true
 # is what `one_implementation` forbids. `tn-mcp-security` depends on no crate
 # of this workspace, so the edge cannot close a cycle.
 tn-mcp-security.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
 
 [lints]
 workspace = true

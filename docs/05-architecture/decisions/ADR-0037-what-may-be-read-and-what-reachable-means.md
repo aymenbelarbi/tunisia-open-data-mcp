@@ -85,8 +85,8 @@ a site has to be tested, and what to do without HTTPS.
 
 - Three of the 90 sites stay closed to this project, or need the owner.
 - The 19 sites with a certificate that is expired, self-signed or for another name are not read until they repair it.
-- Reading a site from abroad needs a route through Tunisia. That is the subject of
-  [#695](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/695).
+- Reading a site from abroad needs a route through Tunisia, which
+  [ADR-0039](ADR-0039-route-to-tunisian-sites-from-abroad.md) decides.
 
 What a robots file means in Tunisian law is a question for a lawyer, in the register of owner actions.
 

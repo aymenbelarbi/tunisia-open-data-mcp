@@ -6,7 +6,8 @@
 //! except the parse worker, a separate process whose standard output is a pipe to the server
 //! that started it, never the client's (`crates/tn-tabular/src/isolation.rs`), and the answer
 //! to `--version` or `--help`, after which the program exits without serving
-//! (`crates/tn-mcp-remote/src/cli.rs`). Two more files name the handle and write nothing.
+//! (`crates/tn-mcp-remote/src/cli.rs`, and `crates/tn-relay/src/main.rs`, which speaks no MCP).
+//! Two more files name the handle and write nothing.
 //! `crates/tn-mcp-remote/src/stdio.rs` duplicates the descriptor for the transport, and
 //! `crates/tn-mcp-remote/src/owed.rs` duplicates it to learn that its reader has gone (#520).
 //! The release programs are also checked running: `release_programs_stay_within_their_budgets` in
@@ -27,6 +28,11 @@ const ALLOWED: &[(&str, &str)] = &[
         "crates/tn-mcp-remote/src/cli.rs",
         "`--version` and `--help` are answered on standard output, and the program then exits \
          without serving",
+    ),
+    (
+        "crates/tn-relay/src/main.rs",
+        "`--version` and `--help` of the relay, which serves over HTTP and has no protocol on \
+         standard output",
     ),
     (
         "crates/tn-mcp-remote/src/stdio.rs",

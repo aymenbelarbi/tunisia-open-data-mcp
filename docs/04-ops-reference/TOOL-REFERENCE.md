@@ -136,7 +136,7 @@ The full list of limits, with the measurement behind each, is
 
 ## What every result carries
 
-![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address and the time the data was retrieved, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](../assets/diagrams/result-envelope.svg)
+![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address, the time the data was retrieved and, where it matters, the way it came, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](../assets/diagrams/result-envelope.svg)
 
 Every tool except `search` and `fetch` returns the same envelope.
 
@@ -146,6 +146,8 @@ Every tool except `search` and `fetch` returns the same envelope.
 | `source.portal` | The portal it came from. |
 | `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record. [What it cites](#what-sourceurl-cites) depends on the tool. |
 | `source.retrieved_at` | When the data was fetched from the portal, RFC 3339 in UTC. An answer read from a cache carries the time its value was fetched: see [how old it can be](#how-old-retrieved_at-can-be). |
+| `source.route` | By which way the data came: `relay` when a relay in Tunisia asked the site, `copy` when a dated copy inside the program was read, `direct` otherwise. An answer made of several readings has the least direct of them. Absent when the program has no relay and read no copy, and when it asked no site ([why](DEPLOYMENT.md#from-outside-tunisia)). |
+| `source.transport` | `unencrypted` when a site that serves no HTTPS was read, beside the `plaintext_transport` caveat. Absent otherwise. |
 | `source.terms` | What the source states about who produced the data and under which terms. See [the terms block](#the-terms-block). |
 | `caveats` | Zero or more machine-readable qualifications, each tagged with a `caveat` field. Absent when empty. |
 | `warnings` | The same caveats as sentences. The tagged form is for code; the sentence is what a model reads. Absent when empty. |

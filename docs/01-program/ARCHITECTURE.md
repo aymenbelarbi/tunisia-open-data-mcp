@@ -51,7 +51,7 @@ one shape, and each answer says where it differs.
 
 Every answer has this form, whatever the source:
 
-![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address and the time the data was retrieved, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](../assets/diagrams/result-envelope.svg)
+![A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address, the time the data was retrieved and, where it matters, the way it came, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.](../assets/diagrams/result-envelope.svg)
 
 And every failure is one of nine kinds:
 
@@ -86,6 +86,8 @@ table, and when a file or a name in the table no longer exists.
 | `crates/tn-http/src/rate.rs` | `RateProfile::for_host` | Its request rate with the evidence for it. A host with no entry gets the conservative default |
 | `crates/tn-http/src/retry.rs` | `RetryPolicy::for_host` | A retry budget of its own, only if the default does not suit it |
 | `crates/tn-http/src/tls.rs` | `TlsProfile::for_host` | A profile, only if its certificate chain does not verify against the platform store or it serves no HTTPS |
+| `crates/tn-http/src/relay.rs` | `NEVER_RELAYED` | An entry with the reason, only if the relay in Tunisia may not read it. Every other Tunisian host of the lists is read by the relay when a program cannot reach it ([ADR-0039](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md)) |
+| `crates/tn-relay/src/robots.rs` | `RECORDED` | What its robots file says, read from inside Tunisia, with the day. A test compares this table with the hosts that the relay reads |
 | `crates/tn-mcp-common/data/reuse-conditions.json` | The reuse conditions each result carries | An entry for its hosts |
 | `crates/tn-ckan-server/src/server.rs` | `PORTAL_TOOLS` | Each task tool that can answer only from this portal, so that a server without the portal does not list the tool |
 | `crates/tn-ckan-server/src/catalog.rs` | `harvested_from` | Its hosts, if the national catalog holds copies of its datasets |

@@ -75,6 +75,7 @@ const CARRY_A_DIAGRAM: &[&str] = &[
     "docs/06-runbooks/cache-refresh.md",
     "docs/06-runbooks/incident-response.md",
     "docs/06-runbooks/local-gate.md",
+    "docs/06-runbooks/relay.md",
     "docs/06-runbooks/release-local.md",
     "docs/06-runbooks/resource-map.md",
     "docs/06-runbooks/smoke-tests.md",

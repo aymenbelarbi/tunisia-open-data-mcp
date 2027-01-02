@@ -94,6 +94,10 @@ The server's requests carry the search term or identifier and a user agent namin
 and its version. The two plaintext portals receive them in the clear unless refused. The portal
 may log them, and this project does not control that.
 
+With `TN_RELAY_URL` set, a Tunisian portal that did not answer gets the same request from the relay, which adds its operator's
+contact address. The relay's operator can then see the addresses asked for. `tn-relay` writes none of them to its log and keeps no
+page ([what it logs](OBSERVABILITY.md#what-a-relay-logs)).
+
 ## How this page is kept true
 
 `tests/conformance/tests/log_content.rs` sends a distinctive string through a real client and

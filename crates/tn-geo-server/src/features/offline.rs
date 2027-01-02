@@ -27,6 +27,47 @@ pub enum OfflineError {
     /// The copy does not give the records that the file gives.
     #[error("the copy does not read as the file does: {0}")]
     Differs(String),
+    /// Nobody has recorded that the terms let a copy be passed on.
+    #[error(
+        "the source `{0}` has no `may_be_copied` in crates/tn-geo/data/sources.toml: read its \
+         terms first"
+    )]
+    Terms(String),
+    /// The file has far more or far fewer rows than the last copy.
+    #[error(
+        "the file has {found} rows and the copy of {retrieved} has {last}. Read the file. If it \
+         is whole, say how many rows it has: {layer}=FILE={found}"
+    )]
+    Rows {
+        /// The layer.
+        layer: String,
+        /// Rows of the file.
+        found: usize,
+        /// Rows of the copy in the program.
+        last: usize,
+        /// The day that copy was made.
+        retrieved: String,
+    },
+}
+
+/// How far the number of rows may move from one copy to the next, in percent, before somebody
+/// has to read the file. A file cut short by a broken download moves it further.
+pub const MOST_CHANGE_PERCENT: usize = 10;
+
+/// How old a dated copy may be, in days, before the live check reports it (ADR-0039). It is
+/// served all the same, with its date.
+pub const OLDEST_COPY_DAYS: u64 = 366;
+
+/// The dated copies in this program: the layer, and the day its file was read.
+#[must_use]
+pub fn copies() -> Vec<(&'static str, String)> {
+    layers()
+        .iter()
+        .filter_map(|layer| {
+            let copy = super::store::copy_of(layer)?;
+            Some((layer.id.as_str(), copy.head.retrieved.to_string()))
+        })
+        .collect()
 }
 
 impl From<ReadError> for OfflineError {
@@ -56,19 +97,38 @@ fn table_of(layer: &Layer, file: &[u8]) -> Result<TabularTable, OfflineError> {
 /// The dated copy of a layer: the columns the table of layers names, every row, as text. What it
 /// reads as is compared with what the file reads as before it is returned.
 ///
-/// `retrieved` is the day the file was fetched and `sha256` its checksum.
+/// `retrieved` is the day the file was fetched and `sha256` its checksum. `rows` is the number
+/// of rows somebody counted in the file, for a new edition that differs much from the last.
 ///
 /// # Errors
 ///
-/// [`OfflineError`].
+/// [`OfflineError`]. In particular, a source whose terms nobody has read for this is not
+/// copied, and neither is a file whose rows are not about as many as last time.
 pub fn dated_copy(
     id: &str,
     file: &[u8],
     retrieved: &str,
     sha256: &str,
+    rows: Option<usize>,
 ) -> Result<String, OfflineError> {
     let (layer, source) = layer(id)?;
+    if !source.may_be_copied {
+        return Err(OfflineError::Terms(source.id.clone()));
+    }
     let table = table_of(layer, file)?;
+    let found = table.rows.len();
+    if let Some(copy) = super::store::copy_of(layer) {
+        let last = copy.data.features.len() + copy.data.without();
+        let moved = found.abs_diff(last) * 100 > last * MOST_CHANGE_PERCENT;
+        if rows.map_or(moved, |counted| counted != found) {
+            return Err(OfflineError::Rows {
+                layer: id.to_owned(),
+                found,
+                last,
+                retrieved: copy.head.retrieved.to_string(),
+            });
+        }
+    }
     let mut columns: Vec<(usize, &str)> = Vec::new();
     for (column, _) in layer.columns() {
         let at = table
@@ -129,6 +189,13 @@ pub fn dated_copy(
         ));
     }
     Ok(text)
+}
+
+/// The address of the file a layer is read from.
+#[must_use]
+pub fn address_of(id: &str) -> Option<&'static str> {
+    let (layer, _) = layer(id).ok()?;
+    layer.file.as_ref().map(|file| file.url.as_str())
 }
 
 /// What a layer is asked from: its id, which address of it counted from 1, and that address. A
@@ -200,4 +267,74 @@ pub fn quality(id: &str, answers: &[Vec<u8>]) -> Result<Quality, OfflineError> {
             .count(),
         left_out: data.left_out,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    const SUM: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+
+    /// The publisher's file of libraries as far as the copy in the program knows it, with the
+    /// first `share` percent of its rows.
+    fn libraries(share: usize) -> (Vec<u8>, usize) {
+        let copy = include_str!("../../recorded/libraries.tsv");
+        let mut lines = copy.lines().filter(|line| !line.starts_with('#'));
+        let quoted = |line: &str| {
+            line.split('\t')
+                .map(|cell| format!("\"{}\"", cell.replace('"', "\"\"")))
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        let head = quoted(lines.next().unwrap());
+        let rows: Vec<String> = lines.map(quoted).collect();
+        let kept = rows.len() * share / 100;
+        let text = std::iter::once(head)
+            .chain(rows.into_iter().take(kept))
+            .collect::<Vec<_>>()
+            .join("\n");
+        (text.into_bytes(), kept)
+    }
+
+    /// A file cut short by a broken download does not replace a good copy (#701). One that is
+    /// short because the publisher took rows out is accepted once somebody has counted them.
+    #[test]
+    fn a_file_with_half_its_rows_is_not_recorded_unless_they_were_counted() {
+        let (whole, rows) = libraries(100);
+        let copy = dated_copy("libraries", &whole, "2027-01-02", SUM, None).unwrap();
+        assert!(copy.contains("# retrieved    2027-01-02\n"));
+        assert!(copy.contains(&format!("# sha256       {SUM}\n")));
+        assert!(copy.contains("# address      http") && copy.contains("# terms        "));
+
+        let (half, kept) = libraries(50);
+        let refused = dated_copy("libraries", &half, "2027-01-02", SUM, None).unwrap_err();
+        assert!(
+            matches!(&refused, OfflineError::Rows { found, last, .. }
+                if *found == kept && *last == rows),
+            "{refused}"
+        );
+        let text = refused.to_string();
+        assert!(text.contains(&format!("libraries=FILE={kept}")), "{text}");
+        assert!(dated_copy("libraries", &half, "2027-01-02", SUM, Some(kept)).is_ok());
+        // A count that is not the file's is a mistake about the file.
+        assert!(dated_copy("libraries", &whole, "2027-01-02", SUM, Some(kept)).is_err());
+    }
+
+    /// A copy is passed on with the program, so somebody must have read that this is allowed.
+    #[test]
+    fn a_source_whose_terms_nobody_read_is_not_copied() {
+        let refused = dated_copy("hydrocarbon-permits", b"", "2027-01-02", SUM, None).unwrap_err();
+        assert!(matches!(refused, OfflineError::Terms(_)), "{refused}");
+        for (id, retrieved) in copies() {
+            let (_, source) = layer(id).unwrap();
+            assert!(
+                source.may_be_copied && source.terms != "none stated",
+                "{id}"
+            );
+            assert!(retrieved.as_str() > "2026-", "{id}: {retrieved}");
+        }
+        assert_eq!(copies().len(), 5);
+    }
 }

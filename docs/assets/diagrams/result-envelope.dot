@@ -1,5 +1,5 @@
 // title: The parts of every answer
-// alt: A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address and the time the data was retrieved, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.
+// alt: A class diagram. A ResultEnvelope has the data, one Provenance, and lists of caveats, warnings and field classes. The Provenance names the portal, the address, the time the data was retrieved and, where it matters, the way it came, and holds the SourceTerms: producer, licence, update date, period and register entries. A Caveat is one of seven kinds.
 digraph result_envelope {
   // @style
   rankdir=LR;
@@ -7,7 +7,7 @@ digraph result_envelope {
   ranksep=0.55;
 
   en [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>ResultEnvelope&lt;T&gt;</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>data: T</code><BR/><code>source: Provenance</code><BR/><code>caveats: Caveat[*]</code><BR/><code>warnings: String[*]</code><BR/><code>field_classes: Entry[*]</code></TD></TR></TABLE>>];
-  pr [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Provenance</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>portal: String</code><BR/><code>url: String [0..1]</code><BR/><code>retrieved_at: String</code><BR/><code>terms: SourceTerms</code></TD></TR></TABLE>>];
+  pr [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Provenance</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>portal: String</code><BR/><code>url: String [0..1]</code><BR/><code>retrieved_at: String</code><BR/><code>route: Route [0..1]</code><BR/><code>transport: Transport [0..1]</code><BR/><code>terms: SourceTerms</code></TD></TR></TABLE>>];
   te [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>SourceTerms</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>producer, publisher_kind</code><BR/><code>licence, terms_ref</code><BR/><code>source_updated_at</code><BR/><code>period_start, period_end</code><BR/><code>update_frequency</code><BR/><code>derived: bool</code></TD></TR></TABLE>>];
   ca [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><small>«enumeration»</small><BR/><B>Caveat</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>Stale (age_seconds)</code><BR/><code>Truncated (returned, limit)</code><BR/><code>UncertainHeader (detail)</code><BR/><code>PartialCoverage (detail)</code><BR/><code>PlaintextTransport (host)</code><BR/><code>TransformedText (detail)</code><BR/><code>PortalSourcedText</code></TD></TR></TABLE>>];
 

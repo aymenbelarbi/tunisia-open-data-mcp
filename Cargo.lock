@@ -2716,6 +2716,7 @@ dependencies = [
 name = "tn-http"
 version = "1.9.0"
 dependencies = [
+ "aws-lc-rs",
  "futures",
  "governor",
  "reqwest",
@@ -2723,11 +2724,13 @@ dependencies = [
  "rustls-pki-types",
  "serde",
  "serde_json",
+ "socket2",
  "thiserror",
  "tn-mcp-common",
  "tn-mcp-security",
  "tn-observability",
  "tokio",
+ "tokio-rustls",
  "tracing",
  "url",
 ]
@@ -2839,6 +2842,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tn-mcp-security",
+ "tokio",
  "tracing",
  "tracing-subscriber",
 ]
@@ -2895,6 +2899,28 @@ dependencies = [
  "tn-publications",
  "tn-tabular",
  "tokio",
+]
+
+[[package]]
+name = "tn-relay"
+version = "1.9.0"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "serde_json",
+ "thiserror",
+ "tn-http",
+ "tn-mcp-remote",
+ "tn-observability",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "url",
 ]
 
 [[package]]

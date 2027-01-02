@@ -178,6 +178,31 @@ reports, found by their day, and the newest table of stations: ten requests, in
 To withhold a publication, set `withheld` to the reason in the registry, and release. Its tools then
 give the reason and the ministry's page, and the other publications still answer.
 
+## From abroad
+
+Which sites answer depends on where the program runs, so the same calls are made from several places and compared (#702):
+
+```sh
+cargo build --release --locked
+python3 scripts/check-routes.py target/release > here.tsv
+```
+
+It makes 15 calls, at least one with every program, and prints for each the route, the time and a checksum of the data. The
+environment is passed on, so run it three times:
+
+| Run | Settings | What to expect abroad | In Tunisia |
+|---|---|---|---|
+| 1 | none | `portal_unavailable` for sites closed that day, `copy` for the cubes and the schools | no error but for a site that is down |
+| 2 | `TN_RELAY_URL` and its token | `relay` where run 1 failed, except for the sites a relay does not carry | `direct` everywhere |
+| 3 | the same, with the relay stopped | as run 1 | `direct` everywhere |
+
+Then compare two places: `python3 scripts/check-routes.py --compare tunis.tsv here.tsv` names each call whose data differ. Make
+both runs within the hour. The weekly workflow makes run 1 from GitHub's network, which is abroad, and puts the table in its
+summary.
+
+On 2027-01-02, from a data centre abroad and with no relay, 6 of the 15 calls had data and 9 failed. Two of the six came from a dated copy.
+Nobody has made the runs in Tunisia yet ([OA-59](../01-program/OWNER-ACTIONS.md#oa-59-run-the-relay-and-the-programs-on-a-machine-in-tunisia)).
+
 ## MCP-level smoke test
 
 Run this for each stdio binary, with the MCP inspector or an `examples/` client config. The

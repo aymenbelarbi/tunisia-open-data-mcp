@@ -6,7 +6,7 @@
 //!
 //! - `crates/tn-ckan-client/tests/live_ckan.rs` — 7 tests
 //! - `crates/tn-html-crawl/tests/interieur_live.rs` — 4 tests
-//! - `crates/tn-http/tests/live_tls.rs` — 5 tests
+//! - `crates/tn-http/tests/live_tls.rs` — 5 tests then
 //!
 //! So `cargo test --features live-tests`, or the far more likely
 //! `cargo test --all-features`, fired sixteen tests at `catalog.data.gov.tn`,

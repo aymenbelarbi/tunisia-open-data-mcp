@@ -107,7 +107,8 @@ where
 
 /// A connection whose writes fail when one makes no progress for `limit`: a client that
 /// has stopped reading is let go rather than held.
-pub(crate) struct WriteDeadline<T> {
+#[derive(Debug)]
+pub struct WriteDeadline<T> {
     inner: T,
     limit: Duration,
     /// Started when a write first had to wait, cleared when one makes progress.
@@ -116,7 +117,7 @@ pub(crate) struct WriteDeadline<T> {
 
 impl<T> WriteDeadline<T> {
     /// Wrap `inner`.
-    pub(crate) fn new(inner: T, limit: Duration) -> Self {
+    pub fn new(inner: T, limit: Duration) -> Self {
         Self {
             inner,
             limit,

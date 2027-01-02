@@ -552,6 +552,17 @@ change. Each part counts as follows.
 `count` and `outcome` keep their meaning for a call that passes none of the new arguments. With
 `frequency`, `count` is the number of values of that grain.
 
+### The way an answer came (#691, #698)
+
+| Change | Counted as |
+|---|---|
+| `source.route`: `direct`, `relay` or `copy`. An answer that is not an envelope, from `search` or `fetch`, has it in `_meta` as `io.github.aymenbelarbi/route` | minor: a new output field. Without a relay, and unless a dated copy was read, no answer has it |
+| `source.transport`: `unencrypted`, on answers that already carried the `plaintext_transport` caveat; for `search` and `fetch` in `_meta` as `io.github.aymenbelarbi/transport` | minor: a new output field |
+| The `default` keyword is gone from every output schema. Input schemas keep theirs | patch: the keyword constrains nothing, so what was valid stays valid |
+| `TN_RELAY_URL`, `TN_RELAY_TOKEN`, `TN_RELAY_TOKEN_FILE` | minor: new variables. Unset, nothing changes, which is the safe outcome |
+| A certificate this client refuses is reported as such at once. On a direct connection it was reported as a transport failure after five attempts | patch: a bug fix with an unchanged shape |
+| Entries of the on-disk cache of `tn-ins-mcp` have a new format; older ones are discarded and fetched again | patch |
+
 ## Protocol version
 
 ![A timeline of the five protocol revisions every program answers. Clients of 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 open with initialize and, over HTTP, have a session. Clients of 2026-07-28 ask server/discover, and every request stands alone.](../assets/diagrams/protocol-revisions.svg)
@@ -728,7 +739,8 @@ tool that wrote anything would have to declare it, and `protocol.rs`'s
 
 Each tool declares an output schema for its answers. It carries structure and no prose: every
 `description` and `title` keyword is dropped, and the caveat union is the list of its seven
-tags. The prose had been written for maintainers, Rust paths among it, and had made the
+tags. Since 2027-01-02 the `default` keyword is dropped too: a field that an answer leaves out is absent, and the
+schema no longer names a value for it (#698). The prose had been written for maintainers, Rust paths among it, and had made the
 bundled server's tool list 136 KB. `protocol.rs` holds each server to a budget (`LIST_BUDGET`:
 94,500 bytes for the bundled server on 2026-12-19) and fails on any Rust path in what a client
 is sent. What fields mean is in the tool descriptions, the server's instructions, the README,
@@ -750,7 +762,7 @@ dated entry that names the measured need
 ([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md), decision 4).
 Earlier raises are in the comment above `LIST_BUDGET`.
 
-![The size of the tool list of tn-publications-mcp in bytes after each increment. 14,005 with the yearly budget series. 20,016 with the monthly bulletin. 24,980 with laws and reports as text. 26,275 with energy. 27,425 with food prices and rainfall. 39,633 with trade, tenders, the Central Bank, the census and water cuts. The budget is 39,650.](../assets/diagrams/list-growth.svg)
+![The size of the tool list of tn-publications-mcp in bytes after each increment. 14,005 with the yearly budget series. 20,016 with the monthly bulletin. 24,980 with laws and reports as text. 26,275 with energy. 27,425 with food prices and rainfall. 39,633 with trade, tenders, the Central Bank, the census and water cuts. Then 38,431, when unused defaults left the schemas.](../assets/diagrams/list-growth.svg)
 
 The eight programs that read CKAN portals, the statistics portal and the two ministries' pages:
 
@@ -766,8 +778,9 @@ The eight programs that read CKAN portals, the statistics portal and the two min
 | 2026-12-22, #538 | a count loses its two bounds and says what happens outside the range | 96,644 `tn-opendata-mcp`, 24,155 `tn-ins-mcp`, 75,957 `tn-agridata-mcp`, 51,395 `tn-datagovtn-mcp`, 61,743 `tn-transport-mcp`, 61,734 `tn-openculture-mcp` |
 | 2026-12-28, #570 | the seventh caveat tag, `transformed_text` (19 bytes a tool), and the order of Arabic in `read_pdf_resource` | 97,100 `tn-opendata-mcp`, 12,356 `tn-environnement-mcp`, 76,337 `tn-agridata-mcp`, 51,680 `tn-datagovtn-mcp`, 62,066 `tn-transport-mcp`, 62,057 `tn-openculture-mcp` |
 | 2027-01-01, #611 | `publisher_kind`, the fifth portal `hdx`, and `stated_source` and `stated_caveats` | 99,211 `tn-opendata-mcp`, 24,495 `tn-ins-mcp`, 12,532 `tn-environnement-mcp`, 20,495 `tn-interieur-mcp`, 78,272 `tn-agridata-mcp`, 53,395 `tn-datagovtn-mcp`, 63,869 `tn-transport-mcp`, 63,860 `tn-openculture-mcp` |
+| 2027-01-02, #698 | `route` and `transport` in the source of an answer, 70 bytes a tool; and the `default` keyword left the output schemas. The budgets went down | 96,544 `tn-opendata-mcp`, 23,517 `tn-ins-mcp`, 11,778 `tn-environnement-mcp`, 19,629 `tn-interieur-mcp`, 76,068 `tn-agridata-mcp`, 51,751 `tn-datagovtn-mcp`, 62,015 `tn-transport-mcp`, 61,963 `tn-openculture-mcp` |
 
-And `tn-publications-mcp`, whose budget is 39,650 bytes:
+And `tn-publications-mcp`, whose budget is 38,530 bytes:
 
 | Date, issue | What was added | Bytes after it |
 |---|---|---|
@@ -786,14 +799,16 @@ And `tn-publications-mcp`, whose budget is 39,650 bytes:
 | 2027-01-01, #595, #600, #602, #612 | `get_foreign_trade`, `search_public_procurement`, nine Central Bank tables, the census and the household survey: 31 publications of 8 publishers | 39,311 |
 | 2027-01-01, #606 | the water cuts reported by citizens | 39,536 |
 | 2027-01-01 | `flow` takes `from_tunisia` and `to_tunisia` ([why](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)) | 39,633 |
+| 2027-01-02, #698 | `route` and `transport`; the `default` keywords left the output schemas | 38,431 |
 
-And `tn-geo-mcp`, whose budget is 36,700 bytes:
+And `tn-geo-mcp`, whose budget is 35,560 bytes:
 
 | Date, issue | What was added | Bytes after it |
 |---|---|---|
 | 2027-01-02, #744 to #748 | the program, with three tools and the pair `search` and `fetch` | 21,333 |
 | 2027-01-02, #749 | `find_geographic_features`, with 19 categories; `evidence` in every source; the budget was 21,400 ([review](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md#review-of-2027-01-02)) | 30,455 |
 | 2027-01-02, #755 | `read_grid_values`, with 19 grids; the kind `grids` in `list_geographic_layers`; the budget was 30,500 | 36,553 |
+| 2027-01-02, #698 | `route` and `transport`; the `default` keywords left the output schemas | 35,463 |
 
 ## Paging
 

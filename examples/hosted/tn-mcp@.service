@@ -1,0 +1,36 @@
+# One systemd unit for several programs on one machine, each behind its own name at the proxy.
+# Install it as /etc/systemd/system/tn-mcp@.service. For each program put an edited copy of
+# env.example, with a port of its own in TN_MCP_BIND, at /etc/tn-mcp/<program>.env (mode 0600,
+# owned by root), then run
+#   systemctl daemon-reload && systemctl enable --now tn-mcp@tn-ins-mcp
+[Unit]
+Description=%i, read-only MCP server for Tunisian public data (hosted mode)
+Documentation=https://github.com/aymenbelarbi/tunisia-open-data-mcp/blob/main/docs/04-ops-reference/DEPLOYMENT.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/%i
+EnvironmentFile=/etc/tn-mcp/%i.env
+DynamicUser=yes
+# The server drains in-flight requests for TN_MCP_DRAIN_SECONDS (20 in env.example)
+# after SIGTERM, so give systemd longer than that before it sends SIGKILL.
+KillSignal=SIGTERM
+TimeoutStopSec=40
+Restart=on-failure
+RestartSec=5
+# The server writes nothing to disk in this mode and holds no secret outside the
+# environment file.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

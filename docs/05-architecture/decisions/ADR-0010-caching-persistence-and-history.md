@@ -8,7 +8,7 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Technical Lead |
-| Amended by | [ADR-0032](ADR-0032-recorded-geographic-data.md), 2027-01-01: reference geography is recorded and compiled in |
+| Amended by | [ADR-0032](ADR-0032-recorded-geographic-data.md), 2027-01-01: reference geography is recorded and compiled in; [ADR-0039](ADR-0039-route-to-tunisian-sites-from-abroad.md), 2027-01-02: a dated copy of a few files is read when their site does not answer |
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q023, Q024, Q026, Q029, Q054, Q055, Q142, Q198, Q207, Q211, Q213, Q215 |
 | Decision issue | [#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export |
 
@@ -85,7 +85,7 @@ Decided on 2026-12-13 by the AI agent working on this repository, under the owne
 5. **Hidden corrections.** The longest a correction or deletion at a portal can stay hidden by our cache is 48 h for a parsed file (24 h fresh plus 24 h grace), 36 h for the INS catalogue, and 24 h for crawl indexes. Metadata, rows and observations are not held by our cache, so it adds no delay for them.
 6. **Refresh triggers: wording corrected, nothing wired.** A cache refreshes on expiry and falls back to a stale complete value when a refresh fails. There is no operator refresh command and no drift-triggered invalidation. `Cache::invalidate` has no caller outside tests. The policy section 9 and the runbook say so (#187).
 7. **History: Option H1.** The product is a current-view reader. It keeps no revisions, validity periods or as-known-at queries. The README and the tool text will say so, and a documentation guard will check the statement. Callers archive the result envelope if they need reproducibility.
-8. **No store, no snapshots, no ingestion.** No copy of portal data is kept beyond the documented caches (the INS catalogue cache can also be written to a directory the operator names with `TN_INS_CACHE_DIR`; it is a cache with the same windows, not a snapshot), so no redistribution question arises from this record.
+8. **No store, no snapshots, no ingestion.** No copy of portal data is kept beyond the documented caches (the INS catalogue cache can also be written to a directory the operator names with `TN_INS_CACHE_DIR`; it is a cache with the same windows, not a snapshot), so no redistribution question arises from this record. (Added 2027-01-02: [ADR-0039](ADR-0039-route-to-tunisian-sites-from-abroad.md) allows one exception, a dated copy of a small file whose terms allow it, used only when its site does not answer.)
 9. **Operator withdrawal: none.** The upstream portal is the system of record. A dataset is withdrawn from the servers by a release. No deny list is built.
 
 What stays open:

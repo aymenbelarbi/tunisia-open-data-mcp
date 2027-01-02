@@ -188,6 +188,15 @@ one, so the recorded tables are checked against sources that did not make them:
 
 [`geo-data.md`](../06-runbooks/geo-data.md) says which of these to run when a table is refreshed.
 
+### The way to a site
+
+| What | Where it is tested |
+|---|---|
+| The order of direct request, relay and dated copy | `crates/tn-http/tests/relay_route.rs`, with a stand-in for the site and one for the relay |
+| What the relay carries, refuses and logs | `crates/tn-relay/tests/`, with the real program code on a local port |
+| Both ends together, through a proxy with TLS | by hand, [on 2027-01-02](../06-runbooks/relay.md#what-was-tried-and-what-was-not) |
+| The same data from Tunisia and from abroad | `scripts/check-routes.py`, [by hand from each place](../06-runbooks/smoke-tests.md#from-abroad); the weekly workflow runs it from abroad |
+
 ## CI policy
 
 Default CI uses fixtures and mocks. Live portal tests are feature-gated or scheduled.

@@ -731,11 +731,15 @@ The Central Bank's site answers abroad too, with a page of maintenance and HTTP 
 
 **What you see.** In Tunisia, nothing. Abroad, a call to one of them ends as `portal_unavailable` on
 such a day, or is answered from a cached copy marked `stale`. The message reads like an outage,
-because from abroad the two look the same. An assistant that runs the servers in a foreign data centre
+because from abroad the two look the same, and it adds *some Tunisian sites answer only inside Tunisia, so
+from abroad it may look down and be working*. An assistant that runs the servers in a foreign data centre
 is abroad, wherever its user is.
 
-**What to do.** Run the server on a computer in Tunisia, or send its requests through a proxy you
-operate there (`HTTPS_PROXY`, [`DEPLOYMENT.md`](DEPLOYMENT.md#environment)). Otherwise try another day:
+**What to do.** There are two ways in, and [`DEPLOYMENT.md`](DEPLOYMENT.md#from-outside-tunisia) has both: a relay in
+Tunisia, which a program on your computer uses only for a silent site (`TN_RELAY_URL`; remove it to switch the relay off),
+or the programs themselves served from Tunisia. Both need somebody's machine there, and none is offered to the public
+yet. The list of statistics cubes and five lists of places have a dated copy inside the programs, used when nothing else
+answers. Otherwise try another day:
 the finance and energy ministries answered from abroad on 2026-12-28. Nobody has measured how often the
 sites are closed to foreign networks, and the reason is not known.
 

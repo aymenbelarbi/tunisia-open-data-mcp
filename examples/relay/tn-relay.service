@@ -1,0 +1,33 @@
+# A systemd unit for the relay in Tunisia. docs/06-runbooks/relay.md has the steps around it.
+# Install it as /etc/systemd/system/tn-relay.service, then run
+#   systemctl daemon-reload && systemctl enable --now tn-relay
+[Unit]
+Description=tn-relay, reads recorded Tunisian public sites for tunisia-open-data-mcp programs abroad
+Documentation=https://github.com/aymenbelarbi/tunisia-open-data-mcp/blob/main/docs/06-runbooks/relay.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/tn-relay
+EnvironmentFile=/etc/tn-relay/env
+User=tn-relay
+Group=tn-relay
+# After SIGTERM the relay finishes the pages it has begun, for 60 seconds at most.
+KillSignal=SIGTERM
+TimeoutStopSec=70
+Restart=on-failure
+RestartSec=5
+# It writes nothing to disk, reads two files in /etc/tn-relay, and opens one port on loopback.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

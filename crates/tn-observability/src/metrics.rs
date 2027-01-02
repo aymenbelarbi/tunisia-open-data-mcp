@@ -241,6 +241,9 @@ pub struct MetricsSnapshot {
     /// presenting a certificate this client refuses. A 4xx is the portal answering, and
     /// is not counted.
     pub upstream_failures: u64,
+    /// Upstream requests answered through the operator's relay, because the site did not
+    /// answer this process (`TN_RELAY_URL`, ADR-0039). Zero without a relay.
+    pub upstream_relayed: u64,
     /// Cache lookups answered from a fresh entry, without waiting on the portal.
     pub cache_hits: u64,
     /// Cache lookups that needed a refresh, whether or not it succeeded.
@@ -333,6 +336,7 @@ pub struct Metrics {
     tools: Mutex<BTreeMap<String, ToolStats>>,
     upstream_retries: AtomicU64,
     upstream_failures: AtomicU64,
+    upstream_relayed: AtomicU64,
     cache_hits: AtomicU64,
     cache_misses: AtomicU64,
     cache_stale_served: AtomicU64,
@@ -368,6 +372,7 @@ impl Metrics {
             tools: Mutex::new(BTreeMap::new()),
             upstream_retries: AtomicU64::new(0),
             upstream_failures: AtomicU64::new(0),
+            upstream_relayed: AtomicU64::new(0),
             cache_hits: AtomicU64::new(0),
             cache_misses: AtomicU64::new(0),
             cache_stale_served: AtomicU64::new(0),
@@ -455,6 +460,12 @@ impl Metrics {
     /// transport observer, which leaves out the failures where the portal answered.
     pub fn record_upstream_failure(&self) {
         self.upstream_failures.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// An upstream request was answered through the relay. Called by `tn-http`'s transport
+    /// observer.
+    pub fn record_upstream_relayed(&self) {
+        self.upstream_relayed.fetch_add(1, Ordering::Relaxed);
     }
 
     /// A cache lookup was answered from a fresh entry. Called by `tn-cache`.
@@ -578,6 +589,7 @@ impl Metrics {
             tools,
             upstream_retries: self.upstream_retries.load(Ordering::Relaxed),
             upstream_failures: self.upstream_failures.load(Ordering::Relaxed),
+            upstream_relayed: self.upstream_relayed.load(Ordering::Relaxed),
             cache_hits: self.cache_hits.load(Ordering::Relaxed),
             cache_misses: self.cache_misses.load(Ordering::Relaxed),
             cache_stale_served: self.cache_stale_served.load(Ordering::Relaxed),
@@ -845,12 +857,14 @@ mod tests {
         metrics.record_call("list_themes", true, Outcome::Ok, Duration::from_millis(12));
         metrics.record_upstream_retry();
         metrics.record_upstream_failure();
+        metrics.record_upstream_relayed();
         metrics.record_cache_stale_served();
         metrics.record_cache_incomplete_refresh();
 
         let json = serde_json::to_value(metrics.snapshot()).expect("serialises");
         assert_eq!(json.pointer("/upstream_retries"), Some(&1.into()));
         assert_eq!(json.pointer("/upstream_failures"), Some(&1.into()));
+        assert_eq!(json.pointer("/upstream_relayed"), Some(&1.into()));
         assert_eq!(json.pointer("/cache_stale_served"), Some(&1.into()));
         assert_eq!(json.pointer("/cache_incomplete_refreshes"), Some(&1.into()));
         assert_eq!(json.pointer("/tools/list_themes/ok"), Some(&1.into()));
