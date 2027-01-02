@@ -514,6 +514,9 @@ def install(lang):
     th = "".join(f'<th scope="col">{m(x, lang)}</th>' for x in i["prog_c"][lang])
     tools = "".join(f'<div><dt><code dir="ltr">{a}</code></dt><dd>{m(b[lang], lang)}</dd></div>' for a, b in i["tools"])
     fix = "".join(f"<details><summary><span>{m(a, lang)}</span></summary><p>{m(b, lang)}</p></details>" for a, b in i["fix"][lang])
+    hosting = f"{C.DOC}docs/04-ops-reference/hosting/"
+    host_th = "".join(f'<th scope="col">{m(x, lang)}</th>' for x in i["host_c"][lang])
+    host = "".join(f'<tr><th scope="row"><a href="{hosting}{a}.md">{m(b[lang], lang)}</a></th><td>{m(c[lang], lang)}</td><td>{m(d[lang], lang)}</td></tr>' for a, b, c, d in i["host"])
     more = "".join(f'<li><a href="{C.DOC}{b}">{m(a, lang)}{ICONS["arrow-right"]}</a></li>' for a, b in i["more"][lang])
     return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(i["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p></div>
 <div class="stage" data-scene="glyph" data-glyph="&gt;_" aria-hidden="true"></div></div></section>
@@ -523,6 +526,7 @@ def install(lang):
 <li><h2>{t("s3_h")}</h2><p class="q still"><span>{t("s3_q")}</span></p><p class="body">{t("s3_p")}</p></li></ol></div></section>
 <section class="doc"><div class="wrap"><h2>{t("prog_h")}</h2><p class="body">{t("prog_p")}</p><div class="scroll" tabindex="0" role="region" aria-label="{html.escape(i["prog_h"][lang])}"><table><thead><tr>{th}</tr></thead><tbody>{prog}</tbody></table></div><p class="body">{t("prog_b")}</p>{code(one_more("tn-publications-mcp"), lang, "tn-publications-mcp")}<p class="body">{t("prog_g")}</p>{code(one_more("tn-geo-mcp"), lang, "tn-geo-mcp")}<p class="note">{t("prog_n")}</p></div></section>
 <section class="doc"><div class="wrap"><h2>{t("tools_h")}</h2><p class="body">{t("tools_p")}</p><dl class="kv">{tools}</dl></div></section>
+<section class="doc"><div class="wrap"><h2>{t("host_h")}</h2><p class="body">{t("host_p")}</p><div class="scroll" tabindex="0" role="region" aria-label="{html.escape(i["host_h"][lang])}"><table class="words"><thead><tr>{host_th}</tr></thead><tbody>{host}</tbody></table></div><ul class="go"><li><a href="{hosting}README.md">{t("host_all")}{ICONS["arrow-right"]}</a></li></ul></div></section>
 <section class="doc"><div class="wrap"><h2>{t("fix_h")}</h2><div class="faq">{fix}</div><h3 class="sm">{t("more_h")}</h3><ul class="go">{more}</ul></div></section>"""
 
 

@@ -1,0 +1,20 @@
+# Behind a Cloudflare Tunnel. For a cluster that nothing can reach from outside, and for Talos,
+# which has no ingress of its own.
+#
+# Edit the three lines marked EDIT ME, create the two Secrets the guide names, then:
+#   kubectl apply -k examples/deploy/kubernetes/overlays/tunnel
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tunisia-opendata
+resources:
+  - ../../base
+  - cloudflared.yaml
+configMapGenerator:
+  - name: tn-mcp-settings
+    behavior: merge
+    literals:
+      - TN_MCP_ALLOWED_HOSTS=mcp.example.org # EDIT ME: the public name
+images:
+  - name: tunisia-open-data-mcp
+    newName: registry.example.org/tunisia-open-data-mcp # EDIT ME: where the image is
+    newTag: EDIT-ME # EDIT ME: its tag

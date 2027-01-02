@@ -1,0 +1,29 @@
+// title: Docker Compose on one machine
+// alt: On one Linux machine three containers share a private network. Caddy alone has open ports, 80 and 443, and ends HTTPS. It passes requests to the server on port 8080, which no one outside can reach. The server reads its tokens from a file and the portals over the internet. The statistics server is optional and keeps its catalogue on a volume.
+digraph hosting_compose {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  c [kind=step label=<<B>Caddy</B><BR/><small>ports 80 and 443, certificate</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>port 8080, private</small>>];
+  i [kind=program label=<<B>tn-ins-mcp</B><BR/><small>optional</small>>];
+  t [kind=doc label=<<B>secrets/mcp_tokens</B>>];
+  v [kind=store label=<<B>ins-cache</B>>];
+  p [kind=portal label=<<B>Portals of Tunisia</B>>];
+  subgraph cluster_m { kind=group label="One Linux machine";
+    c;
+    s;
+    i;
+    t;
+    v;
+  }
+  a -> c [label="HTTPS"];
+  c -> s [label="HTTP"];
+  c -> i [kind=no];
+  t -> s;
+  i -> v;
+  s -> p [label="HTTPS"];
+}

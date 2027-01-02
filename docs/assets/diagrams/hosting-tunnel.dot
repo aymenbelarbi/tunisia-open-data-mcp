@@ -1,0 +1,22 @@
+// title: A way in without an open port
+// alt: The machine at home opens no port. The program cloudflared calls Cloudflare on port 7844 and keeps that connection open. An assistant sends its request over HTTPS to Cloudflare, which sends it back through the same connection to cloudflared, and cloudflared hands it to the server. The server still checks the bearer token.
+digraph hosting_tunnel {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.5;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  e [kind=step label=<<B>Cloudflare</B><BR/><small>ends HTTPS for the public name</small>>];
+  c [kind=step label=<<B>cloudflared</B><BR/><small>calls out on port 7844</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>checks the token</small>>];
+  x [kind=stop label=<<B>Your router</B><BR/><small>no port is open</small>>];
+  subgraph cluster_h { kind=group label="Your network, behind any router";
+    c;
+    s;
+  }
+  a -> e [label="HTTPS"];
+  e -> c [label=<through the connection<BR/>cloudflared opened>];
+  c -> s [label="HTTP, private"];
+  a -> x [kind=no];
+}

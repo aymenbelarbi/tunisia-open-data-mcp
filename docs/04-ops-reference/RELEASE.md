@@ -111,8 +111,8 @@ of those.
 The `Dockerfile` builds the remote-mode image from the binaries of a release. The image is
 `FROM scratch` plus `LICENSE`, the two notice files and one file of trust anchors. The HTTP client verifies portal chains with the
 platform verifier, which reads the system locations, so the `Dockerfile` copies
-`/etc/ssl/certs/ca-certificates.crt` from a build stage (`alpine:3.22` with
-`ca-certificates`, Mozilla's roots) and sets `SSL_CERT_FILE` to it. The bundle is whatever
+`/etc/ssl/certs/ca-certificates.crt` from a build stage (`alpine:3.22`, which holds Mozilla's
+roots) and sets `SSL_CERT_FILE` to it. The bundle is whatever
 that Alpine minor release packaged on the build day and ages with the image. Building a new
 image, or bumping the Alpine tag, refreshes it. Certificate verification is never relaxed.
 
@@ -122,6 +122,21 @@ the image has no client to run one. The workflow runs it before it pushes the im
 `release_image_has_a_trust_store_and_is_smoked_before_push` fails if the `Dockerfile` has no
 certificate source, or if the workflow's smoke step is missing or runs after the push. No
 image has been published.
+
+On your own machine, `scripts/build-image.sh` builds the image for one or both architectures, from
+the source or from the archives of a release, and refuses a program built for the other
+architecture. `scripts/test-image.py` then starts it and checks it, documents included. To publish
+an image with a local release, which is a step by hand that no script takes:
+
+```sh
+docker login ghcr.io --username YOUR-GITHUB-NAME
+./scripts/build-image.sh --archives dist --arch amd64,arm64 \
+  --image ghcr.io/aymenbelarbi/tunisia-open-data-mcp --version VERSION --push
+```
+
+`dist` must hold the two Linux archives of that release, so that the image carries the files the
+checksums name. Then make the package public on GitHub, and write its digest into the release's
+notes. [The container image](hosting/CONTAINER-IMAGE.md) has the details.
 
 ## Verifying a download
 

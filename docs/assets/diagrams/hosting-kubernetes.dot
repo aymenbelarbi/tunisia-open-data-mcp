@@ -1,0 +1,32 @@
+// title: The server in a Kubernetes cluster
+// alt: Inside the cluster Traefik receives HTTPS on port 443 with the certificate that cert-manager got for the public name. It passes the request to the Service, which passes it to the one pod of the server. The pod reads its settings from a ConfigMap and its tokens from a Secret mounted as a folder. Only Traefik can be reached from outside.
+digraph hosting_kubernetes {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  t [kind=step label=<<B>Traefik</B><BR/><small>HTTPS on port 443</small>>];
+  m [kind=step label=<<B>cert-manager</B><BR/><small>gets the certificate</small>>];
+  v [kind=step label=<<B>Service</B><BR/><small>inside the cluster only</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>one pod, not root</small>>];
+  c [kind=doc label=<<B>ConfigMap</B><BR/><small>settings and public name</small>>];
+  k [kind=doc label=<<B>Secret</B><BR/><small>tokens, as a folder</small>>];
+  p [kind=portal label=<<B>Portals of Tunisia</B>>];
+  subgraph cluster_n { kind=group label="The cluster";
+    t;
+    m;
+    v;
+    s;
+    c;
+    k;
+  }
+  a -> t [label="HTTPS"];
+  m -> t [kind=back];
+  t -> v;
+  v -> s [label="8080"];
+  c -> s;
+  k -> s;
+  s -> p;
+}

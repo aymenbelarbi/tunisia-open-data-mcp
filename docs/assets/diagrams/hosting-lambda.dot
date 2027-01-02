@@ -1,0 +1,24 @@
+// title: One request on AWS Lambda
+// alt: An assistant sends a request to the Function URL. Lambda starts a copy of the function, or uses one that is awake. In it the Lambda Web Adapter turns the invocation into an HTTP request to the program on port 8080, and streams the answer back. Each copy serves one request at a time, so several requests at once mean several copies, and none remembers a session.
+digraph hosting_lambda {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  u [kind=step label=<<B>Function URL</B><BR/><small>HTTPS, lets every request in</small>>];
+  w [kind=step label=<<B>Lambda Web Adapter</B><BR/><small>turns it into HTTP</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>checks host and token</small>>];
+  k [kind=step label=<<B>More copies</B><BR/><small>one request each</small>>];
+  p [kind=portal label=<<B>Portals of Tunisia</B>>];
+  subgraph cluster_f { kind=group label="One copy of the function";
+    w;
+    s;
+  }
+  a -> u;
+  u -> w [label="an invocation"];
+  u -> k [label="a second one" kind=no];
+  w -> s [label="127.0.0.1:8080"];
+  s -> p;
+}

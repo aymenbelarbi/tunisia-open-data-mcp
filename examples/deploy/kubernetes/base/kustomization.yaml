@@ -1,0 +1,13 @@
+# The server, without a way in and without a name. Do not apply this folder by itself: use one
+# of the overlays, or copy one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tunisia-opendata
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  # The name gets a suffix made from the content, so a changed setting starts a new pod.
+  - name: tn-mcp-settings
+    envs: [settings.env]

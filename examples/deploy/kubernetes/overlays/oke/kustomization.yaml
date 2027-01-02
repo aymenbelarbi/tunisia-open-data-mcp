@@ -1,0 +1,41 @@
+# Oracle Kubernetes Engine, with Traefik behind the free load balancer (traefik-values.yaml).
+#
+# Edit the three lines marked EDIT ME, create the Secret the guide names, then:
+#   kubectl apply -k examples/deploy/kubernetes/overlays/oke
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tunisia-opendata
+resources:
+  - ../../base
+  - ../../https
+configMapGenerator:
+  - name: tn-mcp-settings
+    behavior: merge
+    literals:
+      - TN_MCP_ALLOWED_HOSTS=mcp.example.org # EDIT ME: the public name
+images:
+  - name: tunisia-open-data-mcp
+    newName: registry.example.org/tunisia-open-data-mcp # EDIT ME: where the image is
+    newTag: EDIT-ME # EDIT ME: its tag
+patches:
+  - target:
+      kind: Service
+      name: tn-opendata-mcp
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          traefik.ingress.kubernetes.io/service.serverstransport: tunisia-opendata-tn-opendata-mcp@kubernetescrd
+# The public name goes from the settings into the ingress, so it is written once.
+replacements:
+  - source:
+      kind: ConfigMap
+      name: tn-mcp-settings
+      fieldPath: data.TN_MCP_ALLOWED_HOSTS
+    targets:
+      - select:
+          kind: Ingress
+          name: tn-opendata-mcp
+        fieldPaths:
+          - spec.tls.0.hosts.0
+          - spec.rules.0.host

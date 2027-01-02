@@ -1,0 +1,27 @@
+# The public name and its certificate. Traefik passes the name on unchanged and streams answers as
+# they come, so no annotation is needed for either.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tn-opendata-mcp
+  annotations:
+    # cert-manager asks for the certificate and renews it. Without it Traefik answers with a
+    # certificate it made itself, which no client accepts.
+    cert-manager.io/issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    # The overlay puts the name of its settings in both places below.
+    - hosts: [replaced-by-the-overlay.invalid]
+      secretName: tn-mcp-tls
+  rules:
+    - host: replaced-by-the-overlay.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tn-opendata-mcp
+                port:
+                  name: http

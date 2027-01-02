@@ -1,0 +1,11 @@
+# How Traefik talks to the server. The server closes a connection that is idle for 10 seconds.
+# Traefik must stop using it before that, or a request can meet a closed connection and come
+# back as 502. The Service names this object in an annotation.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tn-opendata-mcp
+spec:
+  forwardingTimeouts:
+    dialTimeout: 5s
+    idleConnTimeout: 5s

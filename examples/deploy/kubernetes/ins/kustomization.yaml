@@ -1,0 +1,35 @@
+# The national statistics server, beside the main one, with its catalogue kept on a volume.
+# To add it, edit the lines marked EDIT ME and put this into the kustomization of your overlay:
+#   components: [../../ins]
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - deployment.yaml
+  - service.yaml
+  - cache.yaml
+  - ingress.yaml
+configMapGenerator:
+  - name: tn-ins-settings
+    literals:
+      - TN_MCP_TRANSPORT=http
+      - TN_MCP_BIND=0.0.0.0:8080
+      - TN_MCP_TOKEN_FILE=/run/secrets/tn-mcp/mcp_tokens
+      - TN_MCP_ALLOWED_HOSTS=ins.example.org # EDIT ME: a public name of its own
+      # EDIT ME: 0 lets questions travel to the statistics portal unencrypted, since it has no
+      # HTTPS. With 1 this server answers nothing from the portal.
+      - TN_REFUSE_PLAINTEXT=1
+      - TN_INS_CACHE_DIR=/var/cache/tn-mcp/ins
+      - TN_LOG_FORMAT=json
+      - RUST_LOG=info
+replacements:
+  - source:
+      kind: ConfigMap
+      name: tn-ins-settings
+      fieldPath: data.TN_MCP_ALLOWED_HOSTS
+    targets:
+      - select:
+          kind: Ingress
+          name: tn-ins-mcp
+        fieldPaths:
+          - spec.tls.0.hosts.0
+          - spec.rules.0.host

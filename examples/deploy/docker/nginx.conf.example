@@ -1,0 +1,55 @@
+# nginx in front of the server, for a machine that already runs nginx. Put it in
+# /etc/nginx/conf.d/mcp.conf, change the name and the two certificate lines, then:
+#   sudo nginx -t && sudo systemctl reload nginx
+#
+# The server must listen where nginx can reach it. With Compose, add to the service `server`:
+#   ports: ["127.0.0.1:8080:8080"]
+# and leave caddy and tunnel out of COMPOSE_PROFILES.
+
+upstream tn_mcp {
+    server 127.0.0.1:8080;
+    # The server closes a connection that is idle for 10 seconds. nginx must let go of it first.
+    keepalive 16;
+    keepalive_timeout 5s;
+}
+
+# Each client address gets 20 requests a second, and 40 at once. The server has a limit of its
+# own for each token, behind this one.
+limit_req_zone $binary_remote_addr zone=tn_mcp:10m rate=20r/s;
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name mcp.example.org;
+
+    ssl_certificate     /etc/letsencrypt/live/mcp.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/mcp.example.org/privkey.pem;
+
+    # A little over the server's own limit of 4 MiB, so that the server is the one to refuse.
+    client_max_body_size 5m;
+
+    location / {
+        limit_req zone=tn_mcp burst=40 nodelay;
+
+        proxy_pass http://tn_mcp;
+        proxy_http_version 1.1;
+        # The name the client asked for. Without this line nginx sends the name of the upstream,
+        # and the server answers every request with 403.
+        proxy_set_header Host $host;
+        # Empty, so that the connection to the server is used again.
+        proxy_set_header Connection "";
+
+        # An answer can be a stream of events. Each one goes to the client when it comes.
+        proxy_buffering off;
+        # How long a stream may say nothing. The server sends a ping every 60 seconds.
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name mcp.example.org;
+    return 301 https://$host$request_uri;
+}

@@ -1,0 +1,8 @@
+# HTTPS in front of the server, for a cluster with Traefik and cert-manager. The overlays k3s,
+# microk8s and oke use it. It is not meant to be applied by itself.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ingress.yaml
+  - issuer.yaml
+  - transport.yaml

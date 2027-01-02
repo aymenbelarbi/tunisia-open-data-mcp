@@ -366,8 +366,12 @@ fn the_hand_written_layout_names_every_top_level_directory() {
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
-        // Build output and VCS internals are not architecture.
-        if matches!(name.as_str(), "target" | ".git" | "dist" | "node_modules") {
+        // Build output and VCS internals are not architecture. `oci` is what
+        // `scripts/build-image.sh` leaves behind.
+        if matches!(
+            name.as_str(),
+            "target" | ".git" | "dist" | "oci" | "node_modules"
+        ) {
             continue;
         }
         if !layout.contains(&name) {

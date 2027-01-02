@@ -1,0 +1,21 @@
+// title: The server on Modal
+// alt: An assistant sends its request to the address of the Modal Server. When a container is running, Modal passes the request to the program in it. When none is running, Modal answers 503 at once and starts one, and the assistant has to ask again a few seconds later. A container that is always on avoids the 503 and is billed day and night.
+digraph hosting_modal {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  m [kind=step label=<<B>Modal Server</B><BR/><small>ends HTTPS</small>>];
+  q [kind=decision label=<Is a container<BR/>running?>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>in your image, no Python</small>>];
+  r [kind=stop label=<<B>503</B><BR/><small>a container starts</small>>];
+  p [kind=portal label=<<B>Portals of Tunisia</B>>];
+  a -> m;
+  m -> q;
+  q -> s [label="yes"];
+  q -> r [label="no" kind=no];
+  s -> p;
+  r -> a [label="ask again" kind=back];
+}

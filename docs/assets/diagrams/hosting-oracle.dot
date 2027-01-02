@@ -1,0 +1,26 @@
+// title: One free machine at Oracle
+// alt: A request passes two firewalls before it reaches the machine's containers. The security list of the network must allow ports 80 and 443, and so must the firewall inside the Ubuntu image. Behind them Caddy ends HTTPS and passes the request to the server, as in every Docker Compose deployment.
+digraph hosting_oracle {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  l [kind=step label=<<B>Security list</B><BR/><small>allows 80 and 443</small>>];
+  f [kind=step label=<<B>Firewall of the image</B><BR/><small>allows 80 and 443</small>>];
+  c [kind=step label=<<B>Caddy</B><BR/><small>ends HTTPS</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>the arm64 image</small>>];
+  subgraph cluster_m { kind=group label="A1 machine, 2 processors, 12 GB";
+    f;
+    c;
+    s;
+  }
+  subgraph cluster_v { kind=group label="Your network at Oracle";
+    l;
+  }
+  a -> l [label="443"];
+  l -> f;
+  f -> c;
+  c -> s [label="8080"];
+}

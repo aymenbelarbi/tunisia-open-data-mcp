@@ -1,0 +1,22 @@
+// title: From the source to an image in your registry
+// alt: The build script compiles the programs for both kinds of processor, or takes them from the archives of a release. It puts them into the folder oci, one subfolder for each architecture, and reads each file's header so that an ARM image cannot hold Intel programs. Docker then builds one image for each. Without the push option the image stays on your machine. With it both go to your registry under one name, with a list of contents and a build record.
+digraph image_build {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  c [kind=step label=<<B>Compile, or unpack a release</B>>];
+  o [kind=doc label=<<B>oci/amd64, oci/arm64</B><BR/><small>static programs</small>>];
+  q [kind=decision label=<Does each header match<BR/>its architecture?>];
+  x [kind=stop label=<<B>Stop</B>>];
+  b [kind=step label=<<B>docker buildx</B><BR/><small>one image each</small>>];
+  l [kind=ok label=<<B>On this machine</B>>];
+  r [kind=ok label=<<B>In your registry</B><BR/><small>one name, both architectures</small>>];
+  c -> o;
+  o -> q;
+  q -> x [label="no" kind=no];
+  q -> b [label="yes"];
+  b -> l [label="default"];
+  b -> r [label="--push"];
+}

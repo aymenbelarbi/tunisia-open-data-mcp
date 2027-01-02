@@ -5,6 +5,9 @@ somewhere else. It is the only configuration in `examples/` that opens a port. T
 covers what you need, the commands that start the server and prove it works, the failure to
 check first, and what to give the client.
 
+To have a container, a proxy and a certificate set up with it, follow a
+[hosting guide](../../docs/04-ops-reference/hosting/README.md) instead.
+
 The other examples ship a configuration file to paste into a client. This one ships
 [`env.example`](env.example) instead, because a hosted connector is configured in the
 client's own interface: you give it a URL and a token, and everything that can go wrong is

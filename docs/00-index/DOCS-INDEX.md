@@ -38,6 +38,20 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | Document | What it answers |
 |---|---|
 | [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) | How to install the servers, configure them, and run one in remote mode. |
+| [`hosting/README.md`](../04-ops-reference/hosting/README.md) | Where to host a server: what each place costs, what was tested, which guide to follow, and a table of faults. |
+| [`hosting/CONTAINER-IMAGE.md`](../04-ops-reference/hosting/CONTAINER-IMAGE.md) | The container image: what is in it, how to build it for x86 and ARM, push it and check it. |
+| [`hosting/DOCKER-COMPOSE.md`](../04-ops-reference/hosting/DOCKER-COMPOSE.md) | Hosting guide: Docker Compose on one Linux machine, with Caddy or nginx. |
+| [`hosting/AWS-LAMBDA.md`](../04-ops-reference/hosting/AWS-LAMBDA.md) | Hosting guide: AWS Lambda with the Lambda Web Adapter. |
+| [`hosting/GOOGLE-CLOUD-RUN.md`](../04-ops-reference/hosting/GOOGLE-CLOUD-RUN.md) | Hosting guide: Google Cloud Run. |
+| [`hosting/MODAL.md`](../04-ops-reference/hosting/MODAL.md) | Hosting guide: Modal, and why a Modal Server and not a web function. |
+| [`hosting/RENDER.md`](../04-ops-reference/hosting/RENDER.md) | Hosting guide: a trial on Render's free service. |
+| [`hosting/ORACLE-DOCKER.md`](../04-ops-reference/hosting/ORACLE-DOCKER.md) | Hosting guide: Oracle's Always Free ARM machine with Docker Compose. |
+| [`hosting/ORACLE-OKE.md`](../04-ops-reference/hosting/ORACLE-OKE.md) | Hosting guide: Oracle Kubernetes Engine with one free worker. |
+| [`hosting/SELF-HOSTING.md`](../04-ops-reference/hosting/SELF-HOSTING.md) | Hosting at home: hardware, reachability, names, and which guide to follow. |
+| [`hosting/K3S.md`](../04-ops-reference/hosting/K3S.md) | Hosting guide: K3s. |
+| [`hosting/MICROK8S.md`](../04-ops-reference/hosting/MICROK8S.md) | Hosting guide: MicroK8s on Ubuntu. |
+| [`hosting/TALOS.md`](../04-ops-reference/hosting/TALOS.md) | Hosting guide: Talos Linux, with a tunnel. |
+| [`hosting/CLOUDFLARE-TUNNEL.md`](../04-ops-reference/hosting/CLOUDFLARE-TUNNEL.md) | A public HTTPS address without an open port. |
 | [`OPERATIONS.md`](../04-ops-reference/OPERATIONS.md) | Standing practice after deployment: day-to-day checks, caches, startup, failures and maintenance. |
 | [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md) | What the servers log, which metrics they keep, and the portal-drift signals they emit. |
 | [`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md) | What the servers keep, log and cache by data class, and what the operator must provide. |

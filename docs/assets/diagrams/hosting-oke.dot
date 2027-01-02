@@ -1,0 +1,22 @@
+// title: The server on Oracle Kubernetes Engine
+// alt: Oracle runs the control plane of the Basic cluster at no charge. A load balancer of 10 megabits per second, the free size, passes ports 80 and 443 to Traefik on one A1 worker machine, which is also in the free allowance. Traefik ends HTTPS and passes requests to the one pod of the server. If Oracle takes the idle worker back, nothing is left to serve.
+digraph hosting_oke {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  b [kind=step label=<<B>Load balancer</B><BR/><small>10 Mbps, the free size</small>>];
+  t [kind=step label=<<B>Traefik</B><BR/><small>ends HTTPS</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>one pod, arm64</small>>];
+  k [kind=step label=<<B>Control plane</B><BR/><small>Basic cluster, no charge</small>>];
+  subgraph cluster_w { kind=group label="One A1 worker, 2 processors, 12 GB";
+    t;
+    s;
+  }
+  a -> b [label="443"];
+  b -> t;
+  t -> s;
+  k -> t [label="runs the pods" kind=back];
+}

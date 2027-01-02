@@ -847,8 +847,8 @@ terms and its calendar ended on 2021-06-30, so it is not read; a request for wri
 [the letters](../01-program/OWNER-ACTIONS.md#oa-57-ask-five-bodies-for-boundaries-lists-and-written-terms) to publishers. `find_transport_stops` stays as it is (#740): its table is pinned, its
 refusal says that no other portal serves these files, and it works again on the day the portal does.
 
-**How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the open issue labelled `portal-unreachable`. On
-the third it fails once and labels the issue P1. [`incident-response.md`](../06-runbooks/incident-response.md) says how to keep or continue a count by hand.
+**How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the newest issue labelled `portal-unreachable`. On
+the third it fails once, opens the issue and labels it P1. [`incident-response.md`](../06-runbooks/incident-response.md) says how to keep or continue a count by hand.
 
 ### MCP-03 INS — refused every request from the development network on 2026-12-11
 
