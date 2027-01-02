@@ -1,16 +1,16 @@
-// title: Rows of the nine pinned culture resources
-// alt: One bar for the 1,452 rows of the nine pinned culture resources, counted on 3 August 2026. About 1,210 can be put on a map. About 242 have no usable name or coordinates: they are left out and counted in a caveat.
+// title: Rows of the seven lists of cultural places
+// alt: One bar for the 2,028 rows of the seven lists of cultural places, counted on 2 January 2027. 1,758 are returned with a place on the map. 270 have no usable name or coordinates: they are left out and counted in a caveat.
 digraph culture_rows_placed {
   // @style
   layout=neato; inputscale=72; splines=line; overlap=true; outputorder=edgesfirst;
-  b0 [kind=step shape=box fixedsize=true width=6.903 height=0.5 margin=0 pos="250.0,0!" label=<<B>1,210</B>>];
-  b1 [kind=stop shape=box fixedsize=true width=1.347 height=0.5 margin=0 pos="550.0,0!" label=""];
-  t0 [kind=plain pos="250.0,-58!" label=<<B>On the map</B><BR/><small>about, of 1,452 rows</small>>];
-  c0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="250.0,-19!"];
-  e0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="250.0,-38!"];
-  t1 [kind=plain pos="550.0,-58!" label=<<B>About 242 left out</B><BR/><small>and counted in a<BR/>caveat</small>>];
-  c1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="550.0,-19!"];
-  e1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="550.0,-38!"];
+  b0 [kind=step shape=box fixedsize=true width=7.15 height=0.5 margin=0 pos="258.9,0!" label=<<B>1,758</B>>];
+  b1 [kind=stop shape=box fixedsize=true width=1.098 height=0.5 margin=0 pos="558.8,0!" label=""];
+  t0 [kind=plain pos="258.9,-58!" label=<<B>On the map</B><BR/><small>of 2,028 rows</small>>];
+  c0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="258.9,-19!"];
+  e0 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="258.9,-38!"];
+  t1 [kind=plain pos="558.8,-58!" label=<<B>270 left out</B><BR/><small>and counted in a<BR/>caveat</small>>];
+  c1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="558.8,-19!"];
+  e1 [class="k-life" shape=point width=0.01 height=0.01 label="" pos="558.8,-38!"];
 
   c0 -> e0 [arrowhead=none];
   c1 -> e1 [arrowhead=none];

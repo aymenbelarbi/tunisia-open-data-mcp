@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Does the certificate of a publisher of files run out within two weeks? (#573)
+# Does the certificate of a publisher of files or maps run out within two weeks? (#573)
 #
 #   ./scripts/check-publisher-certificates.sh [host]...
 #
 # The programs refuse a site whose certificate has lapsed, and rightly so. This tells a
 # maintainer beforehand, every Monday from .github/workflows/portal-drift.yml, which hosts to
-# write to. With no argument it asks every publisher of files. It needs bash, curl 7.88 or
-# later and openssl. Certificates are always checked.
+# write to. With no argument it asks every publisher of files and every map service. It needs
+# bash, curl 7.88 or later and openssl. Certificates are always checked.
 #
 # Prints one line for each host. Exits 1 when a certificate has less than 14 days left or is
 # refused, otherwise 2 when a host did not answer, and 0 when all is well.
@@ -18,7 +18,9 @@ cd "$(dirname "$0")/.."
 DAYS=14
 HOSTS=(www.finances.gov.tn www.energiemines.gov.tn www.onagri.nat.tn www.bct.gov.tn
   www.marchespublics.gov.tn www.ins.tn ec.europa.eu comtradeapi.un.org
-  www.watchwater.tn)
+  www.watchwater.tn
+  services-eu1.arcgis.com services5.arcgis.com earthquake.usgs.gov geo.vliz.be
+  ggis.un-igrac.org services.seismofaults.eu maps.effis.emergency.copernicus.eu)
 [ $# -gt 0 ] && HOSTS=("$@")
 
 WORK=$(mktemp -d)

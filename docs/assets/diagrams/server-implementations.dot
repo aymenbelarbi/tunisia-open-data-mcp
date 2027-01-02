@@ -19,7 +19,7 @@ digraph server_implementations {
     insi   [kind=step label=<<code>tn-ins-client</code><BR/>server<BR/><small>catalogue,<BR/>dimensions</small>>];
     crawl  [kind=step label=<<code>tn-html-crawl</code><BR/>two servers<BR/><small>dataset index, pages;<BR/>parsed workbooks</small>>];
     crawlp [kind=step label=<<code>tn-publications</code><BR/>server<BR/><small>file addresses,<BR/>parsed series</small>>];
-    geoi   [kind=step label=<<code>tn-geo-server</code><BR/><small>tables built<BR/>into it</small>>];
+    geoi   [kind=step label=<<code>tn-geo-server</code><BR/><small>tables built into it,<BR/>layers of places</small>>];
   }
 
   subgraph cluster_shared { kind=group label="Shared by all"; margin="6";

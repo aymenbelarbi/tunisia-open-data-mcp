@@ -58,7 +58,7 @@ derived inventories are marked regions inside the documents that need them, rewr
 
 ## Why each shared crate exists
 
-![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, and tn-ins-mcp uses tn-ins-client. Tools: those four crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads files, tn-geo knows points and units. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
+![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, tn-ins-mcp uses tn-ins-client, and tn-geo-mcp uses tn-geo-server. Tools: those five crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads files, tn-geo knows points and units. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
 
 The crate list, with each crate's responsibility and its dependency edges, is
 [`repo-architecture.md`](./repo-architecture.md) § 4.1. Five crates exist for a measured reason.

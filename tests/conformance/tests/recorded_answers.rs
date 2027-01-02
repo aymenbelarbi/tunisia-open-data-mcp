@@ -20,6 +20,7 @@
 //! | Environment ministry | `list_environment_inventories` | `fixtures/html/environnement_open_data.html` |
 //! | Interior ministry | `search_interior_datasets` | `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` |
 //! | Geography | `find_administrative_areas`, `find_containing_areas`, `list_geographic_layers` | the tables in `crates/tn-geo/data/`, which the program carries |
+//! | Places and zones | `find_geographic_features` | `fixtures/geo/sousse-schools-1.json`, and the dated copy of the schools that the program carries |
 //!
 //! # What is scrubbed
 //!
@@ -383,8 +384,7 @@ async fn the_recorded_interior_answer_is_pinned() {
     matches_golden("interieur-search_interior_datasets", &answer);
 }
 
-/// The geography program reads no portal, so its answers depend on the recorded tables alone:
-/// a delegation created after 2012, a point near several borders, and the list of layers.
+/// What the geography program answers from its recorded tables alone: a delegation created after 2012, a point near several borders, and the list of layers.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_recorded_geography_answers_are_pinned() {
     for (tool, arguments) in [
@@ -402,4 +402,33 @@ async fn the_recorded_geography_answers_are_pinned() {
         let answer = record(server, "no portal", tool, arguments).await;
         matches_golden(&format!("geo-{tool}"), &answer);
     }
+}
+
+/// Two layers of one category: the city's map answers and the ministry's file does not, so the
+/// dated copy stands in for it. Three features of the two, and what the answer says of each.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_answer_about_places_is_pinned() {
+    let address = serve_routes(vec![(
+        "C05_Equipements_publics",
+        fixture("geo/sousse-schools-1.json"),
+        "application/geo+json",
+    )]);
+    let server = tn_geo_server::GeoMcpServer::over(
+        url::Url::parse(&format!("http://{address}/")).expect("url"),
+        Arc::new(tn_cache::SystemClock),
+    );
+    let answer = record(
+        server,
+        &address,
+        "find_geographic_features",
+        json!({
+            "category": "school",
+            "near_latitude": 35.8256,
+            "near_longitude": 10.6084,
+            "within_km": 2,
+            "limit": 3
+        }),
+    )
+    .await;
+    matches_golden("geo-find_geographic_features", &answer);
 }

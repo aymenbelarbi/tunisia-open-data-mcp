@@ -41,6 +41,12 @@ struct KeySite {
 
 const KEY_SITES: &[KeySite] = &[
     KeySite {
+        file: "crates/tn-geo-server/src/features/store.rs",
+        source: "\"geo-{}\"",
+        doc: "geo-{layer}",
+        names: "one layer of places, whole: never the point or the words asked about",
+    },
+    KeySite {
         file: "crates/tn-html-crawl/src/interieur_server.rs",
         source: "\"interieur-index\"",
         doc: "interieur-index",

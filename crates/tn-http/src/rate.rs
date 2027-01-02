@@ -359,7 +359,16 @@ impl RateProfile {
             | "www.ins.tn"
             | "ec.europa.eu"
             | "comtradeapi.un.org"
-            | "www.watchwater.tn" => Self {
+            | "www.watchwater.tn"
+            // Map services. A layer is read whole and kept for a day, or an hour for events, so
+            // there is nothing to hurry for. The burst lets two layers of one host come together.
+            | "services-eu1.arcgis.com"
+            | "services5.arcgis.com"
+            | "earthquake.usgs.gov"
+            | "geo.vliz.be"
+            | "ggis.un-igrac.org"
+            | "services.seismofaults.eu"
+            | "maps.effis.emergency.copernicus.eu" => Self {
                 requests_per_second: 1,
                 burst: 2,
                 request_timeout: Duration::from_secs(
@@ -510,7 +519,18 @@ const UNMEASURED_ON_PURPOSE: &[(&str, &str)] = &[
         "without a key it refuses after a few questions and says when it takes more \
          (RECON-2027-01-01.md). A ladder would spend what everyone at the address shares.",
     ),
+    ("services-eu1.arcgis.com", MAP_REASON),
+    ("services5.arcgis.com", MAP_REASON),
+    ("earthquake.usgs.gov", MAP_REASON),
+    ("geo.vliz.be", MAP_REASON),
+    ("ggis.un-igrac.org", MAP_REASON),
+    ("services.seismofaults.eu", MAP_REASON),
+    ("maps.effis.emergency.copernicus.eu", MAP_REASON),
 ];
+
+/// Why no map service was put under load.
+const MAP_REASON: &str = "a layer is read whole with one request, or a few, and then kept. One \
+                          request a second is enough, so nothing was tried above it.";
 
 /// Why no publisher of files was put under load.
 const PUBLISHER_REASON: &str = "a ministry's or an observatory's own website, not a data \
@@ -605,6 +625,7 @@ mod tests {
         for host in crate::allowlist::API_HOSTS
             .iter()
             .chain(crate::allowlist::PUBLISHER_HOSTS)
+            .chain(crate::allowlist::GEO_HOSTS)
         {
             let has_evidence = RateProfile::for_host(host).evidence.permits_faster();
             let excused = why_unmeasured(host).is_some();
@@ -627,9 +648,10 @@ mod tests {
         for (host, why) in UNMEASURED_ON_PURPOSE {
             assert!(
                 crate::allowlist::API_HOSTS.contains(host)
-                    || crate::allowlist::PUBLISHER_HOSTS.contains(host),
+                    || crate::allowlist::PUBLISHER_HOSTS.contains(host)
+                    || crate::allowlist::GEO_HOSTS.contains(host),
                 "{host} is excused from rate evidence but is neither an API host nor a \
-                 publisher of files — delete the entry"
+                 publisher of files or maps — delete the entry"
             );
             assert!(
                 !RateProfile::for_host(host).evidence.permits_faster(),

@@ -171,6 +171,33 @@ impl Areas {
         self.units.iter().map(|(division, area)| (*division, area))
     }
 
+    /// The areas that make up the governorate or the delegation with this code. Empty for a
+    /// sector, which is not drawn.
+    #[must_use]
+    pub fn of(&self, code: &str) -> Vec<&Area> {
+        self.units()
+            .filter(|(division, _)| division.code == code || division.is_within(code))
+            .map(|(_, area)| area)
+            .collect()
+    }
+
+    /// Metres from `point` to the governorate or delegation with this code: 0 inside it and on
+    /// its border. `None` for a unit that is not drawn.
+    #[must_use]
+    pub fn metres_to(&self, code: &str, point: Coordinate) -> Option<f64> {
+        let areas = self.of(code);
+        if areas
+            .iter()
+            .any(|area| area.position_of(point) != Position::Outside)
+        {
+            return Some(0.0);
+        }
+        areas
+            .iter()
+            .map(|area| area.metres_to_border(point))
+            .min_by(f64::total_cmp)
+    }
+
     /// What the boundaries say about `point`.
     #[must_use]
     pub fn containing(&self, point: Coordinate) -> Containing {

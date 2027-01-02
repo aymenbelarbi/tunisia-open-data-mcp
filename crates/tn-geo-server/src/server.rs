@@ -1,26 +1,28 @@
 //! The geography MCP server: its tools, and what it tells a client about itself.
 
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use rmcp::ServerHandler;
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::{Json, Parameters};
 use rmcp::model::ServerConfig;
 use rmcp::{tool, tool_handler, tool_router};
+use tn_cache::{Clock, SystemClock};
 use tn_mcp_common::{FieldClass, ResultEnvelope, ServerIdentity, ToolFailure};
 
 use crate::areas::{self, AreasFound, FindAreasArgs};
 use crate::containing::{self, ContainingAreas, ContainingArgs};
 use crate::documents::{self, AreaFetchArgs, AreaSearchArgs};
+use crate::features::store::Store;
+use crate::features::{self, FeaturesFound, FindFeaturesArgs};
 use crate::layers::{self, LayerList, ListLayersArgs};
 
 /// The program's name.
 pub(crate) const SERVER: &str = "tn-geo-mcp";
 
 const INSTRUCTIONS: &str = "\
-The geography of Tunisia: its governorates, delegations and sectors by name or code, and the unit a \
-point is in.
+The geography of Tunisia: its governorates, delegations and sectors by name or code, the unit a \
+point is in, and places and zones that public bodies map.
 
 `find_administrative_areas` turns a name into the statistics institute's code, and lists what is \
 inside a governorate or a delegation. Names are in French and Arabic: translate an English one \
@@ -32,18 +34,25 @@ of `TN-61`, Sfax, are those of Gafsa in the institute's list. Many sectors share
 `find_containing_areas` takes a latitude and a longitude. Within 1 km of a border it lists the units \
 on both sides: name them all.
 
-`list_geographic_layers` says what this server holds, from whom and of what date.
+`find_geographic_features` finds schools, hill lakes, oil and gas permits, earthquakes and other \
+things of one category near a point, inside a unit or by name. It reads every layer of the category \
+and merges nothing, so one place can come twice. A layer without a record of a place does not show \
+that nothing is there.
+
+`list_geographic_layers` says what this server reads, from whom, of what date and where it has \
+records.
 
 Each record names its source in `source_id`, and `sources` gives the publisher, the edition and the \
-line to cite. `official` means that a Tunisian public body publishes it; `derived` that somebody \
-else made it from other data. The outlines are `derived`: say that they are the World Bank's.
+line to cite. `national` means that a Tunisian public body answers for the content, `external` that \
+somebody else does. `evidence` says how it was obtained: a register, a measurement, a satellite, a \
+model. The outlines of the units are `external`: say that they are the World Bank's.
 
 This server does not turn an address into a point, does not plan a route and knows nothing of land \
-parcels or their owners. Give any count of units with its edition.
+parcels or their owners. Give any count with its edition or date.
 
-Current view only: the tables are those of the edition each answer names. They hold no earlier \
-version, and there are no revision, validity-period or as-known-at queries; keep the answer envelope \
-if you need to reproduce a result.";
+Current view only: each answer holds what the publisher gives today or the edition it names. There \
+are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to \
+reproduce a result.";
 
 /// The fields of an answer that are not the publisher's own values, per tool, for the inventory of
 /// the conformance suite.
@@ -56,6 +65,7 @@ pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, FieldClass)
     };
     of("find_administrative_areas", areas::FIELD_CLASSES)
         .chain(of("find_containing_areas", containing::FIELD_CLASSES))
+        .chain(of("find_geographic_features", features::FIELD_CLASSES))
         .collect()
 }
 
@@ -63,6 +73,8 @@ pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, FieldClass)
 #[derive(Debug, Clone)]
 pub struct GeoMcpServer {
     metrics: Arc<tn_observability::Metrics>,
+    /// The publishers' services and files, for the tool that reads them.
+    store: Store,
     tool_router: ToolRouter<Self>,
     /// The tools as clients see them, built once.
     surface: tn_mcp_common::surface::AdvertisedTools,
@@ -76,11 +88,26 @@ impl Default for GeoMcpServer {
 
 #[tool_router]
 impl GeoMcpServer {
-    /// The server. Its tables are part of the program, so nothing can fail here.
+    /// The server. Its tables are part of the program, and nothing is asked of a publisher until
+    /// a tool needs it, so nothing can fail here.
     #[must_use]
     pub fn new() -> Self {
+        Self::assemble(Arc::new(SystemClock), None)
+    }
+
+    /// The server with one address in place of every publisher, such as a copy of their answers
+    /// on a local socket, and with its caches aging on `clock`.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn over(stand_in: url::Url, clock: Arc<dyn Clock>) -> Self {
+        Self::assemble(clock, Some(stand_in))
+    }
+
+    fn assemble(clock: Arc<dyn Clock>, stand_in: Option<url::Url>) -> Self {
+        let metrics = Arc::new(tn_observability::Metrics::new());
         Self {
-            metrics: Arc::new(tn_observability::Metrics::new()),
+            store: Store::new(Arc::clone(&metrics), clock, stand_in),
+            metrics,
             tool_router: Self::tool_router(),
             surface: tn_mcp_common::surface::AdvertisedTools::default(),
         }
@@ -142,30 +169,55 @@ impl GeoMcpServer {
         containing::find(&args).map(Json)
     }
 
+    /// What a publisher maps.
+    #[tool(
+        name = "find_geographic_features",
+        title = "Find mapped places and zones near a point, in a unit or by name",
+        annotations(
+            title = "Find mapped places and zones near a point, in a unit or by name",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
+        description = "Finds what public bodies map in Tunisia, one `category` at a time: near a \
+            point, inside a governorate or a delegation, or by words of a name. Schools, hill \
+            lakes, rainfall stations, libraries, oil and gas permits, sea zones, earthquakes, \
+            burnt areas; for the city of Sousse also streets, quarters and public facilities. \
+            Gives the name, a position, the distance, what the publisher says of it, and the \
+            source. Every layer of the category is read and nothing is merged. Not for an \
+            address, a route or a land parcel. The unit a point is in is found with \
+            `find_containing_areas`, and what each layer lacks with `list_geographic_layers`."
+    )]
+    pub async fn find_geographic_features(
+        &self,
+        Parameters(args): Parameters<FindFeaturesArgs>,
+    ) -> Result<Json<ResultEnvelope<FeaturesFound>>, ToolFailure> {
+        features::find(&self.store, &args).await.map(Json)
+    }
+
     /// What this server holds.
     #[tool(
         name = "list_geographic_layers",
-        title = "List the geographic layers this server holds",
+        title = "List the geographic layers this server reads",
         annotations(
-            title = "List the geographic layers this server holds",
+            title = "List the geographic layers this server reads",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
             open_world_hint = false
         ),
-        description = "Lists the geographic layers of this server: what each holds, how many \
-            records, who publishes it, its edition, the terms its publisher states, what it cannot \
-            tell, and the tool that answers from it. Not a catalogue of every map of Tunisia: only \
-            what this server answers from."
+        description = "Lists the geographic layers of this server: what each holds, where it has \
+            records and how many, who publishes it, its edition, the terms its publisher states, \
+            what it cannot tell, and the tool that answers from it. Asks no publisher. Not a \
+            catalogue of every map of Tunisia, and not the records themselves: the places and \
+            zones of a layer are found with `find_geographic_features`."
     )]
     pub async fn list_geographic_layers(
         &self,
         Parameters(args): Parameters<ListLayersArgs>,
     ) -> Result<Json<ResultEnvelope<LayerList>>, ToolFailure> {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |since| since.as_secs());
-        Ok(Json(layers::list(&args, now)))
+        Ok(Json(layers::list(&args, self.store.now())))
     }
 
     /// The units that answer to a name, for a client that can call nothing richer.
@@ -273,7 +325,8 @@ impl ServerHandler for GeoMcpServer {
             .with_title("Geography of Tunisia")
             .with_description(
                 "Read-only access to the geography of Tunisia: governorates, delegations and sectors \
-                 by name or code, and the unit a point is in, each answer with its sources.",
+                 by name or code, the unit a point is in, and places and zones that public bodies \
+                 map, each answer with its sources.",
             )
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
@@ -337,12 +390,14 @@ mod tests {
         }
     }
 
-    /// Nothing is asked of a publisher, and every description says what its tool is not for.
+    /// A tool that asks a publisher says so in its hints, and every description says what its
+    /// tool is not for.
     #[test]
-    fn the_tools_answer_from_memory_and_say_what_they_are_not_for() {
+    fn the_tools_say_whether_they_ask_a_publisher_and_what_they_are_not_for() {
         for tool in GeoMcpServer::new().tool_router_surface() {
             let hints = tool.annotations.as_ref().expect("annotations");
-            assert_eq!(hints.open_world_hint, Some(false), "{}", tool.name);
+            let asks = tool.name == "find_geographic_features";
+            assert_eq!(hints.open_world_hint, Some(asks), "{}", tool.name);
             let description = tool.description.as_deref().unwrap_or_default();
             assert!(description.contains("Not "), "{}", tool.name);
         }

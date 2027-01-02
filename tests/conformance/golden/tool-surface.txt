@@ -17,6 +17,7 @@ tn-environnement-mcp search
 tn-geo-mcp fetch
 tn-geo-mcp find_administrative_areas
 tn-geo-mcp find_containing_areas
+tn-geo-mcp find_geographic_features
 tn-geo-mcp list_geographic_layers
 tn-geo-mcp search
 tn-ins-mcp describe_ins_cube

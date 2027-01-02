@@ -40,18 +40,26 @@ fn served_sources() -> BTreeSet<String> {
             "comtrade",
             "watchwater",
             "worldbank-boundaries",
+            "etap",
+            "commune-sousse",
+            "usgs-earthquakes",
+            "marine-regions",
+            "igrac",
+            "efsm20",
+            "effis",
         ]
         .map(str::to_owned),
     );
     ids
 }
 
-/// Every host a program may contact: API hosts, resource hosts and publishers of files.
+/// Every host a program may contact: API hosts, resource hosts, publishers of files and maps.
 fn allowlisted_hosts() -> BTreeSet<String> {
     tn_http::api_hosts()
         .iter()
         .chain(tn_http::resource_hosts())
         .chain(tn_http::publisher_hosts())
+        .chain(tn_http::geo_hosts())
         .map(|h| (*h).to_owned())
         .collect()
 }

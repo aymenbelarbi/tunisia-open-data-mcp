@@ -135,8 +135,9 @@ Units and currency are returned as published. No value is converted, scaled or r
 These fields are declared `transformed` in `field_classes`.
 
 The Arabic sibling fields (`title_ar`, `notes_ar`) are returned as published, each with a label of its script
-(`title_ar_script`, `notes_ar_script`) computed from the letters of the text. The interior server does the same for `title_ar`. The geography program gives
-`name_ar` without a label: its names are a table inside the program, and a test checks that each is in Arabic script.
+(`title_ar_script`, `notes_ar_script`) computed from the letters of the text. The interior server does the same for `title_ar`, and
+`find_geographic_features` for `name_ar`. The two tools that list administrative units give `name_ar` without a label: those names are
+a table inside the program, and a test checks that each is in Arabic script.
 
 | Label | The text has |
 |---|---|
@@ -184,6 +185,7 @@ tenants and billing is missing.
 | `find_crop_production_data` | `catalogue records` |
 | `find_cultural_events` | `places and lines` |
 | `find_cultural_sites` | `places and lines` |
+| `find_geographic_features` | `places and zones` |
 | `find_taxi_lines` | `places and lines` |
 | `find_transport_stops` | `places and lines` |
 | `find_water_resource_data` | `catalogue records` |
@@ -379,7 +381,7 @@ A row whose date is not one of those shapes is counted in `unreadable_dates`, le
 | Topic | Statement | Status | Code | Test |
 |---|---|---|---|---|
 | Type model | A place has `name`, `latitude` and `longitude` (numbers), `venue`, `category`, `source_dataset` and, with a point, `distance_km`. A line has the portal's `description` text and a governorate taken from the resource title. | implemented | `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-ckan-server/src/taxi.rs#governorate_of` | `crates/tn-ckan-server/src/places.rs#a_row_maps_through_the_portals_own_column_names` |
-| Null and empty | `venue` and `category` are absent when the mapped column is blank or unmapped. A row with no usable name or coordinates is dropped, and the caveat counts it with its reason; it is never named empty. | implemented | `crates/tn-ckan-server/src/places.rs#place_from_row` | `crates/tn-ckan-server/src/places.rs#dropped_rows_are_counted_with_their_reasons`, `crates/tn-ckan-server/src/places.rs#a_row_with_no_name_is_skipped_rather_than_named_empty` |
+| Null and empty | `venue` and `category` are absent when the mapped column is blank or unmapped. A row with no usable name or coordinates is dropped, and the caveat counts it with its reason; it is never named empty. Another caveat counts the places returned that share a point with two others or more. | implemented | `crates/tn-ckan-server/src/places.rs#place_from_row` | `crates/tn-ckan-server/src/places.rs#dropped_rows_are_counted_with_their_reasons`, `crates/tn-ckan-server/src/places.rs#a_row_with_no_name_is_skipped_rather_than_named_empty`, `crates/tn-ckan-server/src/places.rs#places_at_one_point_are_said_to_share_it` |
 | Decimal and thousands | A coordinate sent as a string is read with the shared decimal reader (a comma is the point; `NaN` and `inf` are no place), including degrees-minutes-seconds with a hemisphere marker; a garbled component is refused instead of shifted. Coordinates outside Tunisia (latitude 29 to 38.5, longitude 6 to 13.7) are dropped and counted; an exchanged pair and metres of a projected grid are named as such and not converted. | implemented | `crates/tn-geo/src/reading.rs#read_pair`, `crates/tn-geo/src/extent.rs#TUNISIA` | `crates/tn-ckan-server/src/places.rs#a_coordinate_sent_as_a_string_still_parses`, `crates/tn-geo/src/reading.rs#every_form_the_portals_publish_is_read`, `crates/tn-geo/src/reading.rs#what_is_not_a_place_in_tunisia_says_why` |
 | Precision and rounding | `distance_km` is the length of the shortest path on the WGS 84 ellipsoid, rounded to 0.01 km, the only number this product rounds. A coordinate is returned as read. | implemented | `crates/tn-geo/src/distance.rs#metres`, `crates/tn-geo/src/distance.rs#published_km` | `crates/tn-geo/src/distance.rs#distances_across_tunisia_are_the_geodesic`, `crates/tn-ckan-server/src/places.rs#a_distance_is_rounded_to_hundredths_of_a_kilometre` |
 | Dates and periods | None: these listings carry no date except `map_validated_at`, the day the pinned map was last checked against the portal. | implemented | `crates/tn-ckan-server/src/resource_map.rs#MappedResource` | `crates/tn-ckan-server/src/places.rs#an_answer_says_when_its_map_was_last_checked` |
@@ -397,6 +399,19 @@ A row whose date is not one of those shapes is counted in `unreadable_dates`, le
 | Precision and rounding | `border_distance_km` is rounded to 0.01 km. It measures to an outline that is simplified, so it is not the distance to the legal limit. | implemented | `crates/tn-geo/src/distance.rs#published_km`, `crates/tn-geo/src/area.rs#metres_to_border` | `crates/tn-geo/src/distance.rs#a_published_distance_has_two_decimals` |
 | Dates and periods | `edition` names the unit list an answer is from. `created.signed_on` is the day a decree was signed. Each source states the day it was read. | implemented | `crates/tn-geo/src/divisions.rs#EDITION`, `crates/tn-geo-server/src/sources.rs#SourceRecord` | `crates/tn-geo-server/src/containing.rs#every_answer_says_whose_outlines_these_are` |
 | Unit and scale | Distances are kilometres. Positions are degrees on WGS 84. | implemented | `crates/tn-geo/src/distance.rs#published_km` | `crates/tn-geo/src/distance.rs#a_published_distance_has_two_decimals` |
+
+### `places and zones`
+
+`find_geographic_features`. Files and map services of ten publishers, read whole and kept for a day or an hour. The layers are in [`features.toml`](../../crates/tn-geo-server/resources/features.toml), and how good their positions are in [the quality report](GEO-LAYER-QUALITY-2027-01-02.md).
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A feature has a position (`latitude`, `longitude`), `point_kind`, `drawn_as`, `layer` and `source_id`; `details` holds what else the publisher says, under the names of the layer table. An outline is never returned. One place in two layers comes twice. | implemented | `crates/tn-geo-server/src/features/mod.rs#FeatureRecord`, `crates/tn-geo-server/src/features/table.rs#Category` | `crates/tn-geo-server/tests/feature_layers.rs#one_place_in_two_layers_comes_twice` |
+| Null and empty | `name`, `name_ar`, `date` and each detail are absent when the publisher gives none. A record without a usable position is left out and counted in `left_out`, and so is one without a name in a layer that is of no use without. No match is an empty list with a note. A layer that could not be read is in `layers_unavailable`. | implemented | `crates/tn-geo-server/src/features/read.rs#LeftOut` | `crates/tn-geo-server/src/features/read.rs#a_position_that_is_not_one_is_left_out_and_counted_by_its_reason`, `crates/tn-geo-server/tests/feature_layers.rs#a_layer_that_cannot_be_read_is_named_and_the_others_answer` |
+| Decimal and thousands | A position is read as for `places and lines`. A detail that the table calls a number is read with the shared decimal reader; what is not a number stays the publisher's text. | implemented | `crates/tn-geo/src/reading.rs#read_pair`, `crates/tn-geo-server/src/features/read.rs#value` | `crates/tn-geo-server/src/features/read.rs#a_position_that_is_not_one_is_left_out_and_counted_by_its_reason` |
+| Precision and rounding | A point is returned as published. `point_kind` is `representative` for the one place that stands for a line or an area, and for a point that the publisher gives to three records or more. `distance_km` is to the nearest place on the feature, rounded to 0.01 km. `off_governorate_km` is there only when a place lies more than 5 km outside the governorate its publisher names for it. | implemented | `crates/tn-geo/src/shared.rs#SharedPoints`, `crates/tn-geo/src/shape.rs#Shape` | `crates/tn-geo-server/src/features/read.rs#a_position_given_to_three_records_is_marked_and_one_given_to_two_is_not`, `crates/tn-geo-server/src/features/read.rs#a_position_far_from_the_governorate_its_publisher_names_is_marked_and_kept`, `crates/tn-geo/src/shape.rs#the_distance_to_an_area_is_to_its_border_and_zero_inside` |
+| Dates and periods | `date` of an event is UTC. A day in a detail is written `YYYY-MM-DD` when it is one in any order; any other text stays as published. | implemented | `crates/tn-geo/src/day.rs#written`, `crates/tn-geo/src/day.rs#of_milliseconds` | `crates/tn-geo/src/day.rs#a_day_is_read_in_either_order_and_a_remark_keeps_it_from_being_one` |
+| Unit and scale | Distances are kilometres, positions degrees on WGS 84. The unit of a detail is at the end of its name (`_m3`, `_ha`, `_km2`). Nothing is converted. | implemented | `crates/tn-geo-server/src/features/table.rs#Detail` | untested |
 
 ### `catalogue records`
 

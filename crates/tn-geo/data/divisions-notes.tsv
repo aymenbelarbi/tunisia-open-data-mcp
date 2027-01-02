@@ -29,6 +29,9 @@
 #                   that are not those of the census. Each was paired by the other language of
 #                   the same row, and the twelve with neither by where their schools lie
 #                   (GEO-BOUNDARY-CHECK-2027-01-02.md)
+#     culture-2019  the culture ministry's lists of cultural centres and public libraries, resources
+#                   be7967a0-b6c6-41d6-9c92-fe525b862751 and ebe893b4-9359-4636-b7c7-26f33cbea37d of the
+#                   culture portal, column `gov_name_f`
 created	4363	2015-220	2015-05-21	no. 43 of 2015-05-29, p. 1409	4361	title
 created	6162	2015-240	2015-06-01	no. 44 of 2015-06-02, p. 1430	6155	lists
 created	6163	2015-240	2015-06-01	no. 44 of 2015-06-02, p. 1430	6161	lists
@@ -50,6 +53,7 @@ name	3154	fr	Sousse Sidi Abdelhamid	ins-regions
 name	3166	fr	Zaouia - Ksiba - Thrayet	ins-regions
 name	3263	fr	Sayada-Lamta Bou-Hjar	ins-regions
 name	3166	ar	الزاوية - القصيبة - الثريات	order-2005
+spelling	14	fr	Manubah	culture-2019
 spelling	1152	fr	Tunis El Madina	schools-2024
 spelling	1152	ar	تونس المدينة	schools-2024
 spelling	1153	fr	Tunis Bab Bhar	schools-2024

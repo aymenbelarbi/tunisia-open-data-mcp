@@ -12,7 +12,7 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 ([`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md)), and the column "Reachable" says what differed.
 
-![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth answers from tables it carries. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, and finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Portal by portal
 
@@ -47,6 +47,21 @@ On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 | `ec.europa.eu` | Eurostat's JSON interface | Yes | one dataset, `DS-045409` (read) | October 2026 | none known |
 | `comtradeapi.un.org` | UN Comtrade's preview interface | Yes | goods, yearly and monthly (read) | depends on the country | few questions in a row without a key; data may not be passed on |
 | `www.watchwater.tn` | an association's own site, posts | Yes | 73 posts on the alerts of a month or a year (text) | November 2026 | not official; some months missing; some figures in pictures |
+
+## Map services
+
+`tn-geo-mcp` reads them, and keeps a layer for a day, or for an hour when it lists events. All answered from abroad on
+2027-01-02. None was asked from Tunisia. What each states about reuse is in [GEO-RECON](../07-reference/GEO-RECON-2027-01.md).
+
+| Service | Whose | Interface | Layers read | Records | Main risk |
+|---|---|---|---|---|---|
+| `services5.arcgis.com` | the municipality of Sousse | ArcGIS, GeoJSON | 7 | 4,626 | one city; schools and facilities last edited in 2022; no terms stated |
+| `services-eu1.arcgis.com` | ETAP, the state oil and gas company | ArcGIS, GeoJSON | 3 | 101 | no terms stated; the northern open blocks are missing |
+| `earthquake.usgs.gov` | US Geological Survey | FDSN event service | 1 | 883 | small and early earthquakes are missing |
+| `geo.vliz.be` | Flanders Marine Institute | WFS | 1 | 4 | not for legal use |
+| `ggis.un-igrac.org` | IGRAC, a UNESCO centre | WFS | 1 | 3 | no terms stated |
+| `services.seismofaults.eu` | authors of EFSM20 | WFS | 1 | 6 | a model of 2020, not a survey |
+| `maps.effis.emergency.copernicus.eu` | EFFIS, European Union | WFS | 1 | 1,074 | burnt areas seen by satellite; small fires are missing |
 
 ## How current the reachability column is
 

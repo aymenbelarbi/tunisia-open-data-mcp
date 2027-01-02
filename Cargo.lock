@@ -2637,6 +2637,7 @@ dependencies = [
  "sha2",
  "thiserror",
  "tn-mcp-common",
+ "toml",
  "zip",
 ]
 
@@ -2648,6 +2649,7 @@ dependencies = [
  "tn-geo-server",
  "tn-mcp-remote",
  "tn-observability",
+ "tn-tabular",
  "tokio",
 ]
 
@@ -2655,15 +2657,24 @@ dependencies = [
 name = "tn-geo-server"
 version = "1.9.0"
 dependencies = [
+ "anyhow",
+ "futures",
  "rmcp",
  "schemars",
  "serde",
  "serde_json",
+ "sha2",
+ "thiserror",
+ "tn-cache",
  "tn-geo",
  "tn-http",
  "tn-mcp-common",
+ "tn-mcp-security",
  "tn-observability",
+ "tn-tabular",
  "tokio",
+ "toml",
+ "url",
 ]
 
 [[package]]

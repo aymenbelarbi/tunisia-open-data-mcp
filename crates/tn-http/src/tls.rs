@@ -860,6 +860,42 @@ mod tests {
             TlsProfile::Standard,
             "live 2027-01-01, from Tunis and from abroad: Let's Encrypt, ordinary chain",
         ),
+        // --- Map services and catalogues of places ------------------------
+        (
+            "services-eu1.arcgis.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "services5.arcgis.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "earthquake.usgs.gov",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "geo.vliz.be",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "ggis.un-igrac.org",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "services.seismofaults.eu",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "maps.effis.emergency.copernicus.eu",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
     ];
 
     #[test]

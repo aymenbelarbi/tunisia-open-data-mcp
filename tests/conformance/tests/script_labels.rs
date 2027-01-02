@@ -6,7 +6,8 @@
 //!
 //! The label answers a doubt about text read from a portal. A tool whose Arabic names all come
 //! from a table inside the program has no such doubt: every name can be read here. Those tools
-//! are in [`FROM_A_TABLE`], and a name in another script fails the test that reads the table.
+//! are in [`FROM_A_TABLE`], one field of another tool is [`A_UNIT`], and a name in another script
+//! fails the test that reads the table.
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
@@ -18,6 +19,10 @@ use tn_mcp_common::script_label;
 /// `arabic` on every one, up to three times a row in a list of 200 sectors.
 const FROM_A_TABLE: [&str; 2] = ["find_administrative_areas", "find_containing_areas"];
 
+/// The one field of another tool that holds a unit of that table: the governorate or delegation
+/// the places are looked for in.
+const A_UNIT: (&str, &str) = ("find_geographic_features", "within");
+
 fn walk(value: &Value, tool: &str, missing: &mut Vec<String>) {
     match value {
         Value::Object(map) => {
@@ -28,7 +33,10 @@ fn walk(value: &Value, tool: &str, missing: &mut Vec<String>) {
                     }
                 }
             }
-            for child in map.values() {
+            for (_, child) in map
+                .iter()
+                .filter(|(name, _)| (tool, name.as_str()) != A_UNIT)
+            {
                 walk(child, tool, missing);
             }
         }

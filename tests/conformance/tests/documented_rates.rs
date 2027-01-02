@@ -112,10 +112,23 @@ fn the_deployment_guide_states_the_same_rates() {
         .filter(|(cell, rate)| !cell.starts_with("any other host") && *rate != CONSERVATIVE_RPS)
         .map(|(cell, _)| cell)
         .collect();
+    let named = ["catalog.data.gov.tn", "dataportal.ins.tn"];
+    let expected: Vec<String> = named
+        .iter()
+        .chain(tn_http::geo_hosts())
+        .map(|host| format!("`{host}`"))
+        .collect();
     assert_eq!(
-        departing,
-        ["`catalog.data.gov.tn`", "`dataportal.ins.tn`"],
-        "a host other than these two now departs from the default rate: name it in the \
-         DEPLOYMENT.md sentence and in this test"
+        departing, expected,
+        "a host other than these two and the hosts of maps now departs from the default rate: \
+         name it in the DEPLOYMENT.md sentence and in this test"
+    );
+    for host in tn_http::geo_hosts() {
+        assert_eq!(RateProfile::for_host(host).requests_per_second, 1, "{host}");
+    }
+    assert!(
+        flat.contains("The hosts of maps, such as `services5.arcgis.com`,")
+            && flat.contains("get 1 a second"),
+        "docs/04-ops-reference/DEPLOYMENT.md must say that the hosts of maps get 1 a second"
     );
 }

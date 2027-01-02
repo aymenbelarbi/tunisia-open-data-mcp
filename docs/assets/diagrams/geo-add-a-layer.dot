@@ -1,0 +1,33 @@
+// title: Adding a layer of places
+// alt: Six steps, each with the file it changes. Read the site's robots file and terms: a dated section in GEO-RECON. Ask the service or open the file once: a fixture in fixtures/geo. Describe the publisher: a row in sources.toml and one in the terms register. Describe the layer: a row in features.toml. Open the host: the allowlist, the rate, the retry and the certificate in tn-http. Count the positions: the quality report, and a dated copy if the publisher is often silent. After the first step a source that closes the address, needs an account or forbids reuse is not added.
+digraph geo_add_a_layer {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.3;
+
+  s1 [kind=step group=s width=2.8 label=<<B>1. Read robots file and terms</B>>];
+  s2 [kind=step group=s width=2.8 label=<<B>2. Read the data once, by hand</B>>];
+  s3 [kind=step group=s width=2.8 label=<<B>3. Describe the publisher</B>>];
+  s4 [kind=step group=s width=2.8 label=<<B>4. Describe the layer</B>>];
+  s5 [kind=step group=s width=2.8 label=<<B>5. Open the host</B>>];
+  s6 [kind=step group=s width=2.8 label=<<B>6. Count the positions</B>>];
+  no [kind=stop label=<<B>Not added</B><BR/><small>address closed, account<BR/>needed, reuse forbidden</small>>];
+
+  f1 [kind=doc group=f width=2.7 label=<<code>GEO-RECON-2027-01.md</code><BR/><small>a dated section</small>>];
+  f2 [kind=doc group=f width=2.7 label=<<code>fixtures/geo/</code><BR/><small>a cut of the answer, as sent</small>>];
+  f3 [kind=doc group=f width=2.7 label=<<code>sources.toml</code><BR/><small>and its terms in <code>reuse-conditions.json</code></small>>];
+  f4 [kind=doc group=f width=2.7 label=<<code>features.toml</code><BR/><small>address, columns, limits</small>>];
+  f5 [kind=doc group=f width=2.7 label=<<code>crates/tn-http</code><BR/><small>allowlist, rate, retry, certificate</small>>];
+  f6 [kind=doc group=f width=2.7 label=<<code>GEO-LAYER-QUALITY</code><BR/><small>and a dated copy, if it is often silent</small>>];
+
+  s1 -> s2 -> s3 -> s4 -> s5 -> s6;
+  { rank=same; s1 -> f1; }
+  { rank=same; s2 -> f2; }
+  { rank=same; s3 -> f3; }
+  { rank=same; s4 -> f4; }
+  { rank=same; s5 -> f5; }
+  { rank=same; s6 -> f6; }
+  { rank=same; no -> s1 [dir=back kind=no]; }
+  f1 -> f2 -> f3 -> f4 -> f5 -> f6 [kind=hidden];
+}

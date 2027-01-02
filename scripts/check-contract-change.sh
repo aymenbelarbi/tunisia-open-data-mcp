@@ -76,7 +76,7 @@ if [ -n "$RELEASE" ]; then
   BASELINE="$(printf '%s\n' "$VERSIONS" | awk -v v="$RELEASE" 'found { print; exit } $0 == v { found = 1 }')"
   [ -n "$BASELINE" ] || skipped "v$RELEASE is the first release in CHANGELOG.md; there is nothing before it"
 else
-  BASELINE="$(printf '%s\n' "$VERSIONS" | head -n 1)"
+  BASELINE="${VERSIONS%%$'\n'*}"
   # The newest heading can be a version that is cut and not built yet: the release history
   # lists it as pending. Its contract is the working tree, so the comparison is with the
   # release before it, as `--release` would make it.

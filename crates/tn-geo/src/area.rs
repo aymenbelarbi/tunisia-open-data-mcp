@@ -21,7 +21,7 @@ pub const MAX_RINGS: usize = 1_000;
 const MICRO: f64 = 1_000_000.0;
 
 /// A corner of an area, in microdegrees.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Corner {
     /// Microdegrees north.
     pub latitude: i32,
@@ -37,6 +37,16 @@ impl Corner {
             latitude: micro(point.latitude()),
             longitude: micro(point.longitude()),
         }
+    }
+
+    /// The corner as a point. `None` for one that is not on the earth, which no [`Area`] has.
+    #[must_use]
+    pub fn point(self) -> Option<Coordinate> {
+        Coordinate::new(Degrees {
+            latitude: f64::from(self.latitude) / MICRO,
+            longitude: f64::from(self.longitude) / MICRO,
+        })
+        .ok()
     }
 
     fn is_on_earth(self) -> bool {
@@ -80,6 +90,18 @@ pub enum AreaError {
     /// More than [`MAX_CORNERS`] corners.
     #[error("an area may have at most {MAX_CORNERS} corners")]
     TooManyCorners,
+}
+
+/// Whether a ring encloses anything: it needs a corner off the line through its first corner and
+/// another. A publisher's drawing can hold slivers that do not, a few centimetres wide.
+#[must_use]
+pub fn encloses_a_surface(ring: &[Corner]) -> bool {
+    let Some(&first) = ring.first() else {
+        return false;
+    };
+    ring.iter()
+        .find(|corner| **corner != first)
+        .is_some_and(|second| ring.iter().any(|corner| turn(first, *second, *corner) != 0))
 }
 
 /// Where a point is, seen from an area.
@@ -152,11 +174,7 @@ impl Area {
             if line.last() != Some(&first) {
                 return Err(AreaError::Open { ring });
             }
-            // A surface needs a corner off the line through the first corner and another.
-            let second = line.iter().copied().find(|c| *c != first);
-            let encloses = second
-                .is_some_and(|second| line.iter().any(|corner| turn(first, second, *corner) != 0));
-            if !encloses {
+            if !encloses_a_surface(&line) {
                 return Err(AreaError::Degenerate { ring });
             }
             kept.push(line);
@@ -181,6 +199,12 @@ impl Area {
     #[must_use]
     pub fn rings(&self) -> &[Vec<Corner>] {
         &self.rings
+    }
+
+    /// The south-western and the north-eastern corner of the box around it.
+    #[must_use]
+    pub const fn bounds(&self) -> (Corner, Corner) {
+        (self.south_west, self.north_east)
     }
 
     /// Where `point` is. The point is taken to the nearest microdegree.
@@ -233,37 +257,7 @@ impl Area {
     /// picks the right place to within a few metres.
     #[must_use]
     pub fn metres_to_border(&self, point: Coordinate) -> f64 {
-        let squeeze = point.latitude().to_radians().cos();
-        let (x, y) = (point.longitude() * squeeze, point.latitude());
-        let flat = |c: Corner| {
-            (
-                f64::from(c.longitude) / MICRO * squeeze,
-                f64::from(c.latitude) / MICRO,
-            )
-        };
-        let mut nearest = (f64::INFINITY, (x, y));
-        for (a, b) in self.sides() {
-            let ((ax, ay), (bx, by)) = (flat(a), flat(b));
-            let (dx, dy) = (bx - ax, by - ay);
-            let length = dx.mul_add(dx, dy * dy);
-            let along = if length > 0.0 {
-                ((x - ax).mul_add(dx, (y - ay) * dy) / length).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            let (px, py) = (along.mul_add(dx, ax), along.mul_add(dy, ay));
-            let squared = (px - x).mul_add(px - x, (py - y) * (py - y));
-            if squared < nearest.0 {
-                nearest = (squared, (px, py));
-            }
-        }
-        let (px, py) = nearest.1;
-        let longitude = if squeeze > 0.0 { px / squeeze } else { 0.0 };
-        Coordinate::new(Degrees {
-            latitude: py.clamp(-90.0, 90.0),
-            longitude: longitude.clamp(-180.0, 180.0),
-        })
-        .map_or(f64::INFINITY, |border| metres(point, border))
+        metres_to_lines(point, self.sides())
     }
 
     /// The lines between neighbouring corners, ring by ring.
@@ -272,6 +266,47 @@ impl Area {
             .iter()
             .flat_map(|ring| ring.iter().copied().zip(ring.iter().copied().skip(1)))
     }
+}
+
+/// Metres from `point` to the nearest place on any of `lines`, each from a corner to another.
+/// Infinite when there is none.
+pub(crate) fn metres_to_lines(
+    point: Coordinate,
+    lines: impl Iterator<Item = (Corner, Corner)>,
+) -> f64 {
+    let squeeze = point.latitude().to_radians().cos();
+    let (x, y) = (point.longitude() * squeeze, point.latitude());
+    let flat = |c: Corner| {
+        (
+            f64::from(c.longitude) / MICRO * squeeze,
+            f64::from(c.latitude) / MICRO,
+        )
+    };
+    let mut nearest: Option<(f64, (f64, f64))> = None;
+    for (a, b) in lines {
+        let ((ax, ay), (bx, by)) = (flat(a), flat(b));
+        let (dx, dy) = (bx - ax, by - ay);
+        let length = dx.mul_add(dx, dy * dy);
+        let along = if length > 0.0 {
+            ((x - ax).mul_add(dx, (y - ay) * dy) / length).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let (px, py) = (along.mul_add(dx, ax), along.mul_add(dy, ay));
+        let squared = (px - x).mul_add(px - x, (py - y) * (py - y));
+        if nearest.is_none_or(|(least, _)| squared < least) {
+            nearest = Some((squared, (px, py)));
+        }
+    }
+    let Some((_, (px, py))) = nearest else {
+        return f64::INFINITY;
+    };
+    let longitude = if squeeze > 0.0 { px / squeeze } else { 0.0 };
+    Coordinate::new(Degrees {
+        latitude: py.clamp(-90.0, 90.0),
+        longitude: longitude.clamp(-180.0, 180.0),
+    })
+    .map_or(f64::INFINITY, |place| metres(point, place))
 }
 
 /// On which side of the line from `a` to `b` is `p`: positive to the left (north up, east to

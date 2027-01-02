@@ -1,13 +1,15 @@
-The geography of Tunisia: its governorates, delegations and sectors by name or code, and the unit a point is in.
+The geography of Tunisia: its governorates, delegations and sectors by name or code, the unit a point is in, and places and zones that public bodies map.
 
 `find_administrative_areas` turns a name into the statistics institute's code, and lists what is inside a governorate or a delegation. Names are in French and Arabic: translate an English one first. Codes are two digits for a governorate, four for a delegation and six for a sector, and begin with the code of the unit above. ISO 3166-2 numbers the governorates differently: the digits of `TN-61`, Sfax, are those of Gafsa in the institute's list. Many sectors share a name; when `ambiguous` is true, ask which is meant.
 
 `find_containing_areas` takes a latitude and a longitude. Within 1 km of a border it lists the units on both sides: name them all.
 
-`list_geographic_layers` says what this server holds, from whom and of what date.
+`find_geographic_features` finds schools, hill lakes, oil and gas permits, earthquakes and other things of one category near a point, inside a unit or by name. It reads every layer of the category and merges nothing, so one place can come twice. A layer without a record of a place does not show that nothing is there.
 
-Each record names its source in `source_id`, and `sources` gives the publisher, the edition and the line to cite. `official` means that a Tunisian public body publishes it; `derived` that somebody else made it from other data. The outlines are `derived`: say that they are the World Bank's.
+`list_geographic_layers` says what this server reads, from whom, of what date and where it has records.
 
-This server does not turn an address into a point, does not plan a route and knows nothing of land parcels or their owners. Give any count of units with its edition.
+Each record names its source in `source_id`, and `sources` gives the publisher, the edition and the line to cite. `national` means that a Tunisian public body answers for the content, `external` that somebody else does. `evidence` says how it was obtained: a register, a measurement, a satellite, a model. The outlines of the units are `external`: say that they are the World Bank's.
 
-Current view only: the tables are those of the edition each answer names. They hold no earlier version, and there are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.
+This server does not turn an address into a point, does not plan a route and knows nothing of land parcels or their owners. Give any count with its edition or date.
+
+Current view only: each answer holds what the publisher gives today or the edition it names. There are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.

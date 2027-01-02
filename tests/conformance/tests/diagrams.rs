@@ -49,6 +49,7 @@ const CARRY_A_DIAGRAM: &[&str] = &[
     "docs/02-server-specs/MCP-09-registre-data-gov-tn-9.md",
     "docs/02-server-specs/MCP-10-openbaladiati-10.md",
     "docs/02-server-specs/MCP-21-geography-21.md",
+    "docs/07-reference/GEO-LAYER-QUALITY-2027-01-02.md",
     "docs/05-architecture/publications-program.md",
     "docs/04-ops-reference/BUNDLES.md",
     "docs/04-ops-reference/DATA-HANDLING.md",

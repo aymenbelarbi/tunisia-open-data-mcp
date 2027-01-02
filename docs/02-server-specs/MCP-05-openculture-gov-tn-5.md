@@ -31,17 +31,18 @@ The program is built. The generic tools are those of MCP-01 (§ 0.1). Two more b
 
 | Spec name | Implemented as | Notes |
 |---|---|---|
-| `findculturalinstitutions` | `find_cultural_sites` | Renamed. "Institutions" excludes monuments and archaeological sites, which are most of what the tool returns. |
-| `findculturalevents` | `find_cultural_events` | Four of the nine resources: Nabeul, Sousse, Tozeur and a national list; each row names its dataset because the years and regions differ |
+| `findculturalinstitutions` | `find_cultural_sites` | Renamed. "Institutions" excludes monuments and archaeological sites, which are most of what the tool returns. Seven of the eleven resources |
+| `findculturalevents` | `find_cultural_events` | Four of the eleven resources: Nabeul, Sousse, Tozeur and a national list; each row names its dataset because the years and regions differ |
 
 ### Why the tools read a pinned resource map
 
 87 resources can be queried, and they have 87 different schemas. Most are tables of subsidies or statistics that
-name no place. Nine answer "where is it, and what is it called", so those nine are pinned in
+name no place. Nine answer "where is it, and what is it called". Two more do, the national lists of cultural centres
+and of public libraries, which the search terms of that survey do not find. Those eleven are pinned in
 [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), checked against the portal on
-2026-08-03:
+2027-01-02. Of the lists that `find_cultural_sites` reads:
 
-![One bar for the 1,452 rows of the nine pinned culture resources, counted on 3 August 2026. About 1,210 can be put on a map. About 242 have no usable name or coordinates: they are left out and counted in a caveat.](../assets/diagrams/culture-rows-placed.svg)
+![One bar for the 2,028 rows of the seven lists of cultural places, counted on 2 January 2027. 1,758 are returned with a place on the map. 270 have no usable name or coordinates: they are left out and counted in a caveat.](../assets/diagrams/culture-rows-placed.svg)
 
 ### Three upstream properties the map absorbs
 
@@ -49,7 +50,9 @@ name no place. Nine answer "where is it, and what is it called", so those nine a
 |---|---|
 | Names with its own spelling: `Non_ de _ festivals`, `musse_name_f`, `Categoris`, and four spellings of latitude | keeps them as sent |
 | One resource all in Arabic (`المهرجان`), with axes called `X` and `Y` | names those columns |
-| 929 monuments with degrees, minutes and seconds (`36°55'3.90"N`), and museums with a French name on only 63 of 302 rows | reads the degrees, and a second name column |
+| 929 monuments with degrees, minutes and seconds (`36°55'3.90"N`) | reads the degrees. 28 rows close the seconds with the sign of degrees (`36° 50' 52°`) and are left out, because two readings are possible |
+| A list of 302 museums in which 239 rows have neither a name nor a position | leaves them out |
+| Cultural centres and public libraries with a column for a French name that is empty in all 576 rows | reads the Arabic name, so a search for one of them has to be in Arabic |
 
 `resource_map_live` compares the file with the portal and names a column that changed.
 
@@ -58,6 +61,7 @@ name no place. Nine answer "where is it, and what is it called", so those nine a
 | Point | Rule |
 |---|---|
 | A row without a usable name or point, or outside Tunisia (latitude 29 to 38.5, longitude 6 to 13.7) | left out, and counted for each dataset in a caveat (#158) |
+| A point that one list gives to three places or more, as for 296 of the 901 monuments that have a position | returned, and a caveat says how many of the places returned it concerns (#741) |
 | The list | kept for 5 minutes, so the next page costs no request. The answer carries the time it was read (#157) |
 | A column name with a control character | shown, and accepted by `query_tabular_dataset`, as `\u{82}`: this portal has `Nombres d'activit\u{82}s 2023` (#285) |
 

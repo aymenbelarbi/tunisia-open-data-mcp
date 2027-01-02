@@ -105,6 +105,10 @@ const MODULES: &[Module] = &[
         source: include_str!("../../../crates/tn-geo-server/src/layers.rs"),
     },
     Module {
+        path: "crates/tn-geo-server/src/features/mod.rs",
+        source: include_str!("../../../crates/tn-geo-server/src/features/mod.rs"),
+    },
+    Module {
         path: "crates/tn-ins-client/src/observations.rs",
         source: include_str!("../../../crates/tn-ins-client/src/observations.rs"),
     },

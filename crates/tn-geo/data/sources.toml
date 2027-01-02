@@ -1,0 +1,203 @@
+# The sources that the geography program answers from, one entry each (#769).
+#
+# An entry is here only when `docs/07-reference/GEO-RECON-2027-01.md` records that the source may
+# be read. A source that the record counts as restricted, as a lead or as unreachable has none.
+#
+# authority       national  a Tunisian public body answers for the content, wherever it is hosted
+#                 external  anybody else
+# evidence        administrative_record | direct_measurement | satellite_observation |
+#                 interpolated | model | derived_product
+# read            recorded  a table in this repository
+#                 features  the publisher's file or service, read for the question
+#                 A recorded table states its title, publisher and edition in its own head too,
+#                 and a test holds the two together.
+# cite            the line to cite
+# terms_ref       its entry in crates/tn-mcp-common/data/reuse-conditions.json
+
+[[source]]
+id = "ins"
+title = "Population par secteur, âge et sexe (workbook of the census results)"
+publisher = "Institut National de la Statistique"
+authority = "national"
+evidence = "administrative_record"
+read = "recorded"
+address = "https://www.ins.tn/sites/default/files-ftp3/files/2025-05/Population_Secteur_Age_Sexe_Dynamique.xlsx"
+edition = "RGPH 2024 (general census of population and housing, 2024)"
+cite = "Institut National de la Statistique, RGPH 2024 (general census of population and housing, 2024)"
+terms = "reuse is free with the source and the date named"
+terms_ref = "ins"
+verified = "2027-01-01"
+
+[[source]]
+id = "worldbank-boundaries"
+title = "World Bank Global Administrative Divisions, second level (ADM2), Tunisia"
+publisher = "World Bank"
+authority = "external"
+evidence = "derived_product"
+read = "recorded"
+address = "https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries"
+edition = "service data of 2026-08-28; 279 delegations, the list of the 2024 census"
+cite = "World Bank, World Bank Global Administrative Divisions, second level (ADM2), Tunisia, CC BY 4.0, adapted"
+terms = "Creative Commons Attribution 4.0"
+terms_ref = "worldbank-boundaries"
+verified = "2027-01-01"
+
+# ------------------------------------------------------------- national, files of the portals
+
+[[source]]
+id = "tn-schools"
+title = "Coordonnées GPS des établissements scolaires en Tunisie"
+publisher = "Centre National des Technologies en Education"
+authority = "national"
+evidence = "administrative_record"
+read = "features"
+address = "https://catalog.data.gov.tn/dataset/9e84a521-5a90-461a-8fd9-8b30ba85bcc3"
+edition = "file of 2024-11-04"
+cite = "Centre National des Technologies en Education, Coordonnées GPS des établissements scolaires en Tunisie, Licence Nationale de Données Publiques Ouvertes"
+terms = "Licence Nationale de Données Publiques Ouvertes"
+terms_ref = "data-gov-tn"
+verified = "2026-12-25"
+
+[[source]]
+id = "tn-hill-lakes"
+title = "Répartition géographique des lacs collinaires en Tunisie"
+publisher = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche"
+authority = "national"
+evidence = "administrative_record"
+read = "features"
+address = "https://catalog.agridata.tn/dataset/b64b3b6f-0ec4-425a-9e93-b871e5d0f75d"
+edition = "no date stated; on the portal since 2025-02-25"
+cite = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche, Répartition géographique des lacs collinaires en Tunisie, Licence Nationale de Données Publiques Ouvertes"
+terms = "Licence Nationale de Données Publiques Ouvertes"
+terms_ref = "agridata"
+verified = "2026-12-25"
+
+[[source]]
+id = "tn-rainfall-stations"
+title = "Liste des stations pluviométriques en Tunisie"
+publisher = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche"
+authority = "national"
+evidence = "administrative_record"
+read = "features"
+address = "https://catalog.agridata.tn/dataset/eca09b82-cae4-44aa-8d03-3a096f4200d2"
+edition = "no date stated; on the portal since 2025-02-26"
+cite = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche, Liste des stations pluviométriques en Tunisie, Licence Nationale de Données Publiques Ouvertes"
+terms = "Licence Nationale de Données Publiques Ouvertes"
+terms_ref = "agridata"
+verified = "2026-12-25"
+
+[[source]]
+id = "tn-cultural-institutions"
+title = "Géolocalisation des Institutions Culturelles"
+publisher = "Ministère des Affaires Culturelles"
+authority = "national"
+evidence = "administrative_record"
+read = "features"
+address = "http://www.openculture.gov.tn/dataset/geolocalisation-des-institutions-culturelles"
+edition = "files of 2019-04-01"
+cite = "Ministère des Affaires Culturelles, Géolocalisation des Institutions Culturelles"
+terms = "Other (Open)"
+terms_ref = "openculture"
+verified = "2026-12-25"
+
+# ------------------------------------------------------------- national, map services
+
+[[source]]
+id = "tn-hydrocarbon-titles"
+title = "Hydrocarbon titles, licences and open blocks"
+publisher = "Entreprise Tunisienne d'Activités Pétrolières"
+authority = "national"
+evidence = "administrative_record"
+read = "features"
+address = "https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services"
+edition = "as the service answers on the day"
+cite = "Entreprise Tunisienne d'Activités Pétrolières, map services"
+terms = "none stated"
+terms_ref = "etap"
+verified = "2027-01-02"
+
+[[source]]
+id = "tn-sousse"
+title = "Cartographic portal of the municipality of Sousse"
+publisher = "Commune de Sousse"
+authority = "national"
+evidence = "administrative_record"
+read = "features"
+address = "https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services"
+edition = "as the service answers on the day"
+cite = "Commune de Sousse, map services"
+terms = "none stated"
+terms_ref = "commune-sousse"
+verified = "2027-01-02"
+
+# ------------------------------------------------------------- international
+
+[[source]]
+id = "usgs-earthquakes"
+title = "ANSS Comprehensive Earthquake Catalog (ComCat)"
+publisher = "U.S. Geological Survey"
+authority = "external"
+evidence = "direct_measurement"
+read = "features"
+address = "https://earthquake.usgs.gov/fdsnws/event/1/"
+edition = "as the service answers on the day"
+cite = "U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog"
+terms = "public domain"
+terms_ref = "usgs-earthquakes"
+verified = "2027-01-02"
+
+[[source]]
+id = "marine-regions"
+title = "Maritime Boundaries Geodatabase"
+publisher = "Flanders Marine Institute"
+authority = "external"
+evidence = "derived_product"
+read = "features"
+address = "https://geo.vliz.be/geoserver/MarineRegions/wfs"
+edition = "version 12 (2023)"
+cite = "Flanders Marine Institute, Maritime Boundaries Geodatabase, version 12 (2023), marineregions.org, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0; not for legal or navigational use"
+terms_ref = "marine-regions"
+verified = "2027-01-02"
+
+[[source]]
+id = "igrac-aquifers"
+title = "Transboundary Aquifers of the World, 2025"
+publisher = "International Groundwater Resources Assessment Centre and UNESCO"
+authority = "external"
+evidence = "derived_product"
+read = "features"
+address = "https://ggis.un-igrac.org/geoserver/ows"
+edition = "edition of 2025"
+cite = "International Groundwater Resources Assessment Centre and UNESCO, Transboundary Aquifers of the World, edition 2025"
+terms = "none stated"
+terms_ref = "igrac"
+verified = "2027-01-02"
+
+[[source]]
+id = "efsm20-faults"
+title = "European Fault-Source Model 2020 (EFSM20), crustal faults"
+publisher = "Basili and others, for the European seismic hazard model"
+authority = "external"
+evidence = "model"
+read = "features"
+address = "https://services.seismofaults.eu/EFSM20/ows"
+edition = "model of 2020, published in 2024"
+cite = "Basili and others, European Fault-Source Model 2020 (EFSM20), CC BY 4.0, doi:10.5194/nhess-24-3945-2024"
+terms = "Creative Commons Attribution 4.0"
+terms_ref = "efsm20"
+verified = "2027-01-02"
+
+[[source]]
+id = "effis-burnt-areas"
+title = "EFFIS burnt areas mapped with MODIS"
+publisher = "European Forest Fire Information System, European Union"
+authority = "external"
+evidence = "satellite_observation"
+read = "features"
+address = "https://maps.effis.emergency.copernicus.eu/effis"
+edition = "as the service answers on the day"
+cite = "European Forest Fire Information System, European Union, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0"
+terms_ref = "effis"
+verified = "2027-01-02"

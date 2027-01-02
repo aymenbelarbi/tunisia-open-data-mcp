@@ -391,7 +391,7 @@ and the date, the office and the answer are recorded in the
 [reuse-conditions register](../07-reference/reuse-conditions-register.md).
 
 Once the institute sends outlines, the agent replaces the recorded file by the steps of
-[`geo-data.md`](../06-runbooks/geo-data.md#take-a-new-edition) and marks the answers `official`.
+[`geo-data.md`](../06-runbooks/geo-data.md#take-a-new-edition) and marks their source `national`.
 
 From #680, #682, #728 and #731.
 

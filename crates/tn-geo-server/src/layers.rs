@@ -1,4 +1,4 @@
-//! `list_geographic_layers`: what this program holds, and from whom.
+//! `list_geographic_layers`: what this program reads, and from whom.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -6,6 +6,8 @@ use tn_geo::divisions::{self, Level};
 use tn_geo::{TUNISIA, containing};
 use tn_mcp_common::ResultEnvelope;
 
+use crate::features::Category;
+use crate::features::table::layers as feature_layers;
 use crate::server::SERVER;
 use crate::sources::{RecordedSource, SourceRecord};
 
@@ -17,6 +19,8 @@ pub enum LayerKind {
     Units,
     /// Outlines of units.
     Outlines,
+    /// Places and zones, each with a position.
+    Features,
 }
 
 /// Arguments of `list_geographic_layers`.
@@ -36,8 +40,15 @@ pub struct Layer {
     pub kind: LayerKind,
     /// What its records are.
     pub holds: String,
-    /// How many records it has.
+    /// The `category` to ask for. Only for a layer of features.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "Option<String>")]
+    pub category: Option<Category>,
+    /// How many records it has, or had on `counted_on`.
     pub records: usize,
+    /// The day its records were last counted. Only for a layer that is read from its publisher.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub counted_on: Option<String>,
     /// Where it has records.
     pub coverage: String,
     /// What it cannot tell.
@@ -64,7 +75,7 @@ pub struct LayerList {
 fn all() -> Vec<Layer> {
     let count = |level| divisions::inside(None, level).count();
     let outlines = containing::areas().map_or(0, |areas| areas.units().count());
-    vec![
+    let recorded = [
         Layer {
             layer: "administrative-units".to_owned(),
             kind: LayerKind::Units,
@@ -76,7 +87,9 @@ fn all() -> Vec<Layer> {
                 count(Level::Sector),
                 divisions::EDITION
             ),
+            category: None,
             records: divisions::divisions().len(),
+            counted_on: None,
             coverage: "the whole country".to_owned(),
             limits: "No shapes, and no municipalities: the ministry's list of them names no \
                      delegation."
@@ -88,7 +101,9 @@ fn all() -> Vec<Layer> {
             layer: "delegation-outlines".to_owned(),
             kind: LayerKind::Outlines,
             holds: "the outline of each delegation, tied to the code of the census".to_owned(),
+            category: None,
             records: outlines,
+            counted_on: None,
             coverage: format!("the land and the islands, inside {}", TUNISIA.wording()),
             limits: "Simplified and for illustration, not the legal limits. Within 1 km of a \
                      border the units on both sides are given. Sectors are not drawn."
@@ -96,7 +111,41 @@ fn all() -> Vec<Layer> {
             read_with: "find_containing_areas".to_owned(),
             source_id: RecordedSource::Outlines.id().to_owned(),
         },
-    ]
+    ];
+    recorded
+        .into_iter()
+        .chain(feature_layers().iter().map(|layer| Layer {
+            layer: layer.id.clone(),
+            kind: LayerKind::Features,
+            holds: layer.holds.clone(),
+            category: Some(layer.category),
+            records: layer.records as usize,
+            counted_on: Some(layer.looked_on.clone()),
+            coverage: layer.coverage.clone(),
+            limits: layer.limits.clone(),
+            read_with: "find_geographic_features".to_owned(),
+            source_id: layer.source.clone(),
+        }))
+        .collect()
+}
+
+/// The sources of the layers listed, each once: a recorded one as its file states it, another as
+/// it was when its layer was last counted.
+fn sources(layers: &[Layer]) -> Vec<SourceRecord> {
+    tn_geo::catalog::sources()
+        .iter()
+        .filter_map(|source| {
+            let layer = layers.iter().find(|layer| layer.source_id == source.id)?;
+            if let Some(recorded) = RecordedSource::ALL.iter().find(|r| r.id() == source.id) {
+                return recorded.record();
+            }
+            Some(SourceRecord::looked_at(
+                source,
+                &source.address,
+                layer.counted_on.as_deref().unwrap_or_default(),
+            ))
+        })
+        .collect()
 }
 
 /// The answer of `list_geographic_layers`, given at `now` in seconds since 1970.
@@ -105,15 +154,10 @@ pub(crate) fn list(args: &ListLayersArgs, now: u64) -> ResultEnvelope<LayerList>
         .into_iter()
         .filter(|layer| args.kind.is_none_or(|kind| layer.kind == kind))
         .collect();
-    let sources = RecordedSource::ALL
-        .into_iter()
-        .filter(|source| layers.iter().any(|layer| layer.source_id == source.id()))
-        .filter_map(RecordedSource::record)
-        .collect();
     let list = LayerList {
         count: layers.len(),
+        sources: sources(&layers),
         layers,
-        sources,
     };
     ResultEnvelope::for_server(list, SERVER, now)
 }
@@ -125,19 +169,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_recorded_source_has_a_layer_and_every_layer_has_records() {
+    fn every_source_has_a_layer_and_every_layer_has_records_and_a_source() {
         let listed = list(&ListLayersArgs::default(), 0).data;
         assert_eq!(listed.count, listed.layers.len());
-        for source in RecordedSource::ALL {
+        for source in tn_geo::catalog::sources() {
             assert!(
-                listed.layers.iter().any(|l| l.source_id == source.id()),
+                listed.sources.iter().any(|s| s.id == source.id),
                 "no layer is listed for {}",
-                source.id()
+                source.id
             );
-            assert!(listed.sources.iter().any(|s| s.id == source.id()));
+        }
+        for source in &listed.sources {
+            assert!(source.retrieved_at.len() == 10, "{}", source.id);
         }
         for layer in &listed.layers {
             assert!(layer.records > 0, "{}", layer.layer);
+            assert!(
+                listed.sources.iter().any(|s| s.id == layer.source_id),
+                "{}",
+                layer.layer
+            );
+            let read = layer.kind == LayerKind::Features;
+            assert_eq!(read, layer.category.is_some(), "{}", layer.layer);
+            assert_eq!(read, layer.counted_on.is_some(), "{}", layer.layer);
         }
     }
 

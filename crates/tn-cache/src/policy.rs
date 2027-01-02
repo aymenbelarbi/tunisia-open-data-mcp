@@ -244,6 +244,35 @@ pub mod presets {
         CachePolicy::new(Duration::from_secs(5 * 60), Duration::ZERO)
     }
 
+    /// A layer of a map service or a table of points — 24 hours, 24 hours of grace.
+    ///
+    /// The layers of `find_geographic_features` that change rarely: a municipality's map, a
+    /// ministry's list of stations. A failure is remembered for ten minutes and not for one,
+    /// because from most networks abroad the Tunisian portals never answer: with one minute,
+    /// every question after a pause would wait for the same silence again (#749). Ten minutes is
+    /// a chosen number, not a measured one.
+    #[must_use]
+    pub const fn map_layers() -> CachePolicy {
+        CachePolicy::new(
+            Duration::from_secs(24 * 60 * 60),
+            Duration::from_secs(24 * 60 * 60),
+        )
+        .with_failures_remembered_for(Duration::from_secs(10 * 60))
+    }
+
+    /// A catalogue of events, such as earthquakes — one hour, 24 hours of grace.
+    ///
+    /// Recent events are the ones asked about, so the window is short; an old answer, dated and
+    /// marked as old, is still worth more than none (#749).
+    #[must_use]
+    pub const fn map_events() -> CachePolicy {
+        CachePolicy::new(
+            Duration::from_secs(60 * 60),
+            Duration::from_secs(24 * 60 * 60),
+        )
+        .with_failures_remembered_for(Duration::from_secs(10 * 60))
+    }
+
     /// HTML crawl indices — 12 hours.
     ///
     /// Covers the interior portal (210 datasets over 21 pages) and the register
@@ -292,6 +321,8 @@ mod tests {
             presets::parsed_files(),
             presets::ins_catalogue(),
             presets::crawl_index(),
+            presets::map_layers(),
+            presets::map_events(),
         ] {
             assert!(policy.is_enabled());
             assert!(policy.max_age() > policy.ttl());

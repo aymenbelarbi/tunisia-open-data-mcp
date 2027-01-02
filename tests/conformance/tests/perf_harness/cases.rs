@@ -192,6 +192,17 @@ pub(crate) fn tool_cases() -> Vec<(Family, Step)> {
         (Family::Geography, step("list_geographic_layers", json!({}))),
         (
             Family::Geography,
+            step(
+                "find_geographic_features",
+                json!({
+                    "category": "school",
+                    "near_latitude": 35.8256,
+                    "near_longitude": 10.6084
+                }),
+            ),
+        ),
+        (
+            Family::Geography,
             step("search", json!({"query": "Sousse"})),
         ),
     ]
@@ -496,8 +507,18 @@ pub(crate) fn handler(family: Family) -> Handler {
                 })
             })
         }
-        // It asks nobody, so a request here is a mistake and gets no data.
-        Family::Geography => Arc::new(|_, _| (404, "text/plain", Vec::new())),
+        // The schools of Sousse from the city's map. The ministry's own file is not there, so the
+        // program reads the copy it carries, which is the larger of the two.
+        Family::Geography => {
+            let schools = bytes("fixtures/geo/sousse-schools-1.json");
+            Arc::new(move |line, _| {
+                if line.contains("C05_Equipements_publics") {
+                    (200, "application/geo+json", schools.clone())
+                } else {
+                    (404, "text/plain", Vec::new())
+                }
+            })
+        }
         Family::Interior => {
             let dir = "crates/tn-html-crawl/fixtures";
             let pages: BTreeMap<&str, Vec<u8>> = [

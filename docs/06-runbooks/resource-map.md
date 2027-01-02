@@ -2,7 +2,8 @@
 
 This runbook is for a contributor who creates or maintains a resource map: a committed file
 that pins a fixed set of portal resources and names their columns. It gives the steps, the
-rules a map must keep, and the record of how the openculture map was built.
+rules a map must keep, and the record of how the openculture map was built. The places and zones
+of the geography program have a table of their own, and [its steps](#a-layer-of-places) are below.
 
 ## When a program needs a resource map
 
@@ -46,10 +47,11 @@ The survey found 87 resources with 87 different schemas. Latitude is spelled `La
 `Lattitude`, `lattitude` and `Y`. Names carry the portal's own typos (`Non` for `Nom`, `musse`
 for `musee`), and two resources of the same dataset disagree. So the mapping has two layers:
 
-- `crates/tn-ckan-server/resources/openculture.toml` is the source of truth. It pins nine
-  resources with raw and normalised names side by side, as the rules above require. It pins
+- `crates/tn-ckan-server/resources/openculture.toml` is the source of truth. It pinned nine
+  resources with raw and normalised names side by side, as the rules above require. It pinned
   nine of eighty-seven because the rest are aggregate tables that name no entity and carry
-  no coordinates.
+  no coordinates. Two lists that the survey's search terms do not find, cultural centres and
+  public libraries, were added on 2027-01-02.
 - `crates/tn-ckan-server/src/columns.rs` is the validator. When a pinned column stops
   existing, it inspects the live schema and reports what the column probably became, so the
   report reads "`Lattitude` is now `Latitude`" and not "the mapping broke".
@@ -62,9 +64,46 @@ mapped column exists in the recorded survey, that a vanished resource reports *m
 rather than an empty list, and that a renamed column reports its likely replacement.
 
 Step 7 is `crates/tn-ckan-server/tests/resource_map_live.rs`, which checks the committed map
-against the portal. Its last run found 9 of 9 intact on 2026-12-21, and step 8 stamped that
+against the portal. Its last run found 11 of 11 intact on 2027-01-02, and step 8 stamped that
 date as the map's `validated` date. Transport's map stays at 2026-10-05, the last week its
 portal answered, because the script refuses to stamp a run that could not check.
+
+## A layer of places
+
+`find_geographic_features` of `tn-geo-mcp` reads files and map services that
+[`features.toml`](../../crates/tn-geo-server/resources/features.toml) describes, one entry for each. A new layer needs no
+new code as long as it is a table with a latitude and a longitude, or a service that answers in GeoJSON.
+
+![Six steps, each with the file it changes. Read the site's robots file and terms: a dated section in GEO-RECON. Ask the service or open the file once: a fixture in fixtures/geo. Describe the publisher: a row in sources.toml and one in the terms register. Describe the layer: a row in features.toml. Open the host: the allowlist, the rate, the retry and the certificate in tn-http. Count the positions: the quality report, and a dated copy if the publisher is often silent. After the first step a source that closes the address, needs an account or forbids reuse is not added.](../assets/diagrams/geo-add-a-layer.svg)
+
+1. Read the site's robots file before anything else, then its terms. A source that closes the address, needs an account
+   or a key, sits behind a robot check or forbids reuse is not added
+   ([ADR-0037](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md)). Write what you read,
+   with the day and the address, in a section of [GEO-RECON](../07-reference/GEO-RECON-2027-01.md).
+2. Read the data once by hand. Note the columns as they are spelled, how many records there are, and which columns can
+   name a person. Keep a cut of it in [`fixtures/geo/`](../../fixtures/geo/README.md): enough for one record of each kind.
+3. Give the publisher a row in [`sources.toml`](../../crates/tn-geo/data/sources.toml) and an entry in
+   `crates/tn-mcp-common/data/reuse-conditions.json`. "None stated" is an answer.
+4. Write the layer in `features.toml`. The head of the file says what each field is. Name in `details` only what a reader
+   of the answer needs. Never name a column that holds a person, a telephone number or the account that edited a record.
+   `limits` is one or two sentences that a reader of every answer should know.
+5. For a new host, add it to the list, the pace, the retry and the certificate decision in `crates/tn-http`, and to
+   `scripts/check-publisher-certificates.sh`. A host that several organisations share is opened for the path of one.
+6. Count what can be used, and add the layer to
+   [the quality report](../07-reference/GEO-LAYER-QUALITY-2027-01-02.md). If the publisher is often silent from abroad and
+   its terms allow it, make a dated copy. Both read the publisher's file from disk:
+
+   ```bash
+   cargo run -p tn-geo-server --example layer_quality -- schools=gps_etablissements_scolaires.xls
+   cargo run -p tn-geo-server --example record_layers -- 2026-12-25 schools=gps_etablissements_scolaires.xls
+   ```
+
+Then run `cargo test -p tn-geo-server`. It fails when a layer has no source, a source or a category has no layer, a column
+of the table is not in the fixture, a host is not on the list, or a category costs more requests than its ceiling. The
+list of categories in [the tool reference](../04-ops-reference/TOOL-REFERENCE.md) is checked too.
+
+Look at a layer again when a portal is re-verified: compare `records` with the live count, and change it together with
+`looked_on`. A column that disappears is named in the answer and in the log, as for a resource map.
 
 ## An unreachable portal is not drift
 

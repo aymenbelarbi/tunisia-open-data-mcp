@@ -81,7 +81,10 @@ fn a_site_that_does_not_answer_is_not_a_verdict() {
 fn every_publisher_is_looked_at_every_week() {
     let script =
         std::fs::read_to_string(root().join("scripts/check-publisher-certificates.sh")).unwrap();
-    for host in tn_http::publisher_hosts() {
+    for host in tn_http::publisher_hosts()
+        .iter()
+        .chain(tn_http::geo_hosts())
+    {
         assert!(script.contains(host), "{host} is not looked at");
     }
     let workflow =

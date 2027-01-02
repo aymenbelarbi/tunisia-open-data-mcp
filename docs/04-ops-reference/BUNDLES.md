@@ -25,7 +25,7 @@ The four single-portal programs are for debugging a portal and have none.
 | `tn-environnement-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of Environment's data inventories |
 | `tn-interieur-mcp-<version>-<platform>-<processor>.mcpb` | The Ministry of the Interior's catalogue |
 | `tn-publications-mcp-<version>-<platform>-<processor>.mcpb` | What public bodies put on their own sites: the finance ministry's budget and debt series, bulletins and laws, the energy reports, wholesale food prices and daily rain, the Central Bank's rates and external debt, public tenders, foreign trade and the census files; what Eurostat and UN Comtrade recorded of Tunisia's trade; and the water cuts that citizens reported |
-| `tn-geo-mcp-<version>-<platform>-<processor>.mcpb` | Nothing over the network: the codes and names of the administrative units and the outlines of delegations are inside it |
+| `tn-geo-mcp-<version>-<platform>-<processor>.mcpb` | For units and points, nothing over the network: the codes, names and outlines are inside it. For places, files of the national, agriculture and culture portals and the map services of seven bodies |
 
 A bundle holds one program for one operating system and one processor.
 

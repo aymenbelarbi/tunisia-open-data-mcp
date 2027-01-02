@@ -17,7 +17,7 @@ and the exact input and output schema of every tool is recorded under
 `tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that
 schema's description of `limit`.
 
-The six servers list 48 tools between them, under 38 distinct names: `search` and `fetch`
+The six servers list 49 tools between them, under 39 distinct names: `search` and `fetch`
 are on every server, so a client that connects to all six sees each of those two names six
 times.
 
@@ -43,7 +43,7 @@ tool list for five minutes.
 - [`tn-environnement-mcp` (4 tools)](#tn-environnement-mcp--environment-ministry-4-tools)
 - [`tn-interieur-mcp` (5 tools)](#tn-interieur-mcp--interior-ministry-5-tools)
 - [`tn-publications-mcp` (8 tools)](#tn-publications-mcp--public-figures-from-publishers-own-sites-8-tools)
-- [`tn-geo-mcp` (5 tools)](#tn-geo-mcp--the-geography-of-tunisia-5-tools)
+- [`tn-geo-mcp` (6 tools)](#tn-geo-mcp--the-geography-of-tunisia-6-tools)
 - [The single-portal programs](#the-single-portal-programs)
 
 ## Which question, which tool
@@ -94,7 +94,10 @@ tool list for five minutes.
 | "What is the code of the delegation of Sousse Jawhara?" | `find_administrative_areas` | Census of 2024, inside the program |
 | "Which sectors are in the delegation of El Haouaria?" | `find_administrative_areas` with `within` | Census of 2024, inside the program |
 | "Which delegation is the point 35.83, 10.64 in?" | `find_containing_areas` | World Bank outlines, inside the program |
-| "Whose boundaries do you use, and of what date?" | `list_geographic_layers` | `tn-geo-mcp` itself |
+| "Which schools are within 2 km of latitude 35.83, longitude 10.64?" | `find_geographic_features` | Education ministry's file, and the city of Sousse's map |
+| "Which oil and gas permits cover this point, and who holds them?" | `find_geographic_features` with a point | State petroleum company |
+| "Was there an earthquake near Gafsa in 2026?" | `find_geographic_features` with `within` and `from_date` | U.S. Geological Survey |
+| "Whose maps do you use, and of what date?" | `list_geographic_layers` | `tn-geo-mcp` itself |
 
 Ask in any language. The search itself runs in French or Arabic, because the portals match
 words and their titles are French and Arabic: on 2026-12-11 the national catalog found
@@ -301,6 +304,7 @@ the program, and `request_ceilings` in `tn-geo-server` holds that.
 | `tn-geo-mcp` | `fetch` | single-entity | 0 | whole |
 | `tn-geo-mcp` | `find_administrative_areas` | single-entity | 0 | whole |
 | `tn-geo-mcp` | `find_containing_areas` | single-entity | 0 | whole |
+| `tn-geo-mcp` | `find_geographic_features` | composes | 4 | per-item |
 | `tn-geo-mcp` | `list_geographic_layers` | single-entity | 0 | whole |
 | `tn-geo-mcp` | `search` | single-entity | 0 | whole |
 | `tn-ins-mcp` | `describe_ins_cube` | single-entity | 1 | whole |
@@ -318,7 +322,7 @@ the program, and `request_ceilings` in `tn-geo-server` holds that.
 | `tn-opendata-mcp` | `find_agricultural_cooperatives` | composes | 30 | per-item |
 | `tn-opendata-mcp` | `find_crop_production_data` | composes | 30 | per-item |
 | `tn-opendata-mcp` | `find_cultural_events` | composes | 80 | per-item |
-| `tn-opendata-mcp` | `find_cultural_sites` | composes | 100 | per-item |
+| `tn-opendata-mcp` | `find_cultural_sites` | composes | 140 | per-item |
 | `tn-opendata-mcp` | `find_taxi_lines` | composes | 41 | per-item |
 | `tn-opendata-mcp` | `find_transport_stops` | composes | 100 | per-item |
 | `tn-opendata-mcp` | `find_water_resource_data` | composes | 30 | per-item |
@@ -459,6 +463,7 @@ and a climate `station` are copied from the listing that names them.
 | `find_administrative_areas` | `level`, `limit`, `offset`, `query`, `within` | `limit` 1–200, default 50 | units | governorates, then delegations, then sectors, each by code | `next_offset` |
 | `find_agricultural_cooperatives` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_containing_areas` | **`latitude`**, `level`, **`longitude`** | none | no `limit` | the unit that holds the point, then those whose border it is on, then those beside it, each by code | none; the answer is whole |
+| `find_geographic_features` | **`category`**, `from_date`, `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within`, `within_km` | `limit` 1–200, default 50 | features, over all layers of the category | with a point, nearest first; without one, events newest first and the rest in the publisher's order | `next_offset` |
 | `find_crop_production_data` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_cultural_events` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
 | `find_cultural_sites` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
@@ -516,6 +521,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `find_administrative_areas` | `ambiguous`, `areas`, `edition`, `matched`, `sources` | none | `match_kind`, `next_offset`, `notes`, `within` |
 | `find_agricultural_cooperatives` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
 | `find_containing_areas` | `near_border`, `notes`, `sources` | none | `delegations`, `governorates` |
+| `find_geographic_features` | `category`, `features`, `layers`, `matched`, `sources` | none | `layers_unavailable`, `next_offset`, `notes`, `within` |
 | `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
 | `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `places`, `portal`, `resources_read` | none | `next_offset`, `resources_unavailable` |
 | `find_cultural_sites` | `collection`, `map_validated_at`, `matched`, `places`, `portal`, `resources_read` | none | `next_offset`, `resources_unavailable` |
@@ -603,6 +609,7 @@ classification instead.
 | `find_administrative_areas` | `ambiguous`, `areas`, `edition`, `match_kind`, `matched`, `next_offset`, `notes`, `sources`, `within` | none | `areas[].code` is the institute's, and so are the names except the five that its workbook cuts short; `areas[].created` is read from the official gazette (`field_classes`); `areas[].created.taken_from` is an inference, and `taken_from_basis` says from what |
 | `find_agricultural_cooperatives` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
 | `find_containing_areas` | `delegations`, `governorates`, `near_border`, `notes`, `sources` | none | the outlines are the World Bank's and are not returned; `relation`, `border_distance_km` and `near_border` are calculated from them, and the codes and names are those of the census, tied to each outline by this project (`field_classes`) |
+| `find_geographic_features` | `category`, `features`, `layers`, `layers_unavailable`, `matched`, `next_offset`, `notes`, `sources`, `within` | none | `features[].name`, `name_ar` and the values in `details` are the publisher's, under names this project gave them; `features[].latitude` and `longitude` are the publisher's for a point, and a place on it worked out here for a line or an area; `distance_km` and `holds_point` are calculated (`field_classes`) |
 | `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
 | `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
 | `find_cultural_sites` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
@@ -745,6 +752,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `find_administrative_areas` | Looks for the text first as a code, then as a whole name, then as a known spelling, then by its words, and keeps the first of these that finds something; `match_kind` says which. Case, accents and the spelling of hamza and ta marbuta do not count ([fold rules](../07-reference/fold-rules.md)). Adds the ISO 3166-2 code and, for a delegation created since 2015, the decree. | Codes and names as the census workbook gives them; where the workbook cuts a name short, the whole name and the cut one beside it. | `crates/tn-geo/src/divisions.rs#resolve`, `crates/tn-geo-server/src/areas.rs#find` |
 | `find_agricultural_cooperatives` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
 | `find_containing_areas` | Tests the point against every outline with whole numbers, measures the distance to each border on the WGS 84 ellipsoid, and lists the units on both sides when a border is within 1 km. A point in no outline gets the nearest unit, marked `nearest`. The governorates are those of the delegations found. Where a public body draws the same delegation otherwise, a note names both. | Nothing: the answer is worked out from the outlines, which are not returned. | `crates/tn-geo/src/containing.rs#Areas`, `crates/tn-geo-server/src/containing.rs#find` |
+| `find_geographic_features` | Reads every layer of the category whole, from its publisher or from the copy that is kept, and filters here: by distance to the nearest place on the feature, by the outlines of `within`, by the words of names and details, and by the day of an event. Leaves out a record without a readable position in Tunisia, one without a name where the layer needs it, and military and police sites; `layers[].left_out` counts them. Marks a position that three records or more share as `representative`. Merges nothing. | Names and details as written. Numbers and days are read from the publisher's text; one that is not a number or a day is left out. Outlines are not returned. | `crates/tn-geo-server/src/features/mod.rs#find`, `crates/tn-geo-server/src/features/read.rs#from_table`, `crates/tn-geo-server/src/features/read.rs#from_geojson`, `crates/tn-geo/src/shape.rs#metres_within` |
 | `find_crop_production_data` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
 | `find_cultural_events` | As `find_cultural_sites`, over the festival resources. | As `find_cultural_sites`. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-geo/src/nearby.rs#within`, `crates/tn-ckan-server/src/places.rs#find_in` |
 | `find_cultural_sites` | Reads the pinned resources through the resource map, drops rows with no usable name or coordinates and counts them in a caveat, matches `query` ignoring case and accents, calculates `distance_km` and filters by `within_km` when a point is given, orders nearest first or by name, and holds the listing five minutes. [The steps](#the-place-finders-what-each-step-does). | `name`, `venue`, `category` and the coordinates as the resource states them (cleaned of invisible characters); `source_dataset` names the resource. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-geo/src/nearby.rs#within`, `crates/tn-ckan-server/src/places.rs#find_in`, `crates/tn-ckan-server/src/resource_map.rs#MappedResource` |
@@ -888,7 +896,7 @@ page cap, is a `partial_coverage` caveat naming both figures.
 
 ### The place finders: what each step does
 
-![One bar for the 1,452 rows of the nine pinned culture resources, counted on 3 August 2026. About 1,210 can be put on a map. About 242 have no usable name or coordinates: they are left out and counted in a caveat.](../assets/diagrams/culture-rows-placed.svg)
+![One bar for the 2,028 rows of the seven lists of cultural places, counted on 2 January 2027. 1,758 are returned with a place on the map. 270 have no usable name or coordinates: they are left out and counted in a caveat.](../assets/diagrams/culture-rows-placed.svg)
 
 `find_cultural_sites`, `find_cultural_events` and `find_transport_stops` run the same steps
 over different pinned resources.
@@ -896,7 +904,8 @@ over different pinned resources.
 1. The resource map says which portal column fills `name`, `latitude`, `longitude`, `venue`
    and `category`, and the tool reads the resources through it.
 2. It drops rows with no usable name or coordinates, or coordinates outside Tunisia, and
-   counts them with the reason in a caveat.
+   counts them with the reason in a caveat. Of the places it returns, another caveat counts those
+   at a point that their list gives to three places or more: it is the point of a site or a town.
 3. It matches `query` ignoring case and accents.
 4. When a point is given, it calculates `distance_km` and filters by `within_km`. A radius above
    1,000 km is brought down to it, and a caveat says so. A point outside Tunisia is answered with a
@@ -1058,7 +1067,7 @@ them is refused, like any argument a tool does not declare.
 | `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a successful result saying so, with the download URL, not an error. | **`resource_id`**, `filters` (`{"col": value}`, a string, number or boolean; `null` is refused), `query`, `fields`, `sort` (`column`, `column asc` or `column desc`, comma-separated), `limit` (1–500, default 50), `offset`, `portal` |
 | `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV or TSV. Types are inferred from the data. See [how files are read](#how-read_tabular_resource-reads-a-file). PDFs go to `read_pdf_resource`; other formats are refused rather than guessed at. | **`resource_id`**, `sheet`, `limit` (1–500, default 50), `offset`, `portal` |
 | `read_pdf_resource` | Extracts a PDF's text, page by page, with a space where the page shows a gap between two columns and Arabic in the order it is read. It rebuilds no table. A scanned PDF is refused with the reason, never returned empty. A PDF built to exhaust memory or loop the parser is refused before it is parsed. [What it extracts](#how-read_pdf_resource-limits-what-it-extracts). | **`resource_id`**, `pages` (1–50, default 10), `from_page` (default 1; pass the `next_page` a result gives), `portal` |
-| `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads five pinned resources, 1,452 rows surveyed on 2026-08-03. [What the count means](#the-two-culture-tools). | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25, at most 1000; needs a point), `limit` (1–200, default 50), `offset` |
+| `find_cultural_sites` | Museums, classified monuments, archaeological sites, cultural centres and libraries, by name or near a point. Centres and public libraries are named in Arabic only. Reads seven pinned resources, 2,028 rows surveyed on 2027-01-02. [What the count means](#the-two-culture-tools). | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25, at most 1000; needs a point), `limit` (1–200, default 50), `offset` |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. Rows left out are counted in a caveat. | same as `find_cultural_sites` |
 | `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads five pinned resources, 10,902 stops on 2026-08-03: the national reference, TRANSTU in Tunis, the metro and two GTFS files. Rows left out are counted in a caveat. | same as `find_cultural_sites` |
 | `find_taxi_lines` | Collective-taxi (louage) lines by text or governorate. Reads 1,251 lines on 2026-08-03: 19 governorates have a file and 13 of those files hold lines. Each line is the portal's own free-text description, returned verbatim. [What the data holds](#find_taxi_lines). | `query`, `governorate` (a French or Arabic name, or a code; see [`find_taxi_lines`](#find_taxi_lines)), `limit` (1–200, default 50), `offset` |
@@ -1191,13 +1200,13 @@ producing organisation on every table.
 
 The culture portal has 87 queryable resources with 87 different schemas, with column names
 such as `Non_ de _ festivals`, `musse_name_f` and `Categoris`, and one resource keyed in
-Arabic. Nine of them are pinned in
+Arabic. Eleven resources are pinned in
 [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml) with the
-spellings the portal uses, verified against the portal on 2026-08-03. How a pinned map is
+spellings the portal uses, verified against the portal on 2027-01-02. How a pinned map is
 revalidated is in
 [`resource-map.md`](../06-runbooks/resource-map.md).
 
-The 1,452 rows of `find_cultural_sites` are rows surveyed, not rows mapped. A row with no
+The 2,028 rows of `find_cultural_sites` are rows surveyed, not rows mapped. A row with no
 usable name or coordinates is left out, so fewer places come back than rows exist, and the
 omitted rows are counted, with the reason, in a caveat.
 
@@ -1544,19 +1553,21 @@ A workbook or a page that does not fit the rules is refused with its address. Th
 [MCP-16](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md#3-what-is-given-and-what-is-not) for procurement and
 [MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md#3-how-a-record-is-given) for the partners' records.
 
-## `tn-geo-mcp` — the geography of Tunisia (5 tools)
+## `tn-geo-mcp` — the geography of Tunisia (6 tools)
 
-This program asks no publisher. It carries two tables: the 24 governorates, 279 delegations and
-2,082 sectors of the 2024 census, recorded from the workbook of the statistics institute, and the
-outlines of the 279 delegations that the World Bank publishes. It answers without a connection, and
-an answer is as old as the edition it names. How the tables were made, and how to make them again,
-is in the [runbook](../06-runbooks/geo-data.md).
+This program does two things. It knows the administrative map: the 24 governorates, 279 delegations and 2,082
+sectors of the 2024 census, and the outlines of the delegations that the World Bank publishes. Both tables are inside
+it, so those answers need no connection, and how they were made is in the [runbook](../06-runbooks/geo-data.md). And it
+finds places and zones, in 20 layers of ten publishers, which it reads when a question is asked.
+
+![Which geography tool to use. With the name or the code of a unit: find_administrative_areas. With a latitude and a longitude and the question which unit it is in: find_containing_areas. To find schools, permits, earthquakes or other things near a point, in a unit or by name: find_geographic_features. To learn what the server holds, from whom and of what date: list_geographic_layers. An address has to be turned into a point somewhere else.](../assets/diagrams/geo-which-tool.svg)
 
 | Tool | What it does | Arguments |
 |---|---|---|
 | `find_administrative_areas` | A governorate, a delegation or a sector by its name or its code, with the units above it, the ISO 3166-2 code of a governorate and, for a delegation created since 2015, the decree. Without `query` it lists the units one level below `within`, or the governorates. | `query` (a name in French or Arabic, or a code: two digits, four, six, or `TN-51`), `level` (`governorate`, `delegation`, `sector`), `within` (a governorate or a delegation, by name or code), `limit` (1–200, default 50), `offset` |
 | `find_containing_areas` | The governorate and the delegation that hold a point, according to the World Bank's outlines. | **`latitude`**, **`longitude`** (decimal degrees), `level` (`governorate` or `delegation`; omit for both) |
-| `list_geographic_layers` | The two tables: what each holds, how many records, whose it is, its edition and terms, what it cannot tell and which tool reads it. | `kind` (`units` or `outlines`) |
+| `find_geographic_features` | Places and zones of one category: near a point, inside a unit or by the words of a name. Each has a position, the distance, what the publisher says of it and its source. | **`category`** (one of 19, below), `near_latitude`, `near_longitude` (decimal degrees), `within_km` (default 25, at most 1,000), `within` (a governorate or a delegation, by name or code), `query` (French or Arabic words), `from_date` (`YYYY-MM-DD`, for `earthquake` and `burnt_area`), `limit` (1–200, default 50), `offset` |
+| `list_geographic_layers` | The two tables and the 20 layers: what each holds, where and how many records, whose it is, its edition and terms, what it cannot tell and which tool reads it. | `kind` (`units`, `outlines` or `features`) |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -1573,6 +1584,50 @@ Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
   delegations the area was taken from, so `taken_from` is an inference and `taken_from_basis` says
   from what. Figures that follow the list of 2012 count that area in the delegations of
   `taken_from`.
+
+### Places and zones
+
+| Category | Records | Whose | Where |
+|---|---|---|---|
+| `school` | 6,104; 62 | Centre National des Technologies en Education; Commune de Sousse | the whole country; the municipality of Sousse |
+| `hill_lake` | 908 | Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche | the whole country, by governorate of the time |
+| `rainfall_station` | 125 | Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche | the whole country |
+| `cultural_centre` | 225 | Ministère des Affaires Culturelles | the whole country |
+| `library` | 351 | Ministère des Affaires Culturelles | the whole country |
+| `public_facility` | 241 | Commune de Sousse | the municipality of Sousse |
+| `green_space` | 317 | Commune de Sousse | the municipality of Sousse |
+| `quarter` | 57 | Commune de Sousse | the municipality of Sousse |
+| `street` | 3,490 | Commune de Sousse | the municipality of Sousse |
+| `shared_taxi_station` | 12 | Commune de Sousse | the municipality of Sousse |
+| `planning_zone` | 447 | Commune de Sousse | the municipality of Sousse |
+| `hydrocarbon_permit` | 12 | Entreprise Tunisienne d'Activités Pétrolières | the whole country and its waters |
+| `hydrocarbon_concession` | 58 | Entreprise Tunisienne d'Activités Pétrolières | the whole country and its waters |
+| `hydrocarbon_open_block` | 31 | Entreprise Tunisienne d'Activités Pétrolières | the south, the centre and the sea; the northern blocks are not in the service |
+| `maritime_zone` | 4 | Flanders Marine Institute | the sea that the database gives to Tunisia |
+| `shared_aquifer` | 3 | International Groundwater Resources Assessment Centre and UNESCO | the aquifers that touch the country |
+| `earthquake` | 883 | U.S. Geological Survey | the box around Tunisia and its waters, since 1900 |
+| `fault` | 6 | Basili and others, for the European seismic hazard model | the north and its sea |
+| `burnt_area` | 1,074 | European Forest Fire Information System, European Union | the whole country, since 2016 |
+
+The counts are those of 2027-01-02, and of 2026-12-25 for schools, hill lakes and rainfall stations. Which services were asked and
+what each states is in [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md).
+
+- **Nothing is merged.** A school of Sousse is in the ministry's file and on the city's map, and comes twice. `source_id`
+  says from where.
+- **An empty answer is about the layers.** `layers[].coverage` says where each has records. The map of Sousse's streets
+  says nothing of Sfax.
+- **A line or an area has one position that stands for it,** with `point_kind` `representative`. `distance_km` is to the
+  nearest place on it, and `holds_point` says whether the point asked about is inside. The outline is not returned.
+- **A position can contradict its own file.** The five national files name the governorate of each place. A place more than
+  5 km outside it has `off_governorate_km`, the distance, and a note says so: 105 places of 7,701. The nearest "school" to
+  the centre of Sousse is one of them, a school of Zaghouan.
+- **`within` uses the World Bank's outlines** for a governorate or a delegation, so near a border a place can be on the
+  wrong side.
+- **When a portal does not answer,** schools, hill lakes, rainfall stations, cultural centres and libraries come from a
+  copy inside the program. `read_from` is then `copy`, and a caveat gives its date. Another layer that does not answer
+  is named in `layers_unavailable`, and the rest is returned.
+- **What is left out is counted** in `layers[].left_out`: records without a readable position, positions outside
+  Tunisia, records without a name where a name is needed, and the military and police sites on the maps of Sousse.
 
 ### A point near a border, or at sea
 
@@ -1594,7 +1649,7 @@ outlines are used in [ADR-0038](../05-architecture/decisions/ADR-0038-boundaries
 
 ## The single-portal programs
 
-![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth answers from tables it carries. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, and finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 Four more programs each serve one CKAN portal. They are for debugging one portal. Each
 lists only the tools its portal can serve, with the same definitions as in

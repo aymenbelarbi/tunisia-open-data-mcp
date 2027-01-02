@@ -16,6 +16,8 @@ thiserror.workspace = true
 # For the one number grammar and the one folding of names. No protocol type is named here:
 # `the_domain_modules_never_name_rmcp` holds that.
 tn-mcp-common.workspace = true
+# The tables under `data/` that this project writes itself.
+toml.workspace = true
 
 # The programs under `examples/` read a publisher's file and write a table under `data/`. Their
 # parsers are development dependencies, so no shipped program links them.

@@ -406,6 +406,22 @@ caveat says so, and the tool does not exchange them itself (#713).
   edition is recorded ([`geo-data.md`](../06-runbooks/geo-data.md)).
 - Municipalities are not in the list. The ministry publishes their names without the delegations they cover.
 
+### Places and zones: what the layers do not say
+
+`find_geographic_features` answers from 20 layers, and each answer repeats the coverage and the limits of those it used. How
+many records of each have a usable position is in [the quality report](../07-reference/GEO-LAYER-QUALITY-2027-01-02.md).
+
+| Limit | What to do |
+|---|---|
+| Seven layers hold one city, Sousse. An empty answer about streets in Sfax says nothing of Sfax | read `layers[].coverage` before saying that a place does not exist |
+| There is no national list of hospitals, clinics or pharmacies with positions under open terms | none of the tools can find the nearest one |
+| Military and police sites on the maps of Sousse are left out on purpose, and counted in `left_out` | look at the city's own map |
+| Some positions are wrong: 93 schools of 6,096 lie more than 5 km outside the governorate that the ministry names for them | a place with `off_governorate_km` is not where the answer puts it, or not in that governorate. A wrong place inside the right governorate is not noticed |
+| No national file says when or how a position was measured, or how exact it is | do not use one where metres matter |
+| When a portal is silent, five national layers come from a copy of 2026-12-25 inside the program | the answer names the copy and its day |
+| The zones of Sousse are those of the plan of 2008. Whether it is in force is not known | ask the municipality before building |
+| A planning zone, a permit or a block is no proof of a right, and no layer shows a parcel or an owner | ask the authority |
+
 ### A single-portal binary still lists every portal in the `portal` argument
 
 `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` serve one
@@ -743,6 +759,8 @@ recorded *transport failure contacting catalogue-data.transport.tn after 5 attem
 | 2026-12-11 ([record](../07-reference/RECON-2026-08.md)) | development network | reset after the TLS ClientHello, whatever server name is sent | no connection | 200 |
 | 2026-12-21 ([record](../07-reference/REVERIFY-2026-12-21.md)) | development network | reset after about 18 seconds, five times | no connection | 200 |
 | 2027-01-01 ([record](../07-reference/REVERIFY-2027-01-01.md)) | a probe in Tunis, four rounds | no answer | | 200 |
+| 2027-01-02, 03:10 UTC | development network | no answer in 13 seconds | 503 after 16 seconds | not asked |
+| 2027-01-02, 03:11 UTC | a probe in Tunis | no connection | no connection | 403 |
 
 So this is an outage, as far as one network in Tunisia can tell, and not a filter on foreign addresses. The portal's contact is
 `opendata-to@transport.tn`; writing to it is item OA-22 of
@@ -756,6 +774,11 @@ So this is an outage, as far as one network in Tunisia can tell, and not a filte
 
 **What is unverified.** The five pinned transport resources, the 10,902 stops and 1,251 taxi lines
 [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset count were all last confirmed on or before 2026-10-05.
+
+**No second source of stops.** The railway company serves a schedule archive with the coordinates of 223 stations. It states no
+terms and its calendar ended on 2021-06-30, so it is not read; a request for written terms is part of
+[the letters](../01-program/OWNER-ACTIONS.md#oa-57-ask-five-bodies-for-boundaries-lists-and-written-terms) to publishers. `find_transport_stops` stays as it is (#740): its table is pinned, its
+refusal says that no other portal serves these files, and it works again on the day the portal does.
 
 **How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the open issue labelled `portal-unreachable`, and from
 the third labels it P1. [`incident-response.md`](../06-runbooks/incident-response.md) says how to keep or continue a count by hand.

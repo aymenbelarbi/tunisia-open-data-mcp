@@ -23,9 +23,10 @@ Seventeen sources are read. They speak five ways, and several answer only some o
 | Ministry portal without an API | HTML pages, and the workbooks they link | 2 |
 | Publisher of files | workbooks, PDF reports, tables and posts on its own site | 7 |
 | International statistics | the JSON interfaces of Eurostat and UN Comtrade | 2 |
+| Map service | points, lines and areas as GeoJSON, from seven bodies | 7 |
 
-One program asks none of them. `tn-geo-mcp` carries the units of the 2024 census and the outlines of the
-delegations inside it, and answers from those ([below](#the-program-for-geography)).
+One program also answers without asking. `tn-geo-mcp` carries the units of the 2024 census and the outlines of
+the delegations inside it ([below](#the-program-for-geography)).
 
 The transport portal has not answered since 2026-10-12, two portals serve no HTTPS, one sends
 a broken certificate chain, and eight sites answered only inside Tunisia on 2027-01-01
@@ -107,7 +108,7 @@ They differ in what each one holds in memory:
 | The interior server in `tn-html-crawl` | `tn-interieur-mcp` | An index of the datasets, and pages. The portal has no API, so the index does the work |
 | The environment server in `tn-html-crawl` | `tn-environnement-mcp` | The list of workbooks, and the parsed ones |
 | The server in `tn-publications` | `tn-publications-mcp` | The addresses of files, the lists of documents, parsed tables and the text of documents |
-| `tn-geo-server` | `tn-geo-mcp` | The list of administrative units and the outlines of the delegations, compiled into the program. Nothing is fetched, so nothing is cached |
+| `tn-geo-server` | `tn-geo-mcp` | The list of administrative units and the outlines of the delegations, compiled into the program. The layers of places it has read, for a day, or an hour where they are events |
 
 They share one cache policy: one owner, complete values only, and an age that is always shown
 ([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md)).
@@ -137,9 +138,10 @@ Its crate has one adapter per publisher
 
 ### The program for geography
 
-`tn-geo-mcp` turns the name of a place into its official code, and a point into the unit that holds it
-([ADR-0033](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md)). It answers
-from two tables that a script records from the publishers' files
+`tn-geo-mcp` turns the name of a place into its official code, a point into the unit that holds it, and a
+point, a unit or a name into the schools, permits or earthquakes that are there
+([ADR-0033](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md)). The
+units are answered from two tables that a script records from the publishers' files
 ([runbook](../06-runbooks/geo-data.md)). Each keeps the publisher, the address, the edition and the
 checksum of its file, and every answer names them.
 
@@ -151,6 +153,16 @@ checksum of its file, and every answer names them.
 The tables are in the program because no publisher answers such a question one unit at a time, and the
 files together are small enough to compile in
 ([ADR-0032](../05-architecture/decisions/ADR-0032-recorded-geographic-data.md)).
+
+Places are read from their publishers when somebody asks. Two tables say what is read:
+
+| Table | What it holds |
+|---|---|
+| `crates/tn-geo/data/sources.toml` | each source: publisher, terms, edition, the line to cite, and whether a Tunisian public body answers for it |
+| `crates/tn-geo-server/resources/features.toml` | each layer: its address, its columns, what it covers, and what is left out |
+
+A new layer is a row in each and no new code, as long as it is a file in a known format or a service that answers
+GeoJSON ([steps](../06-runbooks/resource-map.md#a-layer-of-places)).
 
 ## What the design leaves out
 

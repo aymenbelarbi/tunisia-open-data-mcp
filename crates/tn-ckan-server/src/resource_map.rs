@@ -393,8 +393,17 @@ mod tests {
     const TRANSPORT_SURVEY: &str =
         include_str!("../../../fixtures/ckan/transport_datastore_schemas.json");
 
+    /// The first row of every pinned resource, with its columns: also of the two that the four
+    /// words of the survey do not find.
+    const FIRST_ROWS: &str =
+        include_str!("../../../fixtures/ckan/openculture/first_rows_2026-12-25.json");
+
     fn live_columns(resource_id: &str) -> Option<Vec<String>> {
-        columns_from(SURVEY, resource_id)
+        columns_from(SURVEY, resource_id).or_else(|| {
+            let parsed: serde_json::Value = serde_json::from_str(FIRST_ROWS).expect("parses");
+            let columns = parsed.get("tables")?.get(resource_id)?.get("columns")?;
+            serde_json::from_value(columns.clone()).ok()
+        })
     }
 
     fn transport_columns(resource_id: &str) -> Option<Vec<String>> {
@@ -428,21 +437,21 @@ mod tests {
     fn the_committed_map_loads() {
         let map = ResourceMap::openculture().expect("the committed map must parse");
         assert_eq!(map.portal, "openculture");
-        assert_eq!(map.surveyed, "2026-08-03");
-        assert_eq!(map.resources.len(), 9, "the map should stay small");
+        assert_eq!(map.surveyed, "2027-01-02");
+        assert_eq!(map.resources.len(), 11, "the map should stay small");
     }
 
     #[test]
     fn it_defines_exactly_the_two_collections_the_tools_use() {
         let map = ResourceMap::openculture().unwrap();
         assert_eq!(map.collections(), ["events", "sites"]);
-        assert_eq!(map.collection("sites").len(), 5);
+        assert_eq!(map.collection("sites").len(), 7);
         assert_eq!(map.collection("events").len(), 4);
     }
 
     #[test]
     fn every_pinned_resource_can_be_placed_on_a_map() {
-        // The point of these nine. A cultural venue with no coordinates is not
+        // The point of these eleven. A cultural venue with no coordinates is not
         // something either tool can answer with.
         for resource in &ResourceMap::openculture().unwrap().resources {
             assert!(

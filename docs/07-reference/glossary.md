@@ -83,9 +83,22 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `on_border` | `relation` | The point is exactly on the border of this unit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `beside` | `relation` | The point is outside this unit and within 1 km of its border. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `nearest` | `relation` | The point is in no unit and beside none. This is the closest one, and it does not hold the point. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
-| `official` | `authority` | A Tunisian public body publishes the record as its own. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
-| `derived` | `authority` | Somebody else made the record from other data, such as outlines drawn by an international body. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
-| `community` | `authority` | Volunteers made the record. No layer has this class yet. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `national` | `authority` | A Tunisian public body answers for the content, wherever it is hosted. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `external` | `authority` | Somebody else does, such as an international body, a university or a foreign agency. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `administrative_record` | `evidence` | What a body registers or decides, such as a list of schools or a permit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `direct_measurement` | `evidence` | What an instrument measured at the place, such as an earthquake. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `satellite_observation` | `evidence` | Seen from a satellite, such as a burnt area. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `interpolated` | `evidence` | Worked out between measurements. No layer has this yet. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `model` | `evidence` | The result of a model, such as the faults of a seismic hazard model. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `derived_product` | `evidence` | Made from other data, such as the outlines of delegations. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `features` | `kind` | A layer of places and zones, each with a position. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `published` | `point_kind` | The position is the one the publisher gives. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `representative` | `point_kind` | The position stands for a line, an area or several places. The publisher does not give it, or gives the same one to several records. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `point` | `drawn_as` | The publisher draws the record as a point. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `line` | `drawn_as` | The publisher draws it as a line, such as a street. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `area` | `drawn_as` | The publisher draws it as an area, such as a permit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `publisher` | `read_from` | The layer was read from its publisher, now or within the time it is kept. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
+| `copy` | `read_from` | The publisher did not answer, and the layer is from the dated copy inside the program. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2027-01-02 |
 | `missing` | `value_state` | No field, no row, or a JSON null. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
 | `empty` | `value_state` | Present and blank. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
 | `not_applicable` | `value_state` | The source documents the marker as not applicable. Not emitted yet. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |

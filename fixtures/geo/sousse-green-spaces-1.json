@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","crs":{"type":"name","properties":{"name":"EPSG:4326"}},"features":[
+{"type":"Feature","geometry":null,"properties":{"Nom":null,"Type_Espace":null,"Surface":null,"Etat":"Mauvais"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[10.618993235446,35.8463490431924],[10.6191112526426,35.8463425206738],[10.6190737017164,35.8462403344799],[10.618993235446,35.8463490431924]]]},"properties":{"Nom":"marhabe","Type_Espace":"Giratoire","Surface":null,"Etat":"Bon"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[10.653766296387,35.804322543965],[10.6538306694034,35.8042007257101],[10.6512986640933,35.8064456321194],[10.653766296387,35.804322543965]]]},"properties":{"Nom":null,"Type_Espace":null,"Surface":null,"Etat":null}}]}

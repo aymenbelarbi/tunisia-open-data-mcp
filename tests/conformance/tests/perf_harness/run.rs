@@ -102,6 +102,13 @@ pub(crate) fn publications_server(address: &str) -> tn_publications::Publication
     tn_publications::PublicationsMcpServer::over(clients)
 }
 
+pub(crate) fn geography_server(address: &str) -> tn_geo_server::GeoMcpServer {
+    tn_geo_server::GeoMcpServer::over(
+        url::Url::parse(&format!("http://{address}/")).expect("url"),
+        std::sync::Arc::new(tn_cache::SystemClock),
+    )
+}
+
 /// Run `$body` with `$make` bound to a fresh server of `$family` over the portal at
 /// `$address`. A macro because each family's server is its own type.
 macro_rules! with_server {
@@ -133,7 +140,8 @@ macro_rules! with_server {
                 $body
             }
             $crate::cases::Family::Geography => {
-                let $make = tn_geo_server::GeoMcpServer::new();
+                let a = $address.to_owned();
+                let $make = $crate::run::geography_server(&a);
                 $body
             }
         }

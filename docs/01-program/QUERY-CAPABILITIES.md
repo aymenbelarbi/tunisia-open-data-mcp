@@ -73,6 +73,7 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `read_publication_text` | `publication`, `issue` | | `find` | | | | `from_page`, `pages` | server: the document is found in the publisher's list, downloaded and its text extracted; the pages that have the words are kept, then windowed | `pages` ≤ 10 (default 3) |
 | `find_administrative_areas` | | `level`, `within` | `query` | | | | `limit`, `offset` | server: a recorded list, no request. `query` is a code, a whole name or the words of one, accents and case ignored | `limit` ≤ 200 (default 50) |
 | `find_containing_areas` | `latitude`, `longitude` | `level` | | | | | | server: recorded outlines, no request | none |
+| `find_geographic_features` | `category` | `within`, `within_km` | `query`, `near_latitude`, `near_longitude` | | | `from_date`, for events | `limit`, `offset` | server: the whole layer is read from its publisher, or from the copy that is kept, and filtered here. `query` is matched in names and details, accents and case ignored | `limit` ≤ 200 (default 50); `within_km` ≤ 1,000 (default 25) |
 | `list_geographic_layers` | | `kind` | | | | | | server: its own fixed list, no request | none |
 | `search` | | | `query` | | | | | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | | | | | | | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |

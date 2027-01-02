@@ -10,7 +10,7 @@
 //! | Figure | Where it is quoted | Its source |
 //! |---|---|---|
 //! | 4.1% of the national catalog, ~62% of agridata | CKAN instructions (checked in `tn-ckan-server`'s `server_info_pins_the_protocol_and_explains_the_corpus`), `query_tabular_dataset`, and every living document that quotes the share (`the_living_documents_quote_the_datastore_share_the_constant_holds`) | `NATIONAL_DATASTORE_COVERAGE`, which `PortalProfile::datastore_coverage` reads |
-//! | 1,452 rows | `find_cultural_sites` | the pinned `sites` resources of the openculture map |
+//! | 2,028 rows | `find_cultural_sites` | the pinned `sites` resources of the openculture map |
 //! | 10,902 stops | `find_transport_stops` | the transport map |
 //! | 23 of 35 PDFs | `read_pdf_resource` | `PDF_TEXT_LAYER_SAMPLE` |
 //! | 309 schemas across 360 resources | the agricultural caveat | `SCHEMA_SURVEY` (built from it) |
@@ -30,19 +30,6 @@ use tn_ckan_server::{
     ResourceMap,
 };
 use tn_conformance::{collapse_whitespace, root, surfaces};
-
-/// `1452` as `1,452`.
-fn grouped(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
-}
 
 async fn description(server: &str, tool: &str) -> String {
     surfaces()
@@ -88,14 +75,17 @@ async fn the_culture_row_count_is_the_sum_of_the_pinned_site_resources() {
     let rows: u64 = sites.iter().map(|r| r.rows_when_surveyed).sum();
     let text = squeeze(&description("tn-opendata-mcp", "find_cultural_sites").await);
     assert!(
-        sites.len() == 5 && text.contains("five pinned resources"),
+        sites.len() == 7 && text.contains("seven pinned resources"),
         "the description names a different number of pinned resources than the map has ({}): {text}",
         sites.len()
     );
     assert!(
-        text.contains(&format!("{} rows surveyed on", grouped(rows))),
+        text.contains(&format!(
+            "{} rows surveyed on",
+            tn_conformance::grouped(rows)
+        )),
         "the description does not quote {} rows surveyed: {text}",
-        grouped(rows)
+        tn_conformance::grouped(rows)
     );
     // The figure counts rows read, not places returned (CR:U03-F14).
     assert!(
@@ -110,9 +100,9 @@ async fn the_stop_count_is_the_sum_of_the_pinned_transport_resources() {
     let rows: u64 = map.resources.iter().map(|r| r.rows_when_surveyed).sum();
     let text = squeeze(&description("tn-opendata-mcp", "find_transport_stops").await);
     assert!(
-        text.contains(&format!("{} stops on", grouped(rows))),
+        text.contains(&format!("{} stops on", tn_conformance::grouped(rows))),
         "the description does not quote {} stops: {text}",
-        grouped(rows)
+        tn_conformance::grouped(rows)
     );
 }
 
@@ -191,17 +181,17 @@ fn the_tool_reference_rows_quote_the_figures_their_sources_hold() {
     for (tool, needle) in [
         (
             "find_cultural_sites",
-            format!("{} rows surveyed on", grouped(sites)),
+            format!("{} rows surveyed on", tn_conformance::grouped(sites)),
         ),
         (
             "find_transport_stops",
-            format!("{} stops on", grouped(stops)),
+            format!("{} stops on", tn_conformance::grouped(stops)),
         ),
         (
             "find_taxi_lines",
             format!(
                 "{} lines on {}: {with_file} governorates have a file and {with_lines} of those files hold lines",
-                grouped(total),
+                tn_conformance::grouped(total),
                 survey["surveyed"].as_str().expect("surveyed")
             ),
         ),

@@ -422,10 +422,9 @@ impl CkanMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Find Tunisian museums, classified monuments, archaeological sites and \
-            regional libraries by name or near a point, with coordinates; prefer it to `search_tunisian_open_data` when you want places, not datasets. Reads five pinned \
-            resources on the culture portal — 1,452 rows surveyed on 2026-08-03 — rather than returning \
-            datasets to search yourself. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row."
+        description = "Find Tunisian museums, classified monuments, archaeological sites, cultural \
+            centres and libraries by name or near a point, with coordinates; prefer it to `search_tunisian_open_data` when you want places, not datasets. Centres and public libraries are named in Arabic only. Reads seven pinned \
+            resources on the culture portal: 2,028 rows surveyed on 2027-01-02. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, and a caveat counts them with the reason. Use find_cultural_events for festivals, which are dated rather than permanent. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row."
     )]
     pub async fn find_cultural_sites(
         &self,

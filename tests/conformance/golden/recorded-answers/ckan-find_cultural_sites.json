@@ -21,7 +21,7 @@
     "data": {
       "collection": "sites",
       "map_validated_at": "STAMP",
-      "matched": 5,
+      "matched": 7,
       "places": [
         {
           "distance_km": 2.47,
@@ -36,6 +36,22 @@
           "longitude": 10.171205,
           "name": "Mosquee Ezzitouna",
           "source_dataset": "liste-et-localisation-de-musees-nationaux"
+        },
+        {
+          "distance_km": 115.38,
+          "latitude": 36.80258,
+          "longitude": 10.16858,
+          "name": "دار الجمعيات الثقافية العاشورية",
+          "source_dataset": "geolocalisation-des-institutions-culturelles",
+          "venue": "62 نهج عاشور،1059 باب سويقة"
+        },
+        {
+          "distance_km": 115.68,
+          "latitude": 36.805482,
+          "longitude": 10.168785,
+          "name": "المكتبة العمومية باب السويقة",
+          "source_dataset": "geolocalisation-des-institutions-culturelles",
+          "venue": "بطحاء باب سويقة 1006 باب سويقة"
         },
         {
           "distance_km": 116.13,
@@ -66,7 +82,8 @@
         "liste-des-sites-archeologiques",
         "liste-et-localisation-de-musees-nationaux",
         "liste-des-bibliotheques-regionales-et-leurs-coordonnees-2020",
-        "geolocalisation-musees-sites-sousse-fr"
+        "geolocalisation-musees-sites-sousse-fr",
+        "geolocalisation-des-institutions-culturelles"
       ]
     },
     "field_classes": [

@@ -17,6 +17,7 @@ tn-environnement-mcp search true
 tn-geo-mcp fetch false
 tn-geo-mcp find_administrative_areas false
 tn-geo-mcp find_containing_areas false
+tn-geo-mcp find_geographic_features true
 tn-geo-mcp list_geographic_layers false
 tn-geo-mcp search false
 tn-ins-mcp describe_ins_cube true

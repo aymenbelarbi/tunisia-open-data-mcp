@@ -18,7 +18,7 @@ The rule: no spec may state a base URL that is not listed as verified here.
 - [Transport security per host](#transport-security-per-host)
 - [Maintainer note](#maintainer-note)
 
-![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth answers from tables it carries. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, and finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 ## Verified CKAN bases
 
@@ -147,6 +147,13 @@ downloads to a portal spend from the same one. Each of the six portals below was
 | `dataportal.ins.tn` | 2 | measured on a no-work GET; its real calls take minutes |
 | `catalog.agridata.tn` | 5 | measured 2026-08-15, one run to concurrency 24 without bending; left at 5 |
 | `catalogue-data.transport.tn` | 5 | measured 2026-08-15, the same; the portal has not answered since 2026-10-12 |
+| `services-eu1.arcgis.com` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
+| `services5.arcgis.com` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
+| `earthquake.usgs.gov` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
+| `geo.vliz.be` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
+| `ggis.un-igrac.org` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
+| `services.seismofaults.eu` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
+| `maps.effis.emergency.copernicus.eu` | 1 | **unmeasured**: a [map service](#places-and-zones-map-services-and-files), read at most once an hour for each layer |
 | any other host, `opendata.interieur.gov.tn` included | 5 | **unmeasured**: the default, and never faster |
 
 The request counts above therefore convert to wall-clock time differently per portal.
@@ -303,6 +310,37 @@ store. A request to the institute may take 120 seconds, because a year of trade 
 [MCP-17](../02-server-specs/MCP-17-watchwater-tn-17.md#2-base-urls-and-pages) and
 [MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md#2-base-urls-and-endpoints).
 
+### Places and zones: map services and files
+
+Read by `tn-geo-mcp`, for `find_geographic_features` only. The services were asked with these addresses on 2027-01-02, and all
+answered 200. Terms and robots files are in [GEO-RECON](../07-reference/GEO-RECON-2027-01.md). The full address of each layer,
+with its fields, is in [`features.toml`](../../crates/tn-geo-server/resources/features.toml).
+
+```
+https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/<service>/FeatureServer/<n>/query?where=1=1&outSR=4326&f=geojson
+https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/<service>/FeatureServer/<n>/query?…       the same
+https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minlatitude=29&…&starttime=1900-01-01
+https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=…&outputFormat=application/json
+https://ggis.un-igrac.org/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=geonode:tba_map_2025&…
+https://services.seismofaults.eu/EFSM20/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=EFSM20:efsm20_cf_top&…
+https://maps.effis.emergency.copernicus.eu/effis?service=WFS&version=1.1.0&request=GetFeature&typename=ms:modis.ba.poly&…
+```
+
+The first is the municipality of Sousse and the second ETAP, the state oil and gas company. Both hosts are shared by many
+organisations, so the program opens the path of these two and no other.
+
+Five files of three portals are downloaded by their own address, without the Action API:
+
+| Layer | Portal | Resource |
+|---|---|---|
+| Schools | `catalog.data.gov.tn` | `ff93e73a-1b67-4f63-bc9a-0ad4f4043789`, XLS |
+| Hill lakes | `catalog.agridata.tn` | `522edfc6-c65d-4159-a879-9ca0f4ea2288`, XLS |
+| Rainfall stations | `catalog.agridata.tn` | `f448a7e2-c321-4cf7-9fc1-1cb89556190d`, XLS |
+| Cultural centres | `www.openculture.gov.tn` | `be7967a0-b6c6-41d6-9c92-fe525b862751`, CSV |
+| Public libraries | `www.openculture.gov.tn` | `ebe893b4-9359-4636-b7c7-26f33cbea37d`, CSV |
+
+A dated copy of each is inside the program and answers when the portal does not. A request may take 60 seconds.
+
 ### Register: `registre.data.gov.tn`
 
 Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.
@@ -322,6 +360,7 @@ Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.
 | catalogue-data.transport.tn | HTTPS, valid when last reached (2026-10-05); **443 resets after the ClientHello and 80 times out since 2026-10-12** (`KNOWN-LIMITATIONS.md`) |
 | www.openculture.gov.tn | **HTTP only**: 443 resets |
 | dataportal.ins.tn | **HTTP only**: 443 resets (refusing every API request on 2026-12-21, see [INS statistics](#ins-statistics-dataportalinstn)) |
+| the seven map services | HTTPS, valid on 2027-01-02. The first to expire is `earthquake.usgs.gov`, on 2027-02-27 |
 | agridata.tn (apex) | Certificate covers `www.` only |
 
 ## Maintainer note

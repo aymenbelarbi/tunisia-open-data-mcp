@@ -22,6 +22,7 @@ find_containing_areas domain
 find_crop_production_data domain
 find_cultural_events domain
 find_cultural_sites domain
+find_geographic_features domain
 find_taxi_lines domain
 find_transport_stops domain
 find_water_resource_data domain

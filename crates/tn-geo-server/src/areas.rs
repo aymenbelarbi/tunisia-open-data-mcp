@@ -317,7 +317,7 @@ pub(crate) fn find(args: &FindAreasArgs) -> Result<ResultEnvelope<AreasFound>, T
 
 /// The governorate or delegation that `within` means. A governorate comes before a delegation of
 /// its name: `Tozeur` is both, and the larger one holds the smaller.
-fn parent(name: &str) -> Result<&'static Division, ToolFailure> {
+pub(crate) fn parent(name: &str) -> Result<&'static Division, ToolFailure> {
     let found = [Level::Governorate, Level::Delegation]
         .into_iter()
         .find_map(|level| divisions::resolve(name, None, Some(level)))

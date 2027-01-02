@@ -1,23 +1,63 @@
 //! Where the records of an answer come from.
 //!
 //! An answer can hold records of several publishers, each with terms of its own. So every record
-//! has a `source_id`, and the answer has one list of the sources those ids name (ADR-0035). What
-//! is said of a recorded table is read from the head of its file, not written here.
+//! has a `source_id`, and the answer has one list of the sources those ids name (ADR-0035). Who
+//! a publisher is comes from [`tn_geo::catalog`]; what was read, and when, from the head of a
+//! recorded file or from the read itself.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use tn_geo::catalog::{self, Source};
 use tn_geo::recorded::Recorded;
 
-/// What kind of publisher a source has.
+/// Who answers for the content of a source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Authority {
-    /// A Tunisian public body publishes the record as its own.
-    Official,
-    /// Anyone can write to the source.
-    Community,
-    /// Made from other data by an international body, a university or a company.
-    Derived,
+    /// A Tunisian public body, wherever the data is hosted.
+    National,
+    /// Anybody else: an international body, another state, a university, a company.
+    External,
+}
+
+impl From<catalog::Authority> for Authority {
+    fn from(authority: catalog::Authority) -> Self {
+        match authority {
+            catalog::Authority::National => Self::National,
+            catalog::Authority::External => Self::External,
+        }
+    }
+}
+
+/// How the content of a source was obtained.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Evidence {
+    /// A body's own register, list or map.
+    AdministrativeRecord,
+    /// Measured by an instrument.
+    DirectMeasurement,
+    /// Seen from a satellite.
+    SatelliteObservation,
+    /// Worked out between measurements.
+    Interpolated,
+    /// Computed by a model.
+    Model,
+    /// Made from other data.
+    DerivedProduct,
+}
+
+impl From<catalog::Evidence> for Evidence {
+    fn from(evidence: catalog::Evidence) -> Self {
+        match evidence {
+            catalog::Evidence::AdministrativeRecord => Self::AdministrativeRecord,
+            catalog::Evidence::DirectMeasurement => Self::DirectMeasurement,
+            catalog::Evidence::SatelliteObservation => Self::SatelliteObservation,
+            catalog::Evidence::Interpolated => Self::Interpolated,
+            catalog::Evidence::Model => Self::Model,
+            catalog::Evidence::DerivedProduct => Self::DerivedProduct,
+        }
+    }
 }
 
 /// One source of an answer.
@@ -29,14 +69,15 @@ pub struct SourceRecord {
     pub title: String,
     /// Who publishes it.
     pub publisher: String,
-    /// Whether a Tunisian public body publishes it, anyone can edit it, or it is made from
-    /// other data. It says nothing of quality.
+    /// Whether a Tunisian public body answers for it. It says nothing of quality.
     pub authority: Authority,
+    /// How its content was obtained.
+    pub evidence: Evidence,
     /// The address it was read from.
     pub url: String,
     /// Its edition, or the date of the data.
     pub edition: String,
-    /// When it was read: a time for a source read for this answer, a day for a recorded table.
+    /// When it was read: a time for a source asked on the day, a day for a recorded table.
     pub retrieved_at: String,
     /// What the publisher says of reuse, or `none stated`.
     pub terms: String,
@@ -44,7 +85,56 @@ pub struct SourceRecord {
     pub attribution: String,
 }
 
-/// A table or a file of outlines that this program carries.
+impl SourceRecord {
+    /// A source whose publisher answered at `unix`, in seconds since 1970.
+    pub(crate) fn read_at(source: &Source, url: &str, unix: u64) -> Self {
+        Self {
+            id: source.id.clone(),
+            title: source.title.clone(),
+            publisher: source.publisher.clone(),
+            authority: source.authority.into(),
+            evidence: source.evidence.into(),
+            url: url.to_owned(),
+            edition: source.edition.clone(),
+            retrieved_at: tn_mcp_common::rfc3339_utc(unix),
+            terms: source.terms.clone(),
+            attribution: source.cite.clone(),
+        }
+    }
+
+    /// A source as it was when this program's table of layers was last checked, on `day`.
+    pub(crate) fn looked_at(source: &Source, url: &str, day: &str) -> Self {
+        Self {
+            retrieved_at: day.to_owned(),
+            ..Self::read_at(source, url, 0)
+        }
+    }
+
+    /// A source that this program has a table of.
+    pub(crate) fn copied(source: &Source, head: &Recorded) -> Self {
+        Self {
+            title: head.title.clone().into_owned(),
+            publisher: head.publisher.clone().into_owned(),
+            url: without_query(&head.address).to_owned(),
+            edition: head.edition.clone().into_owned(),
+            retrieved_at: head.retrieved.clone().into_owned(),
+            terms: head.terms.clone().into_owned(),
+            ..Self::read_at(source, "", 0)
+        }
+    }
+}
+
+/// An address without the query of a service.
+fn without_query(address: &str) -> &str {
+    address.split('?').next().unwrap_or(address)
+}
+
+/// The start of a day written `YYYY-MM-DD`, in seconds since 1970.
+pub(crate) fn day_unix(day: &str) -> u64 {
+    tn_http::iso_date_to_days(day).map_or(0, |days| days * 86_400)
+}
+
+/// A table or a file of outlines that this program carries and answers from first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RecordedSource {
     /// The units of the 2024 census, by the statistics institute.
@@ -66,13 +156,6 @@ impl RecordedSource {
         }
     }
 
-    const fn authority(self) -> Authority {
-        match self {
-            Self::Census => Authority::Official,
-            Self::Outlines => Authority::Derived,
-        }
-    }
-
     /// The head of its file. Always there in a build that passed its tests.
     #[must_use]
     pub fn head(self) -> Option<&'static Recorded> {
@@ -85,37 +168,22 @@ impl RecordedSource {
     /// The source as an answer lists it.
     #[must_use]
     pub fn record(self) -> Option<SourceRecord> {
-        let head = self.head()?;
-        let attribution = match self {
-            Self::Census => format!("{}, {}", head.publisher, head.edition),
-            Self::Outlines => format!("{}, {}, CC BY 4.0, adapted", head.publisher, head.title),
-        };
-        Some(SourceRecord {
-            id: self.id().to_owned(),
-            title: head.title.clone().into_owned(),
-            publisher: head.publisher.clone().into_owned(),
-            authority: self.authority(),
-            url: self.url().to_owned(),
-            edition: head.edition.clone().into_owned(),
-            retrieved_at: head.retrieved.clone().into_owned(),
-            terms: head.terms.clone().into_owned(),
-            attribution,
-        })
+        Some(SourceRecord::copied(
+            catalog::source(self.id())?,
+            self.head()?,
+        ))
     }
 
     /// The address the file was read from, without the query of a service.
     #[must_use]
     pub fn url(self) -> &'static str {
-        let address = self.head().map_or("", |head| head.address.as_ref());
-        address.split('?').next().unwrap_or(address)
+        without_query(self.head().map_or("", |head| head.address.as_ref()))
     }
 
     /// The start of the day the file was read, in seconds since 1970.
     #[must_use]
     pub fn retrieved_unix(self) -> u64 {
-        self.head()
-            .and_then(|head| tn_http::iso_date_to_days(&head.retrieved))
-            .map_or(0, |days| days * 86_400)
+        self.head().map_or(0, |head| day_unix(&head.retrieved))
     }
 }
 
@@ -137,10 +205,31 @@ mod tests {
                 "{}",
                 record.attribution
             );
+        }
+    }
+
+    /// The table of sources and the head of a recorded file describe the same file.
+    #[test]
+    fn a_recorded_source_is_described_once() {
+        for recorded in RecordedSource::ALL {
+            let source = catalog::source(recorded.id()).expect("an entry");
+            let head = recorded.head().expect("a head");
+            assert_eq!(source.title, head.title);
+            assert_eq!(source.publisher, head.publisher);
+            assert_eq!(source.edition, head.edition);
+        }
+    }
+
+    /// An answer names the entry as `terms_ref`, and a reader looks it up there.
+    #[test]
+    fn every_source_has_its_entry_in_the_register_of_terms() {
+        for source in catalog::sources() {
             assert!(
-                tn_mcp_common::terms::register().entry(&record.id).is_some(),
+                tn_mcp_common::terms::register()
+                    .entry(&source.terms_ref)
+                    .is_some(),
                 "{} is not in the register of terms",
-                record.id
+                source.terms_ref
             );
         }
     }
@@ -150,6 +239,7 @@ mod tests {
         let record = RecordedSource::Outlines.record().expect("a record");
         assert!(record.terms.contains("Creative Commons Attribution 4.0"));
         assert!(record.attribution.contains("CC BY 4.0"));
-        assert_eq!(record.authority, Authority::Derived);
+        assert_eq!(record.authority, Authority::External);
+        assert_eq!(record.evidence, Evidence::DerivedProduct);
     }
 }

@@ -118,7 +118,9 @@ fn each_publisher_s_entry_is_complete_and_attributes_one_source() {
         let publishers = [
             "Institut National de la Statistique",
             "World Bank,",
-            "Technologies en Éducation",
+            "Technologies en Education",
+            "Ministère de l'Agriculture",
+            "Ministère des Affaires Culturelles",
         ];
         let named = publishers
             .iter()

@@ -172,11 +172,15 @@ fn the_domain_crates_do_not_depend_on_rmcp() {
 }
 
 /// The geographic tables are written by programs under `crates/tn-geo/examples/` (ADR-0032).
-/// The parsers those need stay out of every shipped program: none is a plain dependency of the
-/// geographic crates, and no parser of a map format is in the workspace at all.
+/// The parsers those need stay out of `tn-geo`. `tn-geo-server` reads publishers' answers
+/// (ADR-0033), through the family's one table parser and as GeoJSON, which is JSON: it brings no
+/// parser of its own, and no parser of a map format is in the workspace at all.
 #[test]
-fn the_geographic_crates_ship_no_parser_of_a_publisher_s_file() {
-    for name in ["tn-geo", "tn-geo-server"] {
+fn the_geographic_crates_bring_no_parser_of_their_own() {
+    for (name, allowed) in [
+        ("tn-geo", &[][..]),
+        ("tn-geo-server", &["serde_json", "tn-tabular"][..]),
+    ] {
         let manifest = root().join("crates").join(name).join("Cargo.toml");
         let text = std::fs::read_to_string(&manifest).expect("a manifest");
         let shipped: Vec<&str> = text
@@ -195,7 +199,11 @@ fn the_geographic_crates_ship_no_parser_of_a_publisher_s_file() {
             "tn-tabular",
             "zip",
         ] {
-            assert!(!shipped.contains(&parser), "{name} ships {parser}");
+            assert_eq!(
+                shipped.contains(&parser),
+                allowed.contains(&parser),
+                "{name} and {parser}"
+            );
         }
     }
     let lock = std::fs::read_to_string(root().join("Cargo.lock")).expect("a lock file");

@@ -4,13 +4,13 @@
 # are both visible here, the file is deliberately small, and a resource that
 # disappears fails loudly rather than returning nothing.
 #
-# WHY ONLY NINE OF EIGHTY-SEVEN
+# WHY ONLY ELEVEN OF EIGHTY-SEVEN
 #
 # The portal has 87 queryable resources behind the culture search terms, and
 # they return 87 different schemas. Mapping all of them would be neither small
 # nor reviewable, and most are subsidy and statistics tables that name no
-# entity and carry no coordinates. These nine are the ones that answer
-# "where is it and what is it called" — 1,519 rows between them.
+# entity and carry no coordinates. These eleven are the ones that answer
+# "where is it and what is it called": 2,095 rows between them.
 #
 # WHY THE COLUMN NAMES LOOK WRONG
 #
@@ -23,23 +23,27 @@
 #   Lattitude / lattitude two of the four spellings of latitude in use
 #   المهرجان              a resource keyed entirely in Arabic
 #
-# Every value below was read from a live `datastore_search` on 2026-08-03, not
-# from a dataset title. See fixtures/ckan/openculture_datastore_schemas.json for
-# the full survey and docs/07-reference/RECON-2026-08.md § MCP-05.
+# Every column below was read from a live `datastore_search`, not from a dataset
+# title: nine resources on 2026-08-03 and the two of cultural institutions on
+# 2027-01-02, when the rows of all eleven were counted again and had not changed.
+# The first survey is fixtures/ckan/openculture_datastore_schemas.json, described in
+# docs/07-reference/RECON-2026-08.md § MCP-05; the columns and the first row of all
+# eleven are in fixtures/ckan/openculture/first_rows_2026-12-25.json.
 #
 # TO REVALIDATE
 #
 #   cargo test -p tn-ckan-server --features live-tests --test resource_map_live -- --ignored
 
 portal = "openculture"
-surveyed = "2026-08-03"
+surveyed = "2027-01-02"
 # When every resource below last answered with these columns, checked by
-# `resource_map_live`: all nine pinned resources answered with these columns on every weekly drift run from 2026-10-05, and on local runs on 2026-12-11 and 2026-12-21. Stamp it with `scripts/stamp-resource-map.sh`.
-validated = "2026-12-21"
+# `resource_map_live`, on a local run. The nine older ones had also answered on every weekly
+# drift run from 2026-10-05. Stamp it with `scripts/stamp-resource-map.sh`.
+validated = "2027-01-02"
 
 # --------------------------------------------------------------- sites
 #
-# Permanent things: monuments, archaeological sites, museums, libraries.
+# Permanent things: monuments, archaeological sites, museums, cultural centres, libraries.
 
 [[resource]]
 collection = "sites"
@@ -72,9 +76,10 @@ rows_when_surveyed = 302
 # `musse_name_f` is the portal's spelling. The Arabic sibling is
 # `musee_name_a`, correctly spelled, which is how the typo is identifiable.
 #
-# The French column is populated for only 63 of the 302 rows, so the Arabic one
-# is a fallback rather than a translation — without it, four fifths of the
-# national museums have no name and are dropped.
+# 63 of the 302 rows have a name, each in both languages, and 60 of those have a
+# position. The other 239 rows have neither name nor position and are left out, which
+# every answer counts. The Arabic column is a fallback for a name that is ever missing
+# in French.
 columns = { name = "musse_name_f", name_fallback = "musee_name_a", latitude = "lattitude", longitude = "longitude" }
 
 [[resource]]
@@ -92,6 +97,26 @@ resource_id = "5443bffd-c3f8-4f87-862a-f9af23004a22"
 title = "Géolocalisation des musées et des sites archéologiques de la région de Sousse en 2024"
 rows_when_surveyed = 7
 columns = { name = "musee_site_fr", latitude = "lattitude", longitude = "longitude" }
+
+# Cultural centres and public libraries of the whole country, one file each, of 2019: two
+# resources of one dataset, so `source_dataset` does not tell them apart and the name does.
+# Both files have columns for a French name and a French address, and both are empty in
+# every row: a search by name has to be in Arabic.
+[[resource]]
+collection = "sites"
+dataset = "geolocalisation-des-institutions-culturelles"
+resource_id = "be7967a0-b6c6-41d6-9c92-fe525b862751"
+title = "Géolocalisation des maisons de culture"
+rows_when_surveyed = 225
+columns = { name = "maison_culture_a", name_fallback = "maison_culture_f", latitude = "Latitude", longitude = "Longitude", venue = "adresse_a" }
+
+[[resource]]
+collection = "sites"
+dataset = "geolocalisation-des-institutions-culturelles"
+resource_id = "ebe893b4-9359-4636-b7c7-26f33cbea37d"
+title = "Géolocalisation des bibliothèques"
+rows_when_surveyed = 351
+columns = { name = "bibliotheque_a", name_fallback = "bibliotheque_f", latitude = "Latitude", longitude = "Longitude", venue = "adresse_a" }
 
 # -------------------------------------------------------------- events
 #

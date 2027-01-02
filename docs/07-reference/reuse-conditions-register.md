@@ -19,7 +19,7 @@ code. Every entry is `unreviewed`; the review is item OA-07 of
 
 | Field | Meaning |
 |---|---|
-| `id` | Stable id. A source uses its portal id: `data-gov-tn`, `agridata`, `transport`, `openculture`, `ins`, `interieur`, `environnement`, `finances`, `energiemines`, `onagri`, `hdx`, `bct`, `marchespublics`, `eurostat`, `comtrade`, `watchwater`, `worldbank-boundaries`. A host entry is `host:<name>`. Ids are not renamed, because results refer to them. |
+| `id` | Stable id. A source uses its portal id: `data-gov-tn`, `agridata`, `transport`, `openculture`, `ins`, `interieur`, `environnement`, `finances`, `energiemines`, `onagri`, `hdx`, `bct`, `marchespublics`, `eurostat`, `comtrade`, `watchwater`, `worldbank-boundaries`, `etap`, `commune-sousse`, `usgs-earthquakes`, `marine-regions`, `igrac`, `efsm20`, `effis`. A host entry is `host:<name>`. Ids are not renamed, because results refer to them. |
 | `kind` | `source`, `resource_host` (contacted only to download a resource) or `other_allowlisted_host`. |
 | `name`, `publisher` | A human name, and the publisher as the source names it (`null` where not established). |
 | `publisher_kind` | For a source: `public_body`, `international_body`, `civil_society` or `citizen_reports` ([ADR-0024](../05-architecture/decisions/ADR-0024-which-public-sources-are-admitted.md)). Every result carries it. |
@@ -39,7 +39,7 @@ code. Every entry is `unreviewed`; the review is item OA-07 of
 `terms_register.rs` fails in these cases:
 
 - A served source (the five CKAN portals, INS, Interior, Environment and the publishers of files) or a host in
-  an allowlist (`tn_http::api_hosts`, `tn_http::resource_hosts`, `tn_http::publisher_hosts`) has no
+  an allowlist (`tn_http::api_hosts`, `tn_http::resource_hosts`, `tn_http::publisher_hosts`, `tn_http::geo_hosts`) has no
   entry.
 - An entry names a source that is not served, as its id or in `source`.
 - An id appears twice, or a `kind` is not one of the three.

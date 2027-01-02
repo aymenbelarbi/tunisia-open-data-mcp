@@ -36,7 +36,7 @@ The direction of a ring does not matter here: the lookup counts how many times a
 
 ## Against the positions of schools
 
-The Centre National des Technologies en Éducation publishes a position and a delegation for each school. The outlines
+The Centre National des Technologies en Education publishes a position and a delegation for each school. The outlines
 put the position in a delegation too.
 
 | Field | Value |
