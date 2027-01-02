@@ -56,6 +56,9 @@ pub struct Layer {
     /// The day it was last compared with its publisher. Only for a layer that is read from there.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub checked_on: Option<String>,
+    /// The day a later check got no answer. Absent when the last check was answered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub no_answer_on: Option<String>,
     /// Where it has records.
     pub coverage: String,
     /// What it cannot tell.
@@ -115,6 +118,7 @@ fn all() -> Vec<Layer> {
             records: Some(divisions::divisions().len()),
             grid: None,
             checked_on: None,
+            no_answer_on: None,
             coverage: "the whole country".to_owned(),
             limits: "No shapes, and no municipalities: the ministry's list of them names no \
                      delegation."
@@ -130,6 +134,7 @@ fn all() -> Vec<Layer> {
             records: Some(outlines),
             grid: None,
             checked_on: None,
+            no_answer_on: None,
             coverage: format!("the land and the islands, inside {}", TUNISIA.wording()),
             limits: "Simplified and for illustration, not the legal limits. Within 1 km of a \
                      border the units on both sides are given. Sectors are not drawn."
@@ -148,6 +153,7 @@ fn all() -> Vec<Layer> {
             records: Some(layer.records as usize),
             grid: None,
             checked_on: Some(layer.looked_on.clone()),
+            no_answer_on: layer.no_answer_on.clone(),
             coverage: layer.coverage.clone(),
             limits: layer.limits.clone(),
             read_with: "find_geographic_features".to_owned(),
@@ -161,6 +167,7 @@ fn all() -> Vec<Layer> {
             records: None,
             grid: Some(facts(layer)),
             checked_on: Some(layer.looked_on.clone()),
+            no_answer_on: layer.no_answer_on.clone(),
             coverage: layer.coverage.clone(),
             limits: layer.limits.clone(),
             read_with: "read_grid_values".to_owned(),

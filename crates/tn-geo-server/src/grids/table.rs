@@ -90,6 +90,8 @@ pub(crate) struct Layer {
     /// How a new edition shows. For the maintainer: no answer carries it, and the tests read it.
     changes: String,
     pub looked_on: String,
+    /// The day a later look got no answer.
+    pub no_answer_on: Option<String>,
     /// The area it covers.
     #[serde(default, rename = "box")]
     pub area: Region,
@@ -204,6 +206,8 @@ mod tests {
                 assert!(!text.trim().is_empty(), "{id}");
             }
             assert!(layer.cell_metres > 0 && layer.looked_on.len() == 10, "{id}");
+            let silent = layer.no_answer_on.as_ref();
+            assert!(silent.is_none_or(|day| *day > layer.looked_on), "{id}");
             let source = tn_geo::catalog::source(&layer.source).expect("a source of the table");
             assert_eq!(source.read, tn_geo::catalog::ReadAs::Grid, "{id}");
             if let Some(steps) = &layer.steps {

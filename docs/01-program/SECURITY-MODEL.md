@@ -334,6 +334,22 @@ hold while the file is read, before the memory they bound is used:
 The test whether a point is in an area reads each corner once, so its time grows with the corners and with nothing a
 caller sends. `fuzz/fuzz_targets/geo_areas.rs` builds areas from random bytes.
 
+### Limits on the answers of map services (#766)
+
+`find_geographic_features` and the evidence tool read whole layers of other people's maps. Of each answer:
+
+| What | Limit | Where it is declared |
+|---|---|---|
+| Bytes of one answer | 32 MiB | `DEFAULT_MAX_RESPONSE_BYTES` in `crates/tn-http/src/client.rs` |
+| Requests for one layer | its addresses and pages, fixed in the table; four for a whole question of `find_geographic_features` | `crates/tn-geo-server/resources/features.toml`, `tests/conformance/golden/request-ceilings.txt` |
+| Corners and rings of one outline | those of the table above; an outline over them is left out and counted | `tn_geo::area` |
+| A service's own error, as a caller reads it | 300 characters, scrubbed | `MOST_OF_A_REFUSAL` in `crates/tn-geo-server/src/features/read.rs` |
+
+An answer that is cut is refused and never read as a shorter layer: the tests cut three recorded answers after every
+byte, and change every byte. Names and details are scrubbed like any text of a portal, which
+`no_geography_tool_returns_a_hidden_character_from_a_hostile_map_service` in
+`tests/conformance/tests/sanitisation_behaviour_others.rs` holds for every kind of place.
+
 ### Limits on grids (#752, #753)
 
 `read_grid_values` reads a few bytes of large files that other people made. What a file says of itself is checked before a

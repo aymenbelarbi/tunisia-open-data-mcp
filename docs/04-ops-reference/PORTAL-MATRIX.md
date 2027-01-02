@@ -66,6 +66,9 @@ On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 The change of the coast is not in this table, because no program asks for it: its file, in a store of Digital Earth Africa, has
 2.3 GB, and its summary for Tunisia is recorded ([runbook](../06-runbooks/geo-data.md#the-change-of-the-coast)).
 
+Each layer here, and each grid below, is compared with its publisher every Monday
+([what is asked and what a difference means](../06-runbooks/smoke-tests.md#maps-and-grids)).
+
 ## Stores of grids
 
 `tn-geo-mcp` reads the cell at one point out of these, for `read_grid_values` and `get_geographic_evidence`. All answered from abroad on 2027-01-02.

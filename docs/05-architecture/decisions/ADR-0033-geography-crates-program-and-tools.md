@@ -87,7 +87,8 @@ the same day. Its 19 layers are listed once, in the input. The two tools still t
 They took it to 59,394 the same day ([#773](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/773) and [#774](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/774)), which is
 606 bytes under the limit below. The list of 59 indicators stands in both, because a client checks an argument against the
 schema of its own tool, and each answer names every field of the owner's schema. What could be trimmed was: descriptions in the
-output schemas, a second list of themes, and fields that repeat another. The next addition meets the limit, so it starts with
+output schemas, a second list of themes, and fields that repeat another. The day of a check without an answer, 42 bytes for
+[#761](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/761), left 564. The next tool or argument meets the limit, so it starts with
 a review of this record and not with a raised budget.
 
 ## Review this decision when

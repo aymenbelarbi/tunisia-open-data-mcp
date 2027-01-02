@@ -4053,6 +4053,12 @@
                   "limits": {
                     "type": "string"
                   },
+                  "no_answer_on": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "read_with": {
                     "type": "string"
                   },

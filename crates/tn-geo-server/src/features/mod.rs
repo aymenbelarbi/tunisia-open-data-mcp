@@ -7,6 +7,7 @@ pub mod offline;
 pub mod read;
 pub(crate) mod store;
 pub(crate) mod table;
+pub mod watch;
 
 use std::collections::BTreeMap;
 

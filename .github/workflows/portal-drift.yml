@@ -166,6 +166,7 @@ jobs:
             run_suite tn-html-crawl "$suite"
           done
           run_suite tn-publications publications_live
+          run_suite tn-geo-server geo_live
           run_suite tn-ins-client observations_live
           for suite in decisions_live deep_research_live parked_live; do
             run_suite tn-conformance "$suite"
@@ -329,8 +330,9 @@ jobs:
       # stopped answering on 2026-10-12, and #66 collected seven identical comments with
       # no count, while the docs went on calling the portal reachable. The issue body now
       # holds each failing host's first failed run and its count of failed runs in a row.
-      # A host that fails three weekly runs fails this job, retitles the issue and labels
-      # it P1, and once every host answers, the issue closes. The logic is
+      # A host that fails three weekly runs fails this job once, retitles the issue and
+      # labels it P1. The runs after that count on in the issue and stay green, so that a
+      # red run always says something new. Once every host answers, the issue closes. The logic is
       # `tn_conformance::drift`, tested there; this step only feeds it and applies what
       # it decides.
       - name: Keep count of hosts that do not answer
@@ -439,7 +441,8 @@ jobs:
 
       # The last two steps, so every report above has been made before the job fails.
       #
-      # An escalated outage fails the job: a red run is what reaches the owner's inbox.
+      # An outage fails the job on the run on which it reaches three weeks: a red run is what
+      # reaches the owner's inbox.
       - name: Fail when an outage has escalated
         if: always() && steps.report.outputs.escalated != ''
         env:

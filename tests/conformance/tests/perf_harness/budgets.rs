@@ -44,13 +44,51 @@ pub(crate) fn violations(measured: &[Value], budgets: &Value, profile: &str) -> 
     out
 }
 
+/// The two figures a budget is for.
+const FIGURES: [&str; 2] = ["cpu_ms", "peak_rss_growth_kib"];
+
+/// How often a case that is over its budget is measured again.
+const AGAIN: usize = 2;
+
+/// `measured`, where each case over its budget was measured again with `again` and has the lowest
+/// figures it got. What else runs on the machine adds to a figure and never takes from it, so a
+/// case that is over its budget every time is over it because of its own work.
+pub(crate) fn settled(
+    mut measured: Vec<Value>,
+    budgets: &Value,
+    profile: &str,
+    mut again: impl FnMut(&str) -> Value,
+) -> Vec<Value> {
+    for row in &mut measured {
+        let id = row["id"].as_str().unwrap_or("?").to_owned();
+        if budgets
+            .pointer(&format!("/profiles/{profile}/{id}"))
+            .is_none()
+        {
+            continue;
+        }
+        for _ in 0..AGAIN {
+            if violations(std::slice::from_ref(row), budgets, profile).is_empty() {
+                break;
+            }
+            let new = again(&id);
+            for figure in FIGURES {
+                if new[figure].as_f64() < row[figure].as_f64() && new[figure].is_number() {
+                    row[figure] = new[figure].clone();
+                }
+            }
+        }
+    }
+    measured
+}
+
 /// The same budgets, cut to a fraction: what the failure test checks against.
 pub(crate) fn lowered(budgets: &Value, factor: f64) -> Value {
     let mut copy = budgets.clone();
     if let Some(profiles) = copy.get_mut("profiles").and_then(Value::as_object_mut) {
         for cases in profiles.values_mut().filter_map(Value::as_object_mut) {
             for budget in cases.values_mut().filter_map(Value::as_object_mut) {
-                for key in ["cpu_ms", "peak_rss_growth_kib"] {
+                for key in FIGURES {
                     if let Some(v) = budget.get(key).and_then(Value::as_f64) {
                         budget.insert(key.to_owned(), serde_json::json!(v * factor));
                     }

@@ -37,6 +37,12 @@ transport did not answer (transport failure contacting catalogue-data.transport.
 catalog.data.gov.tn did not answer (transport failure contacting catalog.data.gov.tn after 5 attempt(s)); skipping rather than failing
 dataportal.ins.tn did not answer (transport failure contacting dataportal.ins.tn after 5 attempt(s)); skipping rather than failing
 dataportal.ins.tn answered GetStructure with IncorrectRequest; skipping rather than failing
+agridata did not answer (the certificate of catalog.agridata.tn has run out: invalid peer certificate: certificate expired); skipping rather than failing
+skip: rainfall: transport failure contacting data.chc.ucsb.edu after 5 attempt(s)
+skip: schools: catalog.data.gov.tn did not answer within 15 s
+registre.data.gov.tn presented a certificate this client will not accept: invalid peer certificate: UnknownIssuer
+the certificate of registre.data.gov.tn is valid until 2027-04-02
+transport failure contacting 127.0.0.1 after 1 attempt(s)
 ";
 
 fn unreachable(log: &str, path: Option<&std::ffi::OsStr>) -> Vec<String> {
@@ -69,28 +75,28 @@ fn unreachable(log: &str, path: Option<&std::ffi::OsStr>) -> Vec<String> {
         .collect()
 }
 
-/// Only a transport failure makes a host unreachable; a host that answered never is.
+/// No connection, or a certificate that has run out: nobody can read the host. A host that
+/// answered is never listed, whatever it answered.
 #[test]
-fn only_a_transport_failure_makes_a_host_unreachable() {
+fn only_a_host_that_nobody_can_read_is_listed() {
+    let dark = [
+        "catalog.agridata.tn",
+        "catalog.data.gov.tn",
+        "catalogue-data.transport.tn",
+        "data.chc.ucsb.edu",
+        "dataportal.ins.tn",
+    ];
     assert_eq!(
         unreachable(LOG, None),
-        vec![
-            "catalog.data.gov.tn".to_owned(),
-            "catalogue-data.transport.tn".to_owned(),
-            "dataportal.ins.tn".to_owned()
-        ],
-        "the plain-HTTP success caveat, an oversized response, a non-UTF-8 page and an INS \
-         `IncorrectRequest` all mean the host answered; each skip line of a host that did \
-         not answer carries the client's own `transport failure contacting` wording"
+        dark,
+        "the plain-HTTP success caveat, an oversized response, a non-UTF-8 page, an INS \
+         `IncorrectRequest` and a certificate refused for another reason all mean the host \
+         answered; each skip line of a host that did not carries the client's own wording"
     );
     if let Some(path) = bsd_tools_path() {
         assert_eq!(
             unreachable(LOG, Some(&path)),
-            vec![
-                "catalog.data.gov.tn".to_owned(),
-                "catalogue-data.transport.tn".to_owned(),
-                "dataportal.ins.tn".to_owned()
-            ],
+            dark,
             "same answer under the BSD tools macOS ships"
         );
     }

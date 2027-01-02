@@ -5,9 +5,8 @@
 //! catalogue to test against, so both skip. Nothing else does: any other error is an
 //! answer the test is about to judge.
 //!
-//! - **Did not answer.** A transport failure. The skip line carries the client's own
-//!   wording, `transport failure contacting <host>`, which `scripts/drift-unreachable.sh`
-//!   counts as an unreachable host.
+//! - **Did not answer.** No connection, or a certificate that has run out. The skip line carries the client's own wording, by which
+//!   `scripts/drift-unreachable.sh` counts the host.
 //! - **`IncorrectRequest` for `GetStructure`.** The portal answered, so the line names the
 //!   host without that wording and the drift report does not count the host as dark.
 //!
@@ -26,7 +25,9 @@ pub(crate) const HOST: &str = "dataportal.ins.tn";
 /// The skip line for a failed `GetStructure`, or `None` when the error is a result to judge.
 pub(crate) fn skip_line(error: &InsError) -> Option<String> {
     match error {
-        InsError::Http(HttpError::Transport { host, .. }) => Some(format!(
+        InsError::Http(
+            HttpError::Transport { host, .. } | HttpError::CertificateExpired { host, .. },
+        ) => Some(format!(
             "{host} did not answer ({error}); skipping rather than failing"
         )),
         InsError::PortalStatus {

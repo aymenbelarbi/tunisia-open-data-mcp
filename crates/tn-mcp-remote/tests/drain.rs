@@ -18,15 +18,16 @@ use rmcp::{ErrorData, RoleServer, ServerHandler};
 use tn_mcp_remote::{PortalReporter, RemoteConfig, RemoteError, serve_until};
 use tn_observability::Metrics;
 use tokio::net::TcpListener;
-use tokio::sync::oneshot;
+use tokio::sync::{Notify, oneshot};
 use tokio::task::JoinHandle;
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
-/// A tool that works for `work` before it answers.
+/// A tool that says that it `began`, and works for `work` before it answers.
 #[derive(Debug, Clone)]
 struct Works {
     work: Duration,
+    began: Arc<Notify>,
 }
 
 impl ServerHandler for Works {
@@ -49,12 +50,15 @@ impl ServerHandler for Works {
         _request: CallToolRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
+        self.began.notify_one();
         tokio::time::sleep(self.work).await;
         Ok(CallToolResponse::Complete(CallToolResult::success(vec![])))
     }
 }
 
-/// A server whose drain window is `drain`, stopped by the returned sender.
+/// A server whose drain window is `drain`, stopped by the returned sender, and what is notified
+/// when its tool begins. A test that stops the server during a call waits for that: how long a
+/// call takes to arrive is the machine's affair.
 async fn start(
     work: Duration,
     drain: Duration,
@@ -62,7 +66,13 @@ async fn start(
     String,
     oneshot::Sender<()>,
     JoinHandle<Result<(), RemoteError>>,
+    Arc<Notify>,
 ) {
+    let began = Arc::new(Notify::new());
+    let tool = Works {
+        work,
+        began: Arc::clone(&began),
+    };
     let pairs = [
         ("TN_MCP_TOKEN", TOKEN),
         ("TN_MCP_BIND", "127.0.0.1:0"),
@@ -87,14 +97,21 @@ async fn start(
             &config,
             Arc::new(Metrics::new()),
             PortalReporter::none(),
-            move || Ok(Works { work }),
+            move || Ok(tool.clone()),
             async move {
                 let _ = stopped.await;
             },
         )
         .await
     });
-    (address.to_string(), stop, handle)
+    (address.to_string(), stop, handle, began)
+}
+
+/// Wait until the tool has begun.
+async fn in_flight(began: &Notify) {
+    tokio::time::timeout(Duration::from_secs(30), began.notified())
+        .await
+        .expect("the call reached the tool");
 }
 
 fn call(host: &str) -> tokio::task::JoinHandle<Result<(u16, String), reqwest::Error>> {
@@ -120,9 +137,10 @@ fn call(host: &str) -> tokio::task::JoinHandle<Result<(u16, String), reqwest::Er
 
 #[tokio::test]
 async fn a_request_in_flight_finishes_during_the_drain() {
-    let (host, stop, server) = start(Duration::from_millis(800), Duration::from_secs(10)).await;
+    let (host, stop, server, tool) =
+        start(Duration::from_millis(800), Duration::from_secs(10)).await;
     let request = call(&host);
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    in_flight(&tool).await;
 
     let began = Instant::now();
     stop.send(()).expect("server still running");
@@ -148,9 +166,9 @@ async fn a_request_in_flight_finishes_during_the_drain() {
 #[tokio::test]
 async fn the_drain_timeout_is_honoured_when_a_request_does_not_finish() {
     // The call needs 30 s; the window is one second.
-    let (host, stop, server) = start(Duration::from_secs(30), Duration::from_secs(1)).await;
+    let (host, stop, server, tool) = start(Duration::from_secs(30), Duration::from_secs(1)).await;
     let request = call(&host);
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    in_flight(&tool).await;
 
     let began = Instant::now();
     stop.send(()).expect("server still running");
@@ -173,7 +191,7 @@ async fn the_drain_timeout_is_honoured_when_a_request_does_not_finish() {
 
 #[tokio::test]
 async fn a_new_connection_after_shutdown_is_not_served() {
-    let (host, stop, server) = start(Duration::from_millis(10), Duration::from_secs(1)).await;
+    let (host, stop, server, _) = start(Duration::from_millis(10), Duration::from_secs(1)).await;
     stop.send(()).expect("server still running");
     tokio::time::timeout(Duration::from_secs(5), server)
         .await

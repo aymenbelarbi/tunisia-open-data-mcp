@@ -53,6 +53,23 @@ async fn a_portal_that_did_not_answer_skips_with_the_line_the_drift_report_count
     );
 }
 
+/// A certificate that has run out is the operator's to renew, and the host is out of service
+/// until then. The line names it in the words the drift report counts.
+#[test]
+fn a_certificate_that_ran_out_skips_with_the_other_line_the_drift_report_counts() {
+    let error = CkanError::Http(HttpError::CertificateExpired {
+        host: "catalog.agridata.tn".to_owned(),
+        detail: "invalid peer certificate: certificate expired".to_owned(),
+    });
+    let line = skip_line("agridata", &error).expect("an outage is a skip");
+    assert!(
+        line.starts_with(
+            "agridata did not answer (the certificate of catalog.agridata.tn has run out: "
+        ),
+        "{line}"
+    );
+}
+
 #[test]
 fn every_error_that_is_an_answer_is_judged() {
     let answered = [

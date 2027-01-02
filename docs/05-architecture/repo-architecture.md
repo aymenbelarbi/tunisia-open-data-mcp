@@ -9,7 +9,7 @@ by hand. When the document and the tree disagree, the tree is right and this fil
 
 <!-- derived-stamp:start -->
 Derived from the tree: 16 crates, 10 binaries, 52 tools,
-26 scripts, 8 workflows, 104 conformance suites.
+26 scripts, 8 workflows, 107 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -243,9 +243,12 @@ tests/
         ├── field_classes.rs
         ├── gazetteer_drift.rs
         ├── geo_answer_shape.rs
+        ├── geo_data_quality.rs
         ├── geo_plans.rs
+        ├── geo_security.rs
         ├── geo_sources.rs
         ├── geography_answers.rs
+        ├── geography_scenarios.rs
         ├── glossary.rs
         ├── handshake_examples.rs
         ├── ins_request_checks.rs
@@ -333,7 +336,7 @@ in required CI: several portals are measurably flaky and would produce false fai
 fixtures/
 ├── ckan/     25 files
 ├── csv/      2 files
-├── geo/      82 files
+├── geo/      83 files
 ├── html/     2 files
 ├── http/     1 file
 ├── ins/      26 files
@@ -374,7 +377,7 @@ nothing to record. The endpoint works upstream as of 2026-08-17; the refusal is 
 | `check-runbook-trust-anchors.sh` | Fail when a runbook fetches a certificate over plain HTTP or keeps a CA |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |
 | `drift-complete.sh` | Whether a portal-drift run finished every suite it set out to run. Prints `true` or |
-| `drift-unreachable.sh` | Lists the portal hosts a portal-drift log shows as unreachable, one per line. |
+| `drift-unreachable.sh` | Lists the hosts a portal-drift log shows as out of service, one per line. |
 | `merge-sbom.sh` | Merge the per-crate CycloneDX documents into one that covers the whole archive. |
 | `package-mcpb.sh` | Pack one server as an MCP Bundle (.mcpb): one file an assistant can install. |
 | `package-release.sh` | Build and archive the release binaries for one target. |

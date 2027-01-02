@@ -146,6 +146,11 @@ impl GeoMcpServer {
         }
     }
 
+    /// The layers of places and zones, for the weekly look at their publishers.
+    pub(crate) const fn feature_store(&self) -> &features::store::Store {
+        &self.features
+    }
+
     /// This server's counters.
     #[must_use]
     pub fn metrics(&self) -> &Arc<tn_observability::Metrics> {

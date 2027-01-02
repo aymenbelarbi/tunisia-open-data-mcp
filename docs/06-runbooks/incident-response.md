@@ -86,15 +86,16 @@ marked as recorded and with no observation in it
 ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
 
 **The count of an outage** lives in the open issue labelled `portal-unreachable`: for each host, the date of its first failed
-run and the number of runs in a row it has failed.
+run and the number of runs in a row it has failed. A host counts when it cannot be reached or its certificate has run out.
+The weekly run fails once for an outage, on the run on which it reaches three weeks, and stays green after that.
 
 | Case | What to do |
 |---|---|
 | GitHub starts the weekly run | nothing: `portal-drift.yml` updates the issue, opens one when none is open, retitles it from the third run, and closes it when every host answers |
 | GitHub starts no job that week | run the live suites by hand ([`smoke-tests.md`](smoke-tests.md)) and edit the issue |
 | The issue was closed and the count must go on | reopen it before the next run. The transport portal stood at 10 failed runs in #66, closed on 2026-12-20; #488 restarted each host at 1 |
-| You edit the state | keep its form: `<!-- drift-state:begin {"host":{"since":"YYYY-MM-DD","runs":N}} -->` and `<!-- drift-state:end -->`. What stands above it is yours and is kept |
-| You have a drift log | `scripts/drift-unreachable.sh drift.log` lists the hosts it shows unreachable |
+| You edit the state | keep its form: `<!-- drift-state:begin {"host":{"since":"YYYY-MM-DD","runs":N}} -->` and `<!-- drift-state:end -->`. A host with `"told":true` has failed a run already and fails no other. What stands above it is yours and is kept |
+| You have a drift log | `scripts/drift-unreachable.sh drift.log` lists the hosts that nobody could read |
 
 **A dead portal** follows the MCP-08 precedent: park the server, document the failure with evidence, send users to the national
 catalog if it carries the content, and record when to check again. Do not leave a server pointed at a host that cannot answer.

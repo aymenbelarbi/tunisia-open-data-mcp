@@ -183,6 +183,8 @@ const fn one() -> u32 {
 pub(crate) struct Summary {
     /// The publisher's file.
     pub address: String,
+    /// How long it was when it was summarised. Another length is another file.
+    pub file_bytes: u64,
     /// Why it is not read.
     pub because: String,
     latitude: String,
@@ -222,6 +224,8 @@ pub(crate) struct Layer {
     /// How many records it had on `looked_on`.
     pub records: u32,
     pub looked_on: String,
+    /// The day a later look got no answer.
+    pub no_answer_on: Option<String>,
     pub name: Option<String>,
     pub name_ar: Option<String>,
     /// Texts that stand for "no name".
@@ -356,6 +360,8 @@ mod tests {
             let word = serde_json::to_value(layer.category).expect("a word");
             assert_eq!(word, layer.category.word(), "{id}");
             assert!(layer.records > 0 && layer.looked_on.len() == 10, "{id}");
+            let silent = layer.no_answer_on.as_ref();
+            assert!(silent.is_none_or(|day| *day > layer.looked_on), "{id}");
             for text in [&layer.holds, &layer.coverage, &layer.limits] {
                 assert!(!text.trim().is_empty(), "{id}");
             }

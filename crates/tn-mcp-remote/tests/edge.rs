@@ -1110,13 +1110,20 @@ async fn a_malformed_file_at_reload_keeps_the_previous_tokens() {
     assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
 }
 
-/// A writer the test can read back.
+/// One write of the log, and the thread it came from.
+type Written = (std::thread::ThreadId, Vec<u8>);
+
+/// A writer the test can read back. It starts where the log was when the test asked for it.
 #[derive(Clone, Default)]
-struct Captured(Arc<std::sync::Mutex<Vec<u8>>>);
+struct Captured {
+    lines: Arc<std::sync::Mutex<Vec<Written>>>,
+    since: usize,
+}
 
 impl std::io::Write for Captured {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().expect("lock").extend_from_slice(buf);
+        let line = (std::thread::current().id(), buf.to_vec());
+        self.lines.lock().expect("lock").push(line);
         Ok(buf.len())
     }
     fn flush(&mut self) -> std::io::Result<()> {
@@ -1132,8 +1139,24 @@ impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
 }
 
 impl Captured {
+    /// What every test of this file logged.
     fn text(&self) -> String {
-        String::from_utf8_lossy(&self.0.lock().expect("lock")).into_owned()
+        self.written(|_| true)
+    }
+
+    /// What this test logged. Its server and its client run on its own thread, so the thread
+    /// tells its lines from those of the tests beside it. Their addresses cannot: macOS has one
+    /// loopback address.
+    fn of_this_test(&self) -> String {
+        let here = std::thread::current().id();
+        self.written(|thread| thread == here)
+    }
+
+    fn written(&self, by: impl Fn(std::thread::ThreadId) -> bool) -> String {
+        let lines = self.lines.lock().expect("lock");
+        let lines = lines.iter().skip(self.since).filter(|(t, _)| by(*t));
+        let bytes: Vec<u8> = lines.flat_map(|(_, line)| line.iter().copied()).collect();
+        String::from_utf8_lossy(&bytes).into_owned()
     }
 }
 
@@ -1142,7 +1165,7 @@ impl Captured {
 /// Every test in this file then logs here, which only widens what the next test checks.
 fn captured_log() -> Captured {
     static LOG: std::sync::OnceLock<Captured> = std::sync::OnceLock::new();
-    LOG.get_or_init(|| {
+    let whole = LOG.get_or_init(|| {
         let captured = Captured::default();
         let subscriber = tracing_subscriber::fmt()
             .with_writer(captured.clone())
@@ -1151,8 +1174,11 @@ fn captured_log() -> Captured {
             .finish();
         let _ = tracing::subscriber::set_global_default(subscriber);
         captured
-    })
-    .clone()
+    });
+    Captured {
+        lines: Arc::clone(&whole.lines),
+        since: whole.lines.lock().expect("lock").len(),
+    }
 }
 
 #[tokio::test]
@@ -1180,14 +1206,18 @@ async fn log_lines_name_the_token_label_and_never_the_token() {
 
 // ------------------------------------------------------------------ refusals (#220)
 
-/// A client whose requests come from `local`, an address of the loopback range: the edge
-/// then sees that address as the peer.
-fn client_from(local: &str) -> reqwest::Client {
-    reqwest::Client::builder()
+/// A client at 127.0.0.`last`, and what the log writes of it. macOS gives the loopback
+/// interface one address, 127.0.0.1, so there every client is at that one.
+fn client_from(last: u8) -> (reqwest::Client, String) {
+    let own = std::net::Ipv4Addr::new(127, 0, 0, last);
+    let local =
+        std::net::TcpListener::bind((own, 0)).map_or(std::net::Ipv4Addr::LOCALHOST, |_| own);
+    let client = reqwest::Client::builder()
         .no_proxy()
-        .local_address(Some(local.parse().expect("address")))
+        .local_address(Some(local.into()))
         .build()
-        .expect("client")
+        .expect("client");
+    (client, format!("peer={local}"))
 }
 
 async fn post_as(client: &reqwest::Client, url: &str, token: Option<&str>) -> reqwest::Response {
@@ -1256,17 +1286,17 @@ async fn failed_authentications_and_rate_limit_refusals_are_counted() {
 async fn refusal_log_lines_carry_the_peer_address() {
     let captured = captured_log();
     let (url, _metrics) = start(config(&[("TN_MCP_RPS", "1"), ("TN_MCP_BURST", "1")])).await;
-    let peer = client_from("127.0.0.2");
+    let (peer, address) = client_from(2);
 
     assert_eq!(post_as(&peer, &url, None).await.status(), 401);
     for _ in 0..4 {
         post_as(&peer, &url, Some(TOKEN)).await;
     }
 
-    let log = captured.text();
+    let log = captured.of_this_test();
     let from_peer = |what: &str| {
         log.lines()
-            .any(|l| l.contains(what) && l.contains("peer=127.0.0.2"))
+            .any(|l| l.contains(what) && l.contains(&address))
     };
     assert!(from_peer("request refused"), "{log}");
     assert!(from_peer("rate limited"), "{log}");
@@ -1276,7 +1306,7 @@ async fn refusal_log_lines_carry_the_peer_address() {
 async fn repeated_refusals_are_sampled_and_nobody_is_blocked() {
     let captured = captured_log();
     let (url, metrics) = start(config(&[])).await;
-    let flood = client_from("127.0.0.3");
+    let (flood, address) = client_from(3);
 
     for _ in 0..40 {
         assert_eq!(post_as(&flood, &url, None).await.status(), 401);
@@ -1285,15 +1315,15 @@ async fn repeated_refusals_are_sampled_and_nobody_is_blocked() {
     // Every refusal is counted; ten lines were written, not forty.
     assert_eq!(metrics.snapshot().auth_failures, 40);
     let lines = captured
-        .text()
+        .of_this_test()
         .lines()
-        .filter(|l| l.contains("request refused") && l.contains("peer=127.0.0.3"))
+        .filter(|l| l.contains("request refused") && l.contains(&address))
         .count();
     assert_eq!(lines, 10, "40 refusals from one peer wrote {lines} lines");
 
     // Neither the flooding peer nor another is locked out: a valid token still works.
     assert_eq!(post_as(&flood, &url, Some(TOKEN)).await.status(), 200);
-    let other = client_from("127.0.0.4");
+    let (other, _) = client_from(4);
     assert_eq!(post_as(&other, &url, Some(TOKEN)).await.status(), 200);
 }
 
@@ -1512,7 +1542,7 @@ async fn every_request_and_the_start_up_leave_one_security_event_with_boot_label
     config.requests_per_second = 1;
     config.burst = 1;
     let (url, _metrics) = start(config).await;
-    let peer = client_from("127.0.0.7");
+    let (peer, address) = client_from(7);
 
     assert_eq!(post_as(&peer, &url, Some(TOKEN)).await.status(), 200);
     assert_eq!(post_as(&peer, &url, Some(OTHER)).await.status(), 401);
@@ -1522,7 +1552,7 @@ async fn every_request_and_the_start_up_leave_one_security_event_with_boot_label
     }
     assert!(limited, "the rate limit never answered");
 
-    let log = captured.text();
+    let log = captured.of_this_test();
     let boot = tn_observability::boot_id();
     let boot_field = format!("boot=\"{boot}\"");
     let boot_field = if log.contains(&boot_field) {
@@ -1531,20 +1561,20 @@ async fn every_request_and_the_start_up_leave_one_security_event_with_boot_label
         format!("boot={boot}")
     };
 
-    let served = events(&log, "request", "peer=127.0.0.7");
+    let served = events(&log, "request", &address);
     assert_eq!(
         served.len(),
         1,
         "one event for the one served request: {log}"
     );
     let served = served.first().expect("one");
-    for part in [&boot_field, "token=alice", "status=200", "peer=127.0.0.7"] {
+    for part in [&boot_field, "token=alice", "status=200", &address] {
         assert!(served.contains(part), "{part} missing from {served}");
     }
 
-    let refused = events(&log, "auth_refused", "peer=127.0.0.7");
+    let refused = events(&log, "auth_refused", &address);
     let refused = refused.first().expect("the refusal is an event");
-    for part in [&boot_field, "status=401", "reason=", "peer=127.0.0.7"] {
+    for part in [&boot_field, "status=401", "reason=", &address] {
         assert!(refused.contains(part), "{part} missing from {refused}");
     }
     assert!(
@@ -1552,9 +1582,9 @@ async fn every_request_and_the_start_up_leave_one_security_event_with_boot_label
         "a refusal names no token: {refused}"
     );
 
-    let limited = events(&log, "rate_limited", "peer=127.0.0.7");
+    let limited = events(&log, "rate_limited", &address);
     let limited = limited.first().expect("the rate limit is an event");
-    for part in [&boot_field, "status=429", "token=alice", "peer=127.0.0.7"] {
+    for part in [&boot_field, "status=429", "token=alice", &address] {
         assert!(limited.contains(part), "{part} missing from {limited}");
     }
 
@@ -1575,7 +1605,7 @@ async fn a_request_refused_by_the_origin_check_is_an_origin_refused_event_and_no
     // library was called.
     let captured = captured_log();
     let (url, _metrics) = start(config(&[])).await;
-    let peer = client_from("127.0.0.8");
+    let (peer, address) = client_from(8);
     let response = peer
         .post(format!("{url}/mcp"))
         .header("Content-Type", "application/json")
@@ -1587,12 +1617,9 @@ async fn a_request_refused_by_the_origin_check_is_an_origin_refused_event_and_no
         .await
         .expect("request");
     assert_eq!(response.status(), 403);
-    let log = captured.text();
-    assert!(
-        events(&log, "request", "peer=127.0.0.8").is_empty(),
-        "{log}"
-    );
-    let refused = events(&log, "origin_refused", "peer=127.0.0.8");
+    let log = captured.of_this_test();
+    assert!(events(&log, "request", &address).is_empty(), "{log}");
+    let refused = events(&log, "origin_refused", &address);
     let refused = refused.first().expect("the refusal is an event");
     for part in [
         "status=403",
@@ -1611,7 +1638,7 @@ async fn a_request_refused_by_the_origin_check_is_an_origin_refused_event_and_no
 async fn a_request_refused_by_the_host_check_is_a_request_event_with_status_403() {
     let captured = captured_log();
     let (url, _metrics) = start(config(&[])).await;
-    let peer = client_from("127.0.0.9");
+    let (peer, address) = client_from(9);
     let response = peer
         .post(format!("{url}/mcp"))
         .header("Content-Type", "application/json")
@@ -1623,8 +1650,8 @@ async fn a_request_refused_by_the_host_check_is_a_request_event_with_status_403(
         .await
         .expect("request");
     assert_eq!(response.status(), 403);
-    let log = captured.text();
-    let served = events(&log, "request", "peer=127.0.0.9");
+    let log = captured.of_this_test();
+    let served = events(&log, "request", &address);
     assert_eq!(served.len(), 1, "{log}");
     assert!(
         served.first().expect("one").contains("status=403"),
@@ -1761,7 +1788,7 @@ async fn an_origin_that_passes_still_needs_a_token() {
 async fn origin_refusals_are_sampled_like_the_others() {
     let captured = captured_log();
     let (url, metrics) = start(config(&[])).await;
-    let flood = client_from("127.0.0.10");
+    let (flood, address) = client_from(10);
     for _ in 0..40 {
         let response = flood
             .post(format!("{url}/mcp"))
@@ -1772,7 +1799,7 @@ async fn origin_refusals_are_sampled_like_the_others() {
         assert_eq!(response.status(), 403);
     }
     assert_eq!(metrics.snapshot().origin_refused, 40);
-    let lines = events(&captured.text(), "origin_refused", "peer=127.0.0.10").len();
+    let lines = events(&captured.of_this_test(), "origin_refused", &address).len();
     assert_eq!(lines, 10, "40 refusals from one peer wrote {lines} lines");
     // They are a kind of their own: the peer's first `401` is still its first.
     let response = flood
@@ -1781,8 +1808,8 @@ async fn origin_refusals_are_sampled_like_the_others() {
         .await
         .expect("request");
     assert_eq!(response.status(), 401);
-    let log = captured.text();
-    let auth = events(&log, "auth_refused", "peer=127.0.0.10");
+    let log = captured.of_this_test();
+    let auth = events(&log, "auth_refused", &address);
     assert!(
         auth.first()
             .is_some_and(|line| line.contains("refused_from_peer_this_minute=1 ")),

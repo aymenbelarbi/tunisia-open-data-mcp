@@ -20,12 +20,25 @@ use tn_ckan_client::{CkanClient, CkanClientConfig, CkanError, SearchQuery};
 #[path = "support/no_answer.rs"]
 mod no_answer;
 
+/// The agriculture catalogue, or `None` after printing why it did not answer.
+async fn agridata() -> Option<CkanClient> {
+    let client = CkanClient::connect(CkanClientConfig::agridata().unwrap()).await;
+    no_answer::answered_or_skip("agridata", "connect", client)
+}
+
+/// The national catalogue, in the same way. A missing intermediate certificate is no outage,
+/// and fails the test that asked.
+async fn data_gov_tn() -> Option<CkanClient> {
+    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap()).await;
+    no_answer::answered_or_skip("data.gov.tn", "connect", client)
+}
+
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn data_gov_tn_capabilities_match_reconnaissance() {
-    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
-        .await
-        .expect("data.gov.tn should connect (requires the pinned intermediate)");
+    let Some(client) = data_gov_tn().await else {
+        return;
+    };
 
     let caps = client.capabilities();
     assert_eq!(caps.ckan_version.as_deref(), Some("2.9.7"));
@@ -48,9 +61,9 @@ async fn data_gov_tn_capabilities_match_reconnaissance() {
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn agridata_works_without_reporting_a_version() {
-    let client = CkanClient::connect(CkanClientConfig::agridata().unwrap())
-        .await
-        .expect("agridata should connect");
+    let Some(client) = agridata().await else {
+        return;
+    };
 
     assert_eq!(
         client.capabilities().ckan_version,
@@ -107,9 +120,9 @@ async fn bulk_export_is_gated_on_the_detected_capability() {
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn dcat_is_paginated_at_one_hundred_not_a_bulk_dump() {
-    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
-        .await
-        .expect("data.gov.tn should connect");
+    let Some(client) = data_gov_tn().await else {
+        return;
+    };
 
     let first = client.dcat_page(1).await.expect("page 1 should succeed");
     assert_eq!(
@@ -138,9 +151,9 @@ async fn dcat_is_paginated_at_one_hundred_not_a_bulk_dump() {
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn most_national_catalog_resources_are_files_not_tables() {
-    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
-        .await
-        .expect("data.gov.tn should connect");
+    let Some(client) = data_gov_tn().await else {
+        return;
+    };
 
     let page = client
         .package_search(&SearchQuery::default().rows(100))
@@ -172,9 +185,9 @@ async fn most_national_catalog_resources_are_files_not_tables() {
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn no_matches_is_not_an_error() {
-    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
-        .await
-        .expect("data.gov.tn should connect");
+    let Some(client) = data_gov_tn().await else {
+        return;
+    };
 
     let page = client
         // Quoted and underscore-joined: CKAN tokenises on hyphens, so an unquoted
@@ -190,9 +203,9 @@ async fn no_matches_is_not_an_error() {
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn group_list_returns_clean_slugs() {
-    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
-        .await
-        .expect("data.gov.tn should connect");
+    let Some(client) = data_gov_tn().await else {
+        return;
+    };
 
     let groups = client
         .group_list()
@@ -229,9 +242,9 @@ async fn group_list_returns_clean_slugs() {
 #[tokio::test]
 #[ignore = "reaches catalog.agridata.tn; run deliberately"]
 async fn two_filters_narrow_the_search_instead_of_failing_it() {
-    let client = CkanClient::connect(CkanClientConfig::agridata().unwrap())
-        .await
-        .expect("agridata should connect");
+    let Some(client) = agridata().await else {
+        return;
+    };
 
     let count = async |query: SearchQuery| -> u64 {
         client

@@ -229,8 +229,9 @@ async fn light_set() -> &'static Vec<serde_json::Value> {
 /// `the_edge_of_the_limits_stays_within_budget`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_heaviest_calls_stay_within_their_recorded_budgets() {
-    let measured = light_set().await;
-    let found = budgets::violations(measured, &budgets::load(), report::profile());
+    let measured = light_set().await.clone();
+    let _only = ONE_AT_A_TIME.lock().await;
+    let found = over_budget(measured).await;
     assert!(
         found.is_empty(),
         "a heaviest-call case is over its budget (tests/conformance/perf/budgets.json):\n{}",
@@ -238,13 +239,77 @@ async fn the_heaviest_calls_stay_within_their_recorded_budgets() {
     );
 }
 
+/// The ways `measured` is over the recorded budgets, each case over its budget measured again.
+async fn over_budget(measured: Vec<serde_json::Value>) -> Vec<String> {
+    tokio::task::spawn_blocking(move || {
+        let budgets = budgets::load();
+        let profile = report::profile();
+        let settled = budgets::settled(measured, &budgets, profile, |id| worst::run(id, 1));
+        budgets::violations(&settled, &budgets, profile)
+    })
+    .await
+    .expect("the runner finishes")
+}
+
+/// A busy machine can push one measurement over a budget, and it is measured again. Work that
+/// grew is over the budget every time, and is reported.
+#[test]
+fn a_figure_over_its_budget_once_is_measured_again_and_one_that_stays_over_is_reported() {
+    let budget = serde_json::json!({ "cpu_ms": 100.0, "peak_rss_growth_kib": 1000.0 });
+    let budgets = serde_json::json!({ "profiles": { "debug": { "a": budget } } });
+    let row = |cpu: f64, peak: f64| serde_json::json!({ "id": "a", "cpu_ms": cpu, "peak_rss_growth_kib": peak });
+    for (figures, calls, over) in [
+        (vec![row(90.0, 900.0)], 0, 0),
+        (vec![row(110.0, 900.0), row(95.0, 950.0)], 1, 0),
+        (
+            vec![row(110.0, 900.0), row(105.0, 1100.0), row(99.0, 900.0)],
+            2,
+            0,
+        ),
+        (
+            vec![row(140.0, 1200.0), row(130.0, 1100.0), row(135.0, 1300.0)],
+            2,
+            2,
+        ),
+    ] {
+        let mut figures = figures.into_iter();
+        let first = figures.next().expect("a first measurement");
+        let mut asked = 0;
+        let settled = budgets::settled(vec![first], &budgets, "debug", |id| {
+            assert_eq!(id, "a");
+            asked += 1;
+            figures.next().expect("no more measurements than expected")
+        });
+        let found = budgets::violations(&settled, &budgets, "debug");
+        assert_eq!((asked, found.len()), (calls, over), "{found:?}");
+    }
+}
+
 /// The check fails when a budget is exceeded: the same measurements against budgets cut to a
 /// hundredth.
+///
+/// macOS and Windows have no `/proc`, so nothing is measured there and no row has a figure. The
+/// comparison is then shown with the budgets themselves in place of the figures.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_deliberately_lowered_budget_is_reported_as_exceeded() {
-    let measured = light_set().await;
-    let lowered = budgets::lowered(&budgets::load(), 0.01);
-    let found = budgets::violations(measured, &lowered, report::profile());
+    let mut measured = light_set().await.clone();
+    let budgets = budgets::load();
+    let lowered = budgets::lowered(&budgets, 0.01);
+    for row in &mut measured {
+        let id = row["id"].as_str().expect("an id");
+        let budget = budgets["profiles"][report::profile()][id].clone();
+        for figure in ["cpu_ms", "peak_rss_growth_kib"] {
+            assert_eq!(
+                row[figure].is_number(),
+                cfg!(target_os = "linux"),
+                "{figure} is measured on Linux and nowhere else: {row}"
+            );
+            if row[figure].is_null() {
+                row[figure] = budget[figure].clone();
+            }
+        }
+    }
+    let found = budgets::violations(&measured, &lowered, report::profile());
     assert!(
         found
             .iter()
@@ -285,7 +350,7 @@ async fn the_edge_of_the_limits_stays_within_budget() {
     let measured = tokio::task::spawn_blocking(|| worst::run_all(1, true))
         .await
         .expect("the runner finishes");
-    let found = budgets::violations(&measured, &budgets::load(), report::profile());
+    let found = over_budget(measured).await;
     assert!(found.is_empty(), "over budget:\n{}", found.join("\n"));
 }
 

@@ -67,10 +67,26 @@ fn the_expected_refusal_confirms_the_pin() {
 
 #[test]
 fn a_refusal_for_another_reason_is_judged_not_skipped() {
-    let Verdict::Differs(message) = verdict::<()>(&Err(rejected("certificate expired"))) else {
+    let Verdict::Differs(message) = verdict::<()>(&Err(rejected("BadSignature"))) else {
         panic!("a different refusal must fail the control");
     };
-    assert!(message.contains("certificate expired"), "{message}");
+    assert!(message.contains("BadSignature"), "{message}");
+}
+
+/// The chain of a certificate that has run out is not judged at all, so it says nothing about
+/// the pin.
+#[test]
+fn a_certificate_that_ran_out_is_skipped_not_judged() {
+    let Verdict::DidNotAnswer(line) = verdict::<()>(&Err(HttpError::CertificateExpired {
+        host: "catalog.data.gov.tn".to_owned(),
+        detail: "invalid peer certificate: certificate expired".to_owned(),
+    })) else {
+        panic!("a certificate that ran out is no verdict on the pin");
+    };
+    assert!(
+        line.contains("(the certificate of catalog.data.gov.tn has run out: "),
+        "{line}"
+    );
 }
 
 #[test]

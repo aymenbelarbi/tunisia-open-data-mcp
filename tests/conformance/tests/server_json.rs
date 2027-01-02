@@ -162,8 +162,12 @@ fn the_vendored_schema_records_its_url_date_and_hash() {
         "the SOURCE file names another URL than $id"
     );
     assert!(source.contains("fetched:  2026-12-20"));
+    // From standard input: before the digest of a file whose name holds a `\`, `sha256sum`
+    // prints a `\`, and every path on Windows does.
+    let file = std::fs::File::open(root().join("scripts/registry/server.schema.json"))
+        .expect("the schema");
     let sums = Command::new("sha256sum")
-        .arg(root().join("scripts/registry/server.schema.json"))
+        .stdin(file)
         .output()
         .expect("sha256sum");
     let digest = String::from_utf8_lossy(&sums.stdout);

@@ -600,7 +600,7 @@ pub(crate) async fn child() {
         .unwrap_or(1);
     let mut cpu_ticks = 0_u64;
     let mut cpu_known = true;
-    let mut peak = 0_u64;
+    let mut peak = None;
     let mut last = None;
     for _ in 0..runs.max(1) {
         let outcome = execute(&id).await;
@@ -609,7 +609,7 @@ pub(crate) async fn child() {
             Some(t) => cpu_ticks += t,
             None => cpu_known = false,
         }
-        peak = peak.max(growth.unwrap_or(0));
+        peak = peak.max(growth);
         last = Some(outcome);
     }
     let outcome = last.expect("one run");
@@ -630,35 +630,36 @@ pub(crate) async fn child() {
 
 /// Run every case, each in its own process. `runs` runs per case inside the child.
 pub(crate) fn run_all(runs: usize, edge: bool) -> Vec<Value> {
-    let exe = std::env::current_exe().expect("the test binary");
     CASES
         .iter()
         .filter(|case| case.edge == edge)
-        .map(|case| {
-            let output = std::process::Command::new(&exe)
-                .args([
-                    "worst_case_child",
-                    "--exact",
-                    "--ignored",
-                    "--nocapture",
-                    "--test-threads=1",
-                ])
-                .env("PERF_CASE", case.id)
-                .env("PERF_RUNS", runs.to_string())
-                .output()
-                .expect("start the child");
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            let line = stdout
-                .lines()
-                .find_map(|l| l.split_once("PERF_RESULT ").map(|(_, rest)| rest))
-                .unwrap_or_else(|| {
-                    panic!(
-                        "case {} printed no result\nstdout:\n{stdout}\nstderr:\n{}",
-                        case.id,
-                        String::from_utf8_lossy(&output.stderr)
-                    )
-                });
-            serde_json::from_str(line).expect("a result line")
-        })
+        .map(|case| run(case.id, runs))
         .collect()
+}
+
+/// Run the case `id` in a process of its own.
+pub(crate) fn run(id: &str, runs: usize) -> Value {
+    let output = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+        .args([
+            "worst_case_child",
+            "--exact",
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env("PERF_CASE", id)
+        .env("PERF_RUNS", runs.to_string())
+        .output()
+        .expect("start the child");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let line = stdout
+        .lines()
+        .find_map(|l| l.split_once("PERF_RESULT ").map(|(_, rest)| rest))
+        .unwrap_or_else(|| {
+            panic!(
+                "case {id} printed no result\nstdout:\n{stdout}\nstderr:\n{}",
+                String::from_utf8_lossy(&output.stderr)
+            )
+        });
+    serde_json::from_str(line).expect("a result line")
 }

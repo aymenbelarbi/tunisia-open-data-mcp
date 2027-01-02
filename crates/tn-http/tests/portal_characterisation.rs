@@ -805,7 +805,9 @@ mod live {
         let started = Instant::now();
         match client.get_bytes(url).await {
             Ok(_) => Outcome::Answered(started.elapsed()),
-            Err(HttpError::CertificateRejected { .. }) => Outcome::CertificateRejected,
+            Err(HttpError::CertificateRejected { .. } | HttpError::CertificateExpired { .. }) => {
+                Outcome::CertificateRejected
+            }
             Err(HttpError::RateLimited { .. }) => Outcome::RateLimited,
             Err(HttpError::UpstreamClientError { status, .. }) => Outcome::ClientError(status),
             Err(HttpError::UpstreamServerError { status, .. }) => Outcome::ServerError(status),

@@ -1,6 +1,7 @@
 # Recorded map services and grids
 
-Four sets of files for the offline tests of `tn-geo-mcp`:
+Four sets of files for the offline tests of `tn-geo-mcp`, and the points that the twelve scenarios ask about
+(`scenarios.json`, each copied from a recorded file that it names, with the date and the terms of that file):
 
 | Folder | What it holds | Used by |
 |---|---|---|

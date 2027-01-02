@@ -31,6 +31,7 @@
 #                  error, the chance that nothing changes, and the word by which the publisher
 #                  says that the number can be trusted.
 # records          how many the layer had when it was last looked at, on `looked_on`.
+# no_answer_on     the day a later look got no answer. It goes when one is answered.
 #
 # LEFT OUT ON PURPOSE
 #
@@ -52,6 +53,7 @@ refresh = "daily"
 copy = "schools.tsv"
 records = 6104
 looked_on = "2026-12-25"
+no_answer_on = "2027-01-02"
 name = "nom_etablissement"
 name_ar = "nom_etablissement_ar"
 details = [
@@ -79,6 +81,7 @@ refresh = "daily"
 copy = "hill-lakes.tsv"
 records = 908
 looked_on = "2026-12-25"
+no_answer_on = "2027-01-02"
 name = "NOM"
 details = [
     { from = "GOUVERNORAT", as = "governorate" },
@@ -106,6 +109,7 @@ refresh = "daily"
 copy = "rainfall-stations.tsv"
 records = 125
 looked_on = "2026-12-25"
+no_answer_on = "2027-01-02"
 name = "Nom_fr"
 name_ar = "Nom_ar"
 details = [
@@ -516,6 +520,7 @@ details = [
 answer = { detail = "rate_m_per_year", error = "standard_error_m_per_year", chance = "chance_of_no_change", trusted = ["certainty", "good"], stands_for = "about 1 km of coast" }
 [layer.summary]
 address = "https://deafrica-services.s3.af-south-1.amazonaws.com/coastlines/v0.4.4/deafricacoastlines_v0.4.4.gpkg"
+file_bytes = 2263437312
 because = "the publisher's file of 2.3 GB is too large to read for a question"
 latitude = "latitude"
 longitude = "longitude"

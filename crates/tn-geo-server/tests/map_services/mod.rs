@@ -36,10 +36,15 @@ impl tn_cache::Clock for Hands {
     }
 }
 
+/// The first bytes of a file, and how long it is.
+type Head = (Vec<u8>, u64);
+
 /// The recorded answers, and every address that was asked for.
 #[derive(Clone)]
 pub struct MapServices {
     answers: Arc<Mutex<HashMap<String, Vec<u8>>>>,
+    /// Files of which only the first bytes are ever asked for, each with its whole length.
+    heads: Arc<Mutex<HashMap<String, Head>>>,
     asked: Arc<Mutex<Vec<String>>>,
     addr: std::net::SocketAddr,
 }
@@ -103,6 +108,7 @@ impl MapServices {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let services = Self {
             answers: Arc::new(Mutex::new(answers)),
+            heads: Arc::default(),
             asked: Arc::default(),
             addr: listener.local_addr().expect("addr"),
         };
@@ -115,9 +121,16 @@ impl MapServices {
                 let request = String::from_utf8_lossy(&buf[..n]).into_owned();
                 let path = request.split(' ').nth(1).unwrap_or_default().to_owned();
                 serving.asked.lock().unwrap().push(path.clone());
+                let head = serving.heads.lock().unwrap().get(&path).cloned();
                 let (line, body) = match serving.answers.lock().unwrap().get(&path).cloned() {
-                    Some(body) => ("200 OK", body),
-                    None => ("503 Service Unavailable", b"down".to_vec()),
+                    _ if head.is_some() => {
+                        let (bytes, whole) = head.unwrap_or_default();
+                        let last = bytes.len() - 1;
+                        let part = format!("206 Part\r\nContent-Range: bytes 0-{last}/{whole}");
+                        (part, bytes)
+                    }
+                    Some(body) => ("200 OK".to_owned(), body),
+                    None => ("503 Service Unavailable".to_owned(), b"down".to_vec()),
                 };
                 let head = format!(
                     "HTTP/1.1 {line}\r\nContent-Type: application/octet-stream\r\n\
@@ -145,6 +158,19 @@ impl MapServices {
     pub fn put(&self, request: &str, body: &[u8]) {
         let mut answers = self.answers.lock().unwrap();
         answers.insert(request.to_owned(), body.to_vec());
+    }
+
+    /// Every answer becomes what `change` makes of the address asked for and the answer.
+    pub fn change(&self, change: impl Fn(&str, &[u8]) -> Vec<u8>) {
+        for (request, answer) in self.answers.lock().unwrap().iter_mut() {
+            *answer = change(request, answer);
+        }
+    }
+
+    /// A file at `path` of `whole` bytes that begins with `start`.
+    pub fn put_head(&self, path: &str, start: &[u8], whole: u64) {
+        let mut heads = self.heads.lock().unwrap();
+        heads.insert(path.to_owned(), (start.to_vec(), whole));
     }
 
     /// The publisher of a part of a layer stops answering.

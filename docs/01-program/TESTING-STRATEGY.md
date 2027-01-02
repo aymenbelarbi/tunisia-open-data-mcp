@@ -188,6 +188,12 @@ one, so the recorded tables are checked against sources that did not make them:
   a reviewer reads. Four properties are checked on 6,000 questions that a seeded generator makes: the cost stays under the
   ceiling; no source stands twice or against a gate; the order of the sources in the tables changes nothing; and neither does
   a source that was refused (`crates/tn-geo/tests/route.rs`).
+- **Twelve questions of the owner's brief, over both transports.** `tests/conformance/tests/geography_scenarios.rs` has one
+  test for each: a small radius, the unit that holds a point, a locality by name, cultural sites, transport stops, one school
+  in two sources, nothing found, a silent publisher, a position that contradicts its own record, an impossible point,
+  outlines over the limits, and an answer that is cut or misses a source. Every point asked about is a publisher's own, with
+  its file, date and terms in `fixtures/geo/scenarios.json`. A name is found when it is a unit of the census; a quarter or a
+  beach is not, because [no list of such names was built](../05-architecture/decisions/ADR-0030-geographic-questions.md).
 - **Five real questions from start to end.** `crates/tn-geo-server/tests/evidence.rs` answers them from what the publishers sent,
   kept in `fixtures/geo/use-case-parts/`, and again with a publisher that is silent.
 - **The terms of the data.** `tests/conformance/tests/data_notices.rs` fails when a table inside a program is missing

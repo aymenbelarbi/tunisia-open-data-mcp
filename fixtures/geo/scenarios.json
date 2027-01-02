@@ -1,0 +1,65 @@
+{
+  "_comment": "The points that tests/conformance/tests/geography_scenarios.rs asks about. Each is the position that a publisher gives for a real place, copied from the recorded file named with it, and a test holds that the file has it. `terms_id` is the entry in crates/tn-mcp-common/data/reuse-conditions.json.",
+  "points": {
+    "library": {
+      "place": "the public library of Bab Souika, in Tunis",
+      "latitude": 36.805482,
+      "longitude": 10.168785,
+      "recorded_in": "fixtures/geo/libraries.csv",
+      "publisher": "Ministère des Affaires Culturelles",
+      "recorded_on": "2026-12-25",
+      "terms": "Other (Open), on the record of the dataset",
+      "terms_id": "openculture"
+    },
+    "museum": {
+      "place": "the archaeological museum of Sousse",
+      "latitude": 35.821839,
+      "longitude": 10.635312,
+      "recorded_in": "fixtures/ckan/openculture/first_rows_2026-12-25.json",
+      "publisher": "Ministère des Affaires Culturelles",
+      "recorded_on": "2026-12-25",
+      "terms": "Other (Open), on the record of the dataset",
+      "terms_id": "openculture"
+    },
+    "metro": {
+      "place": "the metro stop Place Barcelone Sud, in Tunis",
+      "latitude": 36.7961,
+      "longitude": 10.18055,
+      "recorded_in": "fixtures/ckan/transport_datastore_schemas.json",
+      "publisher": "Ministère du Transport et de la Logistique",
+      "recorded_on": "2026-08-03",
+      "terms": "Other (Attribution), on the record of the dataset",
+      "terms_id": "transport"
+    },
+    "bus_station": {
+      "place": "the bus station of El Faouar, which its own row puts in the delegation Faouar of Kébili",
+      "latitude": 33.355401666667,
+      "longitude": 8.67497,
+      "recorded_in": "fixtures/ckan/transport_datastore_schemas.json",
+      "publisher": "Ministère du Transport et de la Logistique",
+      "recorded_on": "2026-08-03",
+      "terms": "Other (Attribution), on the record of the dataset",
+      "terms_id": "transport"
+    },
+    "school": {
+      "place": "the primary school Trikia of Sousse, number 10842412 in the ministry's list and 842412 on the city's map",
+      "latitude": 35.821559,
+      "longitude": 10.637758,
+      "recorded_in": "crates/tn-geo-server/recorded/schools.tsv",
+      "publisher": "Centre National des Technologies en Education",
+      "recorded_on": "2026-12-25",
+      "terms": "Licence Nationale de Données Publiques Ouvertes",
+      "terms_id": "data-gov-tn"
+    },
+    "misplaced_school": {
+      "place": "where the ministry's list puts a school of Nadhour, in the governorate of Zaghouan: it is in the middle of Sousse",
+      "latitude": 35.825603,
+      "longitude": 10.608395,
+      "recorded_in": "crates/tn-geo-server/recorded/schools.tsv",
+      "publisher": "Centre National des Technologies en Education",
+      "recorded_on": "2026-12-25",
+      "terms": "Licence Nationale de Données Publiques Ouvertes",
+      "terms_id": "data-gov-tn"
+    }
+  }
+}

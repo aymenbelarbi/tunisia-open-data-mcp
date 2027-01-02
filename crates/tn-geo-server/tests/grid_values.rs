@@ -15,7 +15,7 @@ mod map_services;
 use std::collections::BTreeSet;
 
 use grid_publishers::GridPublishers;
-use grid_publishers::recording::folder;
+use grid_publishers::recording::{Compared, compared};
 use rmcp::handler::server::wrapper::Parameters;
 use serde_json::{Value, json};
 use tn_geo_server::GeoMcpServer;
@@ -57,40 +57,6 @@ fn caveats(answer: &Value, kind: &str) -> Vec<Value> {
         .collect()
 }
 
-/// One line of the comparison with the other reader.
-#[derive(Debug, Clone)]
-struct Compared {
-    layer: String,
-    measure: String,
-    period: String,
-    place: String,
-    theirs: String,
-    same: String,
-    address: String,
-}
-
-fn compared() -> Vec<Compared> {
-    let text = std::fs::read_to_string(folder().join("compared.tsv")).expect("the comparison");
-    text.lines()
-        .filter(|line| !line.starts_with('#'))
-        .skip(1)
-        .map(|line| {
-            let fields: Vec<String> = line.split('\t').map(str::to_owned).collect();
-            let [layer, measure, period, place, _, theirs, same, address] =
-                fields.try_into().expect("eight fields");
-            Compared {
-                layer,
-                measure,
-                period,
-                place,
-                theirs,
-                same,
-                address,
-            }
-        })
-        .collect()
-}
-
 /// Every layer at every test point, over the recorded bytes, gives what the other reader has. The
 /// table of layers and the comparison hold the same measures, so a layer that is added without
 /// being compared fails here.
@@ -115,18 +81,7 @@ async fn every_value_is_the_one_that_another_reader_has() {
                 assert_eq!(value["measure"], row.measure.as_str(), "{what}");
                 assert_eq!(value["period"].as_str().unwrap_or(""), row.period, "{what}");
                 assert_eq!(value["address"], row.address.as_str(), "{what}");
-                match row.theirs.parse::<f64>() {
-                    Ok(theirs) => {
-                        let ours = value["value"].as_f64().expect("a number");
-                        let near = theirs.abs().mul_add(1e-6, 1e-9);
-                        assert!((ours - theirs).abs() <= near, "{what}: {ours}, {theirs}");
-                        assert_eq!(value.get("absent"), None, "{what}");
-                    }
-                    Err(_) => {
-                        assert_eq!(value["absent"], row.theirs.as_str(), "{what}");
-                        assert_eq!(value.get("value"), None, "{what}");
-                    }
-                }
+                assert!(row.is(value), "{what}: {value}, {}", row.theirs);
                 looked_at += 1;
             }
         }
