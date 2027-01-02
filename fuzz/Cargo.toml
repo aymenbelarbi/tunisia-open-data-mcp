@@ -20,6 +20,7 @@ tn-tabular = { path = "../crates/tn-tabular" }
 tn-ins-client = { path = "../crates/tn-ins-client" }
 tn-html-crawl = { path = "../crates/tn-html-crawl" }
 tn-publications = { path = "../crates/tn-publications" }
+tn-geo = { path = "../crates/tn-geo" }
 url = "2"
 
 # Its own workspace, so the main one neither builds nor locks it.
@@ -113,6 +114,20 @@ bench = false
 [[bin]]
 name = "html_table"
 path = "fuzz_targets/html_table.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "geo_coordinate"
+path = "fuzz_targets/geo_coordinate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "geo_areas"
+path = "fuzz_targets/geo_areas.rs"
 test = false
 doc = false
 bench = false

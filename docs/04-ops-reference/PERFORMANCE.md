@@ -24,6 +24,7 @@ portals' own network latency is not measured
 - [Parse throughput of the file readers](#parse-throughput-of-the-file-readers)
 - [Peak memory](#peak-memory)
 - [INS indicator search and key lookup](#ins-indicator-search-and-key-lookup)
+- [Places near a point, and the delegation of a point](#places-near-a-point-and-the-delegation-of-a-point)
 - [Changes made on 2026-12-19, with their before and after figures](#changes-made-on-2026-12-19-with-their-before-and-after-figures)
 - [What was examined and left as it is](#what-was-examined-and-left-as-it-is)
 - [Budgets and the tests that hold them](#budgets-and-the-tests-that-hold-them)
@@ -571,6 +572,30 @@ Guard: `naming_coordinates_does_not_grow_with_the_dimension` in
 (a walk per key reads about ten; the key map reads about one). `the_index_agrees_with_a_walk` in
 the same file holds the key map to the walk's answer for every key. Allocation counts are not
 reported: the workspace forbids `unsafe`, so no counting allocator is installed.
+
+## Places near a point, and the delegation of a point
+
+Decision (2027-01-02, #710): no spatial index. Both questions are answered by looking at every place or every outline,
+and that takes less than a millisecond at the sizes read today.
+
+| Work | Size | Median of four runs | 99th percentile, highest of four |
+|---|--:|--:|--:|
+| Places within 25 km of a point | 12,000, as many as the largest list a tool reads today | 0.034 to 0.040 ms | 0.15 ms |
+| The same | 120,000 | 0.33 to 0.42 ms | 0.55 ms |
+| The same | 1,200,000 | 6.2 to 7.1 ms | 8.9 ms |
+| The delegations at a point, or the nearest one and its distance | 279 outlines, 38,728 corners | 0.70 to 0.87 ms | 1.2 ms |
+
+A list of places passes a millisecond somewhere between 120,000 and 1,200,000 entries. Past 120,000 entries, or when the
+median for an outline passes a millisecond, decision 5 of
+[ADR-0032](../05-architecture/decisions/ADR-0032-recorded-geographic-data.md) is open again.
+
+Measured on 2027-01-02 on an Intel Xeon at 2.30 GHz with 4 cores and 15 GiB, release profile, at commit `b9ea4c8`, offline.
+Two other programs were running during three of the four runs. The sizes and the seed of the points are in the source.
+Each size of list is searched 101 times, and 20,001 points are looked up, some of them at sea:
+
+```sh
+cargo run --release -p tn-geo --example measure
+```
 
 ## Changes made on 2026-12-19, with their before and after figures
 
