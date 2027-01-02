@@ -2,7 +2,7 @@
 //!
 //! A document is one unit of the census list, and its id ends in the unit's code:
 //! `ins:area:3154`. The other tools of this program say more and take more; see
-//! [`tn_mcp_common::discovery`] for why the pair exists beside them.
+//! [`mod@tn_mcp_common::discovery`] for why the pair exists beside them.
 
 use std::fmt::Write as _;
 
