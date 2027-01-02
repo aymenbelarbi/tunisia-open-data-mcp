@@ -8,10 +8,10 @@ portals' own network latency is not measured
 | Question | Answer |
 |---|---|
 | How long does a tool call take? | the slowest 61 ms at the median, every other under 26 ms; from the cache under 35 ms |
-| How fast does a program start? | the ten release programs answer `initialize` in under 25 ms at the median, and list their tools in under 6 ms the first time, under 1 ms after it |
+| How fast does a program start? | the ten release programs answer `initialize` in under 36 ms at the median, and list their tools in under 9 ms the first time, under 1 ms after it |
 | How much does it need? | under 18 MiB at rest, and under 21.4 MB on disk |
 | Beside a reference server on the official Python SDK | `tn-opendata-mcp` lists the same tools 3.8 times faster over stdio and serves 3.5 to 8 times the requests per second over HTTP ([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)) |
-| Beside four reference servers by the protocol's maintainers | the 1.3.0 programs start at least 5 times faster, hold at least 4.5 times less memory and have a lower median `ping` ([comparison](#the-same-measure-on-130)) |
+| Beside four reference servers by the protocol's maintainers | the programs start at least 4.3 times faster, hold at least 4.1 times less memory and answer a `ping` in no more time ([comparison](#the-same-measure-on-2027-01-02)) |
 | What is the heaviest parse allowed? | a 29 MB CSV at the cell cap: about 1.5 s and 300 MiB |
 
 ## Contents
@@ -38,17 +38,17 @@ portals' own network latency is not measured
 
 The date of a figure is 2026-12-19, except for the release programs, measured on 2027-01-02, the
 comparison with a reference server built here, measured on 2026-12-21, and the comparison with the
-reference servers of the protocol's maintainers, measured on 2026-12-22. The machine of the last reports
-the same processor name and core count as the one below:
+reference servers of the protocol's maintainers, measured on 2026-12-22 and again on 2027-01-02. The
+machine reported the same processor name and core count each time:
 
 | | |
 |---|---|
 | CPU | Intel Xeon Processor (as `lscpu` names it), 4 cores, x86_64, Linux |
 | Memory | 15 GiB |
-| Load | shared on 2026-12-19: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given. Nothing else was running on 2026-12-21. The machine was idle on 2026-12-22: load average 0.45 at the start of the first run and 1.22 at the end of the second |
+| Load | shared on 2026-12-19: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given. Nothing else was running on 2026-12-21. The machine was idle on 2026-12-22: load average 0.45 at the start of the first run and 1.22 at the end of the second. On 2027-01-02 the two runs beside the reference servers started at 1.08 and 1.11 |
 | Build | release profile (`lto = "thin"`, `codegen-units = 1`, `strip = true`) unless a row says debug |
-| Code | commit `468a586` plus the changes committed as `1ffc668` and `72135c2`; the release programs were built before `72135c2`, which does not touch start-up. The figures of 2026-12-21 are commit `cf71c32`. Those of 2026-12-22 are the released 1.1.0 programs |
-| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it. Version 1.1.0 changes the statistics server: the response sizes that changed with it are among the counts replaced later, below. The only timings of 1.1.0 on this page are those of 2026-12-22. The release programs of 2027-01-02 are the code of 1.9.0 with the changes that `CHANGELOG.md` lists as unreleased on that day |
+| Code | commit `468a586` plus the changes committed as `1ffc668` and `72135c2`; the release programs were built before `72135c2`, which does not touch start-up. The figures of 2026-12-21 are commit `cf71c32`. Those of 2026-12-22 are the released 1.1.0 programs, and those of 2027-01-02 commit `f7a03a5` |
+| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it. Version 1.1.0 changes the statistics server: the response sizes that changed with it are among the counts replaced later, below. The only timings of 1.1.0 on this page are those of 2026-12-22. The programs of 2027-01-02 are the code of 1.9.0 with the changes that `CHANGELOG.md` lists as unreleased on that day |
 | Network | none: portals are sockets on `127.0.0.1` answering from files in the repository, and the release programs, and on 2026-12-22 the other servers, run in a network namespace of their own (`unshare -rn`) |
 | Runs | 21 per figure, unless a row says otherwise |
 
@@ -65,21 +65,22 @@ running. Command: `cargo build --release --locked --target x86_64-unknown-linux-
 Each program is started over stdio with an empty home and cache folder and no network, once
 unmeasured, then 21 times. Start-up is from process start to the line that answers `initialize`;
 the `tools/list` time is from writing the request to reading the answer; peak memory is the
-process's `VmHWM` once both answers are in. `tn-geo-mcp` was measured again that day, with the same command, when
-`get_geographic_evidence` and `find_geographic_sources` were added to it.
+process's `VmHWM` once both answers are in. The programs were built from commit `f7a03a5`, and the table is
+the last of three runs, each within the budgets. Over the three, the slowest median start was 35.7 ms and
+the slowest median first `tools/list` 8.78 ms, both in an earlier run than the one shown.
 
 | Program | File bytes (stripped) | `initialize` min / median / max ms | `tools/list` min / median / max ms | `tools/list` bytes | Peak resident min / median / max KiB |
 |---|---|---|---|---|---|
-| `tn-opendata-mcp` | 19,678,704 | 12.1 / 24.6 / 144.0 | 5.43 / 5.86 / 19.95 | 96,588 | 17,464 / 17,536 / 17,716 |
-| `tn-ins-mcp` | 14,922,000 | 7.7 / 8.1 / 16.7 | 1.78 / 1.91 / 2.54 | 23,561 | 11,200 / 11,216 / 11,240 |
-| `tn-environnement-mcp` | 16,191,440 | 6.6 / 6.9 / 15.9 | 0.93 / 0.99 / 1.31 | 11,822 | 11,320 / 11,336 / 11,364 |
-| `tn-interieur-mcp` | 15,388,560 | 7.4 / 7.9 / 33.9 | 1.36 / 1.49 / 2.13 | 19,673 | 11,396 / 11,428 / 11,516 |
-| `tn-publications-mcp` | 21,332,080 | 24.1 / 24.7 / 32.9 | 2.53 / 2.74 / 4.89 | 38,475 | 15,164 / 15,208 / 15,288 |
-| `tn-geo-mcp` | 20,973,264 | 8.0 / 8.6 / 10.6 | 4.16 / 4.72 / 5.79 | 59,480 | 15,280 / 15,296 / 15,380 |
-| `tn-datagovtn-mcp` | 19,678,704 | 9.3 / 15.2 / 21.2 | 3.27 / 4.41 / 7.21 | 51,795 | 14,920 / 16,548 / 16,692 |
-| `tn-agridata-mcp` | 19,678,704 | 8.4 / 8.8 / 10.7 | 4.60 / 4.88 / 6.51 | 76,112 | 15,716 / 17,432 / 17,560 |
-| `tn-transport-mcp` | 19,678,704 | 8.7 / 9.4 / 11.5 | 3.80 / 4.24 / 6.19 | 62,059 | 15,156 / 16,572 / 16,708 |
-| `tn-openculture-mcp` | 19,678,704 | 9.5 / 18.5 / 20.1 | 3.87 / 4.29 / 9.33 | 62,007 | 15,140 / 16,600 / 16,728 |
+| `tn-opendata-mcp` | 19,678,704 | 27.3 / 30.8 / 135.3 | 6.14 / 7.84 / 23.21 | 96,588 | 16,516 / 16,560 / 16,664 |
+| `tn-ins-mcp` | 14,930,192 | 9.3 / 11.8 / 32.3 | 2.05 / 2.61 / 4.89 | 23,561 | 10,432 / 10,444 / 10,552 |
+| `tn-environnement-mcp` | 16,191,440 | 8.3 / 10.1 / 63.3 | 1.04 / 1.39 / 2.33 | 11,822 | 10,300 / 10,312 / 10,412 |
+| `tn-interieur-mcp` | 15,388,560 | 9.4 / 11.0 / 51.2 | 1.56 / 1.99 / 3.66 | 19,673 | 10,592 / 10,616 / 10,692 |
+| `tn-publications-mcp` | 21,332,080 | 27.0 / 32.7 / 46.8 | 2.87 / 3.52 / 7.62 | 38,509 | 14,092 / 14,184 / 14,232 |
+| `tn-geo-mcp` | 20,981,456 | 8.7 / 10.1 / 19.4 | 4.58 / 5.47 / 7.01 | 59,530 | 13,812 / 13,828 / 13,916 |
+| `tn-datagovtn-mcp` | 19,678,704 | 11.0 / 20.5 / 26.2 | 3.63 / 4.83 / 10.66 | 51,795 | 14,260 / 15,540 / 15,668 |
+| `tn-agridata-mcp` | 19,678,704 | 9.7 / 11.9 / 15.8 | 4.88 / 6.89 / 8.77 | 76,112 | 14,536 / 15,812 / 15,916 |
+| `tn-transport-mcp` | 19,678,704 | 9.5 / 12.7 / 15.4 | 4.71 / 5.68 / 10.38 | 62,059 | 14,420 / 15,664 / 15,744 |
+| `tn-openculture-mcp` | 19,678,704 | 10.9 / 22.0 / 30.7 | 4.19 / 5.90 / 10.41 | 62,007 | 14,396 / 15,644 / 15,780 |
 
 `initialize` does not wait for the portal checks a CKAN program starts at launch; they run in the
 background. The `tools/list` time here is the first one in a new process, which builds the list.
@@ -89,12 +90,11 @@ bytes are the whole JSON-RPC line; the budget on the list itself is `LIST_BUDGET
 [Budgets](#budgets-and-the-tests-that-hold-them)).
 
 `tn-relay`, which speaks HTTP and no MCP, is measured by the same test to the first answer of its
-health address: 7,867,248 bytes, 24.5 / 25.7 / 35.2 ms (min / median / max) and a peak of
-5,280 / 5,300 / 5,336 KiB.
+health address: 7,867,248 bytes, 28.0 / 34.0 / 122.0 ms (min / median / max) and a peak of
+4,908 / 4,936 / 4,980 KiB.
 
-The same commit built against glibc (`cargo build --release --locked`) gives files about 140 KB
-smaller, and a larger peak: 13,924 to 22,000 KiB at the median. This table had 17,431,984 bytes
-and a peak of 15,128 KiB at most when it was measured for version 0.17.0, on 2026-12-21.
+The machine was slower than on the morning of the same day, when `tn-relay`, whose code did not change,
+started in 25.7 ms at the median and the slowest program in 24.7 ms.
 
 ## Compared with a reference server on the official Python SDK
 
@@ -244,8 +244,9 @@ servers that the protocol's maintainers publish, and held at least 4.8 times les
 The cheapest call of each TypeScript server was also faster than `list_portals`. Version 1.2.0
 halves the programs' `ping` time:
 [The standard-stream change in 1.2.0](#the-standard-stream-change-in-120) has the figures.
-Version 1.3.0 was measured the same way, and every program was ahead of every reference server on
-start-up, memory and `ping`: [The same measure on 1.3.0](#the-same-measure-on-130).
+The ten programs were measured the same way on 2027-01-02, and every program was ahead of every
+reference server on start-up, memory and `ping`:
+[The same measure on 2027-01-02](#the-same-measure-on-2027-01-02).
 
 The subjects are the programs from the release archive (static `x86_64-unknown-linux-musl`) and:
 
@@ -374,49 +375,50 @@ What these figures do not cover:
 To repeat it, run `scripts/bench-compare/outside.sh` as [Running the harness](#running-the-harness)
 describes, once with `--streams pipes` and once with `--streams sockets`.
 
-### The same measure on 1.3.0
+### The same measure on 2027-01-02
 
-![The time from starting a program to its answer to initialize, in milliseconds on a log scale, measured on one machine on 22 December 2026. The programs of this project took 6.64 to 17.92. The four reference servers of the protocol's maintainers took 100.22 to 458.40.](../assets/diagrams/perf-start.svg)
+![The time from starting a program to its answer to initialize, in milliseconds on a log scale, measured on one machine on 2 January 2027. The programs of this project took 9.54 to 32.44. The four reference servers of the protocol's maintainers took 136.55 to 690.11.](../assets/diagrams/perf-start.svg)
 
-![Resident memory in megabytes, measured on one machine on 22 December 2026. The programs of this project held 9.9 to 16.0. The four reference servers of the protocol's maintainers held 73.1 to 130.6.](../assets/diagrams/perf-memory.svg)
+![Resident memory in megabytes, measured on one machine on 2 January 2027. The programs of this project held 11.6 to 17.9. The four reference servers of the protocol's maintainers held 75.1 to 132.4.](../assets/diagrams/perf-memory.svg)
 
-![The median round trip of a ping over stdio, in milliseconds on a log scale, measured on one machine on 22 December 2026. The programs of this project took 0.037 to 0.039. The four reference servers of the protocol's maintainers took 0.051 to 0.482.](../assets/diagrams/perf-ping.svg)
+![The median round trip of a ping over stdio, in milliseconds on a log scale, measured on one machine on 2 January 2027. The programs of this project took 0.046 to 0.058. The four reference servers of the protocol's maintainers took 0.058 to 1.115.](../assets/diagrams/perf-ping.svg)
 
-On 2026-12-22 every program of 1.3.0 started faster than every reference server, held less
-memory and had a lower median `ping`. The harness, the counts and the reference servers are
-those of the table above. The programs are those of the 1.3.0 release archive
-(static `x86_64-unknown-linux-musl`). Each cell is the range over two runs made back to back,
-over pipes; a single value means both runs gave it.
+On 2027-01-02 every one of the ten programs started faster than every reference server, held less
+memory and had a lower median `ping`. The harness, the counts and the reference servers are those of
+the table above. The programs are static (`x86_64-unknown-linux-musl`), built from commit `f7a03a5`.
+Each cell is the range over two runs made back to back, over pipes.
 
 | Subject | Cold start, ms | Resident memory, kB | `ping`, ms | `ping` p99, ms | Pings per second | `tools/list`, bytes | `tools/list`, ms |
 |---|---|---|---|---|---|---|---|
-| `tn-agridata-mcp` | 7.34 to 7.47 | 15,604 | 0.037 | 0.053 to 0.054 | 24,719 to 24,945 | 75,633 | 0.431 to 0.440 |
-| `tn-datagovtn-mcp` | 13.71 to 13.91 | 15,152 to 15,212 | 0.037 | 0.055 to 0.058 | 24,554 to 24,752 | 51,255 | 0.252 to 0.302 |
-| `tn-environnement-mcp` | 6.64 to 6.77 | 9,868 to 9,872 | 0.037 | 0.054 to 0.065 | 24,779 to 24,782 | 12,316 | 0.089 to 0.090 |
-| `tn-ins-mcp` | 7.15 to 7.22 | 9,936 to 9,976 | 0.037 to 0.038 | 0.062 to 0.063 | 24,788 to 24,856 | 24,107 | 0.137 to 0.138 |
-| `tn-interieur-mcp` | 6.97 to 7.08 | 10,304 | 0.037 | 0.057 to 0.060 | 24,692 to 24,939 | 20,170 | 0.119 to 0.120 |
-| `tn-openculture-mcp` | 13.45 to 13.67 | 15,396 to 15,408 | 0.037 to 0.038 | 0.054 to 0.060 | 24,452 to 24,736 | 61,502 | 0.286 to 0.303 |
-| `tn-opendata-mcp` | 17.80 to 17.92 | 15,984 to 15,988 | 0.038 to 0.039 | 0.058 to 0.065 | 24,291 to 24,451 | 96,136 | 0.555 to 0.563 |
-| `tn-transport-mcp` | 7.16 to 7.25 | 15,348 to 15,408 | 0.038 | 0.055 to 0.059 | 24,520 to 24,581 | 61,511 | 0.344 to 0.365 |
-| server-everything 1.0.0 (TypeScript) | 107.85 to 109.44 | 128,948 to 129,208 | 0.051 to 0.052 | 0.091 to 0.096 | 23,130 to 23,531 | 7,697 | 0.184 to 0.188 |
-| server-memory 1.0.0 (TypeScript) | 100.22 to 102.01 | 128,832 to 129,720 | 0.051 to 0.052 | 0.091 to 0.100 | 23,017 to 23,369 | 11,109 | 0.284 to 0.287 |
-| server-filesystem 1.0.0 (TypeScript) | 106.89 to 108.48 | 129,024 to 130,632 | 0.051 to 0.052 | 0.098 to 0.103 | 23,450 to 23,453 | 13,157 | 0.339 to 0.342 |
-| mcp-server-time 2026.12.18 (Python) | 452.37 to 458.40 | 73,104 | 0.471 to 0.482 | 0.558 to 0.568 | 2,058 to 2,078 | 4,105 | 0.576 to 0.582 |
+| `tn-agridata-mcp` | 11.21 to 12.34 | 17,908 to 17,924 | 0.048 to 0.055 | 0.101 to 0.133 | 15,054 to 16,570 | 76,112 | 0.567 to 0.586 |
+| `tn-datagovtn-mcp` | 20.71 to 22.93 | 17,248 to 17,292 | 0.050 to 0.052 | 0.133 to 0.184 | 16,008 to 16,754 | 51,795 | 0.417 to 0.462 |
+| `tn-environnement-mcp` | 9.81 to 10.33 | 11,580 to 11,612 | 0.050 to 0.052 | 0.115 to 0.160 | 15,924 to 17,269 | 11,822 | 0.121 to 0.129 |
+| `tn-geo-mcp` | 9.54 to 11.16 | 15,864 to 15,960 | 0.048 to 0.054 | 0.128 to 0.191 | 16,316 to 17,889 | 59,530 | 0.478 to 0.497 |
+| `tn-ins-mcp` | 10.41 to 12.04 | 11,660 to 11,684 | 0.051 to 0.058 | 0.155 to 0.184 | 17,384 to 17,641 | 23,561 | 0.201 to 0.225 |
+| `tn-interieur-mcp` | 10.54 to 12.12 | 11,676 to 11,748 | 0.051 to 0.054 | 0.130 to 0.246 | 16,454 to 16,847 | 19,673 | 0.154 to 0.164 |
+| `tn-openculture-mcp` | 19.88 to 21.81 | 17,228 to 17,244 | 0.048 to 0.050 | 0.117 to 0.147 | 16,755 to 17,375 | 62,007 | 0.498 to 0.499 |
+| `tn-opendata-mcp` | 31.40 to 32.34 | 17,888 to 17,940 | 0.046 to 0.052 | 0.108 to 0.151 | 16,305 to 17,708 | 96,588 | 0.656 to 0.707 |
+| `tn-publications-mcp` | 30.44 to 32.44 | 15,368 to 15,452 | 0.049 to 0.053 | 0.117 to 0.142 | 15,794 to 15,905 | 38,509 | 0.336 to 0.360 |
+| `tn-transport-mcp` | 11.23 to 11.79 | 17,300 to 17,324 | 0.053 to 0.055 | 0.140 to 0.176 | 13,499 to 17,453 | 62,059 | 0.451 to 0.533 |
+| server-everything 1.0.0 (TypeScript) | 150.71 to 162.67 | 131,056 to 131,340 | 0.070 to 0.077 | 0.186 to 0.448 | 15,872 to 16,034 | 7,697 | 0.355 to 0.379 |
+| server-memory 1.0.0 (TypeScript) | 136.55 to 152.52 | 129,328 to 129,504 | 0.058 to 0.074 | 0.160 to 0.324 | 14,454 to 15,758 | 11,109 | 0.378 to 0.423 |
+| server-filesystem 1.0.0 (TypeScript) | 146.34 to 166.68 | 132,300 to 132,432 | 0.069 to 0.074 | 0.192 to 0.228 | 14,619 to 16,771 | 13,157 | 0.440 to 0.721 |
+| mcp-server-time 2026.12.18 (Python) | 605.30 to 690.11 | 75,076 to 76,620 | 0.797 to 1.115 | 1.424 to 3.035 | 952 to 1,113 | 4,105 | 1.013 to 1.085 |
 
 | | |
 |---|---|
-| Cold start | 6.64 to 17.92 ms for the programs, 100.22 to 109.44 ms for the TypeScript servers and 452.37 to 458.40 ms for the Python one. |
-| Resident memory after the loops | 9,868 to 15,988 kB, 128,832 to 130,632 kB and 73,104 kB. |
-| `ping` | The median was 0.037 to 0.039 ms for the programs, 0.051 to 0.052 ms for the TypeScript servers and 0.471 to 0.482 ms for the Python one. In each run the slowest program was at least 0.013 ms ahead of the fastest reference server. The p99 ranges overlap: 0.053 to 0.065 ms against 0.091 to 0.103 ms. Back to back, the programs answered 24,291 to 24,945 pings per second and the TypeScript servers 23,017 to 23,531. |
-| `tools/list` | 0.089 to 0.563 ms for answers of 12,316 to 96,136 bytes. The reference servers took 0.184 to 0.582 ms for 4,105 to 13,157 bytes. |
-| Against 1.2.1 | Two runs of the 1.2.1 archive, made at 17:06 UTC on 2026-12-22, gave 8.71 to 22.93 ms for a cold start, 9,808 to 16,228 kB of resident memory and 0.037 to 0.048 ms for `ping`. Version 1.3.0 adds nothing to the path of a `ping`: the stdio rate limit is charged on tool calls only, and the cursor check runs on list requests. Between sessions a TypeScript reference server, the same program each time, moved by up to 0.022 ms on `ping`. The `tools/list` answers have the size they had in 1.2.1, byte for byte. |
+| Cold start | 9.54 to 32.44 ms for the programs, 136.55 to 166.68 ms for the TypeScript servers and 605.30 to 690.11 ms for the Python one. |
+| Resident memory after the loops | 11,580 to 17,940 kB, 129,328 to 132,432 kB and 75,076 to 76,620 kB. |
+| `ping` | The median was 0.046 to 0.058 ms for the programs, 0.058 to 0.077 ms for the TypeScript servers and 0.797 to 1.115 ms for the Python one. The slowest program was ahead of the fastest reference server by 0.016 ms in the first run and by 0.003 ms in the second, which is less than one server moves between two runs. The p99 ranges overlap: 0.101 to 0.246 ms against 0.160 to 0.448 ms. Back to back, the programs answered 13,499 to 17,889 pings per second and the TypeScript servers 14,454 to 16,771. |
+| `tools/list` | 0.121 to 0.707 ms for answers of 11,822 to 96,588 bytes. The TypeScript servers took 0.355 to 0.721 ms for 7,697 to 13,157 bytes, and the Python one 1.013 to 1.085 ms for 4,105. |
+| Against 1.3.0 | On 2026-12-22 the same measure gave 6.64 to 17.92 ms for a cold start, 9,868 to 15,988 kB and 0.037 to 0.039 ms for `ping`. The reference servers, the same programs on both days, were slower on 2027-01-02 as well: 100.22 to 109.44 ms became 136.55 to 166.68 ms for a start of the TypeScript servers. So most of the difference in time is the machine, and what the programs themselves lost since 1.3.0 is not separated from it. The memory did grow, by 1,400 to 2,300 kB in each program measured on both days. |
 | The stdio rate limit | The harness sets `TN_MCP_STDIO_CALL_RPS` and `TN_MCP_STDIO_CALL_BURST` out of the way, so no timed call is refused. With the defaults a program serves 100 calls at once and 50 a second after that ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). |
 
-The same measure on the 1.2.1 archive is in this page's history:
-`git show 76596ce:docs/04-ops-reference/PERFORMANCE.md`.
+The same measure on the 1.3.0 archive is in this page's history:
+`git show 1c46eec:docs/04-ops-reference/PERFORMANCE.md`.
 
 What these figures do not cover: macOS and Windows; another client or machine; a call that
-reads data. The runs started at load averages of 0.6 and 1.4.
+reads data. The runs started at load averages of 1.08 and 1.11.
 
 ## A tool call, cold and from the cache
 

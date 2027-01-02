@@ -36,7 +36,14 @@ const PROGRAMS = ['tn-agridata-mcp', 'tn-datagovtn-mcp', 'tn-environnement-mcp',
 const CLIENT = 'ts';
 const CALL_TIMEOUT = 120_000;
 const UNLISTED_URI = 'ui://tn-gov-data/not-listed.html';
-const PORTAL_TOOL = ['search', { query: 'test' }];
+const SEARCH = ['search', { query: 'test' }];
+// The call that needs a source, which has to fail with no network. `search` asks the portals,
+// except in two programs: theirs reads the lists they ship, so another tool is called, and
+// their `search` has to answer.
+const PORTAL_TOOLS = {
+  'tn-geo-mcp': ['read_grid_values', { layer: 'elevation', latitude: 36.8, longitude: 10.18 }],
+  'tn-publications-mcp': ['list_publication_issues', { publication: 'finances/debt-service' }],
+};
 
 // ---- arguments -------------------------------------------------------------------------------
 function parseArgs(argv) {
@@ -279,11 +286,11 @@ async function exercise(c, R, wire, program, expectVersion, lib, extra = {}) {
     });
   } else for (const id of ['list_portals.call', 'list_portals.structured', 'list_portals.text']) R.add(id, 'skipped', `${program} has no list_portals tool`);
 
-  await R.run('portal_tool.search_offline', async () => {
-    const [name, args] = PORTAL_TOOL;
+  await R.run('portal_tool.offline', async () => {
+    const [name, args] = PORTAL_TOOLS[program] ?? SEARCH;
     if (!names.has(name)) return ['skipped', `no ${name} tool`, null];
     try {
-      const r = await withTimeout(c.callTool({ name, arguments: args }, { timeout: CALL_TIMEOUT }), CALL_TIMEOUT, 'search');
+      const r = await withTimeout(c.callTool({ name, arguments: args }, { timeout: CALL_TIMEOUT }), CALL_TIMEOUT, name);
       const s = { ...shapeOf(r), shape: 'result' };
       if (r.isError) return ['pass', `result with isError=true, SDK parsed it without complaint; text=${JSON.stringify(s.text)}`, s];
       // A program that ships a recorded catalogue may answer from it (the statistics server
@@ -296,6 +303,12 @@ async function exercise(c, R, wire, program, expectVersion, lib, extra = {}) {
       if (e instanceof ProtocolError) return ['pass', `protocol error, parsed by the SDK as ProtocolError: ${describeErr(e)}`, { shape: 'protocol_error', code: e.code, message: e.message }];
       throw e;
     }
+  });
+
+  await R.run('search.shipped_lists', async () => {
+    if (!PORTAL_TOOLS[program]) return ['skipped', `${program} asks its portals when it searches`, null];
+    const r = await withTimeout(c.callTool({ name: SEARCH[0], arguments: SEARCH[1] }, { timeout: CALL_TIMEOUT }), CALL_TIMEOUT, 'search');
+    return [r.isError ? 'fail' : 'pass', `search of the shipped lists: isError=${!!r.isError}`, shapeOf(r)];
   });
 
   const errShape = (label, call) => async () => {
@@ -312,7 +325,7 @@ async function exercise(c, R, wire, program, expectVersion, lib, extra = {}) {
   await R.run('error.unknown_argument', async () => {
     const real = names.has('search') ? 'search' : [...names][0];
     if (!real) return ['skipped', 'no tools', null];
-    const args = real === 'search' ? { ...PORTAL_TOOL[1] } : {};
+    const args = real === 'search' ? { ...SEARCH[1] } : {};
     args.bogus_argument = 1;
     return errShape(real, () => c.callTool({ name: real, arguments: args }, { timeout: CALL_TIMEOUT }))();
   });
@@ -356,7 +369,7 @@ async function exercise(c, R, wire, program, expectVersion, lib, extra = {}) {
   }
 }
 
-const ALL = ['handshake.connect', 'handshake.revision', 'handshake.serverinfo', 'handshake.capabilities', 'handshake.instructions', 'tools.list', 'tools.input_schemas', 'tools.output_schemas', 'ping', 'list_portals.call', 'list_portals.structured', 'list_portals.text', 'portal_tool.search_offline', 'error.unknown_tool', 'error.unknown_argument', 'resources.list', 'resources.read_page', 'resources.read_unlisted', 'env.isolation'];
+const ALL = ['handshake.connect', 'handshake.revision', 'handshake.serverinfo', 'handshake.capabilities', 'handshake.instructions', 'tools.list', 'tools.input_schemas', 'tools.output_schemas', 'ping', 'list_portals.call', 'list_portals.structured', 'list_portals.text', 'portal_tool.offline', 'search.shipped_lists', 'error.unknown_tool', 'error.unknown_argument', 'resources.list', 'resources.read_page', 'resources.read_unlisted', 'env.isolation'];
 
 async function connectAndRun({ lib, R, wire, mkTransport, mode, program, expectVersion, extra, onDone }) {
   const { Client } = lib;

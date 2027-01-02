@@ -17,6 +17,7 @@ whose row below names its source.
 | `getdata_stratified_handbuilt` | hand-built 2026-12-19 (#276): a response to a request that leaves one dimension (`RDS_DICT_SEX_NSO`) open |
 | `dimension_regions_arabic_handbuilt` | hand-built 2026-12-19 (#276): Arabic, apostrophe and accented names |
 | calculated nodes | recorded: the root and the macro-regions of `dimension_regions.xml` carry a non-empty `ISCALCULATED` formula |
+| `dimension_regions.xml` | recorded. The day was not written down: the file was added on 2026-12-19, and the portal's own `LastUpdated` inside it is 2024-02-26 |
 
 A hand-built fixture encodes what its author believed the portal returns. It keeps the parser
 honest about shapes the recordings do not contain, and it does not prove the portal sends them.

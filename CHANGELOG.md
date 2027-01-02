@@ -58,6 +58,8 @@ number each one carried before.
 
 ### Fixed
 
+- The weekly check of the live sites no longer fails because a portal is silent. Two of its tests took silence for a fault. Two others were right to fail: a publisher had been added without a page to ask for, which an ordinary test refuses now, and 21 hosts that keep files of the Humanitarian Data Exchange had not been classified (#761).
+- The run with the official SDK clients expected every program's `search` to need a portal. `tn-publications-mcp` and `tn-geo-mcp` search the lists they carry, and that is now a check of its own (#744).
 - `distance_km` is measured on the WGS 84 ellipsoid. It was measured on a sphere and was up to 0.3 % off: 2 km between the north and the south of the country, some 50 m at 25 km (#712).
 - A search around a point outside Tunisia says that the point is outside, and names an exchanged latitude and longitude. It returned an empty list without a word (#713).
 - A latitude or longitude that a tool refuses is no longer written to the log. The caller still reads it in the refusal (#718).
@@ -75,6 +77,7 @@ number each one carried before.
 
 ### Documentation
 
+- The ten programs went through the protocol's conformance suite, the MCP Inspector, the Python and TypeScript SDK clients and the comparison with four reference servers on 2027-01-02. None failed, and the pages hold the new figures (#744, #759).
 - Every document has diagrams in one theme, each of the type that fits its subject: sequences, state machines, decision trees, class and component diagrams, C4 and network views, timelines and bars. Long passages became tables (#796).
 
 ## v1.9.0 — 2027-01-01

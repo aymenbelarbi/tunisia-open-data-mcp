@@ -77,10 +77,15 @@ async fn pinned_intermediate_lets_us_verify_catalog_data_gov_tn() {
     assert_eq!(client.tls_profile(), TlsProfile::Pinned);
 
     let url = Url::parse("https://catalog.data.gov.tn/api/3/action/status_show").unwrap();
-    let body: serde_json::Value = client
-        .get_json(&url)
-        .await
-        .expect("verified TLS handshake and status_show should succeed");
+    let body: serde_json::Value = match client.get_json(&url).await {
+        Ok(body) => body,
+        // Silence says nothing of the pin. A refused certificate is not an outage and fails.
+        Err(error) if error.is_outage() => {
+            println!("the portal did not answer ({error}); skipping rather than failing");
+            return;
+        }
+        Err(error) => panic!("verified TLS handshake and status_show should succeed: {error}"),
+    };
 
     assert_eq!(
         body.get("success").and_then(serde_json::Value::as_bool),
@@ -182,10 +187,14 @@ async fn plaintext_only_portals_are_reachable() {
     assert_eq!(client.tls_profile(), TlsProfile::PlaintextHttp);
 
     let url = Url::parse("http://www.openculture.gov.tn/api/3/action/status_show").unwrap();
-    let body: serde_json::Value = client
-        .get_json(&url)
-        .await
-        .expect("openculture should respond");
+    let body: serde_json::Value = match client.get_json(&url).await {
+        Ok(body) => body,
+        Err(error) if error.is_outage() => {
+            println!("openculture did not answer ({error}); skipping rather than failing");
+            return;
+        }
+        Err(error) => panic!("openculture should respond: {error}"),
+    };
     let version = body
         .pointer("/result/ckan_version")
         .and_then(serde_json::Value::as_str)

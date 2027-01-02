@@ -804,6 +804,21 @@ async fn the_recorded_queries_are_not_beaten_by_their_own_accents() {
     // the one the decision rests on, which is the error this whole file exists
     // to stop, committed inside the check written to stop it. Caught only
     // because two checks in this file printed different counts for one query.
+    let queries = [
+        ("COOPERATIVES", COOPERATIVES, "catalog.agridata.tn"),
+        ("CONTRACTS", CONTRACTS, "catalog.data.gov.tn"),
+        ("PETROLEUM", PETROLEUM, "catalog.data.gov.tn"),
+        ("ADDRESSES", ADDRESSES, "catalog.data.gov.tn"),
+    ];
+    // Asked before any portal, so that an outage cannot hide it: queries without a respelling
+    // would leave nothing to compare.
+    assert!(
+        queries
+            .iter()
+            .any(|(_, query, _)| !respellings(query).is_empty()),
+        "no recorded query has an accent-bearing letter left, so this compares nothing"
+    );
+
     let mut clients: BTreeMap<&str, CkanClient> = BTreeMap::new();
     for host in ["catalog.agridata.tn", "catalog.data.gov.tn"] {
         if let Some(client) = portal(host).await {
@@ -815,12 +830,7 @@ async fn the_recorded_queries_are_not_beaten_by_their_own_accents() {
     let mut probed = 0_usize;
     let mut dropped = 0_usize;
 
-    for (name, query, host) in [
-        ("COOPERATIVES", COOPERATIVES, "catalog.agridata.tn"),
-        ("CONTRACTS", CONTRACTS, "catalog.data.gov.tn"),
-        ("PETROLEUM", PETROLEUM, "catalog.data.gov.tn"),
-        ("ADDRESSES", ADDRESSES, "catalog.data.gov.tn"),
-    ] {
+    for (name, query, host) in queries {
         let Some(client) = clients.get(host) else {
             println!("{name}: {host} is not answering; skipping this query");
             continue;
@@ -874,10 +884,8 @@ async fn the_recorded_queries_are_not_beaten_by_their_own_accents() {
         beaten.join("\n")
     );
 
-    assert!(
-        probed > 0,
-        "no respelling was probed at all, so this asserted nothing. Either every query lost \
-         its accent-bearing letters, or no portal answered — check the output above rather \
-         than trusting the green."
-    );
+    // Silence of both portals is an outage, which the weekly run counts from the lines above.
+    if probed == 0 {
+        println!("no portal answered a respelling, so nothing was compared; skipping");
+    }
 }

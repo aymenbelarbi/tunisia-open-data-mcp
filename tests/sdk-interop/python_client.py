@@ -10,8 +10,10 @@ What it does, per program, per transport, per connect mode:
     jsonschema.Draft202012Validator.check_schema, ping;
   * `list_portals` (where the program has it): success, structuredContent validated against
     its outputSchema, a text block present too;
-  * one portal-bound tool (`search`) with valid minimal arguments: offline it cannot reach its
-    portal, so what comes back is recorded exactly and whether the SDK parsed it;
+  * one tool that needs a source, with valid minimal arguments: offline it cannot reach it, so
+    what comes back is recorded exactly and whether the SDK parsed it. That is `search`,
+    except in the two programs whose search reads the lists they ship (`PORTAL_TOOLS`);
+    there `search` is called as well and has to answer;
   * a tool name that does not exist, and a real tool given an argument it does not take;
   * where `resources` is declared: resources/list, resources/read of the listed page
     (mimeType, byte length) and resources/read of an address that is not listed.
@@ -82,7 +84,14 @@ DEFAULT_OUT = os.environ.get("TN_INTEROP_OUT", str(Path.cwd() / "sdk-interop-out
 HANDSHAKE_REQUEST_METHODS = ("initialize", "server/discover")
 CALL_TIMEOUT = 120.0  # seconds; a call that offline waits for a portal check can take ~10 s
 LIST_PORTALS = "list_portals"
-PORTAL_TOOL = ("search", {"query": "test"})
+SEARCH = ("search", {"query": "test"})
+# The call that needs a source, which has to fail with no network. `search` asks the portals,
+# except in two programs: theirs reads the lists they ship, so another tool is called, and
+# their `search` has to answer.
+PORTAL_TOOLS = {
+    "tn-geo-mcp": ("read_grid_values", {"layer": "elevation", "latitude": 36.8, "longitude": 10.18}),
+    "tn-publications-mcp": ("list_publication_issues", {"publication": "finances/debt-service"}),
+}
 RESOURCE_PAGE_PREFIX = "ui://"
 UNLISTED_URI = "ui://tn-gov-data/not-listed.html"
 PROVOKED_RPCS = ("ping", "resources/list")  # sent on purpose to programs that do not serve them
@@ -434,7 +443,7 @@ async def exercise(c: Client, R: Results, wire: list, program: str, expect_versi
 
     # -- portal-bound tool, offline ---------------------------------------------------------------
     async def portal_call():
-        name, args = PORTAL_TOOL
+        name, args = PORTAL_TOOLS.get(program, SEARCH)
         if name not in names:
             return "skipped", f"no {name} tool", None
         try:
@@ -455,7 +464,15 @@ async def exercise(c: Client, R: Results, wire: list, program: str, expect_versi
             return "pass", f"result with isError=false that declares the failure: source_status marks {failed} failed; text={str(shape['text'])[:200]!r}", shape
         return "fail", f"result with isError=false although the namespace has no network, and no source is marked failed; text={str(shape['text'])[:300]!r}", shape
 
-    await R.run("portal_tool.search_offline", portal_call)
+    await R.run("portal_tool.offline", portal_call)
+
+    async def own_search():
+        if program not in PORTAL_TOOLS:
+            return "skipped", f"{program} asks its portals when it searches", None
+        r = await c.call_tool(*SEARCH, read_timeout_seconds=CALL_TIMEOUT)
+        return ("fail" if r.is_error else "pass"), f"search of the shipped lists: isError={r.is_error}", tool_errors_of(r)
+
+    await R.run("search.shipped_lists", own_search)
 
     # -- error shapes ----------------------------------------------------------------------------------
     async def unknown_tool():
@@ -471,7 +488,7 @@ async def exercise(c: Client, R: Results, wire: list, program: str, expect_versi
         real = "search" if "search" in names else next(iter(names), None)
         if real is None:
             return "skipped", "no tools", None
-        args = dict(PORTAL_TOOL[1]) if real == "search" else {}
+        args = dict(SEARCH[1]) if real == "search" else {}
         args["bogus_argument"] = 1
         try:
             r = await c.call_tool(real, args, read_timeout_seconds=CALL_TIMEOUT)
@@ -755,7 +772,8 @@ async def run_http(prog_path: str, program: str, mode: str, workdir: Path, expec
 ALL_CHECKS = [
     "handshake.connect", "handshake.revision", "handshake.serverinfo", "handshake.capabilities",
     "handshake.instructions", "tools.list", "tools.input_schemas", "tools.output_schemas", "ping",
-    "list_portals.call", "list_portals.structured", "list_portals.text", "portal_tool.search_offline",
+    "list_portals.call", "list_portals.structured", "list_portals.text", "portal_tool.offline",
+    "search.shipped_lists",
     "error.unknown_tool", "error.unknown_argument", "resources.list", "resources.read_page",
     "resources.read_unlisted", "env.isolation",
 ]

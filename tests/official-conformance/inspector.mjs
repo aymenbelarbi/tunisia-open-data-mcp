@@ -2,7 +2,7 @@
 //
 //   node inspector.mjs OUT_DIR PROGRAM...
 //
-// `run.sh` calls it with the path of each of the eight programs, inside its network
+// `run.sh` calls it with the path of each program, inside its network
 // namespace. For each program, and for each of the two protocol eras the Inspector can be
 // told to negotiate, it runs the Inspector up to three times:
 //

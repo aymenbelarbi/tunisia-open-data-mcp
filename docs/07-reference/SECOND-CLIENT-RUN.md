@@ -1,10 +1,9 @@
 # Runs with other SDK clients
 
 Clients built on other SDKs than the servers' are run against the built programs, with no
-network. On 2026-12-21 the official Python SDK client and the official TypeScript client made
-1,368 checks against every program built then, over stdio and Streamable HTTP, and none failed. The
-run was repeated on 2026-12-22 against versions 1.2.0, 1.2.1 and 1.3.0, with the same result
-each time.
+network. On 2027-01-02 the official Python SDK client and the official TypeScript client made
+1,676 checks against the ten programs, over stdio and Streamable HTTP, and none failed. Earlier
+runs, of 2026-12-21 and 2026-12-22, made 1,368 checks against the programs of that time.
 Every client in the conformance suites is `rmcp`, the SDK the servers are built on, so a
 defect both halves share cannot show there. These runs are where it would show.
 
@@ -12,11 +11,12 @@ This is evidence about SDKs, not about client products. It does not back the "Te
 in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients), which needs a row in the
 [client verification log](CLIENT-VERIFICATION.md).
 
-![The official Python client and the official TypeScript client each connect to eight programs, over stdio and over HTTP, with the newest revision and with the one before. That makes 64 sessions and 1,368 checks on 21 December 2026, with no failure and no network. It is evidence about the client libraries and not about client products.](../assets/diagrams/two-sdk-clients.svg)
+![The official Python client and the official TypeScript client each connect to ten programs, over stdio and over HTTP, with the newest revision and with the one before. That makes 80 sessions and 1,676 checks on 2 January 2027, with no failure and no network. It is evidence about the client libraries and not about client products.](../assets/diagrams/two-sdk-clients.svg)
 
 ## Contents
 
 - [The two official SDK clients, every program](#the-two-official-sdk-clients-every-program)
+- [Run of 2027-01-02](#run-of-2027-01-02)
 - [Recorded run, 2026-12-21](#recorded-run-2026-12-21)
 - [What the runs of 2026-12-21 found](#what-the-runs-of-2026-12-21-found)
 - [Run of 2026-12-22, version 1.2.0](#run-of-2026-12-22-version-120)
@@ -29,11 +29,11 @@ in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients), which needs a r
 ## The two official SDK clients, every program
 
 `tests/sdk-interop/run.sh` drives two clients against each program: the official
-Python SDK (`mcp` 2.3.0) and the official TypeScript client (`@modelcontextprotocol/client`
+Python SDK (`mcp` 2.x) and the official TypeScript client (`@modelcontextprotocol/client`
 2.6.0, the version `scripts/widget-check/package-lock.json` resolves). Each client connects
 over stdio and over Streamable HTTP, in its two ways of connecting: `auto` asks for revision
 `2026-07-28` through `server/discover`, and `legacy` sends `initialize` at `2025-11-25`. That
-makes 64 sessions.
+makes 80 sessions.
 
 Each session checks:
 
@@ -43,9 +43,13 @@ Each session checks:
   2020-12 meta-schema;
 - `list_portals`, where the program has it: a success whose `structuredContent` validates
   against the tool's output schema, with the same JSON in a text block;
-- `search` with no portal reachable: an error result the SDK parses, with the failure object
-  in `_meta`. Over stdio the statistics server answers from the catalogue it ships instead;
-  that passes only when the answer marks the source failed in `source_status`;
+- a call that needs a source, with no source reachable: an error result the SDK parses, with
+  the failure object in `_meta`. It is `search` for the programs that search a portal,
+  `list_publication_issues` for `tn-publications-mcp` and `read_grid_values` for `tn-geo-mcp`.
+  Over stdio the statistics server answers from the catalogue it ships instead; that passes only
+  when the answer marks the source failed in `source_status`;
+- `search` of the last two programs, which reads the lists they ship: an answer, with no source
+  reachable;
 - a tool that does not exist, and a real tool given an argument it does not take;
 - where `resources` is declared: the list, the page, and an address that is not listed;
 - over HTTP: `/readyz` without a token, a missing and a wrong bearer token, no session id in
@@ -63,6 +67,31 @@ sh tests/sdk-interop/run.sh /tmp/sdk-interop     # exit 0 when no check failed
 The run needs Python with the `mcp` 2.x SDK and `jsonschema`, and Node 22. Installing those
 needs PyPI and the npm registry, so the run is not part of `cargo test` or of
 `./scripts/ci-local.sh`. It is a pre-release step, like the run of the earlier SDK below.
+
+## Run of 2027-01-02
+
+Static programs (`x86_64-unknown-linux-musl`) of commit `f7a03a5`, with Python 3.13.18 and Node
+22.24.0. Exit status 0.
+
+| Client | Transport | Connects with | Passed | Failed | Skipped |
+|---|---|---|---|---|---|
+| Python `mcp` 2.4.1 | stdio | `auto` | 187 | 0 | 38 |
+| Python `mcp` 2.4.1 | stdio | `legacy` | 187 | 0 | 38 |
+| Python `mcp` 2.4.1 | Streamable HTTP | `auto` | 237 | 0 | 38 |
+| Python `mcp` 2.4.1 | Streamable HTTP | `legacy` | 237 | 0 | 38 |
+| TypeScript client 2.6.0 | stdio | `auto` | 177 | 0 | 48 |
+| TypeScript client 2.6.0 | stdio | `legacy` | 187 | 0 | 38 |
+| TypeScript client 2.6.0 | Streamable HTTP | `auto` | 227 | 0 | 48 |
+| TypeScript client 2.6.0 | Streamable HTTP | `legacy` | 237 | 0 | 38 |
+| All | | | 1,676 | 0 | 324 |
+
+The same run on the programs that link glibc gave the same count in every row. The 80 timed calls
+without a source took between 1.1 ms and 3.3 s, 4.8 ms at the median.
+
+A first run that day reported 16 failures, all of them the check's. It asked every program for a
+portal through `search`, and `tn-publications-mcp` and `tn-geo-mcp` search lists they carry, so
+they answered where the check expected an error. Each of the two is now asked for something only
+its source holds, and its own `search` is a check of its own.
 
 ## Recorded run, 2026-12-21
 
@@ -161,12 +190,11 @@ refused for its rate (#530).
 
 ## The earlier TypeScript SDK, one program
 
-
 `tests/second-client/run.mjs`, with `@modelcontextprotocol/sdk` **1.32.3** (pinned in
 `tests/second-client/package.json` and `package-lock.json`) on Node 22. For `tn-opendata-mcp`
 over stdio and over the Streamable HTTP edge (a random port, a throwaway bearer token) it
-performs `initialize`, `tools/list`, and one `tools/call` of `list_portals`, which needs no
-portal to answer. It also fails if a listed tool is not annotated `readOnlyHint: true`.
+performs `initialize`, `tools/list`, and one `tools/call` that needs no source: `list_portals`,
+or `list_publications` or `list_geographic_layers` for a program that has no portals. It also fails if a listed tool is not annotated `readOnlyHint: true`.
 
 No packet leaves the machine. The binary is started with every proxy variable pointing at a
 local socket that accepts connections and answers nothing, the arrangement of
@@ -211,6 +239,13 @@ error, 224 lines of the form `unknown format "uint" ignored in schema at path ..
 (`uint`, `uint32` and `uint64`: 116, 60 and 48 times): its schema validator does not know the
 integer formats the servers' output schemas carry on counts and offsets. The warning is
 harmless, since the format is ignored and the call is not refused, but a client that treats
-unknown formats as errors would refuse those results. The formats were removed from the output schemas on 2026-12-21 (#477). This run has
-not been repeated since; the run of 2026-12-21 above, with the newer TypeScript client,
-printed no such line.
+unknown formats as errors would refuse those results. The formats were removed from the output schemas on 2026-12-21 (#477).
+
+On 2027-01-02 the same client completed the three steps on both transports against three
+programs, and printed no such line:
+
+| Program | Tools listed | The call |
+|---|---|---|
+| `tn-opendata-mcp` | 20 | `list_portals`: 5 portals |
+| `tn-geo-mcp` | 9 | `list_geographic_layers`: 42 layers, grids and recorded tables |
+| `tn-publications-mcp` | 8 | `list_publications`: 32 publications |

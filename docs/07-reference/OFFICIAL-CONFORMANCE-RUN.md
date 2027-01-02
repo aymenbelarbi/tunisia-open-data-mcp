@@ -1,14 +1,14 @@
 # The official conformance suite and the MCP Inspector
 
-On 2026-12-22 the protocol's own conformance suite ran against every program built then and a test
-fixture, at two revisions of the specification, with no network. It made 1,575 checks:
-984 passed, 539 are in the baseline as not applying, and 52 are information only. None
+On 2027-01-02 the protocol's own conformance suite ran against the ten programs and a test
+fixture, at two revisions of the specification, with no network. It made 1,958 checks:
+1,260 passed, 656 are in the baseline as not applying, and 42 are information only. None
 failed or warned outside the baseline, and no baseline entry was left over. The MCP Inspector's
 command line then listed every program's tools at both handshakes and reported no schema error.
 
 The baseline is the list of checks that do not apply to these servers, each with its reason.
 A check that fails because of a defect is never put there. Three defects showed on the way,
-and all three were fixed before this run: [#512](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/512),
+and all three were fixed in version 1.2.0: [#512](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/512),
 [#513](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/513) and
 [#516](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/516).
 
@@ -22,7 +22,7 @@ official SDK clients are in [SECOND-CLIENT-RUN.md](SECOND-CLIENT-RUN.md).
 
 - [What is run](#what-is-run)
 - [How to repeat it](#how-to-repeat-it)
-- [Recorded run, version 1.3.0](#recorded-run-version-130)
+- [Recorded run, 2027-01-02](#recorded-run-2027-01-02)
 - [What the baseline holds](#what-the-baseline-holds)
 - [What the suite found, and what was fixed](#what-the-suite-found-and-what-was-fixed)
 - [The test fixture](#the-test-fixture)
@@ -72,30 +72,34 @@ not part of `cargo test` or of the merge gate. What needs no Node is held by
 `tests/conformance/tests/official_conformance.rs` on every gate run: the pins, the form of
 every baseline entry, and the fixture's answers.
 
-## Recorded run, version 1.3.0
+## Recorded run, 2027-01-02
 
-Run on 2026-12-22 from 20:38:39 to 20:39:21 UTC, on Linux, against the programs of
-the 1.3.0 release archive (static `x86_64-unknown-linux-musl`) and the test fixture built
-from the same commit. Node 22.23.5. Result: pass.
+Run on 2027-01-02 from 12:53:05 to 12:54:02 UTC, on Linux, against static programs
+(`x86_64-unknown-linux-musl`) and the test fixture, all built from commit `f7a03a5`. Node
+22.24.0. Result: pass. The programs carry the number 1.9.0 and what `CHANGELOG.md` listed as
+unreleased on that day, `tn-geo-mcp` included.
 
-At revision `2026-07-28` each program passes three checks that the run against 1.2.1
-skipped: `sep-2575-server-sends-subscription-ack`, `sep-2575-server-tags-subscription-id` and
-`sep-2575-server-honors-notification-filter`. Version 1.3.0 answers `subscriptions/listen`,
-which 1.2.1 answered with "method not found" (#532).
+The record before it, of version 1.3.0, covered the programs of that time and made 1,575 checks:
+`git show 1c46eec:docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md`. At revision `2025-11-25` a
+subject now has 65 checks where it had 62. Since version 1.4.0 a program keeps sessions for
+clients of that revision, so the suite runs the checks of several streams in one session that
+it skipped before with a warning.
 
 ### Suite at `--spec-version 2025-11-25`
 
 | Subject | Checks | Passed | Failed, baselined | Warnings, baselined | Info | Outside the baseline |
 |---|---|---|---|---|---|---|
-| `tn-opendata-mcp` | 62 | 35 | 24 | 1 | 2 | 0 |
-| `tn-agridata-mcp` | 62 | 35 | 24 | 1 | 2 | 0 |
-| `tn-datagovtn-mcp` | 62 | 35 | 24 | 1 | 2 | 0 |
-| `tn-openculture-mcp` | 62 | 35 | 24 | 1 | 2 | 0 |
-| `tn-transport-mcp` | 62 | 35 | 24 | 1 | 2 | 0 |
-| `tn-ins-mcp` | 62 | 34 | 25 | 1 | 2 | 0 |
-| `tn-interieur-mcp` | 62 | 34 | 25 | 1 | 2 | 0 |
-| `tn-environnement-mcp` | 62 | 34 | 25 | 1 | 2 | 0 |
-| `tn-conformance-fixture` | 62 | 37 | 22 | 1 | 2 | 0 |
+| `tn-opendata-mcp` | 65 | 41 | 24 | 0 | 0 | 0 |
+| `tn-agridata-mcp` | 65 | 41 | 24 | 0 | 0 | 0 |
+| `tn-datagovtn-mcp` | 65 | 41 | 24 | 0 | 0 | 0 |
+| `tn-openculture-mcp` | 65 | 41 | 24 | 0 | 0 | 0 |
+| `tn-transport-mcp` | 65 | 41 | 24 | 0 | 0 | 0 |
+| `tn-ins-mcp` | 65 | 40 | 25 | 0 | 0 | 0 |
+| `tn-interieur-mcp` | 65 | 40 | 25 | 0 | 0 | 0 |
+| `tn-environnement-mcp` | 65 | 40 | 25 | 0 | 0 | 0 |
+| `tn-publications-mcp` | 65 | 40 | 25 | 0 | 0 | 0 |
+| `tn-geo-mcp` | 65 | 40 | 25 | 0 | 0 | 0 |
+| `tn-conformance-fixture` | 65 | 43 | 22 | 0 | 0 | 0 |
 
 ### Suite at the default revision, `2026-07-28`
 
@@ -109,6 +113,8 @@ which 1.2.1 answered with "method not found" (#532).
 | `tn-ins-mcp` | 113 | 71 | 34 | 4 | 4 | 0 |
 | `tn-interieur-mcp` | 113 | 71 | 34 | 4 | 4 | 0 |
 | `tn-environnement-mcp` | 113 | 71 | 34 | 4 | 4 | 0 |
+| `tn-publications-mcp` | 113 | 71 | 34 | 4 | 4 | 0 |
+| `tn-geo-mcp` | 113 | 71 | 34 | 4 | 4 | 0 |
 | `tn-conformance-fixture` | 113 | 72 | 30 | 4 | 7 | 0 |
 
 "Failed, baselined" and "Warnings, baselined" are checks the baseline lists as not applying.
@@ -119,21 +125,23 @@ baseline entry whose check passed or never ran. It is zero in every row.
 
 | Program | Tools listed, both eras | Tools in the golden file | `list_portals` | Schema note |
 |---|---|---|---|---|
-| `tn-opendata-mcp` | 20 | 20 | answered, no portal reached | 0 errors, 423 warnings across 20 tools |
-| `tn-agridata-mcp` | 16 | 16 | answered, no portal reached | 0 errors, 332 warnings across 16 tools |
-| `tn-datagovtn-mcp` | 11 | 11 | answered, no portal reached | 0 errors, 233 warnings across 11 tools |
-| `tn-openculture-mcp` | 13 | 13 | answered, no portal reached | 0 errors, 279 warnings across 13 tools |
-| `tn-transport-mcp` | 13 | 13 | answered, no portal reached | 0 errors, 278 warnings across 13 tools |
-| `tn-ins-mcp` | 6 | 6 | not a tool of this program | 0 errors, 118 warnings across 6 tools |
-| `tn-interieur-mcp` | 5 | 5 | not a tool of this program | 0 errors, 100 warnings across 5 tools |
-| `tn-environnement-mcp` | 4 | 4 | not a tool of this program | 0 errors, 61 warnings across 4 tools |
+| `tn-opendata-mcp` | 20 | 20 | answered, no portal reached | 0 errors, 482 warnings across 20 tools |
+| `tn-agridata-mcp` | 16 | 16 | answered, no portal reached | 0 errors, 379 warnings across 16 tools |
+| `tn-datagovtn-mcp` | 11 | 11 | answered, no portal reached | 0 errors, 265 warnings across 11 tools |
+| `tn-openculture-mcp` | 13 | 13 | answered, no portal reached | 0 errors, 317 warnings across 13 tools |
+| `tn-transport-mcp` | 13 | 13 | answered, no portal reached | 0 errors, 316 warnings across 13 tools |
+| `tn-ins-mcp` | 6 | 6 | not a tool of this program | 0 errors, 132 warnings across 6 tools |
+| `tn-interieur-mcp` | 5 | 5 | not a tool of this program | 0 errors, 111 warnings across 5 tools |
+| `tn-environnement-mcp` | 4 | 4 | not a tool of this program | 0 errors, 69 warnings across 4 tools |
+| `tn-publications-mcp` | 8 | 8 | not a tool of this program | 0 errors, 199 warnings across 8 tools |
+| `tn-geo-mcp` | 9 | 9 | not a tool of this program | 0 errors, 270 warnings across 9 tools |
 
 Every program negotiated `2025-11-25` with the earlier handshake and `2026-07-28` with the
 later one, and reported its own name and version. `list_portals` answered and reported no
 portal as available, which is the right answer with no network.
 
 The schema note is the Inspector's own count from its schema portability check. An error
-fails the run. The 1,824 warnings are kept:
+fails the run. The 2,540 warnings are kept:
 [What the run does not cover](#what-the-run-does-not-cover) says why.
 
 ## What the baseline holds
@@ -147,9 +155,9 @@ Each entry is one check, with one of three reasons:
 | b | The check uses a feature these servers do not declare | prompts, logging, completions, resource subscriptions |
 | c | The check reads a fixture resource (`test://...`) these servers do not have | `resources-read-text` |
 
-A program that serves resources is given 25 entries at `2025-11-25` and 33 at
-`2026-07-28`. A program that does not is given 26 and 38. The fixture is given
-23 and 34, because it answers the diagnostic tools the programs lack.
+A program that serves resources is given 24 entries at `2025-11-25` and 33 at
+`2026-07-28`. A program that does not is given 25 and 38. The fixture is given
+22 and 34, because it answers the diagnostic tools the programs lack.
 
 The script fails a run when a baselined check passes, so an entry cannot outlive its reason.
 A test refuses a baseline that lists either of the two suite findings below.

@@ -56,3 +56,6 @@ tests/second-client/node_modules/
 
 # Official conformance suite and MCP Inspector
 tests/official-conformance/node_modules/
+
+# Python byte code, which the test and site scripts can leave behind
+__pycache__/
