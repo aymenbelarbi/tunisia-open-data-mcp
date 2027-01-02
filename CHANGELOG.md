@@ -83,6 +83,7 @@ number each one carried before.
 
 ### Documentation
 
+- The README is written anew. It lists all 69 sources, each tool with what it does, what each folder holds and every document, each in one place, and is a fifth shorter. The table of what each source states about reuse is in the reuse-conditions register now. A test holds the list of sources to the website's. Another refuses a link to a heading that does not exist.
 - The ten programs went through the protocol's conformance suite, the MCP Inspector, the Python and TypeScript SDK clients and the comparison with four reference servers on 2027-01-02. None failed, and the pages hold the new figures (#744, #759).
 - Every document has diagrams in one theme, each of the type that fits its subject: sequences, state machines, decision trees, class and component diagrams, C4 and network views, timelines and bars. Long passages became tables (#796).
 

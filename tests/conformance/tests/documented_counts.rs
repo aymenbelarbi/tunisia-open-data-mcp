@@ -303,7 +303,7 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
     //
     // The per-server tables these counts headed moved to the tool reference (#405). So the
     // count is held in both places a reader meets it: in the README, where each server's
-    // remaining tools are listed under `## The tools you will use most`, and in the
+    // tools are listed under `## The tools`, and in the
     // reference, in the heading over that server's table.
     let readme = include_str!("../../../README.md");
     let reference = include_str!("../../../docs/04-ops-reference/TOOL-REFERENCE.md");
@@ -313,7 +313,7 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
         assert!(
             readme.contains(&stated),
             "README never says `{stated}` for {} — it serves {count} tools. The per-server \
-             counts live under `## The tools you will use most`.",
+             counts live under `## The tools`.",
             surface.server,
         );
         let named = format!("`{}`", surface.server);
@@ -384,11 +384,11 @@ fn single_portal_counts() -> Vec<usize> {
 /// both silently, in a document written for someone who has never used an MCP
 /// server:
 ///
-/// - The program table (under `## Which program to install`; § 3 when this was
+/// - The program table (under `### 1. Choose a program`; § 3 when this was
 ///   written) has a **`Tools` column**, and every one of its seven rows said
 ///   `13` against a surface of 17. The mermaid diagram four lines below it said
 ///   17, so the page disagreed with itself on the screen.
-/// - The terminal check (under `## 3. Check that it works`; § 4 then) tells a
+/// - The terminal check (under `### 4. Check that it works`; § 4 then) tells a
 ///   reader to pipe `tools/list` into `wc -l` and says **`# expect: 9`**. That was
 ///   the very first command the install instructions gave, and following it
 ///   produced 17.
@@ -1353,8 +1353,8 @@ fn the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded(
 /// perfectly accurate headings.
 ///
 /// The full tables now live in `docs/04-ops-reference/TOOL-REFERENCE.md` (#405); the README
-/// keeps a line for the tools used most and names the rest under
-/// `## The tools you will use most`. Both files are held to the whole surface, so the move
+/// names each with a line on what it does, under
+/// `## The tools`. Both files are held to the whole surface, so the move
 /// cannot lose a name from either.
 ///
 /// So this asks the question the numerals cannot: is each name *there*. Matched
@@ -1391,7 +1391,7 @@ async fn every_tool_the_family_serves_appears_in_the_readme() {
     assert!(
         missing.is_empty(),
         "these tools ship and a document a reader is pointed at never names them:\n{}\n\n\
-         The README names every tool under `## The tools you will use most`, and \
+         The README names every tool under `## The tools`, and \
          TOOL-REFERENCE.md is the reference it links to. A tool absent from either is a \
          tool nobody outside this repository knows exists.",
         missing.join("\n")
@@ -1948,36 +1948,36 @@ fn every_live_suite_is_named_in_the_drift_workflow() {
     );
 }
 
-/// The README's headline dataset total is the sum of its own portal table.
+/// The README's headline dataset total is the sum of its own tables of sources.
 ///
 /// It said "roughly 4,700" after the portal table had been re-measured to 4,784, because
 /// nothing tied the two together (review DOC-07). The headline is rounded, so it is held to
-/// the nearest hundred of the table's sum. The table is under `## The portals` (it was § 8
-/// until #405).
+/// the nearest hundred of the sum. The tables are under `## Where the data comes from`.
 #[test]
-fn the_headline_dataset_total_is_the_portal_tables_sum() {
+fn the_headline_dataset_total_is_the_source_tables_sum() {
     let readme = include_str!("../../../README.md");
     let section = readme
-        .split_once("\n## The portals\n")
+        .split_once("\n## Where the data comes from\n")
         .map(|(_, rest)| rest)
         .and_then(|rest| rest.split("\n## ").next())
-        .expect("the README has a `## The portals` section");
-    let mut sum = 0_u64;
-    let mut rows = 0;
-    for line in section.lines().filter(|l| l.starts_with("| [")) {
-        let size = line.split('|').nth(3).unwrap_or_default().trim();
-        if let Some(count) = size.strip_suffix(" datasets") {
-            sum += count
-                .replace(',', "")
-                .parse::<u64>()
-                .expect("a dataset count");
-            rows += 1;
-        }
-    }
-    assert!(
-        rows >= 5,
-        "the README's `## The portals` table lists {rows} portals counted in datasets"
+        .expect("the README has a `## Where the data comes from` section");
+    // A row states its size once, as `2,953 datasets`.
+    let sizes: Vec<u64> = section
+        .lines()
+        .filter(|line| line.starts_with("| ["))
+        .filter_map(|line| {
+            let (before, _) = line.split_once(" datasets")?;
+            let number = before.rsplit(' ').next()?.replace(',', "");
+            number.parse().ok()
+        })
+        .collect();
+    assert_eq!(
+        sizes.len(),
+        tn_ckan_server::PortalId::ALL.len() + 1,
+        "the catalogues counted in datasets are the CKAN portals and Interior; the README \
+         counts {sizes:?}"
     );
+    let sum: u64 = sizes.iter().sum();
 
     let headline = readme
         .split_once("roughly **")
@@ -1988,8 +1988,8 @@ fn the_headline_dataset_total_is_the_portal_tables_sum() {
     let nearest = (sum + 50) / 100 * 100;
     assert_eq!(
         headline, nearest,
-        "the README's headline says roughly {headline} datasets; the portals under \
-         `## The portals` sum to {sum}, which rounds to {nearest}"
+        "the README's headline says roughly {headline} datasets; its tables of sources sum \
+         to {sum}, which rounds to {nearest}"
     );
 }
 

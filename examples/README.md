@@ -3,7 +3,7 @@
 This folder holds the files the installation steps use: a configuration file for each
 assistant, requests to send to a server by hand, and prompts to start from. How to install a
 server, connect it and check that it works is in the
-[top-level README](../README.md#1-install).
+[top-level README](../README.md#install).
 
 | Path | What it holds |
 |---|---|
@@ -56,7 +56,7 @@ You need no environment variable, key or account.
 
 ## Where to go next
 
-The top-level README says [which program to install](../README.md#which-program-to-install),
+The top-level README says [which program to choose](../README.md#1-choose-a-program),
 [how to read an answer](../README.md#how-to-read-an-answer) and
 [what to do when something goes wrong](../README.md#when-something-goes-wrong).
 

@@ -30,11 +30,13 @@ tunisia-open-data-mcp/
 ├── deny.toml             cargo-deny policy
 ├── .cargo/               registry and build configuration
 ├── Dockerfile            static binaries in a scratch image, with a CA bundle
+├── docker-bake.hcl       builds that image for x86_64 and ARM
 ├── README.md  LICENSE  DATA-NOTICES.txt  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md
 ├── CODE_OF_CONDUCT.md  CODEOWNERS  CLAUDE.md
 ├── crates/               library crates; § 4.1 lists them
 ├── servers/              one binary per directory; § 4.2 lists them
-├── tests/                cross-cutting suites; only `conformance/` is populated
+├── tests/                conformance/ is the build's suite; the others are run by hand:
+│                         the protocol's official suite, two SDK clients, questions to an assistant
 ├── fuzz/                 cargo-fuzz targets for every parser of portal files; its own workspace
 ├── fixtures/             recorded upstream responses
 ├── examples/             client configuration and prompt sets

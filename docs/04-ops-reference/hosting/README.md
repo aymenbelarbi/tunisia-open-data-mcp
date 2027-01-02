@@ -41,7 +41,7 @@ tunnel is a way in. It runs nothing. For hardware, routers and home connections,
 
 One server is enough for most people: `tn-opendata-mcp` reads the national, agriculture,
 transport and culture catalogues and the datasets on Tunisia of the Humanitarian Data Exchange.
-[The README](../../../README.md#which-program-to-install) says what the other programs add.
+[The README](../../../README.md#1-choose-a-program) says what the other programs add.
 
 ## What is free, exactly
 

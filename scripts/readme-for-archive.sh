@@ -76,8 +76,8 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
     print "> repository copy cannot know whether a release is published, and gives both"
     print "> ways to install."
     print ">"
-    print "> **Verify what you downloaded** before installing it: see step 1, *Install*. Each"
-    print "> archive carries every program listed under *Which program to install* and needs"
+    print "> **Verify what you downloaded** before installing it: see *2. Get the program*. Each"
+    print "> archive carries every released program listed under *1. Choose a program* and needs"
     print "> nothing else installed."
     print ">"
     print "> The archive carries `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `DATA-NOTICES.txt`,"
@@ -92,7 +92,7 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   }
   /<!-- release-status:end -->/ { skipping = 0; next }
   /<!-- release-option-a:start -->/ {
-    print "### Option A — download a pre-built binary *(recommended)*"
+    print "#### Option A: download the archive *(recommended)*"
     print ""
     print "You are holding the archive for one kind of machine. The archives for the others,"
     print "and `SHA256SUMS`, the file the check below reads, are on the"

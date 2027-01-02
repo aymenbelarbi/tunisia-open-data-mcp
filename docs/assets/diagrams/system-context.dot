@@ -1,9 +1,9 @@
 // title: The system and what surrounds it
-// alt: A person asks an AI assistant. The assistant calls the programs of this family, which only read. They ask seventeen public sources over HTTPS, or HTTP for the two that offer nothing else. In remote mode a proxy stands before the program, and in OAuth mode an authorization server gives its public keys.
+// alt: A person asks an AI assistant. The assistant calls the programs of this family, which only read. They ask four kinds of public source over HTTPS, or HTTP for the two that offer nothing else: open-data portals, publishers of files, international statistics, and maps and grids. In OAuth mode an authorization server gives the program its public keys.
 digraph system_context {
   // @style
   rankdir=TB;
-  nodesep=0.5;
+  nodesep=0.3;
   ranksep=0.6;
 
   pe [kind=actor label=<<B>A person</B><BR/><small>asks a question</small>>];
@@ -12,7 +12,8 @@ digraph system_context {
   fa [kind=program label=<<B>Tunisia Open Data MCP</B><BR/><small>ten programs, read only, no<BR/>account, no stored answer</small>>];
   po [kind=portal label=<<B>Open-data portals</B><BR/><small>CKAN, INS statistics,<BR/>interior, environment</small>>];
   pu [kind=portal label=<<B>Publishers of files</B><BR/><small>ministries, Central Bank,<BR/>procurement</small>>];
-  in [kind=portal label=<<B>International sources</B><BR/><small>HDX, Eurostat, UN Comtrade</small>>];
+  in [kind=portal label=<<B>International statistics</B><BR/><small>HDX, Eurostat, UN Comtrade</small>>];
+  ma [kind=portal label=<<B>Maps and grids</B><BR/><small>Sousse, ETAP, USGS, ESA,<BR/>NASA, FAO and others</small>>];
   { rank=same; fa; au; }
 
   pe -> as [label=<asks in any language>];
@@ -20,5 +21,6 @@ digraph system_context {
   fa -> po [label=<reads>];
   fa -> pu [label=<reads>];
   fa -> in [label=<reads>];
+  fa -> ma [label=<reads>];
   au -> fa [label=<public keys> kind=no arrowhead=vee];
 }

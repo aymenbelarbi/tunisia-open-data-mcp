@@ -7,6 +7,56 @@ code. Every entry is `unreviewed`; the review is item OA-07 of
 
 ![The register holds what each publisher states about reuse, and no entry has had a legal review. For the interior and environment ministries, whose terms hold for the whole site, the answer takes producer and licence from the register. For a catalogue it takes them from the record. For the statistics institute it gives the producer and a null licence, because its terms page was not read.](../assets/diagrams/terms-in-an-answer.svg)
 
+## What each source states
+
+Copied from the recorded answers and from the pages of the sources, on the day given in each row. The licence
+identifiers that each catalogue reported live on 2026-12-21 are counted in
+[`REVERIFY-2026-12-21.md`](REVERIFY-2026-12-21.md#6-licence-identifiers-the-catalogues-state). This is not legal advice,
+and no lawyer has reviewed it.
+
+| Source | Licence value observed | Where it was read | Observation date | Terms |
+|---|---|---|---|---|
+| `data-gov-tn` | `licence-nationale-de-données-publiques-ouvertes` on a sample record; `other-open` on a harvested record | `fixtures/ckan/data-gov-tn/` | not recorded; the sample has been in the repository since 2026-12-08, the harvested record since 2026-12-11 | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
+| `agridata` | `licence-nationale-de-données-publiques-ouvertes` on a sample record | `fixtures/ckan/agridata/` | not recorded; in the repository since 2026-12-08 | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
+| `transport` | `other-at` ("Other (Attribution)") on a sample record | `fixtures/ckan/transport/` | not recorded; in the repository since 2026-12-08 | none read |
+| `openculture` | the address `http://fr.data.gov.tn/38-les-licences.htm` on all 330 records; `other-open` ("Autre (Ouvert)") on an older sample record | the catalogue's list, `crates/tn-ckan-client/recorded/`; `fixtures/ckan/openculture/` | 2027-01-02; the sample has been in the repository since 2026-12-08 | none read |
+| `interieur` | "licence Creative Commons Attribution 3.0 non transposé", "sauf mention contraire" (unless stated otherwise) | page footer, `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` | 2026-08-15 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/deed.fr) |
+| `environnement` | "Tous droits réservés" (all rights reserved); no reuse licence stated | page footer, `fixtures/html/environnement_open_data.html` | not recorded; in the repository since 2026-12-08 | [open-data page](https://www.environnement.gov.tn/open-data) |
+| `ins` | reuse allowed, commercial or not, when the institute, the source and the date of the last update are named; whether this covers the data portal is not established | the institute's website | 2026-12-19 | [conditions of use](https://www.ins.tn/conditions-utilisation) |
+| `finances` | not stated: no licence and no terms page was found | the ministry's site; `/fr/mentions-legales` answers 404 | 2026-12-27 | none |
+| `energiemines` | not stated: no licence and no terms page was found | the ministry's site | 2026-12-27 | none |
+| `onagri` | not stated: no licence and no terms page was found | the observatory's site | 2026-12-27 | none |
+| `bct` | not stated: none was found on the pages read | the bank's site, from a network in Tunisia | 2027-01-01 | none |
+| `marchespublics` | not stated: none was found on the pages read | the portal, from a network in Tunisia | 2027-01-01 | none |
+| `eurostat` | `cc-by-4.0`, unless stated otherwise | Eurostat's copyright notice | 2027-01-01 | [terms](https://ec.europa.eu/eurostat/help/copyright-notice) |
+| `comtrade` | none: internal use, and no passing on without permission | UN Comtrade's policy on the use of its data | 2027-01-01 | [terms](https://uncomtrade.org/docs/policy-on-comtrade-data-use/) |
+| `watchwater` | not stated: none was found on the pages read | the observatory's site | 2027-01-01 | none |
+| `worldbank-boundaries` | `cc-by-4.0` | the World Bank's catalogue entry of the boundaries | 2027-01-01 | [dataset page](https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries) |
+| `etap` | not stated: none was found on the map service | the company's map service | 2027-01-01 | none |
+| `commune-sousse` | not stated: none was found on the map service | the city's map service | 2027-01-01 | none |
+| `usgs-earthquakes` | `public-domain` | the survey's page on copyrights | 2027-01-01 | [copyrights and credits](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) |
+| `marine-regions` | `cc-by-4.0`; not for legal, economic or navigational use | the institute's disclaimer | 2027-01-01 | [disclaimer](https://www.marineregions.org/disclaimer.php) |
+| `igrac` | not stated: none was found on the map service | the centre's map service | 2027-01-01 | none |
+| `efsm20` | `cc-by-4.0` | the page of the fault model | 2027-01-01 | [EFSM20](https://seismofaults.eu/efsm20) |
+| `effis` | `cc-by-4.0` | the data licence of EFFIS | 2027-01-01 | [data licence](https://forest-fire.emergency.copernicus.eu/about-effis/data-license) |
+| `copernicus-dem` | free of charge, under the data's own licence | the page of the data | 2027-01-02 | [terms](https://copernicus-dem-30m.s3.amazonaws.com/readme.html) |
+| `srtm` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://docs.digitalearthafrica.org/en/latest/data_specs/SRTM_DEM_specs.html) |
+| `aw3d30` | free of charge, no licence named | the page of the data | 2027-01-02 | [terms](https://portal.opentopography.org/raster?opentopoID=OTALOS.112016.4326.2) |
+| `egm2008` | `public-domain` | the page of the data | 2027-01-02 | [terms](https://cdn.proj.org/us_nga_README.txt) |
+| `emodnet-bathymetry` | no fee and no constraint on access, as its map service declares | the page of the data | 2027-01-02 | [terms](https://emodnet.ec.europa.eu/en/terms-use) |
+| `esa-worldcover` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://esa-worldcover.org/en/data-access) |
+| `io-land-cover` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://registry.opendata.aws/io-lulc/) |
+| `global-forest-change` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html) |
+| `digital-earth-africa` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://docs.digitalearthafrica.org/en/latest/data_specs/NDVI_Anomaly_specs.html) |
+| `global-surface-water` | free of charge, no licence named | the page of the data | 2027-01-02 | [terms](https://global-surface-water.appspot.com/download) |
+| `chirps` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://www.chc.ucsb.edu/data/chirps3) |
+| `fao-wapor` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://www.fao.org/contact-us/terms/db-terms-of-use/en/) |
+| `ras-jebel-aquifer` | `cc-by-sa` | the page of the data | 2027-01-02 | [terms](https://ihp-wins.unesco.org/dataset/vulnerability-map-of-the-ras-jebel-aquifer) |
+| `worldpop` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://hub.worldpop.org/data/licence.txt) |
+| `isdasoil` | `cc-by-4.0` | the page of the data | 2027-01-02 | [terms](https://registry.opendata.aws/isdasoil/) |
+| `emag2` | not stated: none was found on the pages read | the page of the data and its map service | 2027-01-02 | none |
+| `hdx` | `cc-by-igo` on a sample record; one per dataset, `cc-by` on 83 of the 161 | `fixtures/ckan/hdx/` | 2027-01-01 | [terms of service](https://docs.humdata.org/about/hdx-terms-of-service) |
+
 ## Where the register lives
 
 | What | Where |
@@ -84,8 +134,8 @@ reshaped or calculated it.
 
 | `licence_scope` of the entry | The result also carries |
 |---|---|
-| `source` (Interior, Environment) | producer and licence as the register holds them |
-| `none` (INS) | the producer and a `null` licence: "no licence stated" would claim something nobody established |
+| `source` (Interior, Environment) | producer and licence as the register holds them; `stated: false` for Environment, whose footer is a copyright notice that names no licence |
+| `none` (INS, the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal, the water observatory, the city of Sousse, the state oil company, the groundwater centre, the magnetic map) | the producer and a `null` licence: "no licence stated" would claim something nobody established |
 | `per_record` (catalogues) | producer, licence and update date read from the record |
 
 See [COMPATIBILITY.md](../01-program/COMPATIBILITY.md).

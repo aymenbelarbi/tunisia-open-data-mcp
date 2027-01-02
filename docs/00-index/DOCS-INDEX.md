@@ -3,8 +3,8 @@
 This is the one list of the project's documents. Every Markdown file under `docs/`, and the
 repository files a reader opens beside them, appears in exactly one table below. The groups
 are the ones the [README](../../README.md#documentation) uses, by what the reader wants to
-do: ask questions, run a server for other people, check that it is safe, know a portal and
-its data, understand how it is built, or change the code. A document sits in the same group
+do: ask questions, run a server for other people, check it before you rely on it, know a source
+and its data, understand how it is built, or change the code. A document sits in the same group
 in both places, and the build fails when the two disagree, when a file under `docs/` is
 missing from this index, or when a link here points at nothing. The last section lists the
 documents removed on 2026-12-19 and the command that prints each one from git history.
@@ -63,20 +63,26 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`incident-response.md`](../06-runbooks/incident-response.md) | What to do when a server misbehaves in production, mostly because a portal drifted. |
 | [`relay.md`](../06-runbooks/relay.md) | How to run `tn-relay` in Tunisia, so that programs abroad can read the sites that answer only there. |
 
-## Check that it is safe
+## Check it before you rely on it
 
 | Document | What it answers |
 |---|---|
 | [`SECURITY.md`](../../SECURITY.md) | How to report a vulnerability, what is in scope, and the known upstream weaknesses and accepted positions. |
 | [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) | The security posture, each control, the test that holds it, and closed advisories. |
 | [`STANDARDS.md`](../04-ops-reference/STANDARDS.md) | Each MCP standard or practice the servers meet, the test that proves it, and what is not proven or not done. |
+| [`SPECIFICATION-COMPARISON.md`](../07-reference/SPECIFICATION-COMPARISON.md) | The servers read against the normative text of the MCP specification on 2026-12-22, statement by statement: what is met, what does not apply, and the 34 statements met in part or not met, each with what would close it. |
+| [`OFFICIAL-CONFORMANCE-RUN.md`](../07-reference/OFFICIAL-CONFORMANCE-RUN.md) | The protocol's official conformance suite and the MCP Inspector run against the built programs: the counts, the baseline, what was found and fixed, and how to repeat it. |
+| [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
+| [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
+| [`HOSTED-CLIENT-CREDENTIALS.md`](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) | Which hosted MCP clients accept a static header credential, and what the server needs. |
+| [`ASSISTANT-QUESTIONS.md`](../07-reference/ASSISTANT-QUESTIONS.md) | Questions put to a real assistant: whether it found the right table and gave the right figure, and what changed as a result. |
 | [`THREAT-MODEL.md`](../01-program/THREAT-MODEL.md) | Assets, threat actors, trust boundaries and abuse cases per capability, with control and test. |
 | [`PERSONAL-DATA-REGISTER-2026-12-18.md`](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) | Which portal datasets and columns may hold person-level data, from recorded fixtures; no legal conclusion. |
 | [`PERSONAL-DATA-REGISTER-2026-12-28.md`](../07-reference/PERSONAL-DATA-REGISTER-2026-12-28.md) | The same question for the files of three more publishers, page text and hidden file properties included. |
 | [`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md) | What each source states about reuse of its data, where it was read, and its review status. |
 | [`GEO-LEGAL-QUESTIONS.md`](../07-reference/GEO-LEGAL-QUESTIONS.md) | Which questions on geographic data wait for a lawyer, and the text each turns on. |
 
-## Know a portal and its data
+## Know a source and its data
 
 | Document | What it answers |
 |---|---|
@@ -132,12 +138,6 @@ the current facts.
 | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md) | Which geographic sources on Tunisia answer, what they hold, on which terms, and what each robots file says. |
 | [`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) | Which sources answered a network in Tunisia on 2027-01-01, and which answered abroad. |
 | [`WAYS-IN-2027-01-02.md`](../07-reference/WAYS-IN-2027-01-02.md) | Which portals the weekly live run reached since October 2026, and which routes the robots files of the three catalogues leave open. |
-| [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
-| [`ASSISTANT-QUESTIONS.md`](../07-reference/ASSISTANT-QUESTIONS.md) | Questions put to a real assistant: whether it found the right table and gave the right figure, and what changed as a result. |
-| [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
-| [`OFFICIAL-CONFORMANCE-RUN.md`](../07-reference/OFFICIAL-CONFORMANCE-RUN.md) | The protocol's official conformance suite and the MCP Inspector run against the built programs: the counts, the baseline, what was found and fixed, and how to repeat it. |
-| [`SPECIFICATION-COMPARISON.md`](../07-reference/SPECIFICATION-COMPARISON.md) | The servers read against the normative text of the MCP specification on 2026-12-22, statement by statement: what is met, what does not apply, and the 34 statements met in part or not met, each with what would close it. |
-| [`HOSTED-CLIENT-CREDENTIALS.md`](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) | Which hosted MCP clients accept a static header credential, and what the server needs. |
 
 ## Understand how it is built
 
@@ -217,6 +217,8 @@ the current facts.
 | [`geo-data.md`](../06-runbooks/geo-data.md) | How the recorded list of administrative units and the outlines are rebuilt, checked and replaced by a new edition. |
 | [`reach-ladder.md`](../06-runbooks/reach-ladder.md) | How to find out from which networks a site answers, before calling it unreachable. |
 | [`fuzz/README.md`](../../fuzz/README.md) | How to fuzz the parsers that read portal bytes, and why. |
+| [`fixtures/geo/README.md`](../../fixtures/geo/README.md) | The recorded map services and grids that the tests of the geography program read, and where each came from. |
+| [`fixtures/publications/README.md`](../../fixtures/publications/README.md) | The publishers' files that the tests read, each with its checksum, and what was taken out of it. |
 | [`fixtures/ins/README.md`](../../fixtures/ins/README.md) | Where each INS fixture came from: recorded from the portal or built by hand. |
 | [`fixtures/offline/README.md`](../../fixtures/offline/README.md) | The hand-built files the loopback-portal tests serve, and what each is built from. |
 | [`fixtures/tls/test-ca/README.md`](../../fixtures/tls/test-ca/README.md) | The throwaway CA that lets a test show the pinned-intermediate check failing. |

@@ -92,7 +92,7 @@ has the full table of failures. Know this one before you start:
 
 Run `tn-opendata-mcp`. It serves all five CKAN portals from one process and can often answer
 from the national catalog's copy when one portal is down. The other programs are in the
-[top-level README](../../README.md#which-program-to-install).
+[top-level README](../../README.md#1-choose-a-program).
 
 Run one binary per process and give each process its own cache volume; never share a
 directory. The cache design has a single-owner rule, and two processes sharing a volume
