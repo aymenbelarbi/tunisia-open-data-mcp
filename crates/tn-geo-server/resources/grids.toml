@@ -1,0 +1,490 @@
+# The layers that `read_grid_values` reads (#754).
+#
+# One entry per layer. A new layer is a row here, a source in
+# `crates/tn-geo/data/sources.toml`, its host in `tn-http`, an entry in
+# `docs/07-reference/GEO-RECON-2027-01.md` and a row in the report that compares this program
+# with another reader; the steps are in `docs/06-runbooks/resource-map.md`.
+#
+# WHAT A FIELD MEANS
+#
+# read             part      a few bytes of the publisher's file: its header, its index, one block
+#                  whole     the whole file, where the site does not send a part of it
+#                  point     a service that answers for one point. It is the only kind that tells a
+#                            publisher where the point is, rounded to `decimals`, and `limits`
+#                            has to say so
+#                  recorded  a file in `recorded/`, as the publisher posted it
+# cell_metres      the side of a cell, about. Not an accuracy.
+# data             what time the values are about.
+# changes          how a new edition shows: in the file's name, or in the date its site gives it.
+#                  Two parts of one file are never put together when their marks differ.
+# looked_on        the day the layer was last compared with another reader.
+# [layer.steps]    for a layer with one file a month or a year. `to` is the last one, for a series
+#                  that has ended.
+# [layer.tile]     how the name of the file follows from the point:
+#                  degrees   a square of `size` degrees, named after its edges. `centred` is the
+#                            width of a cell where the publisher counts cells from their centres
+#                  zone      a zone of the Mercator grid, 6 degrees wide
+#                  metres    a square of `size` metres of the equal-area grid. `east` and `north`
+#                            are added to its number
+# [[layer.measure]] one number of the cell. `value` is which of the numbers of a cell, from 1;
+#                  `pointer` is where a service puts it. `no_data` and `scale` are for a file that
+#                  does not state its own. `classes` are the publisher's words for a code.
+#
+# LEFT OUT ON PURPOSE
+#
+# The pictures that map services draw: a colour is not a value. The daily rainfall of CHIRPS,
+# whose publisher closes that path to programs. Forecasts and five-day rain, which have no place
+# in a question by month. The height of trees from a laser on the space station, whose file states
+# no terms.
+
+# ------------------------------------------------------------------- ground and sea floor
+
+[[layer]]
+id = "elevation"
+source = "copernicus-dem"
+holds = "height of the surface above the sea, with buildings and trees"
+coverage = "all land"
+limits = "The top of a roof or a tree is the height where there is one. Water is flattened."
+read = "part"
+cell_metres = 30
+data = "radar passes of 2011 to 2015"
+changes = "the date of the file"
+looked_on = "2027-01-02"
+[layer.tile]
+degrees = { size = 1.0, centred = 0.0002777777777777778 }
+[[layer.measure]]
+name = "height"
+holds = "metres above the geoid EGM2008"
+unit = "m"
+url = "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N{south:2}_00_E{west:3}_00_DEM/Copernicus_DSM_COG_10_N{south:2}_00_E{west:3}_00_DEM.tif"
+
+[[layer]]
+id = "elevation-srtm"
+source = "srtm"
+holds = "height of the surface above the sea, from the Space Shuttle's radar"
+coverage = "all land"
+limits = "A second opinion on `elevation`: whole metres, from one mission in February 2000."
+read = "part"
+cell_metres = 30
+data = "February 2000"
+changes = "the date of the file"
+looked_on = "2027-01-02"
+[[layer.measure]]
+name = "height"
+holds = "metres above the geoid EGM96"
+unit = "m"
+url = "https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif"
+
+[[layer]]
+id = "elevation-aw3d30"
+source = "aw3d30"
+holds = "height of the surface above the sea, from stereo photographs of a satellite"
+coverage = "all land"
+limits = "A third opinion on `elevation`: whole metres, and the top of a roof or a tree."
+read = "part"
+cell_metres = 30
+data = "photographs of 2006 to 2011"
+changes = "the date of the file"
+looked_on = "2027-01-02"
+[layer.tile]
+degrees = { size = 1.0 }
+[[layer.measure]]
+name = "height"
+holds = "metres above the geoid EGM96"
+unit = "m"
+no_data = -9999
+url = "https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N{south:3}E{west:3}_DSM.tif"
+
+[[layer]]
+id = "geoid-height"
+source = "egm2008"
+holds = "height of the geoid above the ellipsoid: what to subtract from a height that a satellite receiver gives to have a height above the sea"
+coverage = "land and sea"
+limits = "The nearest point of a net of 2.5 minutes, not worked out between them. Not a survey."
+read = "part"
+cell_metres = 4600
+data = "gravity model of 2008"
+changes = "the date of the file"
+looked_on = "2027-01-02"
+[[layer.measure]]
+name = "geoid_height"
+holds = "metres above the WGS 84 ellipsoid"
+unit = "m"
+url = "https://cdn.proj.org/us_nga_egm08_25.tif"
+
+[[layer]]
+id = "sea-depth"
+source = "emodnet-bathymetry"
+holds = "depth of the sea floor"
+coverage = "the sea, and the land beside it"
+limits = "Worked out between soundings; not for navigation. The service does not say which tide its zero is. The point is sent to the publisher, rounded to 3 decimals."
+read = "point"
+decimals = 3
+cell_metres = 115
+data = "edition of 2024"
+changes = "the publisher announces an edition; the service names no date"
+looked_on = "2027-01-02"
+[[layer.measure]]
+name = "height"
+holds = "metres above the sea's surface; the sea floor is negative"
+unit = "m"
+pointer = "/avg"
+url = "https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT({longitude}%20{latitude})"
+
+# ------------------------------------------------------------------- what covers the ground
+
+[[layer]]
+id = "land-cover-2021"
+source = "esa-worldcover"
+holds = "what covers the ground, in eleven classes"
+coverage = "land and coastal waters"
+limits = "Right for 76.7 % of the publisher's check points, over the world. Do not compare with `land-cover-2020`: another method made it."
+read = "part"
+cell_metres = 10
+data = "2021"
+changes = "the version in the file's name"
+looked_on = "2027-01-02"
+[layer.tile]
+degrees = { size = 3.0 }
+[[layer.measure]]
+name = "land_cover"
+holds = "class of the publisher"
+classes = [[10, "tree cover"], [20, "shrubland"], [30, "grassland"], [40, "cropland"], [50, "built-up"], [60, "bare or sparse vegetation"], [70, "snow and ice"], [80, "permanent water bodies"], [90, "herbaceous wetland"], [95, "mangroves"], [100, "moss and lichen"]]
+url = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N{south:2}E{west:3}_Map.tif"
+
+[[layer]]
+id = "land-cover-2020"
+source = "esa-worldcover"
+holds = "what covers the ground, in eleven classes"
+coverage = "land and coastal waters"
+limits = "Right for 74.4 % of the publisher's check points, over the world. Do not compare with `land-cover-2021`: another method made it."
+read = "part"
+cell_metres = 10
+data = "2020"
+changes = "the version in the file's name"
+looked_on = "2027-01-02"
+[layer.tile]
+degrees = { size = 3.0 }
+[[layer.measure]]
+name = "land_cover"
+holds = "class of the publisher"
+classes = [[10, "tree cover"], [20, "shrubland"], [30, "grassland"], [40, "cropland"], [50, "built-up"], [60, "bare or sparse vegetation"], [70, "snow and ice"], [80, "permanent water bodies"], [90, "herbaceous wetland"], [95, "mangroves"], [100, "moss and lichen"]]
+url = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v100/2020/map/ESA_WorldCover_10m_2020_v100_N{south:2}E{west:3}_Map.tif"
+
+[[layer]]
+id = "land-cover-yearly"
+source = "io-land-cover"
+holds = "what covers the ground, in nine classes, one map a year made by one method"
+coverage = "land and coastal waters"
+limits = "The publisher gives an accuracy of over 75 %, over the world. One cell that changes class between two years can be an error of either map."
+read = "part"
+cell_metres = 10
+data = "one map a year, from 2017"
+changes = "a new file each year; the date of the file"
+looked_on = "2027-01-02"
+[layer.steps]
+every = "year"
+from = "2017"
+[layer.tile]
+zone = {}
+[[layer.measure]]
+name = "land_cover"
+holds = "class of the publisher"
+classes = [[1, "water"], [2, "trees"], [4, "flooded vegetation"], [5, "crops"], [7, "built area"], [8, "bare ground"], [9, "snow or ice"], [10, "clouds"], [11, "rangeland"]]
+url = "https://io-10m-annual-lulc.s3.amazonaws.com/{zone}{band}_{year}.tif"
+
+[[layer]]
+id = "tree-cover"
+source = "global-forest-change"
+holds = "how much of the ground trees of more than 5 m covered in 2000, and the year they were lost"
+coverage = "all land"
+limits = "A loss is a fire, a felling or an orchard pulled out: the map does not say which. Years before 2011 were made by an older method. Not for working out an area."
+read = "part"
+cell_metres = 30
+data = "2000, and losses of 2001 to 2025"
+changes = "the version in the file's name"
+looked_on = "2027-01-02"
+[layer.tile]
+degrees = { size = 10.0 }
+[[layer.measure]]
+name = "tree_cover_2000"
+holds = "share of the ground under trees in 2000"
+unit = "%"
+url = "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_treecover2000_{north:2}N_{west:3}E.tif"
+[[layer.measure]]
+name = "loss_year"
+holds = "year the trees were lost"
+classes = [[0, "no loss seen"], [1, "lost in 2001"], [2, "lost in 2002"], [3, "lost in 2003"], [4, "lost in 2004"], [5, "lost in 2005"], [6, "lost in 2006"], [7, "lost in 2007"], [8, "lost in 2008"], [9, "lost in 2009"], [10, "lost in 2010"], [11, "lost in 2011"], [12, "lost in 2012"], [13, "lost in 2013"], [14, "lost in 2014"], [15, "lost in 2015"], [16, "lost in 2016"], [17, "lost in 2017"], [18, "lost in 2018"], [19, "lost in 2019"], [20, "lost in 2020"], [21, "lost in 2021"], [22, "lost in 2022"], [23, "lost in 2023"], [24, "lost in 2024"], [25, "lost in 2025"]]
+url = "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_lossyear_{north:2}N_{west:3}E.tif"
+
+[[layer]]
+id = "vegetation"
+source = "dea-ndvi"
+holds = "how green the ground was in a month, and how unusual that is"
+coverage = "all land"
+limits = "The anomaly is the distance from the mean of the same month in 1984 to 2020, in standard deviations. With few clear views a value is weak."
+read = "part"
+cell_metres = 30
+data = "one map a month, from January 2017"
+changes = "a new file each month; the date of the file"
+looked_on = "2027-01-02"
+[layer.steps]
+every = "month"
+from = "2017-01"
+[layer.tile]
+metres = { size = 96000, east = 181, north = 77 }
+[[layer.measure]]
+name = "ndvi"
+holds = "vegetation index, mean of the month: near 0 is bare, near 1 is dense"
+unit = "1"
+url = "https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x{x}/y{y}/{year}-{month:2}--P1M/ndvi_anomaly_x{x}y{y}_{year}-{month:2}--P1M_ndvi_mean.tif"
+[[layer.measure]]
+name = "ndvi_anomaly"
+holds = "distance from the mean of 1984 to 2020, in standard deviations"
+unit = "1"
+url = "https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x{x}/y{y}/{year}-{month:2}--P1M/ndvi_anomaly_x{x}y{y}_{year}-{month:2}--P1M_ndvi_std_anomaly.tif"
+[[layer.measure]]
+name = "clear_views"
+holds = "satellite passes without cloud in the month"
+unit = "1"
+url = "https://deafrica-services.s3.af-south-1.amazonaws.com/ndvi_anomaly/1-0-0/x{x}/y{y}/{year}-{month:2}--P1M/ndvi_anomaly_x{x}y{y}_{year}-{month:2}--P1M_clear_count.tif"
+
+# ------------------------------------------------------------------- water, rain and crops
+
+[[layer]]
+id = "surface-water"
+source = "global-surface-water"
+holds = "how often open water was seen at a place from 1984 to 2024"
+coverage = "land and coastal waters"
+limits = "0 is never water. Water narrower than a cell, or under plants, is missed."
+read = "part"
+cell_metres = 30
+data = "March 1984 to 2024"
+changes = "the version in the file's name"
+looked_on = "2027-01-02"
+[layer.tile]
+degrees = { size = 10.0 }
+[[layer.measure]]
+name = "occurrence"
+holds = "share of the clear views in which the cell was water"
+unit = "%"
+no_data = 255
+url = "https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_{west}E_{north}N_v1_5_2024.tif"
+
+[[layer]]
+id = "surface-water-yearly"
+source = "dea-wofs"
+holds = "how often open water was seen at a place in a year"
+coverage = "all land"
+limits = "Dark shade in hills and wet salt flats can be taken for water. With few clear views a year is weak."
+read = "part"
+cell_metres = 30
+data = "one map a year, from 1984"
+changes = "a new file each year; the date of the file"
+looked_on = "2027-01-02"
+[layer.steps]
+every = "year"
+from = "1984"
+[layer.tile]
+metres = { size = 96000, east = 181, north = 77 }
+[[layer.measure]]
+name = "frequency"
+holds = "share of the clear views in which the cell was water, 0 to 1"
+unit = "1"
+url = "https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x{x}/y{y}/{year}--P1Y/wofs_ls_summary_annual_x{x}y{y}_{year}--P1Y_frequency.tif"
+[[layer.measure]]
+name = "clear_views"
+holds = "satellite passes without cloud in the year"
+unit = "1"
+url = "https://deafrica-services.s3.af-south-1.amazonaws.com/wofs_ls_summary_annual/1-0-0/x{x}/y{y}/{year}--P1Y/wofs_ls_summary_annual_x{x}y{y}_{year}--P1Y_count_clear.tif"
+
+[[layer]]
+id = "rainfall"
+source = "chirps"
+holds = "rain of a month, from satellites and rain gauges together"
+coverage = "land"
+limits = "An estimate over 25 square kilometres, not a gauge: heavy local rain is flattened. The last month comes around the third week of the next."
+read = "part"
+cell_metres = 5000
+data = "one map a month, from January 1981"
+changes = "a new file each month; the date of the file"
+looked_on = "2027-01-02"
+[layer.steps]
+every = "month"
+from = "1981-01"
+[[layer.measure]]
+name = "rain"
+holds = "rain of the month"
+unit = "mm"
+no_data = -9999
+url = "https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_{year}{month:2}01_{year}{month:2}{last:2}.tif"
+
+[[layer]]
+id = "evapotranspiration"
+source = "fao-wapor"
+holds = "water that left the ground and the plants for the air in a month"
+coverage = "all land"
+limits = "Computed from satellite pictures and weather, not measured. The publisher corrects the last two months later."
+read = "part"
+cell_metres = 100
+data = "one map a month, from January 2018"
+changes = "a new file each month; the date of the file"
+looked_on = "2027-01-02"
+[layer.steps]
+every = "month"
+from = "2018-01"
+[[layer.measure]]
+name = "evapotranspiration"
+holds = "water of the month"
+unit = "mm"
+url = "https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-M/WAPOR-3.L2-AETI-M.{year}-{month:2}.tif"
+
+[[layer]]
+id = "crop-year"
+source = "fao-wapor"
+holds = "what plants grew and used in a year: dry matter, and the water that left ground and plants for the air"
+coverage = "all land"
+limits = "Computed from satellite pictures and weather, not weighed. Dry matter of all plants, above and below the ground, is not a harvest."
+read = "part"
+cell_metres = 100
+data = "one map a year, from 2018"
+changes = "a new file each year; the date of the file"
+looked_on = "2027-01-02"
+[layer.steps]
+every = "year"
+from = "2018"
+[[layer.measure]]
+name = "dry_matter"
+holds = "dry matter grown in the year"
+unit = "kg/ha"
+url = "https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-TBP-A/WAPOR-3.L2-TBP-A.{year}.tif"
+[[layer.measure]]
+name = "evapotranspiration"
+holds = "water of the year"
+unit = "mm"
+url = "https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L2-AETI-A/WAPOR-3.L2-AETI-A.{year}.tif"
+
+[[layer]]
+id = "aquifer-ras-jebel"
+source = "ras-jebel-aquifer"
+holds = "a study of how easily pollution reaches the aquifer of Ras Jebel: slope, depth of the water, recharge and three ratings"
+coverage = "the plain of Ras Jebel alone, about 25 by 12 km"
+limits = "Classes and ratings of one study, not measurements of the day. The classes of slope, depth and recharge are as its legend writes them, without a unit."
+read = "recorded"
+cell_metres = 240
+data = "study published in January 2026"
+changes = "a new edition is recorded by a maintainer"
+looked_on = "2027-01-02"
+[[layer.measure]]
+name = "slope"
+holds = "class of slope"
+classes = [[10, "over 18"], [30, "12 to 18"], [50, "6 to 12"], [90, "2 to 6"], [100, "0 to 2"]]
+url = "https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif"
+[[layer.measure]]
+name = "water_depth"
+holds = "class of depth of the water table"
+classes = [[30, "15.2 to 22.9"], [50, "9.1 to 15.2"], [70, "4.6 to 9.1"], [90, "1.5 to 4.6"]]
+url = "https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/0acc99ac-8c23-4044-828f-d6ca11fb5b32/download/prof_eau.tif"
+[[layer.measure]]
+name = "recharge"
+holds = "class of effective recharge"
+classes = [[30, "51 to 102"], [60, "102 to 178"], [80, "178 to 254"], [90, "over 254"]]
+url = "https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/926d654c-d737-4b42-819a-412cc0d5abbb/download/recharge_eff.tif"
+[[layer.measure]]
+name = "vertical_vulnerability"
+holds = "rating of the way down through the ground: under 45 low, 45 to 64 medium, 64 to 84 high, over 84 very high"
+unit = "1"
+url = "https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/769c92d9-3a47-4333-b39a-13e6f2f88061/download/vulnerabilite_verticale.tif"
+[[layer.measure]]
+name = "horizontal_vulnerability"
+holds = "rating of the way through the aquifer"
+classes = [[0, "very low"], [2, "medium"], [3, "high"], [4, "severe"]]
+url = "https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/d4996200-a8c2-443c-96b5-863de8272d19/download/vulnerabilite_horizontale.tif"
+[[layer.measure]]
+name = "overall_vulnerability"
+holds = "both ratings together"
+classes = [[2, "low"], [3, "medium"], [4, "medium"], [5, "high"], [6, "high"], [7, "severe"], [8, "severe"]]
+url = "https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/038d023c-be19-43b7-89a3-41fe5747d8ed/download/vulnerabilite_globale.tif"
+
+[[layer]]
+id = "population-2021"
+source = "worldpop"
+holds = "people that a model places in a square of about 100 m"
+coverage = "the country, where buildings were seen"
+limits = "Shared out from official totals by a model, not counted. Never add cells up to a town: use the census. The publisher calls the edition a first version that may change."
+read = "whole"
+cell_metres = 100
+data = "2021"
+changes = "the release in the file's name"
+looked_on = "2027-01-02"
+[[layer.measure]]
+name = "people"
+holds = "people in the cell"
+unit = "people"
+url = "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/TUN/v1/100m/constrained/tun_pop_2021_CN_100m_R2025A_v1.tif"
+
+[[layer]]
+id = "soil"
+source = "isdasoil"
+holds = "clay, sand and acidity of the soil at two depths"
+coverage = "the north and the centre: about half of the country has values, the south has none"
+limits = "Predicted by a model from samples all over Africa, not sampled here. For a field, have the soil analysed."
+read = "part"
+cell_metres = 30
+data = "samples and pictures of 2001 to 2017"
+changes = "the date of the file"
+looked_on = "2027-01-02"
+[[layer.measure]]
+name = "clay_0_20_cm"
+holds = "clay, by weight"
+unit = "%"
+url = "https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif"
+[[layer.measure]]
+name = "clay_20_50_cm"
+holds = "clay, by weight"
+unit = "%"
+value = 2
+url = "https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.tif"
+[[layer.measure]]
+name = "sand_0_20_cm"
+holds = "sand, by weight"
+unit = "%"
+url = "https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif"
+[[layer.measure]]
+name = "sand_20_50_cm"
+holds = "sand, by weight"
+unit = "%"
+value = 2
+url = "https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.tif"
+[[layer.measure]]
+name = "ph_0_20_cm"
+holds = "acidity in water: under 7 is acid, over 7 alkaline"
+unit = "pH"
+scale = 0.1
+url = "https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif"
+[[layer.measure]]
+name = "ph_20_50_cm"
+holds = "acidity in water: under 7 is acid, over 7 alkaline"
+unit = "pH"
+value = 2
+scale = 0.1
+url = "https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.tif"
+
+[[layer]]
+id = "magnetic-anomaly"
+source = "emag2"
+holds = "how far the earth's magnetic field is from a smooth one, 4 km above the ellipsoid"
+coverage = "land and sea"
+limits = "Worked out between surveys of ships, aircraft and satellites. It hints at rock at depth and proves no ore. The point is sent to the publisher, rounded to 2 decimals."
+read = "point"
+decimals = 2
+cell_metres = 3700
+data = "version 3; surveys of several decades"
+changes = "the version in the service's name"
+looked_on = "2027-01-02"
+[[layer.measure]]
+name = "anomaly"
+holds = "distance from the smooth field"
+unit = "nT"
+pointer = "/samples/0/value"
+url = "https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/ImageServer/getSamples?geometry={longitude},{latitude}&geometryType=esriGeometryPoint&interpolation=RSP_NearestNeighbor&f=json"

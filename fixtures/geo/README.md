@@ -1,4 +1,14 @@
-# Recorded map services
+# Recorded map services and grids
+
+Three sets of files for the offline tests of `tn-geo-mcp`:
+
+| Folder | What it holds | Used by |
+|---|---|---|
+| this one | answers of map services and files of the portals | `find_geographic_features`, below |
+| [`grids/`](#grids) | small grids that a script wrote | the reader of grid files |
+| [`grid-parts/`](#grid-parts) | parts of the publishers' grid files | `read_grid_values` |
+
+## Map services
 
 Answers of the map services and files of the portals that `find_geographic_features` reads, for its offline tests
 ([#739](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/739)). The services were asked on 2027-01-02,
@@ -44,3 +54,42 @@ The files are cut, and a few values were changed. The hash is that of what the p
 | `cultural-centres.csv` | the first 6 of 225 rows | `7c566e49f10f178eb023d6e99f52f77c9df383ddf23d60120c265e3349d0af85` | [www.openculture.gov.tn](http://www.openculture.gov.tn/dataset/f04e47ce-0b08-4a74-9072-79c04a2c4702/resource/be7967a0-b6c6-41d6-9c92-fe525b862751/download/tunisiemc2.csv) |
 | `libraries.csv` | the first 6 of 351 rows | `5d4c82f717bc7fe050c0d8a41b0facac035bcf1764d9dc5cd013e128215d1330` | [www.openculture.gov.tn](http://www.openculture.gov.tn/dataset/f04e47ce-0b08-4a74-9072-79c04a2c4702/resource/ebe893b4-9359-4636-b7c7-26f33cbea37d/download/tunisie-g-b1.csv) |
 | `rainfall-stations.xls` | whole | `7700e9761df8f8bc810703bd80d89fc0523c60bf14de9064e283d690e8bbd8ca` | [catalog.agridata.tn](https://catalog.agridata.tn/dataset/eca09b82-cae4-44aa-8d03-3a096f4200d2/resource/f448a7e2-c321-4cf7-9fc1-1cb89556190d/download/stations_pluviometrie.xls) |
+
+## Grids
+
+`grids/` holds 17 small TIFF files, 40 by 24 cells each, that `scripts/make-test-grids.py` wrote on 2027-01-02 with GDAL
+3.12.2. None holds anybody's data. Each has one property that the reader has to get right: tiles or rows, each way of
+packing, each kind of number, a corner or a centre as the anchor, a scale, a cell without a value, a block that was never
+written, and each projection. `expected.json` is what GDAL reads in them. The four named `refused-…` have a property that
+the reader does not know and must name. `SHA256SUMS` holds their checksums, and a test compares them.
+
+## Grid parts
+
+`grid-parts/` holds the answers that the stores of grids gave on 2027-01-02, when `read_grid_values` read each of its layers
+at eight places. One `.bin` file holds the answers of one layer, and `index.json` has one entry for each answer: host, path,
+bytes asked for, status, mark of edition, the time it was read and the SHA-256 of what the publisher sent. An answer is up
+to two megabytes and a test looks at one cell, so it is cut: `cut` is then true, and the bytes outside `pieces` are read as
+zeros. `compared.tsv` has the number that this program found beside the one that GDAL found in the same file.
+
+| File | Whose | Terms, read on 2027-01-02 |
+|---|---|---|
+| `elevation.bin` | European Space Agency, Copernicus programme | free of charge, with credit to the producers |
+| `elevation-srtm.bin` | NASA and the United States Geological Survey; copy by Digital Earth Africa | Creative Commons Attribution 4.0 for the copy; NASA's data are in the United States public domain |
+| `elevation-aw3d30.bin` | Japan Aerospace Exploration Agency; copy by OpenTopography | free of charge, with credit to the agency |
+| `geoid-height.bin` | United States National Geospatial-Intelligence Agency; file by the PROJ project | public domain |
+| `sea-depth.bin` | EMODnet, European Commission | free of charge, with credit |
+| `land-cover-2021.bin` | European Space Agency, WorldCover consortium | Creative Commons Attribution 4.0 |
+| `land-cover-2020.bin` | European Space Agency, WorldCover consortium | Creative Commons Attribution 4.0 |
+| `land-cover-yearly.bin` | Impact Observatory, with Esri and Microsoft | Creative Commons Attribution 4.0 |
+| `tree-cover.bin` | Hansen and others, University of Maryland, with Google, USGS and NASA | Creative Commons Attribution 4.0 |
+| `vegetation.bin` | Digital Earth Africa | Creative Commons Attribution 4.0 |
+| `surface-water.bin` | European Commission, Joint Research Centre | free of charge, without restriction of use |
+| `surface-water-yearly.bin` | Digital Earth Africa | Creative Commons Attribution 4.0 |
+| `rainfall.bin` | Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey | public domain, and Creative Commons Attribution 4.0 |
+| `evapotranspiration.bin` | Food and Agriculture Organization of the United Nations | Creative Commons Attribution 4.0 |
+| `crop-year.bin` | Food and Agriculture Organization of the United Nations | Creative Commons Attribution 4.0 |
+| `population-2021.bin` | WorldPop, University of Southampton | Creative Commons Attribution 4.0 |
+| `soil.bin` | iSDA, Innovative Solutions for Decision Agriculture | Creative Commons Attribution 4.0 |
+| `magnetic-anomaly.bin` | NOAA National Centers for Environmental Information | none stated |
+
+`scripts/record-grid-parts.py` records them again, and the head of it says how.

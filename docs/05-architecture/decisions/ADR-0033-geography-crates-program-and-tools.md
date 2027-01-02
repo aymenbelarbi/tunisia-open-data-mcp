@@ -80,7 +80,9 @@ library for rounding.
 | A program of its own | no. A question about a place takes two of these tools in turn, a name or a point first and what is there second. Two programs would each carry the list of sources and the envelope, which are half of every tool |
 | Raise the budget | yes, tool by tool, each with its line in [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.md) |
 
-The three tools still to come are expected to take it to some 50,000 bytes, which is half of `tn-opendata-mcp`.
+`read_grid_values` ([#755](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/755)) took it to some 36,600 bytes
+the same day. Its 19 layers are listed once, in the input. The two tools still to come are expected to take it to some
+50,000 bytes, which is half of `tn-opendata-mcp`.
 
 ## Review this decision when
 

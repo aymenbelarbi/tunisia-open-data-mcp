@@ -622,6 +622,22 @@ fn cases_of_this_file() -> Vec<Case> {
                 ("/data/features/0/point_kind", json!("published")),
             ],
         ),
+        case(
+            "read_grid_values",
+            "the vegetation of a month that has no file yet, and then the one that has",
+            Source::Recorded(Family::Geography),
+            json!({
+                "layer": "vegetation",
+                "latitude": 36.806,
+                "longitude": 10.181,
+                "from": "2026-11",
+                "to": "2026-12"
+            }),
+            vec![
+                ("/data/values/0/period", json!("2026-11")),
+                ("/data/values/3/absent", json!("no_file")),
+            ],
+        ),
     ]
     .into_iter()
     .chain(place_cases())

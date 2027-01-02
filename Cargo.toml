@@ -28,6 +28,7 @@ tn-cache = { version = "1.9.0", path = "crates/tn-cache" }
 tn-observability = { version = "1.9.0", path = "crates/tn-observability" }
 tn-mcp-remote = { version = "1.9.0", path = "crates/tn-mcp-remote" }
 tn-geo = { version = "1.9.0", path = "crates/tn-geo" }
+tn-geo-grid = { version = "1.9.0", path = "crates/tn-geo-grid" }
 tn-geo-server = { version = "1.9.0", path = "crates/tn-geo-server" }
 
 # --- MCP protocol ----------------------------------------------------------

@@ -5,6 +5,7 @@
 | Status | ACCEPTED |
 | Date | 2027-01-01 |
 | Decided | 2027-01-01. The owner decided three points: a site that serves only plain HTTP can be admitted, the three catalogues whose robots files close their API stay until an alternative is found, and a restricted source does not enter the repository. The AI agent working on this repository decided the rest under the owner's instruction to implement the plan; the owner can reverse it |
+| Amended | 2027-01-02: the terms of a site are read for a clause on automatic access (decision 5) |
 | Decision owner | Product Owner |
 | Questions | Q057 and Q247 of the audit of 2026-12-12, for access |
 | Decision issue | [#681](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/681), [#686](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/686) |
@@ -58,20 +59,25 @@ a site has to be tested, and what to do without HTTPS.
 4. **A group that names other programs,** such as the crawlers of AI companies, does not speak to this one. The servers
    send their own name and ask for what a person asked.
 
+5. **The terms of a site are read for a clause on automatic access,** in a browser where a script draws the page (added
+   2027-01-02). A site whose terms forbid every program is treated as one whose robots file closes every path, whatever the
+   licence of its data. An open licence still allows a copy that somebody fetched by hand. Two sources had entered the list
+   by their licence and the silence of their robots file, and left it again when the clause was found.
+
 **What unreachable means**
 
-5. **A site is unreachable when a request from inside Tunisia got no answer on two different days.** A test from abroad
+6. **A site is unreachable when a request from inside Tunisia got no answer on two different days.** A test from abroad
    alone never shows it.
-6. **A site that answers in Tunisia and not abroad is reachable.** Its entry records both results.
-7. **When such a site does not answer a caller,** the tool names the source and the day it last answered, and says:
+7. **A site that answers in Tunisia and not abroad is reachable.** Its entry records both results.
+8. **When such a site does not answer a caller,** the tool names the source and the day it last answered, and says:
    "This site answers from inside Tunisia and often refuses connections from abroad."
 
 **Certificates and plain HTTP**
 
-8. **Certificate checks are never switched off.** Where the site forgets to send an intermediate certificate, that
+9. **Certificate checks are never switched off.** Where the site forgets to send an intermediate certificate, that
    certificate is added for this host alone, as for the national catalogue today. A certificate that has expired, names
    another site or is signed by nobody keeps the site out.
-9. **A site that serves only plain HTTP is read on four conditions:** its name is on a list of its own; every answer says
+10. **A site that serves only plain HTTP is read on four conditions:** its name is on a list of its own; every answer says
    that the connection was not encrypted and the data can have been changed on the way; a figure is never called
    confirmed on that reading alone; and it is read over HTTPS from the day it serves it.
 

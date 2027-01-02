@@ -11,7 +11,7 @@ tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Layers
 
-![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, tn-ins-mcp uses tn-ins-client, and tn-geo-mcp uses tn-geo-server. Tools: those five crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads files, tn-geo knows points and units. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
+![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, tn-ins-mcp uses tn-ins-client, and tn-geo-mcp uses tn-geo-server. Tools: those five crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads tables, tn-geo knows points and units, tn-geo-grid reads grids. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
 
 A crate uses the layers below its own and never one above. Two cases inside a layer are drawn: the arrow from
 `tn-publications` to `tn-html-crawl`, and the bottom layer, where each crate uses those to its right.
@@ -28,38 +28,40 @@ each crate serves is in [`repo-architecture.md`](./repo-architecture.md) § 4.
 Read a row from left to right: a dot means that the crate on the left depends on the one above. Every dot is left of the
 crate's own column, so there is no cycle.
 
-| Depends on → | mcp-security | observability | cache | mcp-common | geo | http | tabular | ckan-client | mcp-remote | html-crawl |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| **tn-mcp-security** |  |  |  |  |  |  |  |  |  |  |
-| **tn-observability** | ● |  |  |  |  |  |  |  |  |  |
-| **tn-cache** | ● | ● |  |  |  |  |  |  |  |  |
-| **tn-mcp-common** | ● | ● |  |  |  |  |  |  |  |  |
-| **tn-geo** |  |  |  | ● |  |  |  |  |  |  |
-| **tn-http** | ● | ● |  | ● |  |  |  |  |  |  |
-| **tn-tabular** | ● |  |  | ● |  |  |  |  |  |  |
-| **tn-ckan-client** | ● |  |  | ● |  | ● |  |  |  |  |
-| **tn-mcp-remote** |  | ● |  |  |  | ● |  |  |  |  |
-| **tn-html-crawl** | ● | ● | ● | ● | ● | ● | ● |  |  |  |
-| **tn-ins-client** | ● | ● | ● | ● |  | ● |  |  |  |  |
-| **tn-geo-server** | ● | ● | ● | ● | ● | ● | ● |  |  |  |
-| **tn-ckan-server** | ● | ● | ● | ● | ● | ● | ● | ● | ● |  |
-| **tn-publications** | ● | ● | ● | ● |  | ● | ● |  |  | ● |
+| Depends on → | mcp-security | observability | cache | mcp-common | geo | geo-grid | http | tabular | ckan-client | mcp-remote | html-crawl |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **tn-mcp-security** |  |  |  |  |  |  |  |  |  |  |  |
+| **tn-observability** | ● |  |  |  |  |  |  |  |  |  |  |
+| **tn-cache** | ● | ● |  |  |  |  |  |  |  |  |  |
+| **tn-mcp-common** | ● | ● |  |  |  |  |  |  |  |  |  |
+| **tn-geo** |  |  |  | ● |  |  |  |  |  |  |  |
+| **tn-geo-grid** |  |  |  |  |  |  |  |  |  |  |  |
+| **tn-http** | ● | ● |  | ● |  |  |  |  |  |  |  |
+| **tn-tabular** | ● |  |  | ● |  |  |  |  |  |  |  |
+| **tn-ckan-client** | ● |  |  | ● |  |  | ● |  |  |  |  |
+| **tn-mcp-remote** |  | ● |  |  |  |  | ● |  |  |  |  |
+| **tn-html-crawl** | ● | ● | ● | ● | ● |  | ● | ● |  |  |  |
+| **tn-ins-client** | ● | ● | ● | ● |  |  | ● |  |  |  |  |
+| **tn-geo-server** | ● | ● | ● | ● | ● | ● | ● | ● |  |  |  |
+| **tn-ckan-server** | ● | ● | ● | ● | ● |  | ● | ● | ● | ● |  |
+| **tn-publications** | ● | ● | ● | ● |  |  | ● | ● |  |  | ● |
 
 The same edges, with their reasons:
 
 | Crate | Depends on (internal) | Notes |
 |---|---|---|
 | `tn-observability` | `tn-mcp-security` | Logging, metrics, drift signals. Everything may depend on it. Its one edge is for the single definition of hidden formatting characters, which the human log format escapes (#222). |
-| `tn-mcp-security` | — | The one leaf: it depends on nothing in this repository. Validators, redaction, output budgets. No async, no I/O. |
+| `tn-mcp-security` | — | A leaf: it depends on nothing in this repository. Validators, redaction, output budgets. No async, no I/O. |
 | `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Neither dependency depends on this crate (`tn-observability` depends only on `tn-mcp-security`, which depends on nothing here), so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
 | `tn-cache` | `tn-mcp-security`, `tn-observability` | Keys become filenames, so they are validated rather than trusted. The observability edge is for `Cache::counted_in`: hits, misses, stale answers and discarded refreshes reach the process counters. |
 | `tn-geo` | `tn-mcp-common` | Points, distance, lines and areas, the recorded divisions and the list of sources. No network, no clock, no protocol type. The one edge is for the number grammar, the folding of names and the codes of the governorates. |
+| `tn-geo-grid` | — | One cell of a GeoTIFF file. It is given bytes and says which bytes it needs next; it opens no socket and no file. Outside this repository it uses `flate2` and `weezl`, which unpack the two compressions that the publishers use. |
 | `tn-mcp-remote` | `tn-http`, `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only, no tools. |
 | `tn-tabular` | `tn-mcp-common`, `tn-mcp-security` *(the second, feature `mcp`)* | Parsing only. Takes bytes, returns a table; never fetches. The common edge is for the one number grammar (`tn_mcp_common::number`) that cell reading and column typing share with the other crates (#314). The security edge is for the error path: a parser message quotes the file it failed on. |
 | `tn-http` | `tn-mcp-common` *(feature `mcp`)*, `tn-mcp-security`, `tn-observability` | The only crate that opens a socket to a portal. The observability edge is for the transport observer: `Metrics` counts the retries and failures a client reports. The security edge is for the 4xx excerpt a model reads, cleaned with the same list of hidden characters as result text. |
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
-| `tn-geo-server` | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server: the units of Tunisia by name or code, the units a point is in, the places of 20 layers, and the list of what it holds. What is measured is in `tn-geo`; this crate reads the publishers' files and map services, and adds the schemas, the sources and the notes. |
+| `tn-geo-server` | `tn-cache`, `tn-geo`, `tn-geo-grid`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server: the units of Tunisia by name or code, the units a point is in, the places of 20 layers, the value of a grid at a point, and the list of what it holds. What is measured is in `tn-geo` and how a grid is read in `tn-geo-grid`; this crate asks the publishers, and adds the schemas, the sources and the notes. |
 | `tn-html-crawl` | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
 | `tn-publications` | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server of eight tools for publishers of files. From `tn-html-crawl` it takes the reading of links and the wording of failures. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; five portals share it by profile. |

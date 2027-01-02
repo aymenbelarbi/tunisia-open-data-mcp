@@ -111,6 +111,7 @@ the documents of the generic `search` and `fetch`.
 | An administrative unit | `tn_geo_server::AdministrativeArea`, in `AreasFound`; the record behind it is `tn_geo::divisions::Division` | `find_administrative_areas` |
 | A unit and what it is to a point | `tn_geo_server::ContainingArea`, in `ContainingAreas` | `find_containing_areas` |
 | A place or a zone of a map | `tn_geo_server::FeatureRecord`, in `FeaturesFound` | `find_geographic_features` |
+| What a grid holds at a point | `tn_geo_server::CellValue`, in `GridValues` | `read_grid_values` |
 | A layer of geographic records | `tn_geo_server::Layer`, in `LayerList` | `list_geographic_layers` |
 | A weather station | `climate::Station` with its `Measurement` list, in `climate::Stations` | `list_climate_stations` |
 | A collective-taxi line | `taxi::TaxiLine`, in `taxi::TaxiLines` | `find_taxi_lines` |

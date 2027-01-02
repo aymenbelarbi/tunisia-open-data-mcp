@@ -200,6 +200,12 @@ pub(crate) const CASES: &[Case] = &[
         call: "the schools near a point: 6,104 records of the copy and the map of a city",
         edge: false,
     },
+    Case {
+        id: "tool-read_grid_values",
+        tool: "read_grid_values",
+        call: "people in a cell, from a site that sends the whole file of 24 MB and no part of it",
+        edge: false,
+    },
 ];
 
 pub(crate) fn xlsx(rows: usize, columns: usize) -> Vec<u8> {
@@ -488,6 +494,11 @@ fn server_case(case: &str) -> (Family, Step) {
                 "near_longitude": 10.6084,
                 "limit": 200
             }),
+        ),
+        "tool-read_grid_values" => (
+            Family::Geography,
+            "read_grid_values",
+            json!({"layer": "population-2021", "latitude": 36.806, "longitude": 10.181}),
         ),
         "tool-read_publication_table" => (
             Family::Publications,

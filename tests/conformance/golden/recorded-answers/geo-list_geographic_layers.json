@@ -6,7 +6,7 @@
   },
   "result": {
     "data": {
-      "count": 22,
+      "count": 41,
       "layers": [
         {
           "coverage": "the whole country",
@@ -30,7 +30,7 @@
         },
         {
           "category": "school",
-          "counted_on": "2026-12-25",
+          "checked_on": "2026-12-25",
           "coverage": "the whole country",
           "holds": "primary, preparatory and secondary schools",
           "kind": "features",
@@ -42,7 +42,7 @@
         },
         {
           "category": "hill_lake",
-          "counted_on": "2026-12-25",
+          "checked_on": "2026-12-25",
           "coverage": "the whole country, by governorate of the time",
           "holds": "hill lakes: small reservoirs behind an earth dam",
           "kind": "features",
@@ -54,7 +54,7 @@
         },
         {
           "category": "rainfall_station",
-          "counted_on": "2026-12-25",
+          "checked_on": "2026-12-25",
           "coverage": "the whole country",
           "holds": "rainfall stations of the agriculture ministry",
           "kind": "features",
@@ -66,7 +66,7 @@
         },
         {
           "category": "cultural_centre",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the whole country",
           "holds": "cultural centres (maisons de la culture)",
           "kind": "features",
@@ -78,7 +78,7 @@
         },
         {
           "category": "library",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the whole country",
           "holds": "public libraries",
           "kind": "features",
@@ -90,7 +90,7 @@
         },
         {
           "category": "school",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the municipality of Sousse",
           "holds": "the grounds of public schools",
           "kind": "features",
@@ -102,7 +102,7 @@
         },
         {
           "category": "public_facility",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the municipality of Sousse",
           "holds": "public facilities: administration, health, worship, sport, culture, transport, markets",
           "kind": "features",
@@ -114,7 +114,7 @@
         },
         {
           "category": "green_space",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the municipality of Sousse",
           "holds": "gardens, parks, squares and green roundabouts",
           "kind": "features",
@@ -126,7 +126,7 @@
         },
         {
           "category": "quarter",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the municipality of Sousse",
           "holds": "the quarters the city works with",
           "kind": "features",
@@ -138,7 +138,7 @@
         },
         {
           "category": "street",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the municipality of Sousse",
           "holds": "named streets",
           "kind": "features",
@@ -150,7 +150,7 @@
         },
         {
           "category": "shared_taxi_station",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the municipality of Sousse",
           "holds": "stations of shared taxis",
           "kind": "features",
@@ -162,7 +162,7 @@
         },
         {
           "category": "planning_zone",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the municipality of Sousse",
           "holds": "zones of the urban plan of 2008",
           "kind": "features",
@@ -174,7 +174,7 @@
         },
         {
           "category": "hydrocarbon_permit",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the whole country and its waters",
           "holds": "exploration and prospection permits in force",
           "kind": "features",
@@ -186,7 +186,7 @@
         },
         {
           "category": "hydrocarbon_concession",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the whole country and its waters",
           "holds": "production concessions",
           "kind": "features",
@@ -198,7 +198,7 @@
         },
         {
           "category": "hydrocarbon_open_block",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the south, the centre and the sea; the northern blocks are not in the service",
           "holds": "blocks open to applications",
           "kind": "features",
@@ -210,7 +210,7 @@
         },
         {
           "category": "maritime_zone",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the sea that the database gives to Tunisia",
           "holds": "internal waters, territorial sea, contiguous zone, exclusive economic zone",
           "kind": "features",
@@ -222,7 +222,7 @@
         },
         {
           "category": "shared_aquifer",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the aquifers that touch the country",
           "holds": "aquifers that Tunisia shares with Algeria or Libya",
           "kind": "features",
@@ -234,7 +234,7 @@
         },
         {
           "category": "earthquake",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the box around Tunisia and its waters, since 1900",
           "holds": "recorded earthquakes, with magnitude and depth",
           "kind": "features",
@@ -246,7 +246,7 @@
         },
         {
           "category": "fault",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the north and its sea",
           "holds": "faults able to cause earthquakes, as the European hazard model draws them",
           "kind": "features",
@@ -258,7 +258,7 @@
         },
         {
           "category": "burnt_area",
-          "counted_on": "2027-01-02",
+          "checked_on": "2027-01-02",
           "coverage": "the whole country, since 2016",
           "holds": "areas that burnt, mapped from satellite pictures",
           "kind": "features",
@@ -267,6 +267,356 @@
           "read_with": "find_geographic_features",
           "records": 1074,
           "source_id": "effis-burnt-areas"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "all land",
+          "grid": {
+            "cell_metres": 30,
+            "data": "radar passes of 2011 to 2015",
+            "measures": [
+              "height (m)"
+            ]
+          },
+          "holds": "height of the surface above the sea, with buildings and trees",
+          "kind": "grids",
+          "layer": "elevation",
+          "limits": "The top of a roof or a tree is the height where there is one. Water is flattened.",
+          "read_with": "read_grid_values",
+          "source_id": "copernicus-dem"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "all land",
+          "grid": {
+            "cell_metres": 30,
+            "data": "February 2000",
+            "measures": [
+              "height (m)"
+            ]
+          },
+          "holds": "height of the surface above the sea, from the Space Shuttle's radar",
+          "kind": "grids",
+          "layer": "elevation-srtm",
+          "limits": "A second opinion on `elevation`: whole metres, from one mission in February 2000.",
+          "read_with": "read_grid_values",
+          "source_id": "srtm"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "all land",
+          "grid": {
+            "cell_metres": 30,
+            "data": "photographs of 2006 to 2011",
+            "measures": [
+              "height (m)"
+            ]
+          },
+          "holds": "height of the surface above the sea, from stereo photographs of a satellite",
+          "kind": "grids",
+          "layer": "elevation-aw3d30",
+          "limits": "A third opinion on `elevation`: whole metres, and the top of a roof or a tree.",
+          "read_with": "read_grid_values",
+          "source_id": "aw3d30"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "land and sea",
+          "grid": {
+            "cell_metres": 4600,
+            "data": "gravity model of 2008",
+            "measures": [
+              "geoid_height (m)"
+            ]
+          },
+          "holds": "height of the geoid above the ellipsoid: what to subtract from a height that a satellite receiver gives to have a height above the sea",
+          "kind": "grids",
+          "layer": "geoid-height",
+          "limits": "The nearest point of a net of 2.5 minutes, not worked out between them. Not a survey.",
+          "read_with": "read_grid_values",
+          "source_id": "egm2008"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "the sea, and the land beside it",
+          "grid": {
+            "cell_metres": 115,
+            "data": "edition of 2024",
+            "measures": [
+              "height (m)"
+            ]
+          },
+          "holds": "depth of the sea floor",
+          "kind": "grids",
+          "layer": "sea-depth",
+          "limits": "Worked out between soundings; not for navigation. The service does not say which tide its zero is. The point is sent to the publisher, rounded to 3 decimals.",
+          "read_with": "read_grid_values",
+          "source_id": "emodnet-bathymetry"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "land and coastal waters",
+          "grid": {
+            "cell_metres": 10,
+            "data": "2021",
+            "measures": [
+              "land_cover (class)"
+            ]
+          },
+          "holds": "what covers the ground, in eleven classes",
+          "kind": "grids",
+          "layer": "land-cover-2021",
+          "limits": "Right for 76.7 % of the publisher's check points, over the world. Do not compare with `land-cover-2020`: another method made it.",
+          "read_with": "read_grid_values",
+          "source_id": "esa-worldcover"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "land and coastal waters",
+          "grid": {
+            "cell_metres": 10,
+            "data": "2020",
+            "measures": [
+              "land_cover (class)"
+            ]
+          },
+          "holds": "what covers the ground, in eleven classes",
+          "kind": "grids",
+          "layer": "land-cover-2020",
+          "limits": "Right for 74.4 % of the publisher's check points, over the world. Do not compare with `land-cover-2021`: another method made it.",
+          "read_with": "read_grid_values",
+          "source_id": "esa-worldcover"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "land and coastal waters",
+          "grid": {
+            "cell_metres": 10,
+            "data": "one map a year, from 2017",
+            "every": "year",
+            "first": "2017",
+            "measures": [
+              "land_cover (class)"
+            ]
+          },
+          "holds": "what covers the ground, in nine classes, one map a year made by one method",
+          "kind": "grids",
+          "layer": "land-cover-yearly",
+          "limits": "The publisher gives an accuracy of over 75 %, over the world. One cell that changes class between two years can be an error of either map.",
+          "read_with": "read_grid_values",
+          "source_id": "io-land-cover"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "all land",
+          "grid": {
+            "cell_metres": 30,
+            "data": "2000, and losses of 2001 to 2025",
+            "measures": [
+              "tree_cover_2000 (%)",
+              "loss_year (class)"
+            ]
+          },
+          "holds": "how much of the ground trees of more than 5 m covered in 2000, and the year they were lost",
+          "kind": "grids",
+          "layer": "tree-cover",
+          "limits": "A loss is a fire, a felling or an orchard pulled out: the map does not say which. Years before 2011 were made by an older method. Not for working out an area.",
+          "read_with": "read_grid_values",
+          "source_id": "global-forest-change"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "all land",
+          "grid": {
+            "cell_metres": 30,
+            "data": "one map a month, from January 2017",
+            "every": "month",
+            "first": "2017-01",
+            "measures": [
+              "ndvi (1)",
+              "ndvi_anomaly (1)",
+              "clear_views (1)"
+            ]
+          },
+          "holds": "how green the ground was in a month, and how unusual that is",
+          "kind": "grids",
+          "layer": "vegetation",
+          "limits": "The anomaly is the distance from the mean of the same month in 1984 to 2020, in standard deviations. With few clear views a value is weak.",
+          "read_with": "read_grid_values",
+          "source_id": "dea-ndvi"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "land and coastal waters",
+          "grid": {
+            "cell_metres": 30,
+            "data": "March 1984 to 2024",
+            "measures": [
+              "occurrence (%)"
+            ]
+          },
+          "holds": "how often open water was seen at a place from 1984 to 2024",
+          "kind": "grids",
+          "layer": "surface-water",
+          "limits": "0 is never water. Water narrower than a cell, or under plants, is missed.",
+          "read_with": "read_grid_values",
+          "source_id": "global-surface-water"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "all land",
+          "grid": {
+            "cell_metres": 30,
+            "data": "one map a year, from 1984",
+            "every": "year",
+            "first": "1984",
+            "measures": [
+              "frequency (1)",
+              "clear_views (1)"
+            ]
+          },
+          "holds": "how often open water was seen at a place in a year",
+          "kind": "grids",
+          "layer": "surface-water-yearly",
+          "limits": "Dark shade in hills and wet salt flats can be taken for water. With few clear views a year is weak.",
+          "read_with": "read_grid_values",
+          "source_id": "dea-wofs"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "land",
+          "grid": {
+            "cell_metres": 5000,
+            "data": "one map a month, from January 1981",
+            "every": "month",
+            "first": "1981-01",
+            "measures": [
+              "rain (mm)"
+            ]
+          },
+          "holds": "rain of a month, from satellites and rain gauges together",
+          "kind": "grids",
+          "layer": "rainfall",
+          "limits": "An estimate over 25 square kilometres, not a gauge: heavy local rain is flattened. The last month comes around the third week of the next.",
+          "read_with": "read_grid_values",
+          "source_id": "chirps"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "all land",
+          "grid": {
+            "cell_metres": 100,
+            "data": "one map a month, from January 2018",
+            "every": "month",
+            "first": "2018-01",
+            "measures": [
+              "evapotranspiration (mm)"
+            ]
+          },
+          "holds": "water that left the ground and the plants for the air in a month",
+          "kind": "grids",
+          "layer": "evapotranspiration",
+          "limits": "Computed from satellite pictures and weather, not measured. The publisher corrects the last two months later.",
+          "read_with": "read_grid_values",
+          "source_id": "fao-wapor"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "all land",
+          "grid": {
+            "cell_metres": 100,
+            "data": "one map a year, from 2018",
+            "every": "year",
+            "first": "2018",
+            "measures": [
+              "dry_matter (kg/ha)",
+              "evapotranspiration (mm)"
+            ]
+          },
+          "holds": "what plants grew and used in a year: dry matter, and the water that left ground and plants for the air",
+          "kind": "grids",
+          "layer": "crop-year",
+          "limits": "Computed from satellite pictures and weather, not weighed. Dry matter of all plants, above and below the ground, is not a harvest.",
+          "read_with": "read_grid_values",
+          "source_id": "fao-wapor"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "the plain of Ras Jebel alone, about 25 by 12 km",
+          "grid": {
+            "cell_metres": 240,
+            "data": "study published in January 2026",
+            "measures": [
+              "slope (class)",
+              "water_depth (class)",
+              "recharge (class)",
+              "vertical_vulnerability (1)",
+              "horizontal_vulnerability (class)",
+              "overall_vulnerability (class)"
+            ]
+          },
+          "holds": "a study of how easily pollution reaches the aquifer of Ras Jebel: slope, depth of the water, recharge and three ratings",
+          "kind": "grids",
+          "layer": "aquifer-ras-jebel",
+          "limits": "Classes and ratings of one study, not measurements of the day. The classes of slope, depth and recharge are as its legend writes them, without a unit.",
+          "read_with": "read_grid_values",
+          "source_id": "ras-jebel-aquifer"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "the country, where buildings were seen",
+          "grid": {
+            "cell_metres": 100,
+            "data": "2021",
+            "measures": [
+              "people (people)"
+            ]
+          },
+          "holds": "people that a model places in a square of about 100 m",
+          "kind": "grids",
+          "layer": "population-2021",
+          "limits": "Shared out from official totals by a model, not counted. Never add cells up to a town: use the census. The publisher calls the edition a first version that may change.",
+          "read_with": "read_grid_values",
+          "source_id": "worldpop"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "the north and the centre: about half of the country has values, the south has none",
+          "grid": {
+            "cell_metres": 30,
+            "data": "samples and pictures of 2001 to 2017",
+            "measures": [
+              "clay_0_20_cm (%)",
+              "clay_20_50_cm (%)",
+              "sand_0_20_cm (%)",
+              "sand_20_50_cm (%)",
+              "ph_0_20_cm (pH)",
+              "ph_20_50_cm (pH)"
+            ]
+          },
+          "holds": "clay, sand and acidity of the soil at two depths",
+          "kind": "grids",
+          "layer": "soil",
+          "limits": "Predicted by a model from samples all over Africa, not sampled here. For a field, have the soil analysed.",
+          "read_with": "read_grid_values",
+          "source_id": "isdasoil"
+        },
+        {
+          "checked_on": "2027-01-02",
+          "coverage": "land and sea",
+          "grid": {
+            "cell_metres": 3700,
+            "data": "version 3; surveys of several decades",
+            "measures": [
+              "anomaly (nT)"
+            ]
+          },
+          "holds": "how far the earth's magnetic field is from a smooth one, 4 km above the ellipsoid",
+          "kind": "grids",
+          "layer": "magnetic-anomaly",
+          "limits": "Worked out between surveys of ships, aircraft and satellites. It hints at rock at depth and proves no ore. The point is sent to the publisher, rounded to 2 decimals.",
+          "read_with": "read_grid_values",
+          "source_id": "emag2"
         }
       ],
       "sources": [
@@ -425,6 +775,210 @@
           "terms": "Creative Commons Attribution 4.0",
           "title": "EFFIS burnt areas mapped with MODIS",
           "url": "https://maps.effis.emergency.copernicus.eu/effis"
+        },
+        {
+          "attribution": "Copernicus DEM GLO-30 Public, European Space Agency, Copernicus programme; produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018",
+          "authority": "external",
+          "edition": "release on the public bucket, files of 2022",
+          "evidence": "satellite_observation",
+          "id": "copernicus-dem",
+          "publisher": "European Space Agency, Copernicus programme",
+          "retrieved_at": "NOW",
+          "terms": "free of charge, with credit to the producers",
+          "title": "Copernicus DEM GLO-30 Public",
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/readme.html"
+        },
+        {
+          "attribution": "NASA and the United States Geological Survey; copy by Digital Earth Africa, NASA Shuttle Radar Topography Mission Global 1 arc second, version 3, Creative Commons Attribution 4.0",
+          "authority": "external",
+          "edition": "version 3, in one file for Africa",
+          "evidence": "satellite_observation",
+          "id": "srtm",
+          "publisher": "NASA and the United States Geological Survey; copy by Digital Earth Africa",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0 for the copy; NASA's data are in the United States public domain",
+          "title": "NASA Shuttle Radar Topography Mission Global 1 arc second, version 3",
+          "url": "https://docs.digitalearthafrica.org/en/latest/data_specs/SRTM_DEM_specs.html"
+        },
+        {
+          "attribution": "ALOS Global Digital Surface Model (AW3D30), (c) JAXA, distributed by OpenTopography",
+          "authority": "external",
+          "edition": "files of 2021",
+          "evidence": "satellite_observation",
+          "id": "aw3d30",
+          "publisher": "Japan Aerospace Exploration Agency; copy by OpenTopography",
+          "retrieved_at": "NOW",
+          "terms": "free of charge, with credit to the agency",
+          "title": "ALOS Global Digital Surface Model, ALOS World 3D - 30m (AW3D30)",
+          "url": "https://portal.opentopography.org/raster?opentopoID=OTALOS.112016.4326.2"
+        },
+        {
+          "attribution": "United States National Geospatial-Intelligence Agency; file by the PROJ project, EGM2008 geoid model, 2.5 minutes, public domain",
+          "authority": "external",
+          "edition": "model of 2008, file of 2019-12-27",
+          "evidence": "model",
+          "id": "egm2008",
+          "publisher": "United States National Geospatial-Intelligence Agency; file by the PROJ project",
+          "retrieved_at": "NOW",
+          "terms": "public domain",
+          "title": "EGM2008 geoid model, 2.5 minutes",
+          "url": "https://cdn.proj.org/us_nga_README.txt"
+        },
+        {
+          "attribution": "EMODnet, European Commission, EMODnet Digital Bathymetry, 2024, free of charge, with credit",
+          "authority": "external",
+          "edition": "edition of 2024",
+          "evidence": "interpolated",
+          "id": "emodnet-bathymetry",
+          "publisher": "EMODnet, European Commission",
+          "retrieved_at": "NOW",
+          "terms": "free of charge, with credit",
+          "title": "EMODnet Digital Bathymetry, 2024",
+          "url": "https://emodnet.ec.europa.eu/en/bathymetry"
+        },
+        {
+          "attribution": "(c) ESA WorldCover project 2020 and 2021 / Contains modified Copernicus Sentinel data (2020, 2021) processed by ESA WorldCover consortium, CC BY 4.0",
+          "authority": "external",
+          "edition": "2020 version 100, 2021 version 200",
+          "evidence": "satellite_observation",
+          "id": "esa-worldcover",
+          "publisher": "European Space Agency, WorldCover consortium",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "ESA WorldCover 10 m, 2020 (version 100) and 2021 (version 200)",
+          "url": "https://esa-worldcover.org/en/data-access"
+        },
+        {
+          "attribution": "Impact Observatory, with Esri and Microsoft, 10m Annual Land Use Land Cover (9-class), Creative Commons Attribution 4.0",
+          "authority": "external",
+          "edition": "2017 to 2025, files of December 2026",
+          "evidence": "satellite_observation",
+          "id": "io-land-cover",
+          "publisher": "Impact Observatory, with Esri and Microsoft",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "10m Annual Land Use Land Cover (9-class)",
+          "url": "https://registry.opendata.aws/io-lulc/"
+        },
+        {
+          "attribution": "Hansen, M. C. and others, High-Resolution Global Maps of 21st-Century Forest Cover Change, Science 342 (2013), 850-853; data version 1.13, CC BY 4.0",
+          "authority": "external",
+          "edition": "version 1.13, files of March 2026",
+          "evidence": "satellite_observation",
+          "id": "global-forest-change",
+          "publisher": "Hansen and others, University of Maryland, with Google, USGS and NASA",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "Global Forest Change 2000 to 2025, version 1.13",
+          "url": "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html"
+        },
+        {
+          "attribution": "Digital Earth Africa, Monthly NDVI Anomaly, Creative Commons Attribution 4.0",
+          "authority": "external",
+          "edition": "version 1-0-0, a file a month",
+          "evidence": "satellite_observation",
+          "id": "dea-ndvi",
+          "publisher": "Digital Earth Africa",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "Monthly NDVI Anomaly",
+          "url": "https://docs.digitalearthafrica.org/en/latest/data_specs/NDVI_Anomaly_specs.html"
+        },
+        {
+          "attribution": "Digital Earth Africa, Water Observations from Space, annual summary, Creative Commons Attribution 4.0",
+          "authority": "external",
+          "edition": "version 1-0-0, a file a year",
+          "evidence": "satellite_observation",
+          "id": "dea-wofs",
+          "publisher": "Digital Earth Africa",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "Water Observations from Space, annual summary",
+          "url": "https://docs.digitalearthafrica.org/en/latest/data_specs/Landsat_WOfS_specs.html"
+        },
+        {
+          "attribution": "Pekel, J.-F. and others, High-resolution mapping of global surface water and its long-term changes, Nature 540 (2016), 418-422; source: EC JRC/Google",
+          "authority": "external",
+          "edition": "version 1.5, March 1984 to 2024",
+          "evidence": "satellite_observation",
+          "id": "global-surface-water",
+          "publisher": "European Commission, Joint Research Centre",
+          "retrieved_at": "NOW",
+          "terms": "free of charge, without restriction of use",
+          "title": "Global Surface Water, occurrence, version 1.5",
+          "url": "https://global-surface-water.appspot.com/download"
+        },
+        {
+          "attribution": "Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey, CHIRPS version 3, monthly rainfall, public domain, and Creative Commons Attribution 4.0",
+          "authority": "external",
+          "edition": "version 3, a file a month",
+          "evidence": "interpolated",
+          "id": "chirps",
+          "publisher": "Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey",
+          "retrieved_at": "NOW",
+          "terms": "public domain, and Creative Commons Attribution 4.0",
+          "title": "CHIRPS version 3, monthly rainfall",
+          "url": "https://www.chc.ucsb.edu/data/chirps3"
+        },
+        {
+          "attribution": "FAO WaPOR database, version 3, CC BY 4.0",
+          "authority": "external",
+          "edition": "version 3, a file a month or a year",
+          "evidence": "model",
+          "id": "fao-wapor",
+          "publisher": "Food and Agriculture Organization of the United Nations",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "WaPOR version 3, level 2 (100 m)",
+          "url": "https://data.apps.fao.org/wapor/"
+        },
+        {
+          "attribution": "Vulnerability map of the Ras Jebel aquifer, UNESCO IHP-WINS, 2026, doi:10.63253/srgy8zh5, CC BY-SA",
+          "authority": "external",
+          "edition": "2026-01-30",
+          "evidence": "derived_product",
+          "id": "ras-jebel-aquifer",
+          "publisher": "UNESCO, Intergovernmental Hydrological Programme (IHP-WINS)",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution-ShareAlike, no version stated",
+          "title": "Vulnerability map of the Ras Jebel aquifer",
+          "url": "https://ihp-wins.unesco.org/dataset/vulnerability-map-of-the-ras-jebel-aquifer"
+        },
+        {
+          "attribution": "WorldPop, University of Southampton, Constrained estimates of total number of people per grid square, Tunisia 2021, 100 m, R2025A version v1, Creative Commons Attribution 4.0",
+          "authority": "external",
+          "edition": "release 2025A, version 1",
+          "evidence": "model",
+          "id": "worldpop",
+          "publisher": "WorldPop, University of Southampton",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "Constrained estimates of total number of people per grid square, Tunisia 2021, 100 m, R2025A version v1",
+          "url": "https://hub.worldpop.org/geodata/summary?id=75755"
+        },
+        {
+          "attribution": "iSDA, Innovative Solutions for Decision Agriculture, iSDAsoil, soil properties of Africa at 30 m, Creative Commons Attribution 4.0",
+          "authority": "external",
+          "edition": "version 1, period 2001 to 2017",
+          "evidence": "model",
+          "id": "isdasoil",
+          "publisher": "iSDA, Innovative Solutions for Decision Agriculture",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "iSDAsoil, soil properties of Africa at 30 m",
+          "url": "https://registry.opendata.aws/isdasoil/"
+        },
+        {
+          "attribution": "NOAA National Centers for Environmental Information, EMAG2 version 3, Earth Magnetic Anomaly Grid",
+          "authority": "external",
+          "edition": "version 3",
+          "evidence": "interpolated",
+          "id": "emag2",
+          "publisher": "NOAA National Centers for Environmental Information",
+          "retrieved_at": "NOW",
+          "terms": "none stated",
+          "title": "EMAG2 version 3, Earth Magnetic Anomaly Grid",
+          "url": "https://www.ncei.noaa.gov/products/earth-magnetic-model-anomaly-grid-2"
         }
       ]
     },

@@ -9,6 +9,8 @@
 
 #[path = "../common/mod.rs"]
 mod common;
+#[path = "../../../../crates/tn-geo-server/tests/grid_publishers/recording.rs"]
+mod grid_recording;
 
 /// The repository root, from this test's own manifest directory. Not `tn_conformance::root()`:
 /// that is fixed when the library is compiled, and a library built from another checkout of

@@ -11,7 +11,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// What a route answers.
 pub(crate) type Answer = (u16, &'static str, Vec<u8>);
 
-/// Decides the answer from the request line (`POST /WebApi/GetData HTTP/1.1`) and its body.
+/// Decides the answer from the request line (`POST /WebApi/GetData HTTP/1.1`) and its body. For a
+/// request of a part of a file, ` bytes=0-1023` follows the line, and an answer of 206 is sent as
+/// that part.
 pub(crate) type Handler = Arc<dyn Fn(&str, &str) -> Answer + Send + Sync>;
 
 /// A running fake portal.
@@ -111,8 +113,15 @@ fn serve_one(mut stream: std::net::TcpStream, handler: &Handler, counters: &Port
         }
         body.extend_from_slice(chunk.get(..n).unwrap_or_default());
     }
-    let line = text.lines().next().unwrap_or_default();
-    let (status, content_type, payload) = handler(line, &String::from_utf8_lossy(&body));
+    let mut line = text.lines().next().unwrap_or_default().to_owned();
+    let range = text.lines().find_map(|l| {
+        let (name, value) = l.split_once(':')?;
+        name.eq_ignore_ascii_case("range").then(|| value.trim())
+    });
+    if let Some(range) = range {
+        line = format!("{line} {range}");
+    }
+    let (status, content_type, payload) = handler(&line, &String::from_utf8_lossy(&body));
     counters.requests.fetch_add(1, Ordering::SeqCst);
     counters
         .bytes_in
@@ -120,10 +129,32 @@ fn serve_one(mut stream: std::net::TcpStream, handler: &Handler, counters: &Port
     counters
         .bytes_out
         .fetch_add(payload.len() as u64, Ordering::SeqCst);
-    let reason = if status == 200 { "OK" } else { "Not Found" };
+    let reason = match status {
+        200 => "OK",
+        206 => "Partial Content",
+        _ => "Not Found",
+    };
+    // A file can end before the part that was asked for does. The answer then says how long the
+    // file is, as a publisher's does.
+    let asked: Option<(usize, usize)> = range
+        .and_then(|range| range.strip_prefix("bytes=")?.split_once('-'))
+        .and_then(|(first, last)| Some((first.parse().ok()?, last.parse().ok()?)));
+    let part = match asked {
+        Some((first, last)) if status == 206 => {
+            let end = first + payload.len();
+            let whole = if end > last {
+                "*".to_owned()
+            } else {
+                end.to_string()
+            };
+            let last = end.saturating_sub(1);
+            format!("Content-Range: bytes {first}-{last}/{whole}\r\n")
+        }
+        _ => String::new(),
+    };
     let response = format!(
         "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
-         Connection: close\r\n\r\n",
+         {part}Connection: close\r\n\r\n",
         payload.len()
     );
     let _ = stream.write_all(response.as_bytes());

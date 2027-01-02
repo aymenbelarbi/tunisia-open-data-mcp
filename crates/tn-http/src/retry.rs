@@ -266,9 +266,29 @@ const DEFAULT_BUDGET_CONSIDERED: &[(&str, &str)] = &[
     ("ggis.un-igrac.org", MAP_REASON),
     ("services.seismofaults.eu", MAP_REASON),
     ("maps.effis.emergency.copernicus.eu", MAP_REASON),
+    (
+        "copernicus-dem-30m.s3.eu-central-1.amazonaws.com",
+        MAP_REASON,
+    ),
+    (
+        "deafrica-input-datasets.s3.af-south-1.amazonaws.com",
+        MAP_REASON,
+    ),
+    ("deafrica-services.s3.af-south-1.amazonaws.com", MAP_REASON),
+    ("opentopography.s3.sdsc.edu", MAP_REASON),
+    ("esa-worldcover.s3.eu-central-1.amazonaws.com", MAP_REASON),
+    ("io-10m-annual-lulc.s3.amazonaws.com", MAP_REASON),
+    ("isdasoil.s3.amazonaws.com", MAP_REASON),
+    ("storage.googleapis.com", MAP_REASON),
+    ("s3.waw4-1.cloudferro.com", MAP_REASON),
+    ("cdn.proj.org", MAP_REASON),
+    ("dmsdata.cr.usgs.gov", MAP_REASON),
+    ("data.worldpop.org", MAP_REASON),
+    ("rest.emodnet-bathymetry.eu", MAP_REASON),
+    ("gis.ngdc.noaa.gov", MAP_REASON),
 ];
 
-/// Why the map services are on the default.
+/// Why the map services and the grids are on the default.
 const MAP_REASON: &str = "every request answered on 2027-01-01 and 2027-01-02.";
 
 impl RetryPolicy {

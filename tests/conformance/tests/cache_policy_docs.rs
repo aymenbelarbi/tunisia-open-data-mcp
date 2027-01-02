@@ -31,8 +31,14 @@ fn no_server_calls_invalidate_so_no_operator_or_drift_trigger_exists() {
             continue;
         }
         let text = std::fs::read_to_string(&file).unwrap_or_default();
-        // The one caller drops an incomplete places listing; it is not an operator or drift path.
-        if text.contains(".invalidate(") && !rel.ends_with("tn-ckan-server/src/places.rs") {
+        // Neither is an operator or a drift path: one drops an incomplete listing of places, the
+        // other the parts of a grid file that its publisher replaced while it was being read.
+        let drops_its_own = [
+            "tn-ckan-server/src/places.rs",
+            "tn-geo-server/src/grids/store.rs",
+        ];
+        if text.contains(".invalidate(") && !drops_its_own.iter().any(|known| rel.ends_with(known))
+        {
             callers.push(rel.display().to_string());
         }
     }

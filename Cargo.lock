@@ -2642,6 +2642,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tn-geo-grid"
+version = "1.9.0"
+dependencies = [
+ "flate2",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "weezl",
+]
+
+[[package]]
 name = "tn-geo-mcp"
 version = "1.9.0"
 dependencies = [
@@ -2667,6 +2678,7 @@ dependencies = [
  "thiserror",
  "tn-cache",
  "tn-geo",
+ "tn-geo-grid",
  "tn-http",
  "tn-mcp-common",
  "tn-mcp-security",

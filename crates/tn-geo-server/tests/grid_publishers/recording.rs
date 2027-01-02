@@ -1,0 +1,67 @@
+//! The answers that `scripts/record-grid-parts.py` keeps in `fixtures/geo/grid-parts`, as they
+//! came. The conformance suite reads them through this file too.
+
+#![allow(dead_code, unreachable_pub)]
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use serde_json::Value;
+
+/// Where the recordings are.
+pub fn folder() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/geo/grid-parts")
+}
+
+/// One recorded answer.
+#[derive(Debug, Clone)]
+pub struct Answer {
+    pub status: u16,
+    pub content_range: Option<String>,
+    pub edition: Option<String>,
+    pub last_modified: Option<String>,
+    pub body: Arc<Vec<u8>>,
+}
+
+/// Every answer, by the path and the range that were asked for.
+pub type Answers = HashMap<(String, Option<String>), Answer>;
+
+fn text(entry: &Value, field: &str) -> Option<String> {
+    entry[field].as_str().map(str::to_owned)
+}
+
+fn number(value: &Value) -> usize {
+    usize::try_from(value.as_u64().expect("a number")).expect("a size")
+}
+
+/// The recordings. What was cut from an answer is zeros again.
+pub fn recorded() -> Answers {
+    let index = std::fs::read(folder().join("index.json")).expect("the index");
+    let entries: Vec<Value> = serde_json::from_slice(&index).expect("a list");
+    let mut packs: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut answers = HashMap::new();
+    for entry in entries {
+        let layer = text(&entry, "layer").expect("a layer");
+        let pack = packs.entry(layer.clone()).or_insert_with(|| {
+            std::fs::read(folder().join(format!("{layer}.bin"))).unwrap_or_default()
+        });
+        let mut body = vec![0_u8; number(&entry["bytes"])];
+        for piece in entry["pieces"].as_array().expect("pieces") {
+            let (at, from, length) = (number(&piece[0]), number(&piece[1]), number(&piece[2]));
+            body[at..at + length].copy_from_slice(&pack[from..from + length]);
+        }
+        answers.insert(
+            (text(&entry, "path").expect("a path"), text(&entry, "range")),
+            Answer {
+                status: u16::try_from(entry["status"].as_u64().expect("a status"))
+                    .expect("a status"),
+                content_range: text(&entry, "content_range"),
+                edition: text(&entry, "etag"),
+                last_modified: text(&entry, "last_modified"),
+                body: Arc::new(body),
+            },
+        );
+    }
+    answers
+}

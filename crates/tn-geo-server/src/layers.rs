@@ -8,6 +8,7 @@ use tn_mcp_common::ResultEnvelope;
 
 use crate::features::Category;
 use crate::features::table::layers as feature_layers;
+use crate::grids::table::layers as grid_layers;
 use crate::server::SERVER;
 use crate::sources::{RecordedSource, SourceRecord};
 
@@ -21,6 +22,8 @@ pub enum LayerKind {
     Outlines,
     /// Places and zones, each with a position.
     Features,
+    /// A value for each cell of the ground.
+    Grids,
 }
 
 /// Arguments of `list_geographic_layers`.
@@ -44,11 +47,15 @@ pub struct Layer {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Option<String>")]
     pub category: Option<Category>,
-    /// How many records it has, or had on `counted_on`.
-    pub records: usize,
-    /// The day its records were last counted. Only for a layer that is read from its publisher.
+    /// How many records it has, or had on `checked_on`. A grid has none.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub counted_on: Option<String>,
+    pub records: Option<usize>,
+    /// What a grid gives for a point. Only for a grid.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grid: Option<GridFacts>,
+    /// The day it was last compared with its publisher. Only for a layer that is read from there.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checked_on: Option<String>,
     /// Where it has records.
     pub coverage: String,
     /// What it cannot tell.
@@ -57,6 +64,23 @@ pub struct Layer {
     pub read_with: String,
     /// Its source, in `sources`.
     pub source_id: String,
+}
+
+/// What a grid gives for a point.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct GridFacts {
+    /// Its numbers, each with its unit. Codes have a word in the answer.
+    pub measures: Vec<String>,
+    /// The side of a cell in metres, about.
+    pub cell_metres: u32,
+    /// What time the values are about.
+    pub data: String,
+    /// `month` or `year` for a layer with a map for each, which `from` and `to` select.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub every: Option<String>,
+    /// The first of them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first: Option<String>,
 }
 
 /// The layers of this program.
@@ -88,8 +112,9 @@ fn all() -> Vec<Layer> {
                 divisions::EDITION
             ),
             category: None,
-            records: divisions::divisions().len(),
-            counted_on: None,
+            records: Some(divisions::divisions().len()),
+            grid: None,
+            checked_on: None,
             coverage: "the whole country".to_owned(),
             limits: "No shapes, and no municipalities: the ministry's list of them names no \
                      delegation."
@@ -102,8 +127,9 @@ fn all() -> Vec<Layer> {
             kind: LayerKind::Outlines,
             holds: "the outline of each delegation, tied to the code of the census".to_owned(),
             category: None,
-            records: outlines,
-            counted_on: None,
+            records: Some(outlines),
+            grid: None,
+            checked_on: None,
             coverage: format!("the land and the islands, inside {}", TUNISIA.wording()),
             limits: "Simplified and for illustration, not the legal limits. Within 1 km of a \
                      border the units on both sides are given. Sectors are not drawn."
@@ -119,18 +145,52 @@ fn all() -> Vec<Layer> {
             kind: LayerKind::Features,
             holds: layer.holds.clone(),
             category: Some(layer.category),
-            records: layer.records as usize,
-            counted_on: Some(layer.looked_on.clone()),
+            records: Some(layer.records as usize),
+            grid: None,
+            checked_on: Some(layer.looked_on.clone()),
             coverage: layer.coverage.clone(),
             limits: layer.limits.clone(),
             read_with: "find_geographic_features".to_owned(),
             source_id: layer.source.clone(),
         }))
+        .chain(grid_layers().iter().map(|layer| Layer {
+            layer: layer.id.clone(),
+            kind: LayerKind::Grids,
+            holds: layer.holds.clone(),
+            category: None,
+            records: None,
+            grid: Some(facts(layer)),
+            checked_on: Some(layer.looked_on.clone()),
+            coverage: layer.coverage.clone(),
+            limits: layer.limits.clone(),
+            read_with: "read_grid_values".to_owned(),
+            source_id: layer.source.clone(),
+        }))
         .collect()
 }
 
+fn facts(layer: &crate::grids::table::Layer) -> GridFacts {
+    GridFacts {
+        measures: layer
+            .measure
+            .iter()
+            .map(|measure| match &measure.unit {
+                Some(unit) => format!("{} ({unit})", measure.name),
+                None => format!("{} (class)", measure.name),
+            })
+            .collect(),
+        cell_metres: layer.cell_metres,
+        data: layer.data.clone(),
+        every: layer
+            .steps
+            .as_ref()
+            .map(|steps| steps.every.word().to_owned()),
+        first: layer.steps.as_ref().map(|steps| steps.from.clone()),
+    }
+}
+
 /// The sources of the layers listed, each once: a recorded one as its file states it, another as
-/// it was when its layer was last counted.
+/// it was when its layer was last compared with the publisher.
 fn sources(layers: &[Layer]) -> Vec<SourceRecord> {
     tn_geo::catalog::sources()
         .iter()
@@ -142,7 +202,7 @@ fn sources(layers: &[Layer]) -> Vec<SourceRecord> {
             Some(SourceRecord::looked_at(
                 source,
                 &source.address,
-                layer.counted_on.as_deref().unwrap_or_default(),
+                layer.checked_on.as_deref().unwrap_or_default(),
             ))
         })
         .collect()
@@ -183,15 +243,23 @@ mod tests {
             assert!(source.retrieved_at.len() == 10, "{}", source.id);
         }
         for layer in &listed.layers {
-            assert!(layer.records > 0, "{}", layer.layer);
+            let grid = layer.kind == LayerKind::Grids;
+            assert_eq!(grid, layer.grid.is_some(), "{}", layer.layer);
+            assert_eq!(grid, layer.records.is_none(), "{}", layer.layer);
+            assert_ne!(layer.records, Some(0), "{}", layer.layer);
             assert!(
                 listed.sources.iter().any(|s| s.id == layer.source_id),
                 "{}",
                 layer.layer
             );
-            let read = layer.kind == LayerKind::Features;
-            assert_eq!(read, layer.category.is_some(), "{}", layer.layer);
-            assert_eq!(read, layer.counted_on.is_some(), "{}", layer.layer);
+            let features = layer.kind == LayerKind::Features;
+            assert_eq!(features, layer.category.is_some(), "{}", layer.layer);
+            assert_eq!(
+                features || grid,
+                layer.checked_on.is_some(),
+                "{}",
+                layer.layer
+            );
         }
     }
 
@@ -226,6 +294,6 @@ mod tests {
             .iter()
             .find(|l| l.kind == LayerKind::Outlines)
             .expect("the outlines");
-        assert_eq!(outlines.records, 279);
+        assert_eq!(outlines.records, Some(279));
     }
 }

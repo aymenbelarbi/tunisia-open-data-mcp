@@ -5,6 +5,7 @@
 | Status | ACCEPTED |
 | Date | 2027-01-01 |
 | Decided | 2027-01-01. The owner approved the plan for geographic sources and told the AI agent working on this repository to implement all of it without waiting for them. The agent decided; the owner can reverse it |
+| Amended | 2027-01-02, decision 6: what a request and a read are, and how many months one call reads ([why](#amendment-of-2027-01-02)) |
 | Decision owner | Product Owner |
 | Questions | Q065 and Q067 of the audit of 2026-12-12, for geography |
 | Decision issue | [#677](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/677) |
@@ -62,9 +63,12 @@ say whether they agree. It often does not, and then it averages them.
 5. **A fixed choice of source is not a query planner.** The program picks sources with a pure function over a table in
    the code. It runs no query language, learns nothing and keeps no index, which is what ADR-0005 rules out. The answer
    lists the sources it did not use, with the reason.
-6. **Ceilings.** One call sends at most 24 requests to publishers and reads at most 16 points of a grid. Both are in
-   [`request-ceilings.txt`](../../../tests/conformance/golden/request-ceilings.txt) for each tool, and the cost is worked
-   out before the first request. A call over the ceiling is not started.
+6. **Ceilings.** A *read* is one layer of places, or one cell of one file. A tool that brings several sources together
+   makes at most 24 reads in a call, of which at most 16 are cells. `read_grid_values` reads one layer at one point, for at
+   most 12 months or years, and sends at most 120 requests. The most requests of each tool are in
+   [`request-ceilings.txt`](../../../tests/conformance/golden/request-ceilings.txt). The cost is worked out before the first
+   request. A list of months that is too long is cut, and the answer says where to go on. Any other call over the ceiling is
+   not started.
 7. **Every computed value is marked** as ADR-0005 asks: it has its own field, and the field's description says that the
    server computed it.
 
@@ -78,6 +82,25 @@ ADR-0027. Figures of trade, budgets and statistics stay side by side with no dif
   there is one.
 - The default tolerances are this project's own choice. Each is written beside its quantity with its reason.
 
+### Amendment of 2027-01-02
+
+Decision 6 said "at most 24 requests". It was written before a grid had been read.
+[#757](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/757) then measured what one value costs: a file of a
+publisher is read in parts, its header first, then its index, then the block with the cell, so one value takes one to six
+requests. Under the old words a year of months would be refused although it is a small question.
+
+| Series of 12 at one place | Requests | Megabytes | Seconds |
+|---|---:|---:|---:|
+| rain, by month | 12 to 36 | 0.2 to 0.8 | 2 to 6 |
+| water used by plants, by month | 36 to 60 | 3 | 9 to 14 |
+| open water, by year | 48 | 1.5 to 2.9 | 14 to 15 |
+| greenness, by month, three numbers | 72 | 51 to 52 | 29 to 30 |
+
+Twelve was taken because it is a year of months, and because the slowest of these series then stays under a minute: an
+assistant waits four minutes at most for a tool. 60 months of greenness took 154 seconds and 256 MB. 120 requests is what
+twelve years of the layer with the most parts can need. All figures are in
+[the report](../../07-reference/GEO-GRID-CHECK-2027-01-02.md#6-what-a-series-costs).
+
 ## Review this decision when
 
 - a publisher offers values over administrative areas that can be relayed as published;
@@ -86,6 +109,5 @@ ADR-0027. Figures of trade, budgets and statistics stay side by side with no dif
 
 ## Related work
 
-- [#757](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/757) measures the cost of grid reads.
 - [#771](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/771) and
   [#774](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/774) build the comparison and the tool.

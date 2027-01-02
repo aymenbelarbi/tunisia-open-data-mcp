@@ -17,6 +17,16 @@ use std::sync::OnceLock;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+/// The kinds of publisher, as point 2 of ADR-0024 explains them.
+pub const PUBLISHER_KINDS: [&str; 6] = [
+    "public_body",
+    "international_body",
+    "research",
+    "company",
+    "civil_society",
+    "citizen_reports",
+];
+
 /// The register as committed. Parsed once, on first use.
 const REGISTER_JSON: &str = include_str!("../data/reuse-conditions.json");
 
@@ -59,8 +69,8 @@ pub struct TermsEntry {
     pub name: String,
     /// The publisher as the source names it, or `None` where not established.
     pub publisher: Option<String>,
-    /// What kind of publisher a source has (ADR-0024): `public_body`, `international_body`,
-    /// `civil_society` or `citizen_reports`. A host entry has none.
+    /// What kind of publisher a source has (ADR-0024), one of [`PUBLISHER_KINDS`]. A host entry
+    /// has none.
     #[serde(default)]
     pub publisher_kind: Option<String>,
     /// Hosts this entry covers.
@@ -203,8 +213,7 @@ pub struct SourceTerms {
     /// Producer as the source names it; `null` when not stated.
     #[serde(default)]
     pub producer: Option<String>,
-    /// Who runs the source: `public_body`, `international_body`, `civil_society` or
-    /// `citizen_reports`.
+    /// Who runs the source, one of [`PUBLISHER_KINDS`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub publisher_kind: Option<String>,
     /// Licence as published; `null` when each record states its own (read the record).

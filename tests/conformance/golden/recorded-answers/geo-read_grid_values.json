@@ -1,0 +1,99 @@
+{
+  "is_error": false,
+  "request": {
+    "arguments": {
+      "from": "2026-11",
+      "latitude": 35.678,
+      "layer": "rainfall",
+      "longitude": 10.096,
+      "to": "2026-12"
+    },
+    "tool": "read_grid_values"
+  },
+  "result": {
+    "data": {
+      "cell_metres": 5000,
+      "coverage": "land",
+      "data": "one map a month, from January 1981",
+      "holds": "rain of a month, from satellites and rain gauges together",
+      "layer": "rainfall",
+      "limits": "An estimate over 25 square kilometres, not a gauge: heavy local rain is flattened. The last month comes around the third week of the next.",
+      "measures": [
+        {
+          "holds": "rain of the month",
+          "measure": "rain",
+          "unit": "mm"
+        }
+      ],
+      "source_id": "chirps",
+      "sources": [
+        {
+          "attribution": "Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey, CHIRPS version 3, monthly rainfall, public domain, and Creative Commons Attribution 4.0",
+          "authority": "external",
+          "edition": "version 3, a file a month",
+          "evidence": "interpolated",
+          "id": "chirps",
+          "publisher": "Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey",
+          "retrieved_at": "NOW",
+          "terms": "public domain, and Creative Commons Attribution 4.0",
+          "title": "CHIRPS version 3, monthly rainfall",
+          "url": "https://www.chc.ucsb.edu/data/chirps3"
+        }
+      ],
+      "values": [
+        {
+          "address": "https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif",
+          "file_date": "2026-12-16",
+          "measure": "rain",
+          "period": "2026-11",
+          "value": 0.0
+        },
+        {
+          "absent": "no_file",
+          "address": "https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261201_20261231.tif",
+          "measure": "rain",
+          "period": "2026-12"
+        }
+      ]
+    },
+    "field_classes": [
+      {
+        "class": "transformed",
+        "path": "values[].value"
+      },
+      {
+        "class": "transformed",
+        "path": "values[].class"
+      },
+      {
+        "class": "transformed",
+        "path": "values[].file_date"
+      }
+    ],
+    "source": {
+      "portal": "chirps",
+      "retrieved_at": "NOW",
+      "terms": {
+        "derived": false,
+        "licence": {
+          "id": "cc-by-4.0",
+          "stated": true,
+          "title": "Creative Commons Attribution 4.0 International",
+          "url": "https://creativecommons.org/licenses/by/4.0/"
+        },
+        "period_end": null,
+        "period_start": null,
+        "producer": "Climate Hazards Center, University of California, Santa Barbara",
+        "publisher_kind": "research",
+        "source_updated_at": null,
+        "terms_ref": "chirps",
+        "terms_refs": [
+          "chirps"
+        ],
+        "terms_review_status": "unreviewed",
+        "update_frequency": null
+      },
+      "url": "https://dmsdata.cr.usgs.gov/cogs/fews/chirps_global_month_data/data_20261101_20261130.tif"
+    }
+  }
+}

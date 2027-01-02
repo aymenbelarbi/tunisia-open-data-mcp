@@ -422,6 +422,25 @@ many records of each have a usable position is in [the quality report](../07-ref
 | The zones of Sousse are those of the plan of 2008. Whether it is in force is not known | ask the municipality before building |
 | A planning zone, a permit or a block is no proof of a right, and no layer shows a parcel or an owner | ask the authority |
 
+### Values of a grid: what they do not say
+
+`read_grid_values` gives what 19 maps hold at one point. Each number agrees with what another reader finds in the same file
+([report](../07-reference/GEO-GRID-CHECK-2027-01-02.md)). Whether the map is right is another matter, and `limits` in each
+answer says what its publisher admits.
+
+| Limit | What to do |
+|---|---|
+| None of the 19 maps was made by a Tunisian body. No open grid of one was found | for rain and crops, compare with the observatory's reports and the ministry's tables in the other programs |
+| A value stands for a cell, from 10 metres to 5 kilometres wide | read `cell_metres`. Do not use a 5 km value for one field |
+| There is no average for a delegation or a governorate | the tool reads points. For people, use the census |
+| The sum of `population-2021` over a place is no census count: totals were shared out over houses seen from space | use the institute's figures |
+| `land-cover-2020` and `land-cover-2021` were made by two methods, so a difference between them is no change on the ground | use `land-cover-yearly`, made by one method for every year |
+| Two maps of the same thing differ: three heights by some metres, two measures of water by their years and methods | give each with its source. The tool never picks one |
+| Rain for each day, wind and sunshine are not among the grids. The publishers of those that were examined close the files to programs, or forbid automatic access | for a day's rain, `read_publication_table` with `onagri/daily-rainfall` |
+| The newest month appears weeks later | `no_file` for a recent month is not "no rain" |
+| Ground water is covered in one place, Ras Jebel, by one study | `find_geographic_features` with `shared_aquifer` has the large aquifers |
+| A file is read from its publisher each time the program starts. When the publisher is silent there is no copy, except for Ras Jebel | ask again later |
+
 ### A single-portal binary still lists every portal in the `portal` argument
 
 `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` serve one

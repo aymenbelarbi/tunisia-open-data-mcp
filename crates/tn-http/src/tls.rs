@@ -896,6 +896,77 @@ mod tests {
             TlsProfile::Standard,
             "live 2027-01-02: ordinary chain",
         ),
+        // --- Grids --------------------------------------------------------
+        (
+            "copernicus-dem-30m.s3.eu-central-1.amazonaws.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "deafrica-input-datasets.s3.af-south-1.amazonaws.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "deafrica-services.s3.af-south-1.amazonaws.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "opentopography.s3.sdsc.edu",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "esa-worldcover.s3.eu-central-1.amazonaws.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "io-10m-annual-lulc.s3.amazonaws.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "isdasoil.s3.amazonaws.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "storage.googleapis.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "s3.waw4-1.cloudferro.com",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "cdn.proj.org",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "dmsdata.cr.usgs.gov",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "data.worldpop.org",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "rest.emodnet-bathymetry.eu",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
+        (
+            "gis.ngdc.noaa.gov",
+            TlsProfile::Standard,
+            "live 2027-01-02: ordinary chain",
+        ),
     ];
 
     #[test]

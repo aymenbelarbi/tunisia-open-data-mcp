@@ -20,7 +20,14 @@ HOSTS=(www.finances.gov.tn www.energiemines.gov.tn www.onagri.nat.tn www.bct.gov
   www.marchespublics.gov.tn www.ins.tn ec.europa.eu comtradeapi.un.org
   www.watchwater.tn
   services-eu1.arcgis.com services5.arcgis.com earthquake.usgs.gov geo.vliz.be
-  ggis.un-igrac.org services.seismofaults.eu maps.effis.emergency.copernicus.eu)
+  ggis.un-igrac.org services.seismofaults.eu maps.effis.emergency.copernicus.eu
+  copernicus-dem-30m.s3.eu-central-1.amazonaws.com deafrica-input-datasets.s3.af-south-1.amazonaws.com
+  deafrica-services.s3.af-south-1.amazonaws.com opentopography.s3.sdsc.edu
+  esa-worldcover.s3.eu-central-1.amazonaws.com io-10m-annual-lulc.s3.amazonaws.com
+  isdasoil.s3.amazonaws.com storage.googleapis.com
+  s3.waw4-1.cloudferro.com cdn.proj.org
+  dmsdata.cr.usgs.gov data.worldpop.org rest.emodnet-bathymetry.eu
+  gis.ngdc.noaa.gov)
 [ $# -gt 0 ] && HOSTS=("$@")
 
 WORK=$(mktemp -d)

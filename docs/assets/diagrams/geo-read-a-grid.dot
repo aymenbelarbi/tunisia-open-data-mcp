@@ -1,0 +1,39 @@
+// title: How one value of a grid is read
+// alt: A flowchart. The assistant names a layer and a point, and for some layers months or years. The program works out the name of the file from the point and the month. Two kinds of layers leave the path early: a service that answers for a point is asked for the point, rounded, and a recorded file is read inside the program. For every other file the reader says which bytes it needs next: the header, the lists behind it, the index, and last the block that holds the cell. Bytes read in the last 24 hours come from memory. The others are asked of the publisher, at most 4 megabytes at a time. When the block is there, the reader takes the one cell that holds the point. The answer gives its number or class, or says why there is none.
+digraph geo_read_a_grid {
+  // @style
+  rankdir=TB;
+  nodesep=0.8;
+  ranksep=0.36;
+  compound=true;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>a layer, a point, and months or years</small>>];
+  n [kind=step label=<<B>Name the file</B><BR/><small>from the point and the month,<BR/>by the rule of the layer</small>>];
+  d1 [kind=decision label=<Is it a service<BR/>for one point?>];
+  o1 [kind=portal label=<<B>Ask the service</B><BR/><small>it gets the point, rounded;<BR/>the answer is not kept</small>>];
+  d2 [kind=decision label=<Is the file inside<BR/>the program?>];
+  o2 [kind=store label=<<B>The recorded file</B><BR/><small>one study, no request</small>>];
+
+  subgraph cluster_loop {
+    label=<<B>Until the block of the cell is there</B>>; labeljust=r;
+    s [kind=step label=<<B>Which bytes are next?</B><BR/><small>header, lists, index, block</small>>];
+    d3 [kind=decision label=<Read in the<BR/>last 24 hours?>];
+    o3 [kind=store label=<<B>Memory</B><BR/><small>no request</small>>];
+    p [kind=portal label=<<B>The publisher</B><BR/><small>sends those bytes, 4 MB at most:<BR/>it sees a square, not the point</small>>];
+    s -> d3;
+    { rank=same; d3 -> o3 [label="yes"]; }
+    d3 -> p [label=" no" kind=no];
+  }
+
+  c [kind=step label=<<B>Take the one cell that holds the point</B><BR/><small>nothing is worked out between cells</small>>];
+  r [kind=ok label=<<B>Answer</B><BR/><small>a number or a class with its file and date,<BR/>or the reason why there is none</small>>];
+
+  a -> n -> d1;
+  { rank=same; d1 -> o1 [label="yes"]; }
+  d1 -> d2 [label=" no" kind=no];
+  { rank=same; d2 -> o2 [label="yes"]; }
+  d2 -> s [label=" no" kind=no];
+  o1 -> o2 -> o3 [kind=hidden];
+  p -> c [ltail=cluster_loop];
+  c -> r;
+}

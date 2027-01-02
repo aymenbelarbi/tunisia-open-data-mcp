@@ -230,6 +230,30 @@ enum Ask {
     Feed,
     /// A body, and its type.
     Post(&'static str, String),
+    /// The first and the last byte wanted of a file, both counted from 0 and both included.
+    Part(u64, u64),
+}
+
+/// The most bytes [`PortalClient::get_part`] asks for in one request.
+///
+/// The largest block of any grid in the layer table took 2.6 MB when it was measured
+/// (2026-12-29), and a header 32 KB (ADR-0036).
+pub const MAX_PART_BYTES: u64 = 4 * 1024 * 1024;
+
+/// Some bytes of a file, and what the answer said about the whole of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Part {
+    /// The bytes, starting at the first byte asked for. Fewer than asked only where the file
+    /// ends.
+    pub bytes: Vec<u8>,
+    /// How long the whole file is, where the site says so.
+    pub file_bytes: Option<u64>,
+    /// The site's mark of this edition of the file: its `ETag`, or else its `Last-Modified`.
+    /// Two parts belong to one edition when their marks are equal.
+    pub edition: Option<String>,
+    /// When the site says the file last changed, in seconds since 1970. A time that is not
+    /// written as HTTP writes one is left out: its text would be a stranger's.
+    pub last_modified: Option<u64>,
 }
 
 impl PortalClient {
@@ -461,6 +485,47 @@ impl PortalClient {
             .map(|(_, _, _, headers)| headers)
     }
 
+    /// GET some bytes of a file: `length` of them from `first` on, counted from 0.
+    ///
+    /// For a file of hundreds of megabytes of which an answer needs a few kilobytes. The
+    /// allowlist, the redirect rule, the pace and the retries are those of every other call.
+    ///
+    /// The site has to honour the request. One that answers with the whole file, or with
+    /// another part, is refused before its body is read, and a body longer than asked is
+    /// abandoned.
+    ///
+    /// # Errors
+    ///
+    /// [`HttpError::PartNotServed`] when the site did not send the part asked for, and
+    /// [`HttpError::PartTooLarge`] when `length` is 0 or above [`MAX_PART_BYTES`]. Otherwise
+    /// see [`HttpError`].
+    pub async fn get_part(&self, url: &Url, first: u64, length: u64) -> Result<Part, HttpError> {
+        let last = first.checked_add(length).and_then(|end| end.checked_sub(1));
+        let Some(last) = last.filter(|_| (1..=MAX_PART_BYTES).contains(&length)) else {
+            return Err(HttpError::PartTooLarge {
+                asked_bytes: length,
+                limit_bytes: MAX_PART_BYTES,
+            });
+        };
+        let (bytes, _, host, headers) = self.send_with_retry(url, Ask::Part(first, last)).await?;
+        if let Some(observer) = self.config.observer.as_deref() {
+            observer.part_read(&host, bytes.len() as u64);
+        }
+        let last_modified = headers.get("last-modified");
+        Ok(Part {
+            bytes,
+            file_bytes: headers
+                .get("content-range")
+                .and_then(|value| ContentRange::read(value))
+                .and_then(|range| range.file_bytes),
+            edition: headers
+                .get("etag")
+                .cloned()
+                .or_else(|| last_modified.cloned()),
+            last_modified: last_modified.and_then(|value| httpdate_to_unix(value)),
+        })
+    }
+
     async fn get_bytes_with_type(&self, url: &Url) -> Result<(Vec<u8>, String, String), HttpError> {
         self.send_with_retry(url, Ask::Page)
             .await
@@ -639,6 +704,13 @@ impl PortalClient {
                 .get(url.clone())
                 .header("X-Requested-With", "XMLHttpRequest"),
             Ask::Page => self.inner.get(url.clone()),
+            // The bytes of the file as it is stored: a compressed transfer would count its
+            // range in other bytes.
+            Ask::Part(first, last) => self
+                .inner
+                .get(url.clone())
+                .header(reqwest::header::ACCEPT_ENCODING, "identity")
+                .header(reqwest::header::RANGE, format!("bytes={first}-{last}")),
         };
 
         let response = request.send().await.map_err(|source| {
@@ -708,7 +780,7 @@ impl PortalClient {
 
         if status.is_server_error() || status.is_client_error() {
             let body = self
-                .read_capped(response, host, attempt)
+                .read_capped(response, host, attempt, self.config.max_response_bytes)
                 .await
                 .unwrap_or_default();
             // A web firewall's block page arrives as an error status, a 500 on the national
@@ -746,7 +818,23 @@ impl PortalClient {
             })
             .collect();
 
-        let body = self.read_capped(response, host, attempt).await?;
+        let limit = match ask {
+            Ask::Part(first, last) => {
+                let served = ContentRange::served(status.as_u16(), &headers, *first, *last);
+                served.map_err(|answered| HttpError::PartNotServed {
+                    host: host.to_owned(),
+                    answered,
+                })?
+            }
+            Ask::Page | Ask::Feed | Ask::Post(..) => self.config.max_response_bytes,
+        };
+        let body = self.read_capped(response, host, attempt, limit).await?;
+        if matches!(ask, Ask::Part(..)) && body.len() as u64 != limit {
+            return Err(HttpError::PartNotServed {
+                host: host.to_owned(),
+                answered: format!("{} bytes where it announced {limit}", body.len()),
+            });
+        }
         Ok((body, content_type, host.to_owned(), headers))
     }
 
@@ -767,9 +855,8 @@ impl PortalClient {
         response: reqwest::Response,
         host: &str,
         attempt: u32,
+        limit: u64,
     ) -> Result<Vec<u8>, HttpError> {
-        let limit = self.config.max_response_bytes;
-
         if let Some(len) = response.content_length()
             && len > limit
         {
@@ -796,6 +883,60 @@ impl PortalClient {
             out.extend_from_slice(&chunk);
         }
         Ok(out)
+    }
+}
+
+/// What a `Content-Range` header says: which bytes follow, and of how many.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ContentRange {
+    first: u64,
+    last: u64,
+    file_bytes: Option<u64>,
+}
+
+impl ContentRange {
+    /// Read `bytes 0-1023/146515`, or `bytes 0-1023/*` where the length is not stated.
+    fn read(value: &str) -> Option<Self> {
+        let (range, whole) = value.trim().strip_prefix("bytes ")?.split_once('/')?;
+        let (first, last) = range.split_once('-')?;
+        let number = |text: &str| text.trim().parse::<u64>().ok();
+        Some(Self {
+            first: number(first)?,
+            last: number(last)?,
+            file_bytes: match whole.trim() {
+                "*" => None,
+                text => Some(number(text)?),
+            },
+        })
+    }
+
+    /// How many bytes the answer carries, when it is the part from `first` to `last`, or as
+    /// much of it as the file has. Otherwise, what the answer was instead.
+    fn served(
+        status: u16,
+        headers: &BTreeMap<String, String>,
+        first: u64,
+        last: u64,
+    ) -> Result<u64, String> {
+        if status != 206 {
+            return Err(format!("the whole file, with status {status}"));
+        }
+        let Some(stated) = headers.get("content-range") else {
+            return Err("a part without saying which".to_owned());
+        };
+        let Some(range) = Self::read(stated) else {
+            return Err("a part described in a form that cannot be read".to_owned());
+        };
+        let ends_where_asked = range.last == last;
+        let ends_with_the_file = range.last < last
+            && range.file_bytes.and_then(|whole| whole.checked_sub(1)) == Some(range.last);
+        if range.first != first || range.last < first || !(ends_where_asked || ends_with_the_file) {
+            return Err(format!(
+                "bytes {} to {} where {first} to {last} were asked",
+                range.first, range.last
+            ));
+        }
+        Ok(range.last - first + 1)
     }
 }
 

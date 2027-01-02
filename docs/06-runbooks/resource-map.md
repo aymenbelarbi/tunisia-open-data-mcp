@@ -3,7 +3,8 @@
 This runbook is for a contributor who creates or maintains a resource map: a committed file
 that pins a fixed set of portal resources and names their columns. It gives the steps, the
 rules a map must keep, and the record of how the openculture map was built. The places and zones
-of the geography program have a table of their own, and [its steps](#a-layer-of-places) are below.
+of the geography program have two tables of their own: [one for places](#a-layer-of-places) and
+[one for grids](#a-layer-of-a-grid).
 
 ## When a program needs a resource map
 
@@ -104,6 +105,48 @@ list of categories in [the tool reference](../04-ops-reference/TOOL-REFERENCE.md
 
 Look at a layer again when a portal is re-verified: compare `records` with the live count, and change it together with
 `looked_on`. A column that disappears is named in the answer and in the log, as for a resource map.
+
+## A layer of a grid
+
+`read_grid_values` reads the cell at a point from files that
+[`grids.toml`](../../crates/tn-geo-server/resources/grids.toml) describes. A new layer needs no new code when its file is a
+TIFF with rows and columns along a known projection, uncompressed or packed with Deflate or LZW. Anything else is refused by
+name, and the head of `crates/tn-geo-grid/src/lib.rs` lists what is read.
+
+1. Read the robots file of the host and the terms of the data, as in step 1 for a layer of places. Terms that forbid robots
+   close a source even when its robots file is open.
+2. Look at the file with `gdalinfo`: size, cell, projection, compression, the value for "no data", scale, and whether the
+   coordinates are those of corners or centres. Check that the host answers a request for a part with 206.
+3. Give the publisher a row in [`sources.toml`](../../crates/tn-geo/data/sources.toml) with `read = "grid"`, and an entry in
+   `crates/tn-mcp-common/data/reuse-conditions.json`.
+4. Write the layer in `grids.toml`. The head of the file says what each field is. Copy units, classes and limits from the
+   publisher's page and not from memory. Write `no_data` or `scale` only when the file does not state it.
+5. Open a new host in `crates/tn-http`: the list, the pace, the retry and the certificate decision, and
+   `scripts/check-publisher-certificates.sh`.
+6. Compare with GDAL at the eight places. Python needs `rasterio`:
+
+   ```bash
+   cargo run --release -p tn-geo-server --example grid_values > ours.txt
+   python3 scripts/check-grids.py ours.txt > compared.tsv
+   ```
+
+   When the numbers are equal, keep the parts for the tests. `WORK` is an empty folder outside the repository, and the
+   last command needs `imagecodecs` too:
+
+   ```bash
+   python3 scripts/record-grid-parts.py serve WORK &
+   VIA=http://127.0.0.1:9000 cargo run -p tn-geo-server --example grid_values > WORK/values.txt
+   python3 scripts/record-grid-parts.py keep WORK
+   ```
+
+   Put `compared.tsv` in `fixtures/geo/grid-parts/`.
+
+7. Put the new lines in [the report](../07-reference/GEO-GRID-CHECK-2027-01-02.md) and the layer in
+   [the tool reference](../04-ops-reference/TOOL-REFERENCE.md#the-grids).
+
+`cargo test -p tn-geo-server` fails when a layer has no source, a unit or a legend is missing, an address is not on the list
+of hosts, a layer was not compared or the report lacks it. Look again when a publisher brings out a new edition: a file
+with the year or the version in its name needs a new address and a new comparison.
 
 ## An unreachable portal is not drift
 

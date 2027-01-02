@@ -113,9 +113,13 @@ fn the_deployment_guide_states_the_same_rates() {
         .map(|(cell, _)| cell)
         .collect();
     let named = ["catalog.data.gov.tn", "dataportal.ins.tn"];
+    // The stores of files among the hosts of maps are on the default like any other store.
+    let (stores, own_sites): (Vec<&str>, Vec<&str>) = tn_http::geo_hosts()
+        .iter()
+        .partition(|host| tn_http::grid_stores().contains(host));
     let expected: Vec<String> = named
         .iter()
-        .chain(tn_http::geo_hosts())
+        .chain(&own_sites)
         .map(|host| format!("`{host}`"))
         .collect();
     assert_eq!(
@@ -123,8 +127,20 @@ fn the_deployment_guide_states_the_same_rates() {
         "a host other than these two and the hosts of maps now departs from the default rate: \
          name it in the DEPLOYMENT.md sentence and in this test"
     );
-    for host in tn_http::geo_hosts() {
+    for host in own_sites {
         assert_eq!(RateProfile::for_host(host).requests_per_second, 1, "{host}");
+    }
+    let rows = rate_rows(&read("docs/04-ops-reference/ENDPOINT-REFERENCE.md"));
+    for host in stores {
+        assert_eq!(
+            RateProfile::for_host(host).requests_per_second,
+            CONSERVATIVE_RPS,
+            "{host}"
+        );
+        assert!(
+            rows.contains(&(format!("`{host}`"), CONSERVATIVE_RPS)),
+            "the rate table has no row for the store {host}"
+        );
     }
     assert!(
         flat.contains("The hosts of maps, such as `services5.arcgis.com`,")

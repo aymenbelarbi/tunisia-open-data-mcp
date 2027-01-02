@@ -17,7 +17,7 @@ and the exact input and output schema of every tool is recorded under
 `tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that
 schema's description of `limit`.
 
-The six servers list 49 tools between them, under 39 distinct names: `search` and `fetch`
+The six servers list 50 tools between them, under 40 distinct names: `search` and `fetch`
 are on every server, so a client that connects to all six sees each of those two names six
 times.
 
@@ -43,7 +43,7 @@ tool list for five minutes.
 - [`tn-environnement-mcp` (4 tools)](#tn-environnement-mcp--environment-ministry-4-tools)
 - [`tn-interieur-mcp` (5 tools)](#tn-interieur-mcp--interior-ministry-5-tools)
 - [`tn-publications-mcp` (8 tools)](#tn-publications-mcp--public-figures-from-publishers-own-sites-8-tools)
-- [`tn-geo-mcp` (6 tools)](#tn-geo-mcp--the-geography-of-tunisia-6-tools)
+- [`tn-geo-mcp` (7 tools)](#tn-geo-mcp--the-geography-of-tunisia-7-tools)
 - [The single-portal programs](#the-single-portal-programs)
 
 ## Which question, which tool
@@ -97,6 +97,9 @@ tool list for five minutes.
 | "Which schools are within 2 km of latitude 35.83, longitude 10.64?" | `find_geographic_features` | Education ministry's file, and the city of Sousse's map |
 | "Which oil and gas permits cover this point, and who holds them?" | `find_geographic_features` with a point | State petroleum company |
 | "Was there an earthquake near Gafsa in 2026?" | `find_geographic_features` with `within` and `from_date` | U.S. Geological Survey |
+| "How high is the ground at latitude 36.72, longitude 8.78?" | `read_grid_values` with `elevation` | European Space Agency's height model |
+| "How much did it rain at Kairouan in each month of 2025?" | `find_administrative_areas` for its name, then `read_grid_values` with `rainfall` at a point | Climate Hazards Center, from satellites and gauges |
+| "Was this field built over between 2017 and 2025?" | `read_grid_values` with `land-cover-yearly` | Impact Observatory's yearly maps |
 | "Whose maps do you use, and of what date?" | `list_geographic_layers` | `tn-geo-mcp` itself |
 
 Ask in any language. The search itself runs in French or Arabic, because the portals match
@@ -292,8 +295,10 @@ request. A twenty-first key is refused before the data is asked for. The reasons
 The table is `tests/conformance/golden/request-ceilings.txt`. A test with a counting local
 server holds each count (`request_ceilings` in `tn-ckan-server`, `tn-html-crawl` and
 `tn-ins-client`, `publications_server` in `tn-publications`), and a conformance test holds
-this table to the file. The tools of `tn-geo-mcp` ask nobody: they read tables that are inside
-the program, and `request_ceilings` in `tn-geo-server` holds that.
+this table to the file. Five tools of `tn-geo-mcp` ask nobody: they read tables that are inside
+the program. `request_ceilings` in `tn-geo-server` holds that, and the counts of its other two.
+120 is what twelve years of `crop-year` can need: two numbers a year, and up to five requests for a
+number that is deep inside a large file. A question about the newest map, or about a layer with one map, sends 12 at most.
 
 | Program | Tool | Shape | Requests per call, at most | Failure |
 |---|---|---|---|---|
@@ -306,6 +311,7 @@ the program, and `request_ceilings` in `tn-geo-server` holds that.
 | `tn-geo-mcp` | `find_containing_areas` | single-entity | 0 | whole |
 | `tn-geo-mcp` | `find_geographic_features` | composes | 4 | per-item |
 | `tn-geo-mcp` | `list_geographic_layers` | single-entity | 0 | whole |
+| `tn-geo-mcp` | `read_grid_values` | composes | 120 | per-item |
 | `tn-geo-mcp` | `search` | single-entity | 0 | whole |
 | `tn-ins-mcp` | `describe_ins_cube` | single-entity | 1 | whole |
 | `tn-ins-mcp` | `fetch` | single-entity | 1 | whole |
@@ -488,6 +494,7 @@ and a climate `station` are copied from the listing that names them.
 | `list_themes` | `portal` | none | no `limit` | the portal's order | none |
 | `query_tabular_dataset` | `fields`, `filters`, `limit`, `offset`, `portal`, `query`, **`resource_id`**, `sort` | `limit` 1–500, default 50 | rows returned | the `sort` argument if given, otherwise the DataStore's own order | `next_offset`; absent when the portal reports no total and the page is empty |
 | `read_environment_inventory` | **`agency`**, `limit`, `offset`, `sheet` | `limit` 1–500, default 50 | rows of one sheet | the sheet's row order | `next_offset` |
+| `read_grid_values` | `from`, **`latitude`**, **`layer`**, **`longitude`**, `to` | none | no `limit`; at most 12 months or years, with one value for each number of the layer | oldest first, and for each month or year the numbers in the order of the layer | `next_from` for `from` |
 | `read_pdf_resource` | `from_page`, `pages`, `portal`, **`resource_id`** | `pages` 1–50, default 10 | `pages` counts pages, not rows | page order | `next_page` for `from_page` |
 | `read_publication_table` | `find`, `first_year`, `issue`, `limit`, `offset`, **`publication`**, `table` | `limit` 1–500, default 50 | rows of the table | the row order of the sheet or page; columns oldest first | `next_offset` for rows; `first_year` for earlier columns |
 | `read_publication_text` | `find`, `from_page`, `issue`, `pages`, **`publication`** | `pages` 1–10, default 3 | `pages` counts pages, not rows | page order | `next_page` for `from_page` |
@@ -546,6 +553,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `list_themes` | `count`, `portal`, `themes` | none | none |
 | `query_tabular_dataset` | `outcome` | none | `columns`, `download_url`, `format`, `next_offset`, `next_step`, `reason`, `returned`, `rows`, `total` |
 | `read_environment_inventory` | `agency`, `column_types`, `columns`, `returned`, `rows`, `total_rows` | none | `next_offset`, `sheet`, `sheets` |
+| `read_grid_values` | `cell_metres`, `coverage`, `data`, `holds`, `layer`, `limits`, `measures`, `source_id`, `sources`, `values` | none | `next_from` |
 | `read_pdf_resource` | `from_page`, `pages`, `portal`, `resource_id`, `returned`, `source_url`, `total_pages` | none | `next_page` |
 | `read_publication_table` | `columns`, `file_name`, `left_out`, `page`, `publication`, `returned`, `rows`, `sheet`, `title`, `total_rows` | none | `columns_left_out`, `gaps`, `issue`, `known_faults`, `next_offset`, `note`, `notes`, `table`, `unit` |
 | `read_publication_text` | `issue`, `page`, `pages`, `publication`, `returned`, `title`, `total_pages` | none | `found_on`, `next_page`, `note` |
@@ -634,6 +642,7 @@ classification instead.
 | `list_themes` | `count`, `portal`, `themes` | none | `themes[]` are the portal's group slugs |
 | `query_tabular_dataset` | `next_offset`, `next_step`, `outcome`, `reason`, `returned` | `columns`, `download_url`, `format`, `rows`, `total` | `columns[].value_states` counts the returned cells of that column that are null, blank or a marker such as `n/a`, present only when there is one, computed by this product and declared in `field_classes`; `columns[].name`, `datastore_type`, the rows' keys and cells are the DataStore's; `total` is the portal's count; `download_url` and `format` are the resource's |
 | `read_environment_inventory` | `agency`, `column_types`, `next_offset`, `returned`, `total_rows` | `columns`, `rows`, `sheet`, `sheets` | `column_types` is inferred by this product (declared `calculated` in `field_classes`); the column names, cells and sheet names are the workbook's |
+| `read_grid_values` | `cell_metres`, `coverage`, `data`, `holds`, `layer`, `limits`, `measures`, `next_from`, `source_id`, `sources`, `values` | none | `values[].value` is the number of the publisher's cell after the scale that its file states, and `values[].class` the publisher's word for a code, put in English for the study of Ras Jebel (both declared `transformed` in `field_classes`); `sources[].title` and `edition` are the publisher's words |
 | `read_pdf_resource` | `from_page`, `next_page`, `pages`, `portal`, `returned`, `total_pages` | `resource_id`, `source_url` | `pages[].text` is the PDF's text layer, with a space added where the page shows a gap, Arabic put in the order it is read, `[unreadable]` for words without readable letters, `�` for a letter the font does not name, and cleaned of invisible characters; the page numbers are ours |
 | `read_publication_table` | `columns_left_out`, `gaps`, `known_faults`, `left_out`, `next_offset`, `note`, `publication`, `returned`, `table`, `title`, `total_rows`, `unit` | `columns`, `file_name`, `issue`, `notes`, `page`, `rows`, `sheet` | labels, numbers and notes are the workbook's, and `rows[].printed` is the bulletin's; a bulletin's `rows[].label` spells out its words (declared `transformed`), and `issue` is as in `list_publication_issues`; `columns[].year`, `columns[].months`, `columns[].status`, `unit` and `rows[].unit` are read from its headers (declared `transformed`), and `rows[].of` is worked out from the rows' order (declared `calculated`) |
 | `read_publication_text` | `found_on`, `next_page`, `note`, `publication`, `returned`, `title`, `total_pages` | `issue`, `page`, `pages` | `pages[].text` is made as in `read_pdf_resource`, and the page numbers are ours; `issue` is as in `list_publication_issues` |
@@ -777,6 +786,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `list_themes` | Lists CKAN group slugs; the portal's `national_theme` field is not used. | Each slug as published. | `crates/tn-ckan-server/src/server.rs#list_themes` |
 | `query_tabular_dataset` | Sends filters, the text query, field selection and sort to the DataStore, after checking `sort` and `fields` against the resource's real columns. A resource with no DataStore entry gets a successful answer with its download link. [The checks](#query_tabular_dataset-what-it-checks-first). | Every row and column as the DataStore returns it; no type conversion. | `crates/tn-ckan-server/src/rows.rs#query_rows`, `crates/tn-ckan-server/src/rows.rs#escape_column`, `crates/tn-ckan-server/src/rows.rs#not_queryable` |
 | `read_environment_inventory` | Looks up the agency's workbook on the ministry page, then reads it as `read_tabular_resource` does (header guess, inferred column types, truncation, window, sheet choice). | As `read_tabular_resource`. | `crates/tn-html-crawl/src/environnement_server.rs#read_environment_inventory`, `crates/tn-tabular/src/parse.rs#parse_sheet` |
+| `read_grid_values` | Works out from the point and the month which file of the publisher holds the cell, asks for the parts of it that are needed, and takes the one cell that the point is in. Applies the scale and the mark for "no value" that the file states, or the layer table where the file states none. Puts the publisher's word beside a code. Without `from`, looks for the newest file among the last four months or years. Averages nothing and fills nothing. | The number has the seven digits that the file can hold. Unit, limits and legend come from the layer table, which was written from the publisher's page. | `crates/tn-geo-server/src/grids/mod.rs#values_at`, `crates/tn-geo-server/src/grids/address.rs#address`, `crates/tn-geo-grid/src/header.rs#look_up`, `crates/tn-geo-grid/src/block.rs#interpret` |
 | `read_pdf_resource` | Extracts the text layer page by page and returns the window of pages asked for; a page that reads as an image is refused instead of returned empty; page text is capped in length. | The text of each page as extracted, not re-flowed; Arabic is put in the order it is read. | `crates/tn-ckan-server/src/rows.rs#read_pdf`, `crates/tn-mcp-common/src/reading_order.rs#reading_order`, `crates/tn-mcp-common/src/unreadable.rs#readable`, `crates/tn-tabular/src/pdf.rs#extract_pages`, `crates/tn-tabular/src/pdf.rs#reads_as_text`, `crates/tn-tabular/src/pdf.rs#finish_page` |
 | `read_publication_table` | Finds the file on the publisher's page or in its list, parses a workbook or a PDF in a separate process and reads its headers by rule: year, months, status and unit. In a workbook it keeps every labelled row and says where numbers without a label stand. In a report it names each row from a fixed list, compares the figures with the printed totals and growth rates, and leaves out what fails, with the reason. In a yearly energy balance it names the columns too, and each figure must fit the sum across its row and the one down its column. In a file of food prices, a web page, it knows a value by its place under the headings and holds each printed change against its two values. A sheet or page that does not fit the rules is refused. | Numbers and notes as stored or printed; nothing is rounded, converted or added up. The labels of a workbook are the ministry's. Those of a bulletin are its French words spelled out, with English beside them. | `crates/tn-publications/src/server.rs#read_publication_table`, `crates/tn-publications/src/finances.rs#read_series`, `crates/tn-publications/src/bulletin.rs#read_bulletin`, `crates/tn-publications/src/energy_balance.rs#read_energy_balance` |
 | `read_publication_text` | Finds the document in the ministry's list, downloads it, extracts the text of its pages in a separate process and returns the pages asked for, or with `find` those that have the words. A document that is a scan, or whose fonts name the wrong letters, is refused with its address. | The text of each page as extracted, not re-flowed; Arabic is put in the order it is read. | `crates/tn-publications/src/server.rs#read_publication_text`, `crates/tn-publications/src/issues.rs#issues_of`, `crates/tn-publications/src/find.rs#pages_with`, `crates/tn-tabular/src/pdf.rs#extract_pages`, `crates/tn-mcp-common/src/reading_order.rs#reading_order` |
@@ -1553,21 +1563,23 @@ A workbook or a page that does not fit the rules is refused with its address. Th
 [MCP-16](../02-server-specs/MCP-16-marchespublics-gov-tn-16.md#3-what-is-given-and-what-is-not) for procurement and
 [MCP-20](../02-server-specs/MCP-20-partner-trade-records-20.md#3-how-a-record-is-given) for the partners' records.
 
-## `tn-geo-mcp` — the geography of Tunisia (6 tools)
+## `tn-geo-mcp` — the geography of Tunisia (7 tools)
 
-This program does two things. It knows the administrative map: the 24 governorates, 279 delegations and 2,082
+This program does three things. It knows the administrative map: the 24 governorates, 279 delegations and 2,082
 sectors of the 2024 census, and the outlines of the delegations that the World Bank publishes. Both tables are inside
-it, so those answers need no connection, and how they were made is in the [runbook](../06-runbooks/geo-data.md). And it
-finds places and zones, in 20 layers of ten publishers, which it reads when a question is asked.
+it, so those answers need no connection, and how they were made is in the [runbook](../06-runbooks/geo-data.md). It
+finds places and zones, in 20 layers of ten publishers, which it reads when a question is asked. And it reads what 19 maps
+hold at a point: height, rain, water, plants, soil, people and what covers the ground.
 
-![Which geography tool to use. With the name or the code of a unit: find_administrative_areas. With a latitude and a longitude and the question which unit it is in: find_containing_areas. To find schools, permits, earthquakes or other things near a point, in a unit or by name: find_geographic_features. To learn what the server holds, from whom and of what date: list_geographic_layers. An address has to be turned into a point somewhere else.](../assets/diagrams/geo-which-tool.svg)
+![Which geography tool to use. With the name or the code of a unit: find_administrative_areas. With a latitude and a longitude and the question which unit it is in: find_containing_areas. To find schools, permits, earthquakes or other things near a point, in a unit or by name: find_geographic_features. To learn what a map says at a point, such as height, rain, land cover or soil: read_grid_values. To learn what the server holds, from whom and of what date: list_geographic_layers. An address has to be turned into a point somewhere else.](../assets/diagrams/geo-which-tool.svg)
 
 | Tool | What it does | Arguments |
 |---|---|---|
 | `find_administrative_areas` | A governorate, a delegation or a sector by its name or its code, with the units above it, the ISO 3166-2 code of a governorate and, for a delegation created since 2015, the decree. Without `query` it lists the units one level below `within`, or the governorates. | `query` (a name in French or Arabic, or a code: two digits, four, six, or `TN-51`), `level` (`governorate`, `delegation`, `sector`), `within` (a governorate or a delegation, by name or code), `limit` (1–200, default 50), `offset` |
 | `find_containing_areas` | The governorate and the delegation that hold a point, according to the World Bank's outlines. | **`latitude`**, **`longitude`** (decimal degrees), `level` (`governorate` or `delegation`; omit for both) |
 | `find_geographic_features` | Places and zones of one category: near a point, inside a unit or by the words of a name. Each has a position, the distance, what the publisher says of it and its source. | **`category`** (one of 19, below), `near_latitude`, `near_longitude` (decimal degrees), `within_km` (default 25, at most 1,000), `within` (a governorate or a delegation, by name or code), `query` (French or Arabic words), `from_date` (`YYYY-MM-DD`, for `earthquake` and `burnt_area`), `limit` (1–200, default 50), `offset` |
-| `list_geographic_layers` | The two tables and the 20 layers: what each holds, where and how many records, whose it is, its edition and terms, what it cannot tell and which tool reads it. | `kind` (`units`, `outlines` or `features`) |
+| `read_grid_values` | What one map holds at one point, each number with its unit, its file and its date. For a map that is made each month or year, a row of them. | **`layer`** (one of 19, [below](#the-grids)), **`latitude`**, **`longitude`** (decimal degrees), `from`, `to` (`2025-03` or `2025`, for a layer with a map a month or a year; omit both for the newest) |
+| `list_geographic_layers` | The two tables, the 20 layers of places and the 19 grids: what each holds, where, whose it is, its edition and terms, what it cannot tell and which tool reads it. | `kind` (`units`, `outlines`, `features` or `grids`) |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -1629,6 +1641,49 @@ what each states is in [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-0
 - **What is left out is counted** in `layers[].left_out`: records without a readable position, positions outside
   Tunisia, records without a name where a name is needed, and the military and police sites on the maps of Sousse.
 
+### The grids
+
+A grid is a map cut into cells, with one number or one class in each. `read_grid_values` gives what the cell at one point
+holds, for every number of the layer. A unit `(1)` is a plain number, and `(class)` is a code that `class` puts in words.
+
+| `layer` | Numbers and units | Cell, metres | What time it is about | Whose |
+|---|---|---:|---|---|
+| `elevation` | height (m) | 30 | radar passes of 2011 to 2015 | European Space Agency, Copernicus programme |
+| `elevation-srtm` | height (m) | 30 | February 2000 | NASA and the United States Geological Survey; copy by Digital Earth Africa |
+| `elevation-aw3d30` | height (m) | 30 | photographs of 2006 to 2011 | Japan Aerospace Exploration Agency; copy by OpenTopography |
+| `geoid-height` | geoid_height (m) | 4600 | gravity model of 2008 | United States National Geospatial-Intelligence Agency; file by the PROJ project |
+| `sea-depth` | height (m) | 115 | edition of 2024 | EMODnet, European Commission |
+| `land-cover-2021` | land_cover (class) | 10 | 2021 | European Space Agency, WorldCover consortium |
+| `land-cover-2020` | land_cover (class) | 10 | 2020 | European Space Agency, WorldCover consortium |
+| `land-cover-yearly` | land_cover (class) | 10 | one map a year, from 2017 | Impact Observatory, with Esri and Microsoft |
+| `tree-cover` | tree_cover_2000 (%), loss_year (class) | 30 | 2000, and losses of 2001 to 2025 | Hansen and others, University of Maryland, with Google, USGS and NASA |
+| `vegetation` | ndvi (1), ndvi_anomaly (1), clear_views (1) | 30 | one map a month, from January 2017 | Digital Earth Africa |
+| `surface-water` | occurrence (%) | 30 | March 1984 to 2024 | European Commission, Joint Research Centre |
+| `surface-water-yearly` | frequency (1), clear_views (1) | 30 | one map a year, from 1984 | Digital Earth Africa |
+| `rainfall` | rain (mm) | 5000 | one map a month, from January 1981 | Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey |
+| `evapotranspiration` | evapotranspiration (mm) | 100 | one map a month, from January 2018 | Food and Agriculture Organization of the United Nations |
+| `crop-year` | dry_matter (kg/ha), evapotranspiration (mm) | 100 | one map a year, from 2018 | Food and Agriculture Organization of the United Nations |
+| `aquifer-ras-jebel` | slope (class), water_depth (class), recharge (class), vertical_vulnerability (1), horizontal_vulnerability (class), overall_vulnerability (class) | 240 | study published in January 2026 | UNESCO, Intergovernmental Hydrological Programme (IHP-WINS) |
+| `population-2021` | people (people) | 100 | 2021 | WorldPop, University of Southampton |
+| `soil` | clay_0_20_cm (%), clay_20_50_cm (%), sand_0_20_cm (%), sand_20_50_cm (%), ph_0_20_cm (pH), ph_20_50_cm (pH) | 30 | samples and pictures of 2001 to 2017 | iSDA, Innovative Solutions for Decision Agriculture |
+| `magnetic-anomaly` | anomaly (nT) | 3700 | version 3; surveys of several decades | NOAA National Centers for Environmental Information |
+
+Each number was compared with another reader at eight places on 2027-01-02
+([report](../07-reference/GEO-GRID-CHECK-2027-01-02.md)).
+
+- **One cell, one value.** Nothing is averaged, filled in or worked out between cells. A question about a whole
+  governorate has no answer here: for people, use the census.
+- **Two maps on one subject are two calls.** The three heights come from three missions and differ by some metres. An
+  answer names its own source, and none says which is right.
+- **No value is not zero.** `absent` says why: `no_data` for a cell the publisher left empty, `outside` for a point that
+  the map does not reach, `no_file` for a month not published yet, `not_read` when the publisher did not answer.
+- **Months and years.** Without `from` the newest map is read. `2025` for a monthly layer is its twelve months. At most 12
+  are read in a call, and `next_from` is where the next one begins.
+- **`limits` says what the number is not.** Rain is an estimate over 25 square kilometres and no gauge; soil is a model
+  and no sample; people are shared out from totals and not counted.
+- **Two layers send the point to their publisher,** rounded to about 100 metres for `sea-depth` and one kilometre for
+  `magnetic-anomaly`. For the others the publisher sees which file and which part of it was asked for.
+
 ### A point near a border, or at sea
 
 The outlines are simplified, and the World Bank gives them for illustration. They are not the legal
@@ -1649,7 +1704,7 @@ outlines are used in [ADR-0038](../05-architecture/decisions/ADR-0038-boundaries
 
 ## The single-portal programs
 
-![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, and finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+![Five server programs cover the seven portals and the own sites of nine publishers, and a sixth knows the map. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog, the agriculture, transport and culture portals and the Humanitarian Data Exchange. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. tn-publications-mcp reads the state budget and public debt on the Ministry of Finance's own site, the monthly energy report on the energy ministry's, the wholesale food prices and daily rainfall on the agriculture observatory's, the Central Bank's rates and external debt, public tenders, the statistics institute's trade and census files, what Eurostat and UN Comtrade recorded of Tunisia's trade, and the water cuts that citizens reported to an association. tn-geo-mcp finds the governorate, delegation or sector of a name or of a point, from the units of the 2024 census and the World Bank's outlines, which are inside the program, finds schools, streets, permits, earthquakes and other places in the map services of seven bodies and in files of three of the portals, and reads the height, rain, soil or land cover at a point from the maps of fifteen bodies outside Tunisia. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
 
 Four more programs each serve one CKAN portal. They are for debugging one portal. Each
 lists only the tools its portal can serve, with the same definitions as in

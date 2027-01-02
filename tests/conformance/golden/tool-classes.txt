@@ -44,6 +44,7 @@ list_publications domain
 list_themes platform
 query_tabular_dataset platform
 read_environment_inventory domain
+read_grid_values domain
 read_pdf_resource platform
 read_publication_table domain
 read_publication_text domain

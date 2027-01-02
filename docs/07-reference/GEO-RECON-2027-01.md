@@ -51,17 +51,19 @@ personal data in section 3, refuted claims and what was not examined in section 
 | Result | Sources |
 |---|---|
 | May be read, national (a Tunisian body answers for the content) | 22 |
-| May be read, international | 67 |
+| May be read, international | 65 |
 | Answers inside Tunisia, content not read yet (groups of sites) | 13 |
 | Waits for the owner: the publisher sells the data or reserves its rights | 6 |
 | Lead: a page or a paper names the data, and no address for it was found | 73 |
-| Restricted: an account, a robot check, a robots file or the terms close it, or it was not meant for the public | 38 |
+| Restricted: an account, a robot check, a robots file or the terms close it, or it was not meant for the public | 40 |
 | Did not answer from anywhere | 6 |
 | Out of scope, or a copy of another source | 6 |
 | **Examined** | **231** |
 
 A restricted source and a lead are counted and never named, in this record or anywhere else in the
 repository.
+
+On 2027-01-02 the numbers changed by two: see the [last row of section 10](#10-where-the-research-broke-its-own-rule).
 
 ## 3. National sources
 
@@ -223,13 +225,6 @@ An international source is read beside a national one and never in place of it. 
 | **GBIF species occurrences** `registry-59-gbif` | GBIF Secretariat (records owned by their publishers) | 248,418 Tunisian records with coordinates on 2027-01-01. The licence is per record; records under a non-commercial licence fall under the restricted rule and must be filtered out in the request. | — | — | see evidence | Per record: CC0, CC BY or CC BY-NC ([page](https://www.gbif.org/terms)) | features |
 | **OBIS marine species occurrences** `registry-67-obis` | OBIS (IOC of UNESCO) | 52,328 records, 2,263 species, 126 datasets for the Tunisian area on 2027-01-01. | — | — | see evidence | Per dataset; most are CC BY 4.0 ([page](https://obis.org/data/datapolicy/)) | features |
 
-### Energy
-
-| Source | Publisher | What it holds on Tunisia | Newest | Format | Reference system | Terms, read 2026-12-25 to 2027-01-01 | Read as |
-|---|---|---|---|---|---|---|---|
-| **Global Solar Atlas** `registry-61-global_solar_atlas` | World Bank Group and Solargis | The point API answered for Tunis without a key. A second, independent model (PVGIS of the European Commission) also answered and serves as the corroborating source. | — | — | see evidence | CC BY 4.0, as read on 2026-12-29; the page is drawn by a script and was not read again ([page](https://globalsolaratlas.info/support/terms-of-use)) | value at a point |
-| **Global Wind Atlas** `registry-62-global_wind_atlas` | Technical University of Denmark and World Bank Group | One country file for Tunisia (13,037,905 bytes, modified 2025-06-12) per height; 100 m wind speed at Tunis read as 5.39 m/s. One file per layer, never a bulk crawl. | — | — | see evidence | CC BY 4.0, as read on 2026-12-29; the page is drawn by a script and was not read again ([page](https://globalwindatlas.info/en/about/TermsOfUse)) | value at a point |
-
 ### Air
 
 | Source | Publisher | What it holds on Tunisia | Newest | Format | Reference system | Terms, read 2026-12-25 to 2027-01-01 | Read as |
@@ -265,7 +260,6 @@ reads 42.226 m instead of 42.161 m.
 | CHIRPS 2, month | 1,500 × 1,600 | 0.05 | area | 32-bit float | Deflate | tiles of 512, 2 overviews | -9999 |
 | Forest loss year, tile 40N 000E | 40,000 × 40,000 | 0.00025 | area | 8-bit unsigned | LZW | strips of 1 row | not declared |
 | Tree cover 2000, tile 40N 000E | 40,000 × 40,000 | 0.00025 | area | 8-bit unsigned | LZW | strips of 1 row | not declared |
-| Wind speed at 100 m, Tunisia | 2,482 × 3,289 | 0.0025 | area | 32-bit float | ZSTD, predictor 3 | tiles of 512, 3 overviews | nan |
 | Ras Jebel slope | 130 × 51 | 0.0021724 | area | 8-bit unsigned | none | strips of 51 rows | 255 |
 | Ras Jebel depth to water | 130 × 51 | 0.0021724 | area | 8-bit unsigned | none | strips of 51 rows | 255 |
 | AW3D30, tile N36 E010 | 3,600 × 3,600 | 0.0002778 | area | 16-bit signed | LZW | tiles of 512, 3 overviews | not declared |
@@ -351,9 +345,6 @@ says what follows from one that does. The picture of that decision is there.
 | `data.worldpop.org` | 2027-01-01T23:35:49Z | 404 | — | — | No robots file |
 | `ihp-wins.unesco.org` | 2027-01-01T23:35:49Z | 206 | 1217 | `b92282581bf2ebe9` | Closes `/api/`; the download addresses are open; 10 s between requests |
 | `api.gbif.org` | 2027-01-01T23:35:49Z | 206 | 356 | `a0b77089a46b82e2` | Leaves the paths of this record open |
-| `api.globalsolaratlas.info` | 2027-01-01T23:35:50Z | 403 | — | — | No robots file is served (403) |
-| `re.jrc.ec.europa.eu` | 2027-01-01T23:35:50Z | 206 | — | — | No robots file |
-| `globalwindatlas.info` | 2027-01-01T23:35:50Z | 200 | — | — | No robots file |
 | `earth.gsfc.nasa.gov` | 2027-01-01T23:35:50Z | 206 | 2141 | `8e8cb58d810473a5` | Leaves the paths of this record open |
 | `firms.modaps.eosdis.nasa.gov` | 2027-01-01T23:35:50Z | 206 | 1177 | `ded8513f93964c00` | Open; 1 s between requests |
 | `cdn.proj.org` | 2027-01-01T23:35:50Z | 404 | — | — | No robots file |
@@ -410,7 +401,8 @@ not answer the robots address.
 
 ## 9. Every address asked on 2027-01-01
 
-99 addresses, of which 91 answered. "Read" is the number of bytes taken, "Size" what the server says the whole file holds.
+96 addresses, of which 88 answered. Three more were asked that day and are left out: two belong to sources that are now
+counted as restricted, and one answered with a notice ([section 11](#11-what-was-not-established)). "Read" is the number of bytes taken, "Size" what the server says the whole file holds.
 
 | Source | Address | At (UTC) | Status | Read | Size | SHA-256 of the bytes read |
 |---|---|---|---|---|---|---|
@@ -478,9 +470,6 @@ not answer the robots address.
 | `registry-50-unesco_ras_jebel_vulnerability_horizontal` | <https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif> | 2027-01-01T23:37:06Z | 206 | 7366 | 7,366 | `34a411871854286942e4c1b9d5c837c9b42bc0ff0d0988b74e5337cf9877284a` |
 | `registry-51-unesco_ras_jebel_vulnerability_vertical` | <https://ihp-wins.unesco.org/dataset/f945d214-ea73-4ad2-ac99-d03a7cf96153/resource/da74209f-f2f0-423d-a255-a8246bf33e47/download/pente.tif> | 2027-01-01T23:37:16Z | 206 | 7366 | 7,366 | `34a411871854286942e4c1b9d5c837c9b42bc0ff0d0988b74e5337cf9877284a` |
 | `registry-59-gbif` | <https://api.gbif.org/v1/occurrence/search?country=TN&hasCoordinate=true&limit=0> | 2027-01-01T23:35:51Z | 206 | 83 | — | `4b91757fdefc0307ee41867bb7e506a85bd7ad67b3486545c46e953f03f45ec1` |
-| `registry-61-global_solar_atlas` | <https://api.globalsolaratlas.info/data/lta?loc=36.806,10.181> | 2027-01-01T23:35:51Z | 200 | 2753 | 2,753 | `b063c3692897604f02ce09c0ab49e8d338da8e8a844df66f870bf640590eab71` |
-| `registry-61-global_solar_atlas` | <https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=36.806&lon=10.181&peakpower=1&loss=14&outputformat=json> | 2027-01-01T23:35:52Z | 206 | 65536 | 102,753 | `71db5fc1c0aa57f94101a464fe41f6c7874beda9295821227fbda61003c0407c` |
-| `registry-62-global_wind_atlas` | <https://globalwindatlas.info/api/gis/country/TUN/wind-speed/100> | 2027-01-01T23:35:52Z | 206 | 65536 | 13,037,905 | `7856989d5054ba620886872548b28001169e97ae1864bc4cb98cb87ea5e41c60` |
 | `registry-63-jpl_grace_mascons` | <https://earth.gsfc.nasa.gov/sites/default/files/geo/GSFC.glb_.200204_202609_RL06v2.0_OBP-ICE6GD.h5> | 2027-01-01T23:35:51Z | 206 | 65536 | 176,142,402 | `a8d12a3ad4301366c9f1f5a0b8268e14c0ba6b860cf760a8b5ce2ac638ebce48` |
 | `registry-64-nasa_firms` | <https://firms.modaps.eosdis.nasa.gov/data/country/modis/2025/modis_2025_Tunisia.csv> | 2027-01-01T23:35:51Z | 206 | 19749 | 19,749 | `f1cc4fa9a89e28186be47456a2dad38ece360c4d2d5f0f7391f7e7c1e26bafbd` |
 | `registry-64-nasa_firms` | <https://firms.modaps.eosdis.nasa.gov/data/active_fire/suomi-npp-viirs-c2/csv/SUOMI_VIIRS_C2_Northern_and_Central_Africa_7d.csv> | 2027-01-01T23:35:53Z | 206 | 112 | 112 | `fe0401e40606fd90dd4cf24dff508a93539089a4aecf701e2a3c85851fe9bf40` |
@@ -532,8 +521,17 @@ what was done is recorded here so that nobody builds on it by mistake.
 | Downloads from hosts that close their whole site to automated programs | 5 hosts | Nothing from them is in the repository, and the sources are counted as restricted |
 | One page on a legal site whose robots file answered 503, one on a site that bars this kind of program, and a delay of 60 s not kept on one map site | 3 hosts | None of it was used |
 | A page of the statistics institute's map, read 13 seconds before its robots address was followed | 1 page | No robots file exists there |
+| Two international sources were asked by a program although their terms forbid any automatic access. Their licence is open, their hosts publish no robots file, and a script draws the page of terms, so the clause was read only on 2027-01-02, in a browser | 2 sources | Their code, addresses and answers were taken out, and they are counted as restricted |
 
 From 2026-12-29 the robots file was read first, by the program that sends the requests.
+
+On 2027-01-02 the terms of the other international publishers were searched for the same clause. The pages of
+Marine Regions, the European Forest Fire Information System, the European Commission, the European Fault-Source Model,
+the World Bank, FAO, OBIS, the US Geological Survey, NOAA's data centre, iSDA, the University of Maryland's forest
+data, WorldPop, ESA WorldCover, Global Surface Water, the Climate Hazards Center, OpenTopography, ISRIC and
+JAXA have none. UNESCO forbids automatic access except where a licence allows the use: the Ras Jebel maps are under
+such a licence, and the program carries the six files and does not ask for them. IGRAC and GBIF refused a program
+on their pages of terms (403), so these two were not searched.
 
 ## 11. What was not established
 
@@ -547,6 +545,9 @@ From 2026-12-29 the robots file was read first, by the program that sends the re
 - Which of its two layers of titles the petroleum company treats as current, and why its layer holds one
   concession more than the ministry's list.
 - The accuracy of any layer on the ground.
+- Wind and sun. No source that a program may read gave a value. The Joint Research Centre's service for solar
+  radiation (PVGIS) was asked on 2027-01-01 and on 2027-01-02, and answered both times with a notice that it is
+  closed until 4 January. This record counted the first notice as an answer until 2027-01-02.
 
 Claims in the list of sources this research started from that the probes disproved: the rain archive's own
 host is closed to automated programs, so it is read elsewhere; the coast service of Digital Earth Africa
@@ -574,7 +575,7 @@ Three publishers run one. Each was asked `initialize` and `tools/list`:
 | NASA (elevation, water mass, active fires, forest structure) | Its own server, for descriptions | Read the values. The user guide links the server for a search of NASA's datasets |
 | World Bank (outlines of delegations) | Its own server, for indicators | Read |
 | FAO, GBIF, US Geological Survey, NOAA, WorldPop, UNESCO, Copernicus, Marine Regions, University of Maryland | Servers by third parties only | Read |
-| Climate Hazards Center, Digital Earth Africa, EMODnet, Joint Research Centre, JAXA, OBIS, ISRIC, iSDA, IGRAC, INGV, Global Wind Atlas, Solargis | None | Read |
+| Climate Hazards Center, Digital Earth Africa, EMODnet, Joint Research Centre, JAXA, OBIS, ISRIC, iSDA, IGRAC, INGV | None | Read |
 
 A presentation of March 2026 by the operator of the Copernicus Data Space names an MCP server among its plans. None was
 found in service. The table is asked again when a source enters the catalogue, and at the latest with the yearly review of

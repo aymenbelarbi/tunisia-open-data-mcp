@@ -204,6 +204,7 @@ fn accepted_arguments(program: &str, tool: &rmcp::model::Tool) -> Map<String, Va
                 "latitude" => json!(36.8),
                 "longitude" => json!(10.18),
                 "category" if program == "tn-geo-mcp" => json!("library"),
+                "layer" if program == "tn-geo-mcp" => json!("aquifer-ras-jebel"),
                 "product" => json!("150920"),
                 "flow" => json!("from_tunisia"),
                 "year" => json!(2026),

@@ -1,5 +1,5 @@
 // title: Which geography tool answers
-// alt: Which geography tool to use. With the name or the code of a unit: find_administrative_areas. With a latitude and a longitude and the question which unit it is in: find_containing_areas. To find schools, permits, earthquakes or other things near a point, in a unit or by name: find_geographic_features. To learn what the server holds, from whom and of what date: list_geographic_layers. An address has to be turned into a point somewhere else.
+// alt: Which geography tool to use. With the name or the code of a unit: find_administrative_areas. With a latitude and a longitude and the question which unit it is in: find_containing_areas. To find schools, permits, earthquakes or other things near a point, in a unit or by name: find_geographic_features. To learn what a map says at a point, such as height, rain, land cover or soil: read_grid_values. To learn what the server holds, from whom and of what date: list_geographic_layers. An address has to be turned into a point somewhere else.
 digraph geo_which_tool {
   // @style
   rankdir=LR;
@@ -10,12 +10,14 @@ digraph geo_which_tool {
   a [kind=program label=<<code>find_administrative_areas</code><BR/><small>codes, names, units inside</small>>];
   b [kind=program label=<<code>find_containing_areas</code><BR/><small>governorate and delegation</small>>];
   c [kind=program label=<<code>find_geographic_features</code><BR/><small>places, distance, source</small>>];
+  g [kind=program label=<<code>read_grid_values</code><BR/><small>one value, its date and source</small>>];
   d [kind=program label=<<code>list_geographic_layers</code><BR/><small>every table and layer</small>>];
   e [kind=stop label=<<B>No tool</B><BR/><small>find its point elsewhere first</small>>];
 
   q -> a [label=<the name or code<BR/>of a unit>];
   q -> b [label=<a point: which unit<BR/>is it in?>];
   q -> c [label=<schools, permits, earth-<BR/>quakes: where are they?>];
+  q -> g [label=<height, rain, soil, land<BR/>cover: what is it here?>];
   q -> d [label=<whose map is it,<BR/>and of what date?>];
   q -> e [label=<an address> kind=no];
 }

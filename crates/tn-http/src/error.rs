@@ -294,6 +294,29 @@ pub enum HttpError {
         limit_bytes: u64,
     },
 
+    /// Part of a file was asked for, and the site answered with something else: the whole
+    /// file, or another part (`PortalClient::get_part`).
+    ///
+    /// Not retried: a site that does not serve parts of its files does not start to on the
+    /// second request.
+    #[error("{host} was asked for part of a file and answered with {answered}")]
+    PartNotServed {
+        /// The host being contacted.
+        host: String,
+        /// What it answered instead.
+        answered: String,
+    },
+
+    /// A caller asked for no bytes of a file, or for more than this client takes at once.
+    /// Refused before a request is made.
+    #[error("{asked_bytes} bytes of a file were asked for; one request takes 1 to {limit_bytes}")]
+    PartTooLarge {
+        /// The bytes asked for.
+        asked_bytes: u64,
+        /// The most one request takes.
+        limit_bytes: u64,
+    },
+
     /// The portal said "slow down" and asked for longer than we are willing to wait.
     #[error("{host} rate-limited the request and asked to retry after {retry_after:?}")]
     RateLimited {

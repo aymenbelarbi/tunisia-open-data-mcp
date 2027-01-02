@@ -108,7 +108,7 @@ They differ in what each one holds in memory:
 | The interior server in `tn-html-crawl` | `tn-interieur-mcp` | An index of the datasets, and pages. The portal has no API, so the index does the work |
 | The environment server in `tn-html-crawl` | `tn-environnement-mcp` | The list of workbooks, and the parsed ones |
 | The server in `tn-publications` | `tn-publications-mcp` | The addresses of files, the lists of documents, parsed tables and the text of documents |
-| `tn-geo-server` | `tn-geo-mcp` | The list of administrative units and the outlines of the delegations, compiled into the program. The layers of places it has read, for a day, or an hour where they are events |
+| `tn-geo-server` | `tn-geo-mcp` | The list of administrative units and the outlines of the delegations, compiled into the program. The layers of places it has read, for a day, or an hour where they are events. Parts of grid files, for a day |
 
 They share one cache policy: one owner, complete values only, and an age that is always shown
 ([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md)).
@@ -139,7 +139,7 @@ Its crate has one adapter per publisher
 ### The program for geography
 
 `tn-geo-mcp` turns the name of a place into its official code, a point into the unit that holds it, and a
-point, a unit or a name into the schools, permits or earthquakes that are there
+point, a unit or a name into the schools, permits or earthquakes that are there, and a point into its height, rain or soil
 ([ADR-0033](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md)). The
 units are answered from two tables that a script records from the publishers' files
 ([runbook](../06-runbooks/geo-data.md)). Each keeps the publisher, the address, the edition and the
@@ -163,6 +163,12 @@ Places are read from their publishers when somebody asks. Two tables say what is
 
 A new layer is a row in each and no new code, as long as it is a file in a known format or a service that answers
 GeoJSON ([steps](../06-runbooks/resource-map.md#a-layer-of-places)).
+
+Values at a point are read out of grids: heights, rain, water, plants, soil, people and land cover. A grid of the country can
+have gigabytes, so the program works out which bytes hold the cell and asks for those. `tn-geo-grid` reads the format and
+knows no network, `tn-http` fetches, and `crates/tn-geo-server/resources/grids.toml` says where each layer is and what its
+numbers mean ([picture](../02-server-specs/MCP-21-geography-21.md#how-a-value-of-a-grid-is-read),
+[steps to add one](../06-runbooks/resource-map.md#a-layer-of-a-grid)).
 
 ## What the design leaves out
 

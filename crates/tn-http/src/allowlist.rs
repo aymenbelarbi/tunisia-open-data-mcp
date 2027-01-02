@@ -157,6 +157,38 @@ pub(crate) const GEO_HOSTS: &[&str] = &[
     "ggis.un-igrac.org",
     "services.seismofaults.eu",
     "maps.effis.emergency.copernicus.eu",
+    // Not Tunisian: grids of height, rain, land cover and the like, a few kilobytes at a time.
+    "copernicus-dem-30m.s3.eu-central-1.amazonaws.com",
+    "deafrica-input-datasets.s3.af-south-1.amazonaws.com",
+    "deafrica-services.s3.af-south-1.amazonaws.com",
+    "opentopography.s3.sdsc.edu",
+    "esa-worldcover.s3.eu-central-1.amazonaws.com",
+    "io-10m-annual-lulc.s3.amazonaws.com",
+    "isdasoil.s3.amazonaws.com",
+    "storage.googleapis.com",
+    "s3.waw4-1.cloudferro.com",
+    "cdn.proj.org",
+    "dmsdata.cr.usgs.gov",
+    // Grids on a publisher's own site, or its service for one point.
+    "data.worldpop.org",
+    "rest.emodnet-bathymetry.eu",
+    "gis.ngdc.noaa.gov",
+];
+
+/// The hosts of [`GEO_HOSTS`] that are stores of files, built to be asked for parts of them by
+/// many at once. They are on the shared default pace; the others are on one request a second.
+pub(crate) const GRID_STORES: &[&str] = &[
+    "copernicus-dem-30m.s3.eu-central-1.amazonaws.com",
+    "deafrica-input-datasets.s3.af-south-1.amazonaws.com",
+    "deafrica-services.s3.af-south-1.amazonaws.com",
+    "opentopography.s3.sdsc.edu",
+    "esa-worldcover.s3.eu-central-1.amazonaws.com",
+    "io-10m-annual-lulc.s3.amazonaws.com",
+    "isdasoil.s3.amazonaws.com",
+    "storage.googleapis.com",
+    "s3.waw4-1.cloudferro.com",
+    "cdn.proj.org",
+    "dmsdata.cr.usgs.gov",
 ];
 
 /// The portals whose files `tn-geo-mcp` reads besides [`GEO_HOSTS`].
@@ -220,6 +252,12 @@ pub fn publisher_hosts() -> &'static [&'static str] {
 #[must_use]
 pub fn geo_hosts() -> &'static [&'static str] {
     GEO_HOSTS
+}
+
+/// The hosts of [`geo_hosts`] that are stores of files and on the shared default pace.
+#[must_use]
+pub fn grid_stores() -> &'static [&'static str] {
+    GRID_STORES
 }
 
 /// Hosts that are never permitted, with the reason recorded.

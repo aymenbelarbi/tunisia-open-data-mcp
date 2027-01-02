@@ -9,15 +9,18 @@
 //! | `find_administrative_areas` | [`areas`] | the recorded census table |
 //! | `find_containing_areas` | [`containing`] | the recorded outlines |
 //! | `find_geographic_features` | [`features`] | a publisher's file or service, or a dated copy |
-//! | `list_geographic_layers` | [`layers`] | the heads of the recorded files, and the table of layers |
+//! | `read_grid_values` | [`grids`] | a few bytes of a publisher's grid, or its service for a point |
+//! | `list_geographic_layers` | [`layers`] | the heads of the recorded files, and the tables of layers |
 //! | `search`, `fetch` | [`documents`] | the recorded census table |
 
 pub mod areas;
 pub mod containing;
 pub mod documents;
 pub mod features;
+pub mod grids;
 pub mod layers;
 mod point;
+mod publishers;
 pub mod server;
 pub mod sources;
 

@@ -323,7 +323,8 @@ const ASSEMBLERS: &[Assembler] = &[
     },
     // ---- tn-geo-mcp ------------------------------------------------------
     // The two that find administrative units answer from tables recorded in
-    // `crates/tn-geo/data/` and reviewed there. The one that finds places reads publishers.
+    // `crates/tn-geo/data/` and reviewed there. The one that finds places reads publishers, and
+    // the one that reads grids takes numbers from them and no text.
     Assembler {
         tool: "find_administrative_areas",
         modules: &[Module {
@@ -347,6 +348,14 @@ const ASSEMBLERS: &[Assembler] = &[
             source: include_str!("../../../crates/tn-geo-server/src/features/mod.rs"),
         }],
         portal_text: true,
+    },
+    Assembler {
+        tool: "read_grid_values",
+        modules: &[Module {
+            path: "crates/tn-geo-server/src/grids/mod.rs",
+            source: include_str!("../../../crates/tn-geo-server/src/grids/mod.rs"),
+        }],
+        portal_text: false,
     },
     Assembler {
         tool: "list_geographic_layers",
@@ -643,11 +652,14 @@ fn only_a_tool_over_recorded_tables_is_exempt_from_cleaning() {
     // Empty from 2026-12-09, when the one exemption, `list_portals`, turned out to return two
     // strings the portal wrote, until the geography tools of 2027-01-02: they answer from
     // tables in the repository, and the test below proves those hold nothing to clean (#746).
+    // `read_grid_values` reads publishers and takes no text from them: numbers out of a grid, the
+    // time of a file as a day, and words from this project's table of layers (#755).
     assert_eq!(
         exempt,
         [
             "find_administrative_areas",
             "find_containing_areas",
+            "read_grid_values",
             "list_geographic_layers"
         ],
         "the set of tools that claim to return no text a portal wrote at run time has \

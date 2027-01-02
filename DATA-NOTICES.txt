@@ -158,14 +158,34 @@ Changes       Every row, and the columns that an answer passes on. Saved as text
               corrected.
 
 
-9. Files this project wrote
----------------------------
-They hold no publisher's data set. Five describe sources and one is a measurement.
+9. Vulnerability of the Ras Jebel aquifer
+-----------------------------------------
+Files         crates/tn-geo-server/recorded/ras-jebel
+              (pente.tif, prof_eau.tif, recharge_eff.tif, vulnerabilite_globale.tif,
+              vulnerabilite_horizontale.tif, vulnerabilite_verticale.tif)
+Program       tn-geo-mcp
+Publisher     UNESCO, Intergovernmental Hydrological Programme (IHP-WINS)
+Title         Vulnerability map of the Ras Jebel aquifer
+Edition       2026-01-30
+Address       https://ihp-wins.unesco.org/dataset/vulnerability-map-of-the-ras-jebel-aquifer
+Read on       2027-01-02
+Terms         Creative Commons Attribution-ShareAlike, no version stated
+Attribution   Vulnerability map of the Ras Jebel aquifer, UNESCO IHP-WINS, 2026,
+              doi:10.63253/srgy8zh5, CC BY-SA
+Changes       None. The files are as the publisher posted them. An answer gives the names of
+              the classes in English.
+
+
+10. Files this project wrote
+----------------------------
+They hold no publisher's data set. Six describe sources and one is a measurement.
 
 Files         crates/tn-mcp-common/data/reuse-conditions.json     the terms each publisher states
               crates/tn-ckan-server/resources/openculture.toml    columns of pinned resources
               crates/tn-ckan-server/resources/transport.toml      columns of pinned resources
               crates/tn-geo/data/sources.toml                     the sources of the geography
               crates/tn-geo-server/resources/features.toml        columns of the layers of places
+              crates/tn-geo-server/resources/grids.toml           addresses, units and legends of
+                                                                  the grids
               crates/tn-geo/data/boundary-differences.tsv         where the city of Sousse draws
                                                                   a delegation otherwise
