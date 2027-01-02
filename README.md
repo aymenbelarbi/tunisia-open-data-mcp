@@ -189,13 +189,26 @@ There are ten programs. The first six are the servers; between them they list **
 | `tn-environnement-mcp` | Ministry of Environment | 4 | you want its agencies' data inventories |
 | `tn-interieur-mcp` | Ministry of the Interior | 5 | you want road-safety, municipal or administrative-division data, mostly from 2013 to 2015 |
 | `tn-publications-mcp` | The own sites of the finance and energy ministries, the agriculture observatory, the Central Bank, the procurement portal and the statistics institute; Eurostat and UN Comtrade; an association's water observatory | 8 | you want the state budget and the public debt, year by year since 1986 and month by month since 2018, the text of a finance law, the energy deficit, trade and use, or one of the subjects added later. From version 1.5.0; the months and the texts from 1.6.0, energy from 1.7.0; from 1.9.0 also food prices, rain, exchange and interest rates, the external debt, public tenders, foreign trade by product and country, the census of 2024, and the water cuts that citizens reported |
-| `tn-geo-mcp` | It carries the units of the 2024 census, by the statistics institute, and the outlines of the delegations, by the World Bank. For places it reads the maps of the city of Sousse, the state oil company and five scientific bodies, and files of three of the portals above. For what the ground is like at a point it reads 19 maps of space agencies, universities, United Nations bodies and others. It also carries how fast each kilometre of the coast moved from 2000 to 2025, by Digital Earth Africa | 9 | you have a place name or a pair of coordinates and want the governorate, delegation or sector, with its code; or you want the schools, streets, permits, earthquakes or other places around a point; or its height, rain, soil or land cover; or you want the best source for such a question, checked against a second one where that helps. Units need no connection, the rest does. In no release yet: [build it](#for-developers) |
+| `tn-geo-mcp` | It carries the units of the 2024 census and the outlines of the delegations, reads maps of places and 19 maps of what the ground is like, and knows which source fits a question ([more](#questions-about-a-place)) | 9 | you have a place name or coordinates and want its code, what is around it, its height, rain, soil or land cover. Units need no connection, the rest does. In no release yet: [build it](#for-developers) |
 | `tn-datagovtn-mcp` | National catalog only | 11 | you are debugging that portal |
 | `tn-agridata-mcp` | Agriculture only | 16 | you are debugging that portal |
 | `tn-transport-mcp` | Transport only | 13 | you are debugging that portal |
 | `tn-openculture-mcp` | Culture only | 13 | you are debugging that portal |
 
 You can install several: each is a separate process with its own entry in step 2. To add national statistics, install `tn-ins-mcp` and add `"tn-ins": { "command": "/usr/local/bin/tn-ins-mcp" }` beside the first entry: the two together give the assistant 26 tools. `tn-opendata-mcp` can often answer from the national catalog's copy when a sector portal is down; a single-portal program cannot.
+
+### Questions about a place
+
+`tn-geo-mcp` answers a question about a place from the source that fits it best. An answer has four parts:
+
+| Part | What it is |
+|---|---|
+| One main source | The publisher, the date of the data, the address and the limits that the publisher states |
+| A second source, where one helps | One made from other measurements. The program says whether the two agree, and averages nothing |
+| A word of confidence | `high`, `medium` or `low`, with the rule that gave it |
+| The gaps | What no source could answer, such as a measure that no Tunisian body publishes in a form the program reads |
+
+Tunisian bodies come first for what they decide or register: units, permits, schools. No Tunisian file that the program can read holds the height, the monthly rain or the land cover of every point, so those come from space agencies and universities abroad, and each answer says so.
 
 ## The portals
 

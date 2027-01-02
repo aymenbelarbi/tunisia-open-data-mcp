@@ -228,6 +228,9 @@ mod tests {
             assert_eq!(offers_here, !source.offers.is_empty(), "{id}: offers");
             assert!(source.address.starts_with("http"), "{}", source.id);
             assert_eq!(source.verified.len(), 10, "{}", source.id);
+            for outlines in source.offers.iter().filter_map(|o| o.point_by.as_ref()) {
+                assert!(ids.contains(outlines.as_str()), "{id}: no `{outlines}`");
+            }
         }
     }
 

@@ -86,6 +86,8 @@ come back. A finished item is removed; the last section says how.
 | OA-57 | Ask five bodies for boundaries, lists and written terms | letter to a publisher | #680, #682, #728, #731 | Official outlines in place of the World Bank's; municipalities; stations and voting centres |
 | OA-58 | Qualified review of the questions on geographic data | legal review | #680, #681, #682 | Confidence in the outlines' origin, and a position on coordinates and robots files |
 | OA-59 | Run the relay and the programs on a machine in Tunisia | live portal access | #696, #699, #700, #702 | Reading from abroad the sites that answer only inside Tunisia |
+| OA-60 | Have the French and the Arabic of the website read | person with a skill | #779, #780 | Nothing. The pages are public in three languages and no native reader has checked two of them |
+| OA-61 | Say which release carries the geography program | decision | #767 | The release itself. Until then the program is built from source only |
 
 ## Publish the release
 
@@ -717,6 +719,25 @@ minting a release.
 
 From #55, items 2, 3, 9 and 11 of #68, and the #68 comment of 2026-12-19 from #438.
 
+### OA-61 Say which release carries the geography program
+
+On 2026-12-29 you said that the version is decided later. Everything is under *Unreleased* in
+[`CHANGELOG.md`](../../CHANGELOG.md), and no document names a number.
+
+Two questions are open:
+
+1. **Which release.** Nothing that worked is refused, removed or renamed, so the policy asks for a minor version, the next
+   after 1.9.0. A major version is allowed too, if you want the number to mark the new program.
+   [The table of every change](COMPATIBILITY.md#everything-the-geography-work-changes-for-a-caller-767) is the basis.
+2. **The stricter forms.** Two changes would refuse calls that work today: a radius above 1,000 km, and the name of another
+   portal given to a program that serves one. They ship in a major version, or never. Recommended: with the next major
+   version, whenever that is.
+
+Write the answer on #767. The agent then cuts the release by [RELEASE.md](../04-ops-reference/RELEASE.md), and publishing it
+stays with you, as for the others ([OA-01](#oa-01-publish-versions-100-to-190-the-first-public-releases)).
+
+From #767.
+
 ## Run or allow live portal checks
 
 Each item here sends requests to live government portals. The project's tests never do that
@@ -1060,6 +1081,20 @@ Review the CPU-time and peak-memory budgets in
 delegation from values measured on a shared machine. #68 marks this step optional.
 
 From #68 (comment of 2026-12-19, from #241).
+
+### OA-60 Have the French and the Arabic of the website read
+
+The home, why, sources, examples and install pages exist in English, French and Arabic. The agent wrote all three, and no
+native reader has checked the French or the Arabic. The facts are the same in each: one list of sources and one set of
+recorded answers feed them all.
+
+1. Read, or have a native speaker read, the five pages in French and in Arabic, above all the new parts: "Ask about a place"
+   on the home page, the three answers at the end of the examples page, and the 52 international sources.
+2. Send the agent what to change, or edit `docs/site/source/content.py` and `docs/site/source/sources.toml`
+   ([how](../../CONTRIBUTING.md#the-website)).
+3. Write on #779 who read which language, and when.
+
+From #779 and #780. It can be the same person as in [OA-19](#oa-19-choose-the-guides-languages-and-appoint-an-arabic-reviewer).
 
 ### OA-41 Optional: supply icons for the servers and their tools
 

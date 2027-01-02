@@ -1,6 +1,6 @@
 //! The workload: which tool is called with which arguments against which recorded bytes.
 //!
-//! Six families, one fake portal each; the geography program asks its own nothing. A case is one tool call; a workflow is a short
+//! Six families, one fake portal each. A case is one tool call; a workflow is a short
 //! sequence a client would make for one question. Every body is a fixture from the
 //! repository. Tools with no recorded fixture are listed in [`UNMEASURED`] with the reason,
 //! so a gap shows in the report instead of looking like a fast tool.
@@ -25,7 +25,7 @@ pub(crate) enum Family {
     Interior,
     /// The finance ministry's recorded pages and its six workbooks.
     Publications,
-    /// The geography program, over the tables compiled into it.
+    /// The geography program, over the tables compiled into it and recorded pieces of maps and grids.
     Geography,
 }
 

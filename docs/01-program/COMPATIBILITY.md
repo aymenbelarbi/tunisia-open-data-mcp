@@ -571,6 +571,28 @@ change. Each part counts as follows.
 | A certificate this client refuses is reported as such at once. On a direct connection it was reported as a transport failure after five attempts | patch: a bug fix with an unchanged shape |
 | Entries of the on-disk cache of `tn-ins-mcp` have a new format; older ones are discarded and fetched again | patch |
 
+### Everything the geography work changes for a caller (#767)
+
+Since version 1.9.0. Nothing is removed, renamed, retyped or newly required, so the whole of it fits a minor version.
+`scripts/check-contract-change.sh` reports eleven differences against 1.9.0: nine tools added and one tool reworded in two
+programs. It does not report new output fields, because none is owed an entry.
+
+| What changes for a caller | Issue | Counted as | The stricter form that was not built |
+|---|---|---|---|
+| A tenth program, `tn-geo-mcp`, with nine tools | #744, #746 to #749, #755, #773, #774 | minor: new tools | none |
+| A document id may have the kind `area`, from `search` of `tn-geo-mcp` only. The refusal of an unknown kind lists it | #744 | minor | none |
+| `find_cultural_sites` also finds cultural centres and public libraries, from seven more resources, and may send 140 requests where it sent 100 at most | #738 | minor: more rows, and a reworded description | none |
+| Distances, the radius, points outside Tunisia and the eastern limit of the place tools | #712, #713, #715, #716 | minor ([above](#distances-radius-and-extent-of-the-place-tools-712-713-715-716)) | a `maximum` of 1,000 in the schema of `within_km`: major, held for the next major version. Refusing a point outside Tunisia: major, not planned |
+| A note when several places of an answer share one point | #741 | minor: a caveat of a kind that existed | none |
+| `source.route` and `source.transport`, the relay's variables, and no `default` in output schemas | #691, #698, #701 | minor and patch ([above](#the-way-an-answer-came-691-698)) | none |
+| `list_publication_issues` gives a `note` with the daily rainfall: most of its reports have no table | #765 | minor: an optional field | none |
+| The text of four messages: an expired and a refused certificate, a refused coordinate, which the log no longer repeats, and the page with 274 delegations | #691, #718, #721, #761 | patch | none |
+
+Two changes wait for the next major version: this `maximum`, and
+[the `portal` enumeration](#one-change-held-for-the-next-major-version) of the single-portal programs. Which release
+carries the additions is the owner's decision
+([OA-61](OWNER-ACTIONS.md#oa-61-say-which-release-carries-the-geography-program)).
+
 ## Protocol version
 
 ![A timeline of the five protocol revisions every program answers. Clients of 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 open with initialize and, over HTTP, have a session. Clients of 2026-07-28 ask server/discover, and every request stands alone.](../assets/diagrams/protocol-revisions.svg)
@@ -809,7 +831,7 @@ And `tn-publications-mcp`, whose budget is 38,530 bytes:
 | 2027-01-01 | `flow` takes `from_tunisia` and `to_tunisia` ([why](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)) | 39,633 |
 | 2027-01-02, #698 | `route` and `transport`; the `default` keywords left the output schemas | 38,431 |
 
-And `tn-geo-mcp`, whose budget is 59,450 bytes:
+And `tn-geo-mcp`, whose budget is 59,500 bytes:
 
 | Date, issue | What was added | Bytes after it |
 |---|---|---|
@@ -819,6 +841,7 @@ And `tn-geo-mcp`, whose budget is 59,450 bytes:
 | 2027-01-02, #698 | `route` and `transport`; the `default` keywords left the output schemas | 35,463 |
 | 2027-01-02, #773, #774, #775 | `find_geographic_sources` (10,153 bytes) and `get_geographic_evidence` (12,740), with 59 indicators; `next_call` on the four tools that read one thing; `population` of a unit; the category `shoreline_change`; `to_date`; the budget was 35,560 | 59,394 |
 | 2027-01-02, #761 | `no_answer_on` of a layer, the day a check got no answer | 59,436 |
+| 2027-01-02, #765 | what `checked_on` of a layer means, in the description of `list_geographic_layers` | 59,486 |
 
 ## Paging
 

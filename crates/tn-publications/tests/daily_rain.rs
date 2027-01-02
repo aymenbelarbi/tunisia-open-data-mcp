@@ -309,6 +309,11 @@ async fn the_days_of_a_year_are_listed_from_the_newest() {
     );
     let partial = |caveat: &Caveat| matches!(caveat, Caveat::PartialCoverage { .. });
     assert!(!answer.caveats.iter().any(partial), "{:?}", answer.caveats);
+    let note = list.note.as_deref().expect("a note");
+    assert!(
+        note.contains("no table") && note.contains("`read_publication_text`"),
+        "{note}"
+    );
 }
 
 /// Without a year the list is that of the newest report's year, and says so.

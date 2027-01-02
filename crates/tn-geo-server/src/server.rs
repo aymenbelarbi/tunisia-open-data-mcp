@@ -62,8 +62,9 @@ public body answers for the content, `external` that somebody else does. `eviden
 it was obtained: a register, a measurement, a satellite, a model. The outlines of the units are `external`: \
 say that they are the World Bank's.
 
-This server does not turn an address into a point, does not plan a route and knows nothing of land \
-parcels or their owners.
+This server does not turn an address into a point, plan a route, draw a map or forecast the weather, \
+and it knows nothing of land parcels or their owners. Say so at once when that is the question: values \
+read at a few points do not make a map.
 
 Current view only: each answer holds what the publisher gives today or the edition it names. There \
 are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to \
@@ -332,10 +333,11 @@ impl GeoMcpServer {
             open_world_hint = false
         ),
         description = "Lists the geographic layers of this server: what each holds, where it has \
-            records and how many, who publishes it, its edition, the terms its publisher states, \
-            what it cannot tell, and the tool that answers from it. Asks no publisher. Not a \
-            catalogue of every map of Tunisia, and not the records themselves: the places and \
-            zones of a layer are found with `find_geographic_features`."
+            records and how many, who publishes it, its edition, the day it was last compared with \
+            that publisher, the terms its publisher states, what it cannot tell, and the tool that \
+            answers from it. Asks no publisher. Not a catalogue of every map of Tunisia, and not \
+            the records themselves: the places and zones of a layer are found with \
+            `find_geographic_features`."
     )]
     pub async fn list_geographic_layers(
         &self,

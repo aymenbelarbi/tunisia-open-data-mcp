@@ -445,6 +445,20 @@ answer says what its publisher admits.
 | Ground water is covered in one place, Ras Jebel, by one study | `find_geographic_features` with `shared_aquifer` has the large aquifers |
 | A file is read from its publisher each time the program starts. When the publisher is silent there is no copy, except for Ras Jebel | ask again later |
 
+### Maps that are not used, and what would change that
+
+`tn-geo-mcp` leaves these out on purpose ([ADR-0038](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md)).
+
+| Left out | Why | Comes back when |
+|---|---|---|
+| OpenStreetMap: outlines, places, roads | Anyone can edit it, it has 264 of the 279 delegations, and a lawyer has to say what its share-alike clause asks of this project | a question needs it and the clause has been reviewed |
+| geoBoundaries | Its delegations are a copy of the World Bank's, which are used, and its governorates come from OpenStreetMap | it publishes an outline of its own |
+| Overture Maps | Its units come from OpenStreetMap. Of its 76,563 places in Tunisia, 98 % come from one company, and it gives a good confidence to about a third (2026-12-25) | a question needs its places and they can be checked against a Tunisian list |
+| Natural Earth | One governorate is missing, and towns are up to 12 km from where they are (2026-12-25) | never for this use |
+| FAO's administrative units of 2025 | The same 279 delegations from the same list of the United Nations, with a reservation for the data of third parties. Answers give its address | FAO lifts the reservation for Tunisia |
+| Maps that need an account or a key | The programs ask for none. The owner's list names those worth an account ([from OA-49](../01-program/OWNER-ACTIONS.md#get-an-account-or-a-key-for-a-geographic-source)) | the owner opens the account |
+| Maps whose terms or robots file close them to programs | They are counted in [the evidence](../07-reference/GEO-RECON-2027-01.md) and not named | the publisher changes the terms |
+
 ### Evidence: what an answer from several sources does not do
 
 `get_geographic_evidence` chooses by rules that are [written down](../05-architecture/geo-design.md), and each answer shows

@@ -745,6 +745,12 @@
                 "null"
               ]
             },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "page": {
               "type": "string"
             },

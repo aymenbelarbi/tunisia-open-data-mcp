@@ -15,7 +15,7 @@
   rainfall: 2 reads; second source not_wanted; national source linked
     primary rainfall 92 = 30+20+20+15+7, 2 reads, 2026-11 to 2026-11, needs a point
       The only source that can be read for this.
-    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link tn-rain-bulletins (national): Another program reads it, tn-publications-mcp: call `list_publication_issues`, then `read_publication_table`. Only some days have the table of stations, with the rain of the month so far. It names the gauges and gives no coordinates.
     link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
     link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
     link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
@@ -83,7 +83,7 @@
 
 ? {"indicator":"rainfall","latitude":36.806,"longitude":10.181,"max_reads":2,"purpose":"trend"}
   rainfall: 0 reads; second source not_wanted; national source linked
-    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link tn-rain-bulletins (national): Another program reads it, tn-publications-mcp: call `list_publication_issues`, then `read_publication_table`. Only some days have the table of stations, with the rain of the month so far. It names the gauges and gives no coordinates.
     link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
     link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
     link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
@@ -102,7 +102,7 @@
     primary rainfall 64 = 0+25+20+15+4, 12 reads, 2026-01 to 2026-12, 540 left out
       The only source that can be read for this.
       read_grid_values {"from":"2026-01","latitude":36.806,"layer":"rainfall","longitude":10.181,"to":"2026-12"}
-    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link tn-rain-bulletins (national): Another program reads it, tn-publications-mcp: call `list_publication_issues`, then `read_publication_table`. Only some days have the table of stations, with the rain of the month so far. It names the gauges and gives no coordinates.
     link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
     link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
     link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.

@@ -3924,7 +3924,7 @@
       "readOnlyHint": true,
       "title": "List the geographic layers this server reads"
     },
-    "description": "Lists the geographic layers of this server: what each holds, where it has records and how many, who publishes it, its edition, the terms its publisher states, what it cannot tell, and the tool that answers from it. Asks no publisher. Not a catalogue of every map of Tunisia, and not the records themselves: the places and zones of a layer are found with `find_geographic_features`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists the geographic layers of this server: what each holds, where it has records and how many, who publishes it, its edition, the day it was last compared with that publisher, the terms its publisher states, what it cannot tell, and the tool that answers from it. Asks no publisher. Not a catalogue of every map of Tunisia, and not the records themselves: the places and zones of a layer are found with `find_geographic_features`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

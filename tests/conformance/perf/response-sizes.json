@@ -1,5 +1,5 @@
 {
-  "commit": "5585b779821e9387dd8218a70d74d8657b443e70",
+  "commit": "7eaf8b7145b7abb785c40c4c852feae0879918f7",
   "date": "2027-01-02",
   "rows": [
     {
@@ -560,13 +560,13 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 3826,
+        "data": 3930,
         "other": 174,
         "source": 205,
-        "structured": 4241,
-        "text_mirror": 4221,
+        "structured": 4345,
+        "text_mirror": 4325,
         "warnings": 0,
-        "whole_result": 8954
+        "whole_result": 9162
       },
       "server_family": "geography",
       "tool": "find_geographic_sources",

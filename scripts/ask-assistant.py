@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Put the questions of tests/assistant-questions/ to a real assistant and check its answers.
 
-    scripts/ask-assistant.py --programs target/release [--only B01,B02] [--model NAME] [--out DIR]
+    scripts/ask-assistant.py --programs target/release [--group geography] [--only B01,B02]
+                             [--model NAME] [--out DIR]
 
 The assistant is the Claude Code command-line client. It must be installed and signed in, and the
-run is charged to that account. `tn-publications-mcp` and `tn-opendata-mcp` are started once, on
-the loopback address, so that the questions share one cache and the ministry's site is asked for
-each file once.
+run is charged to that account. The three programs of `PROGRAMS` are started once, on the loopback
+address, so that the questions share one cache and a publisher is asked for each file once. The
+assistant sees the tools of all three, as a person who installed them does.
 
 Two files are written to DIR (default: a new temporary directory):
 
@@ -24,7 +25,7 @@ import argparse, concurrent.futures, json, os, pathlib, re, secrets, socket, sub
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QUESTIONS = ROOT / "tests/assistant-questions/questions.json"
-PROGRAMS = ("tn-publications-mcp", "tn-opendata-mcp")
+PROGRAMS = ("tn-publications-mcp", "tn-opendata-mcp", "tn-geo-mcp")
 SYSTEM = (
     "You are a helpful assistant. Answer in the language of the question, in a few sentences. "
     "Use the tools you are given for facts, and say so when they do not hold the answer."
@@ -79,6 +80,8 @@ def numbers_in(text):
         item = waiting.pop()
         if isinstance(item, dict):
             waiting += item.values()
+            # A distance in kilometres is often told in metres.
+            found |= {v * 1000 for k, v in item.items() if k.endswith("_km") and isinstance(v, (int, float))}
             # A quantity of trade is often told in tonnes.
             per_tonne = {"100 kg": 10, "kg": 1000}.get(item.get("quantity_unit"))
             if per_tonne:
@@ -196,6 +199,15 @@ def judge(run):
     elif run["group"] == "other program":
         if not first or first["program"] != run["program"] or first["tool"] not in run["tools"]:
             marks.append(f"first call: {first['program']} {first['tool']}" if first else "no call")
+    elif run["group"] == "geography":
+        if not first or first["program"] != run["program"] or first["tool"] not in run["tools"]:
+            marks.append(f"first call: {first['program']} {first['tool']}" if first else "no call")
+        marks += [f"{figure} is not in the answer" for figure in run.get("figures", []) if not says(run["answer"], figure)]
+        # Each list holds the spellings of one name, in the three languages.
+        told = run["answer"].casefold()
+        marks += [f"{names[0]} is not in the answer" for names in run.get("words", []) if not any(n.casefold() in told for n in names)]
+        if len(calls) > 2:
+            marks.append(f"{len(calls)} calls")
     odd = unexplained(run["answer"], [c["text"] for c in calls] + [run["question"]])
     if odd:
         marks.append("not returned by a tool: " + ", ".join(odd))
@@ -221,6 +233,7 @@ def main():
     parser.add_argument("--programs", type=pathlib.Path)
     parser.add_argument("--check", type=pathlib.Path)
     parser.add_argument("--only", default="")
+    parser.add_argument("--group", default="", help="every group whose name begins with this")
     parser.add_argument("--model", default="sonnet")
     parser.add_argument("--out", type=pathlib.Path)
     parser.add_argument("--at-once", type=int, default=4)
@@ -234,6 +247,7 @@ def main():
     work = out / "work"
     work.mkdir(parents=True, exist_ok=True)
     questions = json.loads(QUESTIONS.read_text(encoding="utf-8"))["questions"]
+    questions = [q for q in questions if q["group"].startswith(given.group)]
     if given.only:
         wanted = set(given.only.split(","))
         questions = [q for q in questions if q["id"] in wanted]

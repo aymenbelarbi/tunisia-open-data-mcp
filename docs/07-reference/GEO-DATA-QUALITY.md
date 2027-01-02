@@ -81,7 +81,7 @@ statement. None was made by a Tunisian body, and none is a measurement at the po
 | `tree-cover` | the sea | 2000 to 2025, edition of March 2026 | a loss is a fire, a felling or an orchard pulled out | gives the year of a loss and no cause |
 | `vegetation` | water, and months without a clear view | the month asked | weak where few pictures were clear | gives the number of clear views beside the value |
 | `surface-water`, `surface-water-yearly` | the yearly one: a cell without one clear view in the year, as in a forest | 1984 to 2024; the year asked | water narrower than a cell is missed; dark shade and wet salt flats can pass for water | gives the clear views of a year beside it, and never compares the two |
-| `rainfall` | months not yet published | the month asked | heavy local rain is flattened over 25 km² | answers `no_file` for a month without a map, never zero |
+| `rainfall` | months not yet published | the month asked | heavy local rain is flattened over 25 km²: at Sbikha it gives 2.5 mm for November 2026, where the ministry's gauge had 49 mm by the 28th | answers `no_file` for a month without a map, never zero |
 | `evapotranspiration`, `crop-year` | months and years not yet published | the month or year asked | computed, not measured; the last two months are corrected later | as above. `dry_matter` is every plant, not a harvest |
 | `aquifer-ras-jebel` | everywhere but one plain of 25 by 12 km | study of 2026-01-30 | classes of one study, without a unit | says so in `limits`. Its files are also inside the program, for when the publisher is silent |
 | `population-2021` | where no building was seen | release 2025A, a first version | shared out from totals by a model | says never to add cells up, and names the census |

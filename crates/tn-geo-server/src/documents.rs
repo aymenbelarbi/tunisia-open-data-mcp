@@ -242,7 +242,7 @@ mod tests {
     fn a_governorate_lists_its_delegations_and_a_sector_its_parents() {
         let sfax = read("ins:area:34").expect("Sfax");
         assert!(sfax.text.contains("TN-61"), "{}", sfax.text);
-        assert!(sfax.text.contains("Its 16 delegations") || sfax.text.contains("delegations:"));
+        assert!(sfax.text.contains("Its 16 delegations"), "{}", sfax.text);
         let hit = &ask("315451").results[0];
         assert!(
             hit.text.starts_with("A sector of the delegation of "),

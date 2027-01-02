@@ -14,7 +14,10 @@ number each one carried before.
 
 ### Added
 
-- The website has a page of all 17 sources by publisher, with a table that finds the source for a subject (#795).
+- The website has a page of every source by publisher, Tunisian first, with the terms and the credit of each, the day it was last checked, and a table that finds the source for a subject: 17 Tunisian and 52 international (#780, #795).
+- The website's home page lists the Tunisian sources by name and counts the international ones, and it, the examples and the install page present `tn-geo-mcp` with three recorded answers about a place, in three languages (#779, #781).
+- The user guide says how to ask for the height, the rain or the ground of a place, and what "high", "medium" and "low" confidence mean (#765).
+- 84 questions about places were put to a real assistant in English, French and Arabic. The page of results gives each question, the tool and the answer (#765, #678).
 - `tn-geo-mcp`, a tenth program, holds the administrative map: the codes and names of the 24 governorates, 279 delegations and 2,082 sectors of the 2024 census, and the outlines of the delegations. `find_administrative_areas` finds a unit by name or code, `find_containing_areas` says which unit a point is in, and `list_geographic_layers` says whose data it is. For these it needs no network (#744 to #748).
 - `find_geographic_features` of `tn-geo-mcp` lists places of one kind near a point, in a governorate or delegation, or by name: 19 kinds from 20 layers of ten publishers. National ones are schools, hill lakes, rainfall stations, cultural centres, libraries, oil and gas titles, and the city of Sousse's streets, facilities and zones; international ones are earthquakes, burnt areas, faults, shared aquifers and maritime zones. Every place names its source, and nothing is merged (#739, #748, #749).
 - `read_grid_values` of `tn-geo-mcp` gives what a map holds at one point, from 19 maps of 15 publishers: three heights, the depth of the sea, land cover of each year since 2017, trees lost since 2001, vegetation by month, water seen from space, rain by month since 1981, evaporation, crop growth, soil, people, the magnetic field, and a study of the aquifer of Ras Jebel. It gives the number of one cell with its unit, file and date, and averages nothing. 272 numbers were compared with GDAL and all are equal (#751 to #757).
@@ -60,6 +63,11 @@ number each one carried before.
 - A latitude or longitude that a tool refuses is no longer written to the log. The caller still reads it in the refusal (#718).
 - The tool reference no longer offers the stop finder for a question about an address: no tool finds the place of an address (#714).
 - `get_administrative_divisions` says that `get_interior_dataset` reads the Arabic page with 274 delegations. It said that no tool reads it (#721).
+- `list_geographic_layers` says what the day of `checked_on` means. An assistant told two users that the list does not explain it (#765).
+- The instructions of `tn-geo-mcp` say that it draws no map and that a few points do not make one. Asked for a map, an assistant had read point after point to sketch it (#765).
+- `list_publication_issues` says that most of the daily rainfall reports have no table. It listed each of them as readable by table, and an assistant tried them one after the other (#765).
+- Fourteen tests that failed on macOS or Windows pass there. They relied on what those runners lack or do otherwise: a second loopback address, `/proc`, the form of a path (#817).
+- The commit check of the local gate covers every commit that `main` does not have. After a push it found nothing to check, and passed (#817).
 - A certificate that this client refuses is named as the reason on the first attempt. Without a proxy it was reported as a site that does not answer, after five attempts (#691).
 - The fuzz targets count a broken assertion of their own as a finding. Until now only a crash inside the project's code was one (#754).
 - The merge gate names a version of `cargo-deny` that builds on the pinned toolchain (#719).

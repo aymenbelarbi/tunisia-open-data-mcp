@@ -45,6 +45,8 @@ fn the_questions_name_tools_that_exist() {
         "inside Tunisia",
         "other program",
         "no answer",
+        "geography",
+        "geography, no answer",
     ] {
         for language in ["en", "fr", "ar"] {
             assert!(
@@ -63,6 +65,41 @@ fn the_questions_name_tools_that_exist() {
                 tool.as_str().unwrap()
             );
             assert!(surface.lines().any(|l| l == line), "`{line}` is not served");
+        }
+    }
+}
+
+/// Each tool on places has three questions that it can answer and one that it cannot, in each
+/// language (#765). `search` and `fetch` repeat the first tool, for clients that call nothing else.
+#[test]
+fn every_tool_on_places_is_asked_in_every_language() {
+    let surface =
+        std::fs::read_to_string(root().join("tests/conformance/golden/tool-surface.txt")).unwrap();
+    let questions = questions();
+    let asked = |group: &str, language: &str, tool: &str, key: &str| {
+        questions
+            .iter()
+            .filter(|q| q["group"] == group && q["language"] == language)
+            .filter(|q| match &q[key] {
+                Value::Array(tools) => tools.iter().any(|t| t == tool),
+                named => named == tool,
+            })
+            .count()
+    };
+    let tools: Vec<_> = surface
+        .lines()
+        .filter_map(|line| line.strip_prefix("tn-geo-mcp "))
+        .filter(|tool| !["search", "fetch"].contains(tool))
+        .collect();
+    assert_eq!(tools.len(), 7);
+    for tool in tools {
+        for language in ["en", "fr", "ar"] {
+            let (can, cannot) = (
+                asked("geography", language, tool, "tools"),
+                asked("geography, no answer", language, tool, "near"),
+            );
+            assert!(can >= 3, "{tool} has {can} questions in {language}");
+            assert_eq!(cannot, 1, "{tool}, {language}: no question it must decline");
         }
     }
 }

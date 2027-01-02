@@ -551,6 +551,50 @@ fn references_and_reasoned_exemptions_pass() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A run without a range checks the branch against `origin/main`, pushed or not. Compared with
+/// the branch's own upstream, a gate run after a push checked nothing and passed (#817).
+#[test]
+fn a_run_without_a_range_checks_commits_that_are_already_pushed() {
+    let (dir, base) = repository(&["Tidy up a comment"]);
+    let git = |args: &[&str]| {
+        let output = std::process::Command::new("git")
+            .args(args)
+            .current_dir(&dir)
+            .output()
+            .expect("git runs");
+        assert!(output.status.success(), "git {args:?}: {output:?}");
+    };
+    git(&["update-ref", "refs/remotes/origin/main", &base]);
+    git(&["update-ref", "refs/remotes/origin/topic", "HEAD"]);
+    git(&["checkout", "-q", "-b", "topic"]);
+    git(&["config", "remote.origin.url", "."]);
+    git(&[
+        "config",
+        "remote.origin.fetch",
+        "+refs/heads/*:refs/remotes/origin/*",
+    ]);
+    git(&["branch", "-q", "--set-upstream-to=origin/topic"]);
+
+    let without_a_range = || {
+        let output = bash()
+            .arg(posix_path(&root().join("scripts/check-commit-refs.sh")))
+            .current_dir(&dir)
+            .output()
+            .expect("bash runs");
+        let said = String::from_utf8_lossy(&output.stdout).into_owned();
+        (output.status.success(), said)
+    };
+    let (passed, said) = without_a_range();
+    assert!(!passed, "a pushed commit naming no issue passed:\n{said}");
+    assert!(said.contains("Tidy up a comment"), "{said}");
+
+    // On `main` itself there is nothing to compare, and the output says so.
+    git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let (passed, said) = without_a_range();
+    assert!(passed && said.contains("nothing to check"), "{said}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// CI-29: the characterisation workflow proposes its measurement on a branch of its own,
 /// with a pull request and a CI run, rather than pushing to the branch it ran on — which
 /// was `main`, where a push made with the job's token starts no workflow, so the commit

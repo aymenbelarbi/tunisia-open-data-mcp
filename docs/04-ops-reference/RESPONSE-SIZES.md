@@ -90,7 +90,7 @@ diff to review.
 | geography | `list_geographic_layers` | recorded answer | 72792 | 34672 | 34982 | 34758 | 205 | 0 | 0 | 0 |
 | geography | `find_geographic_features` | recorded answer | 47462 | 22233 | 22243 | 20862 | 528 | 179 | 236 | 379 |
 | geography | `read_grid_values` | recorded answer | 4586 | 2151 | 2151 | 1360 | 606 | 0 | 0 | 149 |
-| geography | `find_geographic_sources` | recorded answer | 8954 | 4221 | 4241 | 3826 | 205 | 0 | 0 | 174 |
+| geography | `find_geographic_sources` | recorded answer | 9162 | 4325 | 4345 | 3930 | 205 | 0 | 0 | 174 |
 | geography | `get_geographic_evidence` | recorded answer | 16196 | 7707 | 7707 | 6284 | 540 | 0 | 0 | 847 |
 | geography | `search` | recorded answer | 1360 | 612 | 612 | 0 | 0 | 0 | 0 | 600 |
 <!-- response-sizes:end -->
