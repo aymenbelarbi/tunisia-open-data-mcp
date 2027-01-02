@@ -117,7 +117,7 @@ fn every_tool_that_skips_by_offset_goes_through_the_shared_rule() {
     let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates");
     let mut offenders = Vec::new();
     let mut scanned = 0;
-    let mut stack = vec![crates];
+    let mut stack = vec![crates.clone()];
     while let Some(dir) = stack.pop() {
         for entry in std::fs::read_dir(&dir)
             .expect("a readable directory")
@@ -144,7 +144,8 @@ fn every_tool_that_skips_by_offset_goes_through_the_shared_rule() {
                 let rule = code.contains("slice_page(")
                     || code.contains("check_offset(")
                     || code.contains("::page(");
-                let portal = path.to_string_lossy().contains(ANSWERS_AS_A_PORTAL);
+                let portal =
+                    tn_conformance::relative(&path, &crates).starts_with(ANSWERS_AS_A_PORTAL);
                 if skips && !rule && !portal {
                     offenders.push(path.display().to_string());
                 }
