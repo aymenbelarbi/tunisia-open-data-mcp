@@ -9,7 +9,8 @@
 use tn_conformance::{bash, posix_path, root};
 
 /// Run the script with a `curl` that answers with `answer`, a shell command. `$PEM` is a
-/// certificate good for `days`.
+/// certificate good for `days`. The folder of that `curl` goes into `PATH` as the shell names
+/// it: a colon ends an entry there, and `D:/a/…` has one.
 fn check(name: &str, days: u32, answer: &str) -> (i32, String) {
     let dir = root().join("target/tmp/publisher-certificates").join(name);
     std::fs::create_dir_all(&dir).expect("a folder for the stand-in");
@@ -19,10 +20,10 @@ fn check(name: &str, days: u32, answer: &str) -> (i32, String) {
     let out = bash()
         .arg("-c")
         .arg(format!(
-            "set -e; export MSYS_NO_PATHCONV=1; cd '{stand_in}'; chmod +x curl; \
-             openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+            "set -e; cd '{stand_in}'; chmod +x curl; \
+             MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
                -keyout key.pem -out cert.pem -days {days} -subj /CN=test 2>/dev/null; \
-             export PEM='{stand_in}/cert.pem' PATH='{stand_in}':\"$PATH\"; \
+             export PEM=\"$PWD/cert.pem\" PATH=\"$PWD:$PATH\"; \
              bash '{script}' www.example.tn"
         ))
         .output()

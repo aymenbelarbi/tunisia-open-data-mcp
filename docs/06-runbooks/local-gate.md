@@ -56,10 +56,32 @@ nothing in this repository waits for them.
 
 | Not covered | What reduces the risk |
 |---|---|
-| The tests on macOS and on Windows | `--bsd-tools` runs the two macOS differences that have failed this repository (BWK awk, a `wc` that pads). `--windows` compiles every target for Windows under `-D warnings`; it ran on the build machine with MinGW GCC 13 on 2026-12-21 and passed ([Platforms](../01-program/COMPATIBILITY.md#platforms)). The run says which tools it lacked |
+| The tests on macOS and on Windows | `--bsd-tools` runs two of the macOS differences that have failed this repository (BWK awk, a `wc` that pads); [Differences between the platforms](#differences-between-the-platforms) has the others. `--windows` compiles every target for Windows under `-D warnings`; it ran on the build machine with MinGW GCC 13 on 2026-12-21 and passed ([Platforms](../01-program/COMPATIBILITY.md#platforms)). The run says which tools it lacked |
 | A scheduled scan | a run is a point in time: [what a local run cannot see](after-pushing.md#what-a-local-run-cannot-see) |
 | Anything that needs a runner's secrets | |
 | The protocol's official conformance suite and the MCP Inspector, which need Node and npm | a step before a release ([release-local.md](release-local.md#the-official-conformance-run)). The gate holds the pinned versions, the baseline's form and the test fixture's answers (`tests/conformance/tests/official_conformance.rs`) |
+
+### Differences between the platforms
+
+Each of these failed a test on GitHub's macOS or Windows runner and none on Linux. A new test that
+meets one needs the same care.
+
+| Platform | Difference | What a test does about it |
+|---|---|---|
+| macOS | The loopback interface has one address, 127.0.0.1. Linux and Windows accept all of 127.0.0.0/8. | `client_from` in `crates/tn-mcp-remote/tests/edge.rs` takes an address of its own where there is one. Tests that share the log tell their lines apart by thread, not by address. |
+| macOS and Windows | No `/proc`, so the performance tests measure neither CPU time nor memory. | A test of the budgets says which figures it expects to be missing. |
+| Windows | `canonicalize` gives `\\?\D:\a\…`, which `openssl` cannot open and `sha256sum` prints with a `\` in front of the digest. | The file goes to the program on standard input. |
+| Windows | `D:/a/…` holds a colon, which ends an entry of `PATH`. | The script enters the folder and adds `$PWD`, which Git Bash writes as `/d/a/…`. |
+| Windows | A path is joined with `\`. | Names of files are compared through `relative` in `tests/conformance/src/lib.rs`. |
+| Every shared runner | A machine with other work answers late. | A test waits for an event, such as the start of a call, and not for a number of milliseconds. |
+
+To run the tests of the hosted edge with one loopback address on Linux, as root:
+
+```sh
+cargo test -p tn-mcp-remote --test edge --no-run
+unshare -n sh -c 'ip link set lo up; ip addr flush dev lo; ip addr add 127.0.0.1/32 dev lo
+  cargo test --offline -p tn-mcp-remote --test edge'
+```
 
 ## What the pull request records
 

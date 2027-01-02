@@ -249,7 +249,7 @@ fn living_documents() -> Vec<(String, String)> {
         })
         .filter_map(|p| {
             let text = std::fs::read_to_string(&p).ok()?;
-            let name = p.strip_prefix(&root).unwrap_or(&p).display().to_string();
+            let name = tn_conformance::relative(&p, &root);
             Some((name, text))
         })
         .collect();

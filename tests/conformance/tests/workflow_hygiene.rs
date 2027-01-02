@@ -917,9 +917,14 @@ fn the_runbook_states_the_fingerprint_of_the_vendored_certificate() {
         32,
         "the stated fingerprint is not thirty-two bytes: {stated}"
     );
+    // From standard input: on Windows `root()` begins with `\\?\`, which `openssl` cannot open.
+    let certificate = std::fs::File::open(
+        root().join("crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem"),
+    )
+    .expect("the vendored certificate");
     let Ok(out) = std::process::Command::new("openssl")
-        .args(["x509", "-noout", "-fingerprint", "-sha256", "-in"])
-        .arg(root().join("crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem"))
+        .args(["x509", "-noout", "-fingerprint", "-sha256"])
+        .stdin(certificate)
         .output()
     else {
         eprintln!("openssl is not installed: the fingerprint was not recomputed");
