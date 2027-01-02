@@ -1,0 +1,136 @@
+{
+  "is_error": false,
+  "request": {
+    "arguments": {
+      "indicator": "school",
+      "purpose": "locate",
+      "within": "Sousse Medina"
+    },
+    "tool": "find_geographic_sources"
+  },
+  "result": {
+    "data": {
+      "area_of_interest": {
+        "kind": "unit",
+        "latitude": 35.836751,
+        "longitude": 10.631812,
+        "square_km": 6.6,
+        "unit": {
+          "code": "3151",
+          "name_ar": "سوسة المدينة",
+          "name_fr": "Sousse medina"
+        }
+      },
+      "ceiling": 24,
+      "next_call": {
+        "arguments": {
+          "indicator": "school",
+          "purpose": "locate",
+          "within": "Sousse Medina"
+        },
+        "tool": "get_geographic_evidence"
+      },
+      "plans": [
+        {
+          "asks": "the schools of an area",
+          "indicator": "school",
+          "national_source": "read",
+          "reads": 1,
+          "rejected_sources": [
+            {
+              "dataset_id": "sousse-schools",
+              "gate": "adds_nothing",
+              "reason": "It fits, and schools already answers; 93 points to 100."
+            }
+          ],
+          "second_source": "not_wanted",
+          "steps": [
+            {
+              "call": {
+                "arguments": {
+                  "category": "school",
+                  "within": "3151"
+                },
+                "tool": "find_geographic_features"
+              },
+              "dataset_id": "schools",
+              "holds": "primary, preparatory and secondary schools",
+              "indicator": "school",
+              "placed_by": "worldbank-boundaries",
+              "reads": 1,
+              "role": "primary",
+              "score": {
+                "cost": 10,
+                "coverage": 20,
+                "spatial": 30,
+                "terms": 15,
+                "time": 25,
+                "total": 100
+              },
+              "source_id": "tn-schools",
+              "why_selected": "It fits better than sousse-schools: 100 points to 93."
+            }
+          ]
+        }
+      ],
+      "purpose": "locate",
+      "sources": [
+        {
+          "attribution": "World Bank, World Bank Global Administrative Divisions, second level (ADM2), Tunisia, CC BY 4.0, adapted",
+          "authority": "external",
+          "edition": "service data of 2026-08-28; 279 delegations, the list of the 2024 census",
+          "evidence": "derived_product",
+          "id": "worldbank-boundaries",
+          "publisher": "World Bank",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "World Bank Global Administrative Divisions, second level (ADM2), Tunisia",
+          "url": "https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries"
+        },
+        {
+          "attribution": "Centre National des Technologies en Education, Coordonnées GPS des établissements scolaires en Tunisie, Licence Nationale de Données Publiques Ouvertes",
+          "authority": "national",
+          "edition": "file of 2024-11-04",
+          "evidence": "administrative_record",
+          "id": "tn-schools",
+          "publisher": "Centre National des Technologies en Education",
+          "retrieved_at": "NOW",
+          "terms": "Licence Nationale de Données Publiques Ouvertes",
+          "title": "Coordonnées GPS des établissements scolaires en Tunisie",
+          "url": "https://catalog.data.gov.tn/dataset/9e84a521-5a90-461a-8fd9-8b30ba85bcc3"
+        }
+      ]
+    },
+    "field_classes": [
+      {
+        "class": "calculated",
+        "path": "area_of_interest"
+      },
+      {
+        "class": "calculated",
+        "path": "time_period"
+      },
+      {
+        "class": "calculated",
+        "path": "plans"
+      },
+      {
+        "class": "calculated",
+        "path": "next_call"
+      }
+    ],
+    "source": {
+      "portal": "tn-geo-mcp",
+      "retrieved_at": "NOW",
+      "terms": {
+        "derived": false,
+        "licence": null,
+        "period_end": null,
+        "period_start": null,
+        "producer": null,
+        "source_updated_at": null,
+        "update_frequency": null
+      }
+    }
+  }
+}

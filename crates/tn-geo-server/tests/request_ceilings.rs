@@ -1,11 +1,12 @@
 //! Each tool of the geography program, called once, against its line in
 //! `tests/conformance/golden/request-ceilings.txt` (#362, #744).
 //!
-//! All but two answer from tables in the program, so the ceiling of each is 0. What proves it is a
-//! server whose publishers are a local address that counts: they leave it at nothing. The tool
-//! that reads maps is asked for each category on an empty cache, and the one that reads grids for
-//! each layer at each test point, with more months or years than one call reads. None may cost
-//! more than the ceiling, and the costliest costs exactly that.
+//! All but three answer from tables in the program, so the ceiling of each is 0. What proves it is
+//! a server whose publishers are a local address that counts: they leave it at nothing. The tool
+//! that reads maps is asked for each category on an empty cache, the one that reads grids for
+//! each layer at each test point, with more months or years than one call reads, and the one that
+//! gives the evidence for each indicator at each test point. None may cost more than the ceiling,
+//! and the costliest costs exactly that.
 
 #![allow(
     clippy::expect_used,
@@ -70,6 +71,14 @@ async fn the_tools_over_recorded_tables_ask_nobody() {
         .expect("an answer");
     assert!(!layers.0.data.layers.is_empty());
     assert_eq!(ceiling("list_geographic_layers"), 0);
+
+    let plan = serde_json::json!({ "indicator": "elevation", "latitude": 36.8, "longitude": 10.1 });
+    let plan = server
+        .find_geographic_sources(Parameters(serde_json::from_value(plan).unwrap()))
+        .await
+        .expect("a plan");
+    assert!(plan.0.data.next_call.is_some());
+    assert_eq!(ceiling("find_geographic_sources"), 0);
 
     let hits = server
         .search(Parameters(AreaSearchArgs {
@@ -147,4 +156,78 @@ async fn no_grid_costs_more_requests_than_the_ceiling() {
         "the costliest is {}, below the ceiling",
         most.1
     );
+}
+
+/// An answer with its evidence reads at most 16 cells and 24 things in all. Each indicator is
+/// asked at each test point in the two ways that read most: a series as long as a call allows,
+/// and one value with a second source and everything that helps to understand it. Then the same
+/// with the first publisher silent, when its place is taken by the next one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn no_evidence_costs_more_requests_than_the_ceiling() {
+    let points = tn_geo_server::grids::TEST_POINTS;
+    let at_each = points.map(|(place, latitude, longitude)| {
+        tokio::spawn(async move {
+            let publishers = grid_publishers::GridPublishers::start();
+            publishers.repeat_the_recorded_step();
+            let mut most = (0, String::new());
+            for indicator in tn_geo::indicator::indicators() {
+                let id = &indicator.id;
+                let point = serde_json::json!({
+                    "indicator": id, "latitude": latitude, "longitude": longitude,
+                    "corroborate": "always", "purpose": "context",
+                });
+                let mut series = point.clone();
+                series["from"] = "1981".into();
+                series["to"] = "2036".into();
+                series["purpose"] = "trend".into();
+                for arguments in [point, series] {
+                    let asked = evidence(&publishers, &arguments).await;
+                    most = most.max((asked.len(), format!("{id} at {place}")));
+                    if let Some(first) = asked.first() {
+                        publishers.silence(&folder_of(first));
+                        let asked = evidence(&publishers, &arguments).await;
+                        most = most.max((asked.len(), format!("{id} at {place}, replaced")));
+                        publishers.end_the_silence();
+                    }
+                }
+            }
+            most
+        })
+    });
+    let mut most = (0, String::new());
+    for of_a_point in at_each {
+        most = most.max(of_a_point.await.expect("the calls at one point"));
+    }
+    assert_eq!(
+        most.0,
+        ceiling("get_geographic_evidence"),
+        "the costliest is {}",
+        most.1
+    );
+}
+
+/// What one call asks its publishers for, each address and part once: a request that is made
+/// again because nobody answered is not counted in the table.
+async fn evidence(
+    publishers: &grid_publishers::GridPublishers,
+    arguments: &serde_json::Value,
+) -> Vec<String> {
+    let (server, hands) = publishers.server();
+    hands.forward(10 * 365 * 86_400);
+    let args = serde_json::from_value(arguments.clone()).unwrap();
+    // A question that no source answers is refused, and then nobody was asked.
+    let _ = server.get_geographic_evidence(Parameters(args)).await;
+    let mut asked = Vec::new();
+    for one in publishers.asked() {
+        if !asked.contains(&one) {
+            asked.push(one);
+        }
+    }
+    asked
+}
+
+/// The first two steps of the path of a request.
+fn folder_of(request: &str) -> String {
+    let path = request.split(' ').next().unwrap_or_default();
+    path.split('/').take(3).collect::<Vec<_>>().join("/")
 }

@@ -81,8 +81,14 @@ library for rounding.
 | Raise the budget | yes, tool by tool, each with its line in [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.md) |
 
 `read_grid_values` ([#755](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/755)) took it to some 36,600 bytes
-the same day. Its 19 layers are listed once, in the input. The two tools still to come are expected to take it to some
-50,000 bytes, which is half of `tn-opendata-mcp`.
+the same day. Its 19 layers are listed once, in the input. The two tools still to come were expected to take it to some
+50,000 bytes.
+
+They took it to 59,394 the same day ([#773](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/773) and [#774](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/774)), which is
+606 bytes under the limit below. The list of 59 indicators stands in both, because a client checks an argument against the
+schema of its own tool, and each answer names every field of the owner's schema. What could be trimmed was: descriptions in the
+output schemas, a second list of themes, and fields that repeat another. The next addition meets the limit, so it starts with
+a review of this record and not with a raised budget.
 
 ## Review this decision when
 
@@ -91,5 +97,7 @@ the same day. Its 19 layers are listed once, in the input. The two tools still t
 
 ## Related work
 
+- [`geo-design.md`](../geo-design.md) has the design of the program: who does what, how a source is chosen and what an
+  answer holds.
 - It follows the growth order of [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md) and the
   rule of one program per family of [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md).

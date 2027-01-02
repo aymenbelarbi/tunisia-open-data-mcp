@@ -7,6 +7,7 @@ use tn_mcp_common::{
     FieldClass, ResultEnvelope, ToolErrorKind, ToolFailure, Window, next_offset, slice_page,
 };
 
+use crate::next::ReadyCall;
 use crate::sources::{RecordedSource, SourceRecord};
 
 /// How many units an answer lists. The governorate with the most delegations has 21.
@@ -45,28 +46,28 @@ impl From<Level> for AreaLevel {
 }
 
 /// Arguments of `find_administrative_areas`.
-#[derive(Debug, Default, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 pub struct FindAreasArgs {
     /// A name in French or Arabic (`Sousse Jawhara`, `سوسة`; translate an English one), or a
     /// code: two digits for a governorate, four for a delegation, six for a sector, or ISO
     /// 3166-2 such as `TN-51`. Case and accents do not matter. Omit to list.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
     /// Only this level. Without `query`, the default is the level below `within`.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<AreaLevel>,
     /// Only inside this governorate or delegation, by name or code. A name that both have means
     /// the governorate.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub within: Option<String>,
     /// How many to return, 1–200. Defaults to 50.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(transform = AREAS.schema())]
     pub limit: Option<u32>,
     /// How many to skip: the `next_offset` an answer gave.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u32>,
 }
 
@@ -149,6 +150,9 @@ pub struct AdministrativeArea {
     /// The delegation of a sector.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delegation: Option<AreaRef>,
+    /// How many people the census of November 2024 counted in it. The sum of the workbook's rows
+    /// for each age and sex.
+    pub population: u64,
     /// For a delegation that is not on the 2012 list: the decree that created it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub created: Option<CreatedBy>,
@@ -179,6 +183,7 @@ impl From<&Division> for AdministrativeArea {
             district: division.district.map(str::to_owned),
             governorate: above(2),
             delegation: above(4),
+            population: division.population,
             created: division.created.as_ref().map(CreatedBy::from),
             source_id: RecordedSource::Census.id().to_owned(),
         }
@@ -206,6 +211,9 @@ pub struct AreasFound {
     /// Offset for the next page, absent at the end.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_offset: Option<u32>,
+    /// A call that goes on from here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_call: Option<ReadyCall>,
     /// What to know before this is used.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
@@ -214,12 +222,34 @@ pub struct AreasFound {
 }
 
 /// The fields that are not the institute's own values: where a new delegation's area was taken
-/// from is inferred, and a name cut short in the workbook is completed from another source.
+/// from is inferred, a name cut short in the workbook is completed from another source, and the
+/// population is a sum.
 pub(crate) const FIELD_CLASSES: &[(&str, FieldClass)] = &[
     ("areas[].name_fr", FieldClass::Merged),
     ("areas[].name_ar", FieldClass::Merged),
     ("areas[].created", FieldClass::Merged),
+    ("areas[].population", FieldClass::Calculated),
 ];
+
+/// The next page. At the end, and for one unit that holds others, those inside it.
+fn next_call(
+    args: &FindAreasArgs,
+    page: &[&Division],
+    next_offset: Option<u32>,
+) -> Result<Option<ReadyCall>, ToolFailure> {
+    let next = match (next_offset, page) {
+        (Some(offset), _) => FindAreasArgs {
+            offset: Some(offset),
+            ..args.clone()
+        },
+        (None, [one]) if one.level != Level::Sector && args.offset.is_none() => FindAreasArgs {
+            within: Some(one.code.to_owned()),
+            ..FindAreasArgs::default()
+        },
+        _ => return Ok(None),
+    };
+    ReadyCall::of("find_administrative_areas", &next).map(Some)
+}
 
 /// The answer of `find_administrative_areas`.
 ///
@@ -297,6 +327,8 @@ pub(crate) fn find(args: &FindAreasArgs) -> Result<ResultEnvelope<AreasFound>, T
         );
     }
 
+    let next_offset = next_offset(offset, page.len(), found.len());
+    let next_call = next_call(args, page, next_offset)?;
     let source = RecordedSource::Census;
     let answer = AreasFound {
         edition: divisions::EDITION.to_owned(),
@@ -305,7 +337,8 @@ pub(crate) fn find(args: &FindAreasArgs) -> Result<ResultEnvelope<AreasFound>, T
         within: within.map(AreaRef::from),
         areas: page.iter().map(|d| AdministrativeArea::from(*d)).collect(),
         matched: found.len(),
-        next_offset: next_offset(offset, page.len(), found.len()),
+        next_offset,
+        next_call,
         notes,
         sources: source.record().into_iter().collect(),
     };

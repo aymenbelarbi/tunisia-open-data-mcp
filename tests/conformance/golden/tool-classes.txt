@@ -23,6 +23,7 @@ find_crop_production_data domain
 find_cultural_events domain
 find_cultural_sites domain
 find_geographic_features domain
+find_geographic_sources domain
 find_taxi_lines domain
 find_transport_stops domain
 find_water_resource_data domain
@@ -30,6 +31,7 @@ get_administrative_divisions domain
 get_climate_observations domain
 get_dataset_metadata platform
 get_foreign_trade domain
+get_geographic_evidence domain
 get_ins_observations domain
 get_interior_dataset domain
 get_resource_schema platform

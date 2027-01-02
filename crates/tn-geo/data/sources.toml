@@ -2,7 +2,10 @@
 #
 # An entry is here only when `docs/07-reference/GEO-RECON-2027-01.md` records that the source may
 # be read. A source that the record counts as restricted, as a lead or as unreachable has none.
+# Every source that the record admits is covered by one entry, and a test holds the two together.
 #
+# publisher_kind  public_body | international_body | research | company | civil_society |
+#                 citizen_reports, as the register of terms has it
 # authority       national  a Tunisian public body answers for the content, wherever it is hosted
 #                 external  anybody else
 # evidence        administrative_record | direct_measurement | satellite_observation |
@@ -10,17 +13,42 @@
 # read            recorded  a table in this repository
 #                 features  the publisher's file or service of places, read for the question
 #                 grid      the publisher's grid, of which the cell of a point is read
+#                 link      not read by this program: an answer names it and gives its address
 #                 A recorded table states its title, publisher and edition in its own head too,
 #                 and a test holds the two together.
+# not_read        for a link: why this program does not read it, and what to know before using it
 # cite            the line to cite
-# terms_ref       its entry in crates/tn-mcp-common/data/reuse-conditions.json
+# terms_ref       its entry in crates/tn-mcp-common/data/reuse-conditions.json. A source that is
+#                 only linked needs none
 # may_be_copied   true  somebody read the terms and they let a copy be passed on, so the program
 #                       may carry one. Without the line no copy is made (ADR-0039).
+# lineage         what it was made from: the instrument, the survey or the register. Two sources
+#                 check each other only when they share none. Empty when the publisher does not
+#                 say, and then the source checks nothing
+# crs             the reference system the publisher keeps it in, where the publisher states one. An
+#                 answer is always in degrees of WGS 84. A map service converts its own layers
+# recon           the entries of GEO-RECON-2027-01.md that it covers
+# verified        the day it was last checked
+# [[source.offer]]  which question it answers, for a source that is recorded or linked. Those of a
+#                 layer of features or a grid stand with the layer, in
+#                 crates/tn-geo-server/resources/
+#   indicator     an id of indicators.toml
+#   holds         what it has for it
+#   cell_metres   the side of a cell, about
+#   about         the time it is about, a year or a month, or two of them with `..` between
+#   steps         for one that grows: how often, from when, to when if it has ended, and how many
+#                 months the newest one is late
+#   box           the area it covers, where that is not the country: a name of tn_geo::extent
+#   point_by      for a register without outlines: the source whose outlines say which of its
+#                 units holds a point. At a point that source is then no check of it
+#   only_at_a_point  why it says nothing of a unit that the question names, as the first half of
+#                 a sentence
 
 [[source]]
 id = "ins"
 title = "Population par secteur, âge et sexe (workbook of the census results)"
 publisher = "Institut National de la Statistique"
+publisher_kind = "public_body"
 authority = "national"
 evidence = "administrative_record"
 read = "recorded"
@@ -30,12 +58,24 @@ cite = "Institut National de la Statistique, RGPH 2024 (general census of popula
 terms = "reuse is free with the source and the date named"
 terms_ref = "ins"
 may_be_copied = true
+lineage = ["census-2024"]
+recon = ["ins-census2024-code-list"]
 verified = "2027-01-01"
+[[source.offer]]
+indicator = "administrative_unit"
+holds = "24 governorates, 279 delegations and 2,082 sectors, with codes and names"
+about = "2024"
+point_by = "worldbank-boundaries"
+[[source.offer]]
+indicator = "population"
+holds = "people counted in each governorate, delegation and sector"
+about = "2024"
 
 [[source]]
 id = "worldbank-boundaries"
 title = "World Bank Global Administrative Divisions, second level (ADM2), Tunisia"
 publisher = "World Bank"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "derived_product"
 read = "recorded"
@@ -45,7 +85,15 @@ cite = "World Bank, World Bank Global Administrative Divisions, second level (AD
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "worldbank-boundaries"
 may_be_copied = true
+lineage = ["salb"]
+crs = "EPSG:4326"
+recon = ["wb-global-admin-divisions-adm2"]
 verified = "2027-01-01"
+[[source.offer]]
+indicator = "administrative_unit"
+holds = "the outline of each delegation, tied to the code of the census"
+about = "2026"
+only_at_a_point = "It says which unit holds a point"
 
 # ------------------------------------------------------------- national, files of the portals
 
@@ -53,6 +101,7 @@ verified = "2027-01-01"
 id = "tn-schools"
 title = "Coordonnées GPS des établissements scolaires en Tunisie"
 publisher = "Centre National des Technologies en Education"
+publisher_kind = "public_body"
 authority = "national"
 evidence = "administrative_record"
 read = "features"
@@ -62,12 +111,15 @@ cite = "Centre National des Technologies en Education, Coordonnées GPS des éta
 terms = "Licence Nationale de Données Publiques Ouvertes"
 terms_ref = "data-gov-tn"
 may_be_copied = true
+lineage = ["education-ministry"]
+recon = ["tn-catalogue-geodata-existing-portals"]
 verified = "2026-12-25"
 
 [[source]]
 id = "tn-hill-lakes"
 title = "Répartition géographique des lacs collinaires en Tunisie"
 publisher = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche"
+publisher_kind = "public_body"
 authority = "national"
 evidence = "administrative_record"
 read = "features"
@@ -77,12 +129,15 @@ cite = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche
 terms = "Licence Nationale de Données Publiques Ouvertes"
 terms_ref = "agridata"
 may_be_copied = true
+lineage = ["agriculture-ministry"]
+recon = ["tn-catalogue-geodata-existing-portals"]
 verified = "2026-12-25"
 
 [[source]]
 id = "tn-rainfall-stations"
 title = "Liste des stations pluviométriques en Tunisie"
 publisher = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche"
+publisher_kind = "public_body"
 authority = "national"
 evidence = "administrative_record"
 read = "features"
@@ -92,12 +147,15 @@ cite = "Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche
 terms = "Licence Nationale de Données Publiques Ouvertes"
 terms_ref = "agridata"
 may_be_copied = true
+lineage = ["agriculture-ministry"]
+recon = ["tn-catalogue-geodata-existing-portals"]
 verified = "2026-12-25"
 
 [[source]]
 id = "tn-cultural-institutions"
 title = "Géolocalisation des Institutions Culturelles"
 publisher = "Ministère des Affaires Culturelles"
+publisher_kind = "public_body"
 authority = "national"
 evidence = "administrative_record"
 read = "features"
@@ -107,6 +165,8 @@ cite = "Ministère des Affaires Culturelles, Géolocalisation des Institutions C
 terms = "Other (Open)"
 terms_ref = "openculture"
 may_be_copied = true
+lineage = ["culture-ministry"]
+recon = ["tn-catalogue-geodata-existing-portals"]
 verified = "2026-12-25"
 
 # ------------------------------------------------------------- national, map services
@@ -115,6 +175,7 @@ verified = "2026-12-25"
 id = "tn-hydrocarbon-titles"
 title = "Hydrocarbon titles, licences and open blocks"
 publisher = "Entreprise Tunisienne d'Activités Pétrolières"
+publisher_kind = "public_body"
 authority = "national"
 evidence = "administrative_record"
 read = "features"
@@ -123,12 +184,21 @@ edition = "as the service answers on the day"
 cite = "Entreprise Tunisienne d'Activités Pétrolières, map services"
 terms = "none stated"
 terms_ref = "etap"
+lineage = ["etap"]
+crs = "EPSG:3857"
+recon = [
+    "etap-titles-official-map",
+    "etap-titles-newer-layer",
+    "etap-licence-fields",
+    "etap-open-blocks",
+]
 verified = "2027-01-02"
 
 [[source]]
 id = "tn-sousse"
 title = "Cartographic portal of the municipality of Sousse"
 publisher = "Commune de Sousse"
+publisher_kind = "public_body"
 authority = "national"
 evidence = "administrative_record"
 read = "features"
@@ -137,6 +207,16 @@ edition = "as the service answers on the day"
 cite = "Commune de Sousse, map services"
 terms = "none stated"
 terms_ref = "commune-sousse"
+lineage = ["sousse-survey"]
+crs = "EPSG:3857"
+recon = [
+    "sousse-quartiers",
+    "sousse-street-names",
+    "sousse-facilities",
+    "sousse-green-spaces",
+    "sousse-shared-taxi",
+    "sousse-pau-2008",
+]
 verified = "2027-01-02"
 
 # ------------------------------------------------------------- international
@@ -145,6 +225,7 @@ verified = "2027-01-02"
 id = "usgs-earthquakes"
 title = "ANSS Comprehensive Earthquake Catalog (ComCat)"
 publisher = "U.S. Geological Survey"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "direct_measurement"
 read = "features"
@@ -153,12 +234,16 @@ edition = "as the service answers on the day"
 cite = "U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog"
 terms = "public domain"
 terms_ref = "usgs-earthquakes"
+lineage = ["seismometers"]
+crs = "EPSG:4326"
+recon = ["registry-68-usgs_comcat"]
 verified = "2027-01-02"
 
 [[source]]
 id = "marine-regions"
 title = "Maritime Boundaries Geodatabase"
 publisher = "Flanders Marine Institute"
+publisher_kind = "research"
 authority = "external"
 evidence = "derived_product"
 read = "features"
@@ -167,12 +252,16 @@ edition = "version 12 (2023)"
 cite = "Flanders Marine Institute, Maritime Boundaries Geodatabase, version 12 (2023), marineregions.org, CC BY 4.0"
 terms = "Creative Commons Attribution 4.0; not for legal or navigational use"
 terms_ref = "marine-regions"
+lineage = ["marine-regions"]
+crs = "EPSG:4326"
+recon = ["marine-regions-maritime-boundaries"]
 verified = "2027-01-02"
 
 [[source]]
 id = "igrac-aquifers"
 title = "Transboundary Aquifers of the World, 2025"
 publisher = "International Groundwater Resources Assessment Centre and UNESCO"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "derived_product"
 read = "features"
@@ -181,12 +270,16 @@ edition = "edition of 2025"
 cite = "International Groundwater Resources Assessment Centre and UNESCO, Transboundary Aquifers of the World, edition 2025"
 terms = "none stated"
 terms_ref = "igrac"
+lineage = ["igrac"]
+crs = "EPSG:4326"
+recon = ["igrac-transboundary-aquifers-2025"]
 verified = "2027-01-02"
 
 [[source]]
 id = "efsm20-faults"
 title = "European Fault-Source Model 2020 (EFSM20), crustal faults"
 publisher = "Basili and others, for the European seismic hazard model"
+publisher_kind = "research"
 authority = "external"
 evidence = "model"
 read = "features"
@@ -195,12 +288,16 @@ edition = "model of 2020, published in 2024"
 cite = "Basili and others, European Fault-Source Model 2020 (EFSM20), CC BY 4.0, doi:10.5194/nhess-24-3945-2024"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "efsm20"
+lineage = ["efsm20"]
+crs = "EPSG:4326"
+recon = ["efsm20-fault-sources"]
 verified = "2027-01-02"
 
 [[source]]
 id = "effis-burnt-areas"
 title = "EFFIS burnt areas mapped with MODIS"
 publisher = "European Forest Fire Information System, European Union"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "satellite_observation"
 read = "features"
@@ -209,6 +306,9 @@ edition = "as the service answers on the day"
 cite = "European Forest Fire Information System, European Union, CC BY 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "effis"
+lineage = ["modis"]
+crs = "EPSG:4326"
+recon = ["effis-burnt-areas"]
 verified = "2027-01-02"
 
 # ------------------------------------------------------------- external, grids
@@ -217,6 +317,7 @@ verified = "2027-01-02"
 id = "copernicus-dem"
 title = "Copernicus DEM GLO-30 Public"
 publisher = "European Space Agency, Copernicus programme"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -225,12 +326,16 @@ edition = "release on the public bucket, files of 2022"
 cite = "Copernicus DEM GLO-30 Public, European Space Agency, Copernicus programme; produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018"
 terms = "free of charge, with credit to the producers"
 terms_ref = "copernicus-dem"
+lineage = ["tandem-x"]
+crs = "EPSG:4326"
+recon = ["registry-07-dea_cop_dem_glo30"]
 verified = "2027-01-02"
 
 [[source]]
 id = "srtm"
 title = "NASA Shuttle Radar Topography Mission Global 1 arc second, version 3"
 publisher = "NASA and the United States Geological Survey; copy by Digital Earth Africa"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -239,12 +344,16 @@ edition = "version 3, in one file for Africa"
 cite = "NASA and the United States Geological Survey; copy by Digital Earth Africa, NASA Shuttle Radar Topography Mission Global 1 arc second, version 3, Creative Commons Attribution 4.0"
 terms = "Creative Commons Attribution 4.0 for the copy; NASA's data are in the United States public domain"
 terms_ref = "srtm"
+lineage = ["srtm"]
+crs = "EPSG:4326"
+recon = ["registry-30-dea_srtm"]
 verified = "2027-01-02"
 
 [[source]]
 id = "aw3d30"
 title = "ALOS Global Digital Surface Model, ALOS World 3D - 30m (AW3D30)"
 publisher = "Japan Aerospace Exploration Agency; copy by OpenTopography"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -253,12 +362,16 @@ edition = "files of 2021"
 cite = "ALOS Global Digital Surface Model (AW3D30), (c) JAXA, distributed by OpenTopography"
 terms = "free of charge, with credit to the agency"
 terms_ref = "aw3d30"
+lineage = ["alos"]
+crs = "EPSG:4326"
+recon = ["registry-71-jaxa_aw3d30"]
 verified = "2027-01-02"
 
 [[source]]
 id = "egm2008"
 title = "EGM2008 geoid model, 2.5 minutes"
 publisher = "United States National Geospatial-Intelligence Agency; file by the PROJ project"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "model"
 read = "grid"
@@ -267,12 +380,16 @@ edition = "model of 2008, file of 2019-12-27"
 cite = "United States National Geospatial-Intelligence Agency; file by the PROJ project, EGM2008 geoid model, 2.5 minutes, public domain"
 terms = "public domain"
 terms_ref = "egm2008"
+lineage = ["egm2008"]
+crs = "EPSG:4326"
+recon = ["registry-65-nga_egm2008"]
 verified = "2027-01-02"
 
 [[source]]
 id = "emodnet-bathymetry"
 title = "EMODnet Digital Bathymetry, 2024"
 publisher = "EMODnet, European Commission"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "interpolated"
 read = "grid"
@@ -281,12 +398,16 @@ edition = "edition of 2024"
 cite = "EMODnet, European Commission, EMODnet Digital Bathymetry, 2024, free of charge, with credit"
 terms = "free of charge, with credit"
 terms_ref = "emodnet-bathymetry"
+lineage = ["emodnet-soundings"]
+crs = "EPSG:4326"
+recon = ["registry-12-emodnet_bathymetry_dtm_2024"]
 verified = "2027-01-02"
 
 [[source]]
 id = "esa-worldcover"
 title = "ESA WorldCover 10 m, 2020 (version 100) and 2021 (version 200)"
 publisher = "European Space Agency, WorldCover consortium"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -295,12 +416,16 @@ edition = "2020 version 100, 2021 version 200"
 cite = "(c) ESA WorldCover project 2020 and 2021 / Contains modified Copernicus Sentinel data (2020, 2021) processed by ESA WorldCover consortium, CC BY 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "esa-worldcover"
+lineage = ["sentinel-1", "sentinel-2"]
+crs = "EPSG:4326"
+recon = ["registry-29-esa_worldcover_2021", "registry-40-esa_worldcover_2020"]
 verified = "2027-01-02"
 
 [[source]]
 id = "io-land-cover"
 title = "10m Annual Land Use Land Cover (9-class)"
 publisher = "Impact Observatory, with Esri and Microsoft"
+publisher_kind = "company"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -309,12 +434,16 @@ edition = "2017 to 2025, files of December 2026"
 cite = "Impact Observatory, with Esri and Microsoft, 10m Annual Land Use Land Cover (9-class), Creative Commons Attribution 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "io-land-cover"
+lineage = ["sentinel-2"]
+crs = "EPSG:32632"
+recon = ["registry-31-dynamic_world"]
 verified = "2027-01-02"
 
 [[source]]
 id = "global-forest-change"
 title = "Global Forest Change 2000 to 2025, version 1.13"
 publisher = "Hansen and others, University of Maryland, with Google, USGS and NASA"
+publisher_kind = "research"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -323,12 +452,16 @@ edition = "version 1.13, files of March 2026"
 cite = "Hansen, M. C. and others, High-Resolution Global Maps of 21st-Century Forest Cover Change, Science 342 (2013), 850-853; data version 1.13, CC BY 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "global-forest-change"
+lineage = ["landsat"]
+crs = "EPSG:4326"
+recon = ["registry-70-global_forest_change"]
 verified = "2027-01-02"
 
 [[source]]
 id = "dea-ndvi"
 title = "Monthly NDVI Anomaly"
 publisher = "Digital Earth Africa"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -337,12 +470,16 @@ edition = "version 1-0-0, a file a month"
 cite = "Digital Earth Africa, Monthly NDVI Anomaly, Creative Commons Attribution 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "digital-earth-africa"
+lineage = ["landsat", "sentinel-2"]
+crs = "EPSG:6933"
+recon = ["registry-09-dea_ndvi_anomaly_monthly"]
 verified = "2027-01-02"
 
 [[source]]
 id = "dea-wofs"
 title = "Water Observations from Space, annual summary"
 publisher = "Digital Earth Africa"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -351,12 +488,16 @@ edition = "version 1-0-0, a file a year"
 cite = "Digital Earth Africa, Water Observations from Space, annual summary, Creative Commons Attribution 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "digital-earth-africa"
+lineage = ["landsat"]
+crs = "EPSG:6933"
+recon = ["registry-32-dea_wofs_annual_summary"]
 verified = "2027-01-02"
 
 [[source]]
 id = "global-surface-water"
 title = "Global Surface Water, occurrence, version 1.5"
 publisher = "European Commission, Joint Research Centre"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "satellite_observation"
 read = "grid"
@@ -365,12 +506,16 @@ edition = "version 1.5, March 1984 to 2024"
 cite = "Pekel, J.-F. and others, High-resolution mapping of global surface water and its long-term changes, Nature 540 (2016), 418-422; source: EC JRC/Google"
 terms = "free of charge, without restriction of use"
 terms_ref = "global-surface-water"
+lineage = ["landsat"]
+crs = "EPSG:4326"
+recon = ["registry-14-jrc_global_surface_water"]
 verified = "2027-01-02"
 
 [[source]]
 id = "chirps"
 title = "CHIRPS version 3, monthly rainfall"
 publisher = "Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey"
+publisher_kind = "research"
 authority = "external"
 evidence = "interpolated"
 read = "grid"
@@ -379,12 +524,16 @@ edition = "version 3, a file a month"
 cite = "Climate Hazards Center, University of California, Santa Barbara; served by the United States Geological Survey, CHIRPS version 3, monthly rainfall, public domain, and Creative Commons Attribution 4.0"
 terms = "public domain, and Creative Commons Attribution 4.0"
 terms_ref = "chirps"
+lineage = ["infrared-and-gauges"]
+crs = "EPSG:4326"
+recon = ["registry-23-chirps_v3_monthly"]
 verified = "2027-01-02"
 
 [[source]]
 id = "fao-wapor"
 title = "WaPOR version 3, level 2 (100 m)"
 publisher = "Food and Agriculture Organization of the United Nations"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "model"
 read = "grid"
@@ -393,12 +542,16 @@ edition = "version 3, a file a month or a year"
 cite = "FAO WaPOR database, version 3, CC BY 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "fao-wapor"
+lineage = ["wapor"]
+crs = "EPSG:4326"
+recon = ["registry-11-dea_wapor_v3_l2"]
 verified = "2027-01-02"
 
 [[source]]
 id = "ras-jebel-aquifer"
 title = "Vulnerability map of the Ras Jebel aquifer"
 publisher = "UNESCO, Intergovernmental Hydrological Programme (IHP-WINS)"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "derived_product"
 read = "grid"
@@ -408,12 +561,23 @@ cite = "Vulnerability map of the Ras Jebel aquifer, UNESCO IHP-WINS, 2026, doi:1
 terms = "Creative Commons Attribution-ShareAlike, no version stated"
 terms_ref = "ras-jebel-aquifer"
 may_be_copied = true
+lineage = ["ras-jebel-study"]
+crs = "EPSG:4326"
+recon = [
+    "registry-46-unesco_ras_jebel_slope",
+    "registry-47-unesco_ras_jebel_water_table_depth",
+    "registry-48-unesco_ras_jebel_effective_recharge",
+    "registry-49-unesco_ras_jebel_vulnerability_overall",
+    "registry-50-unesco_ras_jebel_vulnerability_horizontal",
+    "registry-51-unesco_ras_jebel_vulnerability_vertical",
+]
 verified = "2027-01-02"
 
 [[source]]
 id = "worldpop"
 title = "Constrained estimates of total number of people per grid square, Tunisia 2021, 100 m, R2025A version v1"
 publisher = "WorldPop, University of Southampton"
+publisher_kind = "research"
 authority = "external"
 evidence = "model"
 read = "grid"
@@ -422,12 +586,16 @@ edition = "release 2025A, version 1"
 cite = "WorldPop, University of Southampton, Constrained estimates of total number of people per grid square, Tunisia 2021, 100 m, R2025A version v1, Creative Commons Attribution 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "worldpop"
+lineage = []
+crs = "EPSG:4326"
+recon = ["registry-43-worldpop_tunisia"]
 verified = "2027-01-02"
 
 [[source]]
 id = "isdasoil"
 title = "iSDAsoil, soil properties of Africa at 30 m"
 publisher = "iSDA, Innovative Solutions for Decision Agriculture"
+publisher_kind = "research"
 authority = "external"
 evidence = "model"
 read = "grid"
@@ -436,12 +604,16 @@ edition = "version 1, period 2001 to 2017"
 cite = "iSDA, Innovative Solutions for Decision Agriculture, iSDAsoil, soil properties of Africa at 30 m, Creative Commons Attribution 4.0"
 terms = "Creative Commons Attribution 4.0"
 terms_ref = "isdasoil"
+lineage = ["isda-samples"]
+crs = "EPSG:3857"
+recon = ["registry-17-isdasoil"]
 verified = "2027-01-02"
 
 [[source]]
 id = "emag2"
 title = "EMAG2 version 3, Earth Magnetic Anomaly Grid"
 publisher = "NOAA National Centers for Environmental Information"
+publisher_kind = "international_body"
 authority = "external"
 evidence = "interpolated"
 read = "grid"
@@ -450,4 +622,759 @@ edition = "version 3"
 cite = "NOAA National Centers for Environmental Information, EMAG2 version 3, Earth Magnetic Anomaly Grid"
 terms = "none stated"
 terms_ref = "emag2"
+lineage = ["magnetic-surveys"]
+crs = "EPSG:4326"
+recon = ["registry-66-noaa_emag2_v3"]
 verified = "2027-01-02"
+
+# ------------------------------------------------------------- places, from a recorded summary
+
+[[source]]
+id = "dea-coastlines"
+title = "Coastlines: rates of shoreline change, summarised every kilometre"
+publisher = "Digital Earth Africa"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "derived_product"
+read = "features"
+address = "https://docs.digitalearthafrica.org/en/latest/data_specs/Coastlines_specs.html"
+edition = "version 0.4.4, file of 2026-09-30"
+cite = "Digital Earth Africa, Coastlines, version 0.4.4, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0"
+terms_ref = "digital-earth-africa"
+may_be_copied = true
+lineage = ["landsat"]
+crs = "EPSG:6933"
+recon = [
+    "registry-13-dea_coastline_annual_lines",
+    "registry-15-dea_coastline_rates",
+    "registry-16-dea_coastline_hotspots_1km",
+    "registry-18-dea_coastline_hotspots_5km",
+    "registry-20-dea_coastline_hotspots_15km",
+]
+verified = "2027-01-02"
+
+# ------------------------------------------------------------- linked, national
+
+[[source]]
+id = "tn-transport-stops"
+title = "Référentiel National d'arrêt"
+publisher = "Ministère du Transport"
+publisher_kind = "public_body"
+authority = "national"
+evidence = "administrative_record"
+read = "link"
+address = "https://catalogue-data.transport.tn/dataset/referentiel-national-d-arret"
+edition = "collected from 2018 to 2021"
+cite = "Ministère du Transport, Référentiel National d'arrêt"
+terms = "Other (Attribution)"
+terms_ref = "transport"
+lineage = ["transport-ministry"]
+recon = ["tn-transport-national-stop-referential"]
+verified = "2026-12-29"
+not_read = "Another program reads it: `find_transport_stops` of tn-opendata-mcp. The transport catalogue often does not answer."
+[[source.offer]]
+indicator = "transport_stop"
+holds = "8,148 stops of 16 operators of buses, trains and the metro"
+about = "2018..2021"
+
+[[source]]
+id = "tn-hydrocarbon-lists"
+title = "Permis de recherche et concessions d'exploitation des hydrocarbures à fin 2025"
+publisher = "Ministère de l'Industrie, des Mines et de l'Energie, Direction Générale des Hydrocarbures"
+publisher_kind = "public_body"
+authority = "national"
+evidence = "administrative_record"
+read = "link"
+address = "https://www.energiemines.gov.tn/fr/themes/energie/hydrocarbures/domaine-minier/"
+edition = "state at the end of 2025, files of 2026-02-23"
+cite = "Ministère de l'Industrie, des Mines et de l'Energie, liste des permis et des concessions d'hydrocarbures à fin 2025"
+terms = "none stated"
+terms_ref = "energiemines"
+lineage = ["energy-ministry"]
+recon = ["dgh-hydrocarbon-permits-2025", "dgh-hydrocarbon-concessions-2025"]
+verified = "2026-12-29"
+not_read = "Two lists in PDF, without coordinates. The ministry grants the titles, so its list decides where the map of the state company differs."
+[[source.offer]]
+indicator = "hydrocarbon_permit"
+holds = "12 permits with their holders, areas and dates"
+about = "2025"
+[[source.offer]]
+indicator = "hydrocarbon_concession"
+holds = "57 concessions with their holders, areas and dates"
+about = "2025"
+
+[[source]]
+id = "tn-reference-system"
+title = "Arrêté du 10 février 2009 fixant le système national de référence terrestre unifié"
+publisher = "Ministère de la Défense nationale; text posted by the Office de la Topographie et du Cadastre"
+publisher_kind = "public_body"
+authority = "national"
+evidence = "administrative_record"
+read = "link"
+address = "https://www.otc.nat.tn/pdf/juridical/Arrete2009_214.pdf"
+edition = "order of 2009-02-10, Journal officiel no. 14 of 2009-02-17"
+cite = "Arrêté du ministre de la défense nationale du 10 février 2009, JORT no. 14 of 17 February 2009, pages 535-536"
+terms = "none stated"
+lineage = ["official-gazette"]
+recon = ["tn-order-2009-02-10-reference-system"]
+verified = "2027-01-01"
+not_read = "A text of law. It prescribes the system NTT, the projection UTM zone 32 North and heights from the benchmark of Bab Bhar, and it gives no numbers for a conversion."
+[[source.offer]]
+indicator = "reference_system"
+holds = "the reference system that every survey and map has to use"
+
+[[source]]
+id = "tn-sousse-limits"
+title = "Limits of the municipality, the delegations and the sectors of Sousse"
+publisher = "Commune de Sousse"
+publisher_kind = "public_body"
+authority = "national"
+evidence = "administrative_record"
+read = "link"
+address = "https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services"
+edition = "layers edited from 2019 to 2024"
+cite = "Commune de Sousse, limits of the municipality, the delegations and the sectors"
+terms = "none stated"
+terms_ref = "commune-sousse"
+lineage = ["sousse-survey"]
+crs = "EPSG:3857"
+recon = ["sousse-sectors-2023", "sousse-delegations", "sousse-commune-limit"]
+verified = "2027-01-01"
+not_read = "The outlines of one city only. `find_containing_areas` draws the delegations of the whole country from one source."
+[[source.offer]]
+indicator = "administrative_unit"
+holds = "outlines of 17 sectors, 4 delegations and the municipality of Sousse"
+about = "2019..2024"
+box = "sousse"
+
+[[source]]
+id = "tn-sousse-bus"
+title = "Lignes de Bus STS"
+publisher = "Commune de Sousse, from a survey of the Société de Transport du Sahel"
+publisher_kind = "public_body"
+authority = "national"
+evidence = "administrative_record"
+read = "link"
+address = "https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/Lignes_de_Bus_STS/FeatureServer"
+edition = "posted on 2021-07-09, from a survey of about 2018"
+cite = "Commune de Sousse, Lignes de Bus STS"
+terms = "none stated"
+terms_ref = "commune-sousse"
+lineage = ["sahel-bus-survey"]
+crs = "EPSG:3857"
+recon = ["sousse-bus-sts"]
+verified = "2027-01-01"
+not_read = "A copy of 2021 of the bus company's stops, not kept up since. The transport ministry's list names the same operator."
+[[source.offer]]
+indicator = "transport_stop"
+holds = "518 stops and 54 lines of the Sahel bus company"
+about = "2018"
+
+[[source]]
+id = "ins-census-results"
+title = "Recensement général de la population et de l'habitat 2024: results by governorate, delegation and sector"
+publisher = "Institut National de la Statistique"
+publisher_kind = "public_body"
+authority = "national"
+evidence = "administrative_record"
+read = "link"
+address = "https://www.ins.tn/enquetes/recensement-general-de-la-population-et-de-lhabitat-2024"
+edition = "census of November 2024, 61 workbooks posted from May 2025 to February 2026"
+cite = "Institut National de la Statistique, RGPH 2024 (general census of population and housing, 2024)"
+terms = "reuse is free with the source and the date named"
+terms_ref = "ins"
+lineage = ["census-2024"]
+recon = ["ins-census2024-small-area-workbooks"]
+verified = "2026-12-29"
+not_read = "61 workbooks with headers over several rows, each laid out in its own way. The population of each sector is recorded here; the other tables are on the page."
+[[source.offer]]
+indicator = "census_result"
+holds = "age and sex, households, dwellings, schooling, health cover, equipment, water and energy to the sector; work and migration to the delegation"
+about = "2024"
+
+[[source]]
+id = "tn-rain-bulletins"
+title = "Pluviométrie journalière"
+publisher = "Direction Générale des Ressources en Eau, posted by the Observatoire National de l'Agriculture"
+publisher_kind = "public_body"
+authority = "national"
+evidence = "direct_measurement"
+read = "link"
+address = "https://www.onagri.nat.tn/Pluviometrie-journaliere/fr/181"
+edition = "a bulletin a day since July 2014, with a few days missing"
+cite = "Direction Générale des Ressources en Eau, Pluviométrie journalière, Observatoire National de l'Agriculture"
+terms = "none stated"
+terms_ref = "onagri"
+lineage = ["water-directorate-gauges"]
+recon = ["onagri-daily-rain-bulletin"]
+verified = "2027-01-01"
+not_read = "Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates."
+[[source.offer]]
+indicator = "rainfall"
+holds = "the rain that gauges measured in a day, by station"
+steps = { every = "day", from = "2014-07" }
+
+# ------------------------------------------------------------- linked, international
+
+[[source]]
+id = "fao-gaul"
+title = "Global Administrative Unit Layers 2025, level 2"
+publisher = "Food and Agriculture Organization of the United Nations"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "derived_product"
+read = "link"
+address = "https://data.apps.fao.org/catalog/dataset/03bc8f0e-0d3d-4211-80b5-2e51b71c08d7"
+edition = "edition of 2025, units of 2020-12-30"
+cite = "FAO, Global Administrative Unit Layers 2025"
+terms = "Creative Commons Attribution 4.0, with a reserve for data of third parties"
+lineage = ["salb"]
+crs = "EPSG:4326"
+recon = ["fao-gaul-2025-l2"]
+verified = "2027-01-02"
+not_read = "The same 279 delegations as the recorded outlines, drawn from the same list of the United Nations. Use it for the unit codes that FAO's own statistics carry."
+[[source.offer]]
+indicator = "administrative_unit"
+holds = "outlines and FAO codes of 279 delegations"
+about = "2020"
+
+[[source]]
+id = "nasadem"
+title = "NASADEM Global Digital Elevation Model"
+publisher = "NASA, posted by OpenTopography"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://portal.opentopography.org/raster?opentopoID=OTSDEM.032021.4326.2"
+edition = "version 1"
+cite = "NASA JPL, NASADEM Merged DEM Global 1 arc second, version 1"
+terms = "none stated"
+lineage = ["srtm"]
+crs = "EPSG:4326"
+recon = ["registry-72-nasadem"]
+verified = "2027-01-02"
+not_read = "A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read."
+[[source.offer]]
+indicator = "elevation"
+holds = "heights of the ground from the Space Shuttle's radar, treated again"
+cell_metres = 30
+about = "2000"
+
+[[source]]
+id = "aquastat-dams"
+title = "Geo-referenced database of African dams"
+publisher = "Food and Agriculture Organization of the United Nations, AQUASTAT"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "derived_product"
+read = "link"
+address = "https://www.fao.org/aquastat/en/databases/dams/index.html"
+edition = "file of 2019-01-14"
+cite = "FAO AQUASTAT, Geo-referenced database on dams, Africa"
+terms = "Creative Commons Attribution 4.0 for FAO's statistical databases; whether this file is one of them is not stated"
+lineage = ["aquastat"]
+recon = ["aquastat-dams-africa"]
+verified = "2027-01-02"
+not_read = "The file states neither its reference system nor how its positions were found, and its address holds a token."
+[[source.offer]]
+indicator = "dam"
+holds = "81 dams with their height, capacity, year and use"
+about = "2019"
+
+[[source]]
+id = "dea-wofs-scenes"
+title = "Water Observations from Space: each pass, and all years together"
+publisher = "Digital Earth Africa"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://docs.digitalearthafrica.org/en/latest/data_specs/Landsat_WOfS_specs.html"
+edition = "version 1-0-0"
+cite = "Digital Earth Africa, Water Observations from Space, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0"
+lineage = ["landsat"]
+crs = "EPSG:6933"
+recon = ["registry-08-dea_wofs_feature", "registry-33-dea_wofs_alltime_summary"]
+verified = "2027-01-02"
+not_read = "The layer `surface-water-yearly` gives the same observations by year. One pass is for a person who looks at one day."
+[[source.offer]]
+indicator = "surface_water"
+holds = "water seen in each satellite pass since 1984"
+cell_metres = 30
+steps = { every = "day", from = "1984" }
+
+[[source]]
+id = "dea-water-bodies"
+title = "Waterbodies Monitoring: historical extent and surface area"
+publisher = "Digital Earth Africa"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "derived_product"
+read = "link"
+address = "https://docs.digitalearthafrica.org/en/latest/data_specs/Waterbodies_specs.html"
+edition = "version 0.0.3, file of 2024-08-08"
+cite = "Digital Earth Africa, Waterbodies Monitoring, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0"
+lineage = ["landsat"]
+crs = "EPSG:4326"
+recon = ["registry-34-dea_waterbodies_historical"]
+verified = "2027-01-02"
+not_read = "One file of 933 MB for Africa, which cannot be read in parts for one question."
+[[source.offer]]
+indicator = "water_body"
+holds = "outlines of lakes and reservoirs, with their surface over time"
+about = "1984..2022"
+
+[[source]]
+id = "fao-wapor-coarse"
+title = "WaPOR version 3, level 1"
+publisher = "Food and Agriculture Organization of the United Nations"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "model"
+read = "link"
+address = "https://data.apps.fao.org/wapor/"
+edition = "version 3, a file a month"
+cite = "FAO, WaPOR version 3, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0"
+lineage = ["wapor"]
+crs = "EPSG:4326"
+recon = ["registry-28-dea_wapor_v3_l1"]
+verified = "2027-01-02"
+not_read = "The layer `evapotranspiration` is the finer level of the same model."
+[[source.offer]]
+indicator = "evapotranspiration"
+holds = "water that left the ground and the plants in a month, on a grid of about 300 m"
+cell_metres = 300
+steps = { every = "month", from = "2018-01", late = 1 }
+
+[[source]]
+id = "ras-jebel-rock"
+title = "Vulnerability map of the Ras Jebel Aquifer: lithology and land use"
+publisher = "UNESCO, Intergovernmental Hydrological Programme (IHP-WINS)"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "derived_product"
+read = "link"
+address = "https://ihp-wins.unesco.org/dataset/vulnerability-map-of-the-ras-jebel-aquifer"
+edition = "2026-01-30"
+cite = "UNESCO IHP-WINS, Vulnerability map of the Ras Jebel Aquifer"
+terms = "Creative Commons Attribution-ShareAlike, no version stated"
+terms_ref = "ras-jebel-aquifer"
+lineage = ["ras-jebel-study"]
+crs = "EPSG:4326"
+recon = ["registry-44-unesco_ras_jebel_lithology", "registry-45-unesco_ras_jebel_landuse"]
+verified = "2027-01-02"
+not_read = "The codes of these two maps have no legend that a program can read."
+[[source.offer]]
+indicator = "aquifer_rock"
+holds = "the rock of the aquifer of Ras Jebel, as a map"
+about = "2026"
+box = "ras-jebel"
+[[source.offer]]
+indicator = "land_cover"
+holds = "land use above the aquifer of Ras Jebel, as a map"
+about = "2026"
+box = "ras-jebel"
+
+[[source]]
+id = "gsfc-mascons"
+title = "GRACE and GRACE-FO mascons, release 06 version 2.0"
+publisher = "NASA Goddard Space Flight Center"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://earth.gsfc.nasa.gov/geo/data/grace-mascons"
+edition = "April 2002 to September 2026"
+cite = "NASA GSFC, GRACE and GRACE-FO mascons, RL06v2.0"
+terms = "none stated; the page asks to be cited"
+lineage = ["grace"]
+recon = ["registry-63-jpl_grace_mascons"]
+verified = "2027-01-02"
+not_read = "One value is an area about 110 km wide. It says how the water of a region changes, never how deep a well or an aquifer is."
+[[source.offer]]
+indicator = "water_mass_change"
+holds = "change of the water stored in a region, by month"
+cell_metres = 111000
+steps = { every = "month", from = "2002-04", late = 3 }
+
+[[source]]
+id = "chirps-daily"
+title = "CHIRPS version 3, daily"
+publisher = "Climate Hazards Center, University of California, Santa Barbara"
+publisher_kind = "research"
+authority = "external"
+evidence = "interpolated"
+read = "link"
+address = "https://dynamical.org/catalog/"
+edition = "version 3, a file a day"
+cite = "Climate Hazards Center, CHIRPS version 3; daily archive posted by dynamical.org, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0 for the copy; public domain for CHIRPS"
+lineage = ["infrared-and-gauges"]
+crs = "EPSG:4326"
+recon = ["registry-21-chirps_v3_daily"]
+verified = "2027-01-02"
+not_read = "The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days."
+[[source.offer]]
+indicator = "rainfall"
+holds = "estimated rain of each day since 1981"
+cell_metres = 5000
+steps = { every = "day", from = "1981", late = 1 }
+
+[[source]]
+id = "chirps-five-days"
+title = "CHIRPS version 3, by five days"
+publisher = "Climate Hazards Center, University of California, Santa Barbara"
+publisher_kind = "research"
+authority = "external"
+evidence = "interpolated"
+read = "link"
+address = "https://www.chc.ucsb.edu/data/chirps3"
+edition = "version 3, a file for five days"
+cite = "Climate Hazards Center, CHIRPS version 3"
+terms = "public domain, and Creative Commons Attribution 4.0"
+terms_ref = "chirps"
+lineage = ["infrared-and-gauges"]
+crs = "EPSG:4326"
+recon = ["registry-22-chirps_v3_pentad"]
+verified = "2027-01-02"
+not_read = "The layer `rainfall` is the sum of these by month."
+[[source.offer]]
+indicator = "rainfall"
+holds = "estimated rain of each five days since 1981"
+cell_metres = 5000
+steps = { every = "five_days", from = "1981", late = 1 }
+
+[[source]]
+id = "chirps-2"
+title = "CHIRPS version 2, daily and monthly"
+publisher = "Climate Hazards Center, University of California, Santa Barbara"
+publisher_kind = "research"
+authority = "external"
+evidence = "interpolated"
+read = "link"
+address = "https://www.chc.ucsb.edu/data/chirps"
+edition = "version 2, which ends with December 2026"
+cite = "Climate Hazards Center, CHIRPS version 2"
+terms = "public domain"
+lineage = ["infrared-and-gauges"]
+crs = "EPSG:4326"
+recon = ["registry-56-dea_chirps_v2_daily", "registry-57-dea_chirps_v2_monthly"]
+verified = "2027-01-02"
+not_read = "Version 3 replaces it. Use it only to repeat an older study."
+[[source.offer]]
+indicator = "rainfall"
+holds = "estimated rain of each month since 1981, by the older method"
+cell_metres = 5000
+steps = { every = "month", from = "1981-01", to = "2026-12", late = 1 }
+
+[[source]]
+id = "chirps-forecast"
+title = "CHIRPS-GEFS"
+publisher = "Climate Hazards Center, University of California, Santa Barbara"
+publisher_kind = "research"
+authority = "external"
+evidence = "model"
+read = "link"
+address = "https://www.chc.ucsb.edu/data/chirps-gefs"
+edition = "forecasts for 5, 10 and 15 days"
+cite = "Climate Hazards Center, CHIRPS-GEFS"
+terms = "public domain, and Creative Commons Attribution 4.0"
+lineage = ["gefs"]
+crs = "EPSG:4326"
+recon = ["registry-53-chirps_gefs_forecast"]
+verified = "2027-01-02"
+not_read = "A forecast is not an observation. For a warning, ask the national weather institute."
+[[source.offer]]
+indicator = "rain_forecast"
+holds = "rain that a weather model expects in the next 5, 10 and 15 days"
+cell_metres = 5000
+steps = { every = "day", from = "2021" }
+
+[[source]]
+id = "dea-ground-cover"
+title = "Fractional Cover: each pass and each year"
+publisher = "Digital Earth Africa"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://docs.digitalearthafrica.org/en/latest/data_specs/Fractional_Cover_specs.html"
+edition = "version 1-0-0"
+cite = "Digital Earth Africa, Fractional Cover, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0"
+lineage = ["landsat"]
+crs = "EPSG:6933"
+recon = ["registry-54-dea_fractional_cover_scene", "registry-55-dea_fractional_cover_annual"]
+verified = "2027-01-02"
+not_read = "No question of this program needs it yet. Vegetation is read by month."
+[[source.offer]]
+indicator = "ground_cover"
+holds = "shares of bare ground, green plants and dry plants in a year"
+cell_metres = 30
+steps = { every = "year", from = "1984", late = 2 }
+
+[[source]]
+id = "gedi-heights"
+title = "GEDI level 3 gridded land surface metrics"
+publisher = "NASA, posted by OpenTopography"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://portal.opentopography.org/raster?opentopoID=OTSDEM.042023.4326.2"
+edition = "version 2"
+cite = "NASA, GEDI L3 Gridded Land Surface Metrics, version 2"
+terms = "none stated"
+lineage = ["gedi"]
+recon = ["registry-69-gedi_l3"]
+verified = "2027-01-02"
+not_read = "The page states no terms, and a cell is about 1 km wide."
+[[source.offer]]
+indicator = "canopy_height"
+holds = "height of the trees, measured by a laser on the space station"
+cell_metres = 1000
+about = "2019-04..2022-01"
+
+[[source]]
+id = "soter-tunisia"
+title = "SOTER database for Tunisia"
+publisher = "ISRIC World Soil Information"
+publisher_kind = "research"
+authority = "external"
+evidence = "direct_measurement"
+read = "link"
+address = "https://files.isric.org/public/soter/"
+edition = "version 1.0, file of 2018-08-24"
+cite = "ISRIC World Soil Information, SOTER database for Tunisia, version 1.0"
+terms = "none stated"
+lineage = ["soil-surveys"]
+recon = ["registry-39-soter_tunisia_v1"]
+verified = "2027-01-02"
+not_read = "One archive for a mapping program, at a scale of 1 to 1,000,000. Its terms were not found."
+[[source.offer]]
+indicator = "soil_map"
+holds = "soil units and landforms of the whole country, from surveys"
+about = "2008"
+
+[[source]]
+id = "fao-asis"
+title = "Agricultural Stress Index by governorate"
+publisher = "Food and Agriculture Organization of the United Nations, GIEWS"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "derived_product"
+read = "link"
+address = "https://www.fao.org/giews/earthobservation/country/index.jsp?code=TUN"
+edition = "a value for each ten days since October 1984"
+cite = "FAO GIEWS, Agricultural Stress Index, Tunisia"
+terms = "Creative Commons Attribution 4.0 for FAO's statistical databases; whether this index is one of them is not stated"
+lineage = ["avhrr"]
+recon = ["fao-asis-tunisia"]
+verified = "2027-01-02"
+not_read = "It is given for a whole governorate, by the codes of FAO, and never for a place inside one."
+[[source.offer]]
+indicator = "crop_stress"
+holds = "share of the cropland of a governorate under drought, for each ten days"
+steps = { every = "ten_days", from = "1984-10" }
+
+[[source]]
+id = "neamthm18"
+title = "NEAM Tsunami Hazard Model 2018"
+publisher = "TSUMAPS-NEAM consortium, led by INGV"
+publisher_kind = "research"
+authority = "external"
+evidence = "model"
+read = "link"
+address = "https://www.tsumaps-neam.eu/neamthm18/"
+edition = "model of 2018"
+cite = "Basili, R. et al. (2018), NEAM Tsunami Hazard Model 2018 (NEAMTHM18), INGV, CC BY 4.0"
+terms = "Creative Commons Attribution 4.0"
+lineage = ["neamthm18"]
+crs = "EPSG:4326"
+recon = ["neamthm18-tsunami-hazard"]
+verified = "2027-01-02"
+not_read = "What its 95 columns mean is explained in the documentation and not in the service. For a warning, ask the civil protection."
+[[source.offer]]
+indicator = "tsunami_hazard"
+holds = "how high a tsunami can come at 44 points off the coast, by how often"
+about = "2018"
+
+[[source]]
+id = "nasa-firms"
+title = "FIRMS active fires"
+publisher = "NASA"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://firms.modaps.eosdis.nasa.gov/country/"
+edition = "as the site answers on the day"
+cite = "NASA FIRMS, active fire data"
+terms = "open data policy of the publisher"
+lineage = ["modis", "viirs"]
+crs = "EPSG:4326"
+recon = ["registry-64-nasa_firms"]
+verified = "2027-01-02"
+not_read = "A hot spot can be a flare of a gas field or a factory. The areas that burnt are read from another source. In an emergency, call the civil protection."
+[[source.offer]]
+indicator = "active_fire"
+holds = "hot spots seen from space, each day"
+cell_metres = 375
+steps = { every = "day", from = "2000-11" }
+
+[[source]]
+id = "sentinel-1-scenes"
+title = "Sentinel-1 radar scenes"
+publisher = "European Union, Copernicus programme; copies by Sinergise and Digital Earth Africa"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://registry.opendata.aws/sentinel-1/"
+edition = "as the archive stands on the day"
+cite = "contains modified Copernicus Sentinel data"
+terms = "free, full and open access"
+lineage = ["sentinel-1"]
+recon = ["registry-01-cdse_sentinel1_grd", "registry-04-dea_sentinel1_rtc"]
+verified = "2027-01-02"
+not_read = "A scene is a picture of about a gigabyte for a mapping program, not an answer."
+[[source.offer]]
+indicator = "satellite_scene"
+holds = "radar pictures, by day and night and through clouds"
+cell_metres = 20
+steps = { every = "day", from = "2014" }
+
+[[source]]
+id = "sentinel-2-scenes"
+title = "Sentinel-2 optical scenes"
+publisher = "European Union, Copernicus programme; copies by Element 84 and Digital Earth Africa"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://registry.opendata.aws/sentinel-2-l2a-cogs/"
+edition = "as the archive stands on the day"
+cite = "contains modified Copernicus Sentinel data"
+terms = "free, full and open access"
+lineage = ["sentinel-2"]
+recon = ["registry-02-cdse_sentinel2_l2a", "registry-03-dea_sentinel2_l2a_c1"]
+verified = "2027-01-02"
+not_read = "A scene is a picture for a mapping program. The layers of vegetation and land cover are made from these."
+[[source.offer]]
+indicator = "satellite_scene"
+holds = "colour and infrared pictures"
+cell_metres = 10
+steps = { every = "day", from = "2015-10" }
+
+[[source]]
+id = "landsat-scenes"
+title = "Landsat collection 2, level 2"
+publisher = "United States Geological Survey; copy by Digital Earth Africa"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://registry.opendata.aws/deafrica-landsat/"
+edition = "as the archive stands on the day"
+cite = "Landsat data of the United States Geological Survey"
+terms = "no restrictions; credit is asked for"
+lineage = ["landsat"]
+recon = ["registry-06-dea_landsat_c2_l2_sr"]
+verified = "2027-01-02"
+not_read = "A scene is a picture for a mapping program. It is the longest series: the first picture of Tunisia in it is of 1984."
+[[source.offer]]
+indicator = "satellite_scene"
+holds = "colour, infrared and heat pictures since 1984"
+cell_metres = 30
+steps = { every = "day", from = "1984" }
+
+[[source]]
+id = "sentinel-3-products"
+title = "Sentinel-3 ocean and land products"
+publisher = "European Union, Copernicus programme; copy by Meteorological Environmental Earth Observation"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://registry.opendata.aws/sentinel-3/"
+edition = "as the archive stands on the day"
+cite = "contains modified Copernicus Sentinel data"
+terms = "free, full and open access"
+lineage = ["sentinel-3"]
+recon = ["registry-26-cdse_sentinel3"]
+verified = "2027-01-02"
+not_read = "Colour and temperature of the sea in files for a science program."
+[[source.offer]]
+indicator = "satellite_scene"
+holds = "colour and temperature of the sea and the land"
+cell_metres = 300
+steps = { every = "day", from = "2017-07" }
+
+[[source]]
+id = "sentinel-5p-products"
+title = "Sentinel-5P atmospheric composition, level 2"
+publisher = "European Union, Copernicus programme; copy by Meteorological Environmental Earth Observation"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "satellite_observation"
+read = "link"
+address = "https://registry.opendata.aws/sentinel5p/"
+edition = "as the archive stands on the day"
+cite = "contains modified Copernicus Sentinel data"
+terms = "free, full and open access"
+lineage = ["sentinel-5p"]
+recon = ["registry-27-cdse_sentinel5p"]
+verified = "2027-01-02"
+not_read = "It measures the whole column of air above a place, not the air that people breathe, and a pass under clouds has no usable value."
+[[source.offer]]
+indicator = "air_quality"
+holds = "nitrogen dioxide and other gases in the air column, each day"
+cell_metres = 5500
+steps = { every = "day", from = "2018-07" }
+
+[[source]]
+id = "gbif"
+title = "Species occurrences in Tunisia"
+publisher = "Global Biodiversity Information Facility; each record belongs to its own publisher"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "direct_measurement"
+read = "link"
+address = "https://api.gbif.org/v1/occurrence/search?country=TN&hasCoordinate=true&limit=0"
+edition = "as the service answers on the day; 248,418 records on 2027-01-01"
+cite = "GBIF, with the citation that each dataset asks for"
+terms = "stated by each record: CC0, CC BY or CC BY-NC"
+lineage = ["species-observers"]
+crs = "EPSG:4326"
+recon = ["registry-59-gbif"]
+verified = "2027-01-01"
+not_read = "Each record has its own terms, and some refuse commercial use. Where nothing was recorded, nobody may have looked."
+[[source.offer]]
+indicator = "species_record"
+holds = "plants and animals seen in Tunisia, with place and date"
+
+[[source]]
+id = "obis"
+title = "Ocean Biodiversity Information System: Tunisia"
+publisher = "Intergovernmental Oceanographic Commission of UNESCO"
+publisher_kind = "international_body"
+authority = "external"
+evidence = "direct_measurement"
+read = "link"
+address = "https://obis.org/area/242"
+edition = "as the site answers on the day; 52,328 records on 2027-01-02"
+cite = "OBIS, with the citation that each dataset asks for"
+terms = "stated by each dataset"
+lineage = ["species-observers"]
+crs = "EPSG:4326"
+recon = ["registry-67-obis"]
+verified = "2027-01-02"
+not_read = "Each dataset has its own terms. Where nothing was recorded, nobody may have looked."
+[[source.offer]]
+indicator = "species_record"
+holds = "2,263 species seen in the waters of Tunisia"

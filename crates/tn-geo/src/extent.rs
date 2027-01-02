@@ -3,6 +3,8 @@
 //! [`TUNISIA`] is the one place where the four numbers are written. Checks, refusals, hints and
 //! tests take them from here, so what a caller is told is what the code checks (#715).
 
+use serde::Deserialize;
+
 use crate::coordinate::{Coordinate, Degrees};
 
 /// A box on the map: everything between two latitudes and two longitudes, borders included.
@@ -27,7 +29,94 @@ pub const TUNISIA: Extent = Extent {
     east: 13.7,
 };
 
+/// The part of the country that a source covers, as the tables of sources and layers name it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Region {
+    /// All of it, with its waters.
+    #[default]
+    Country,
+    /// The city of Sousse, whose own maps end at its four delegations.
+    Sousse,
+    /// The plain of Ras Jebel, for which a study drew the maps of an aquifer.
+    RasJebel,
+}
+
+impl Region {
+    /// The box around it.
+    #[must_use]
+    pub const fn extent(self) -> Extent {
+        match self {
+            Self::Country => TUNISIA,
+            // Around the four delegations and everything the city's own maps draw.
+            Self::Sousse => Extent {
+                south: 35.765,
+                north: 35.87,
+                west: 10.545,
+                east: 10.69,
+            },
+            Self::RasJebel => Extent {
+                south: 37.159,
+                north: 37.27,
+                west: 10.0136,
+                east: 10.2961,
+            },
+        }
+    }
+
+    /// Its name in a sentence.
+    #[must_use]
+    pub const fn words(self) -> &'static str {
+        match self {
+            Self::Country => "Tunisia and its waters",
+            Self::Sousse => "the city of Sousse",
+            Self::RasJebel => "the plain of Ras Jebel",
+        }
+    }
+}
+
 impl Extent {
+    /// The box between two latitudes and two longitudes. `None` when they are not in order.
+    #[must_use]
+    pub fn between(latitudes: (f64, f64), longitudes: (f64, f64)) -> Option<Self> {
+        let ((south, north), (west, east)) = (latitudes, longitudes);
+        (south <= north && west <= east).then_some(Self {
+            south,
+            north,
+            west,
+            east,
+        })
+    }
+
+    /// How much of this box `other` covers, from 0 to 1. A box without a surface, such as a
+    /// point, is covered when it lies in the other, and not otherwise.
+    #[must_use]
+    pub fn covered_by(&self, other: &Self) -> f64 {
+        let side = |low: f64, high: f64, other_low: f64, other_high: f64| {
+            let common = high.min(other_high) - low.max(other_low);
+            if common < 0.0 {
+                0.0
+            } else if high > low {
+                common / (high - low)
+            } else {
+                1.0
+            }
+        };
+        side(self.south, self.north, other.south, other.north)
+            * side(self.west, self.east, other.west, other.east)
+    }
+
+    /// The box around this one and `other`.
+    #[must_use]
+    pub const fn with(self, other: Self) -> Self {
+        Self {
+            south: self.south.min(other.south),
+            north: self.north.max(other.north),
+            west: self.west.min(other.west),
+            east: self.east.max(other.east),
+        }
+    }
+
     /// Whether `point` is in the box.
     #[must_use]
     pub fn contains(&self, point: Coordinate) -> bool {
@@ -97,6 +186,34 @@ mod tests {
             let point = Coordinate::new(degrees(latitude, longitude)).expect("a place");
             assert!(!TUNISIA.contains(point), "{latitude}, {longitude}");
         }
+    }
+
+    /// The boxes of the table are not read from the outlines, so they are checked against them.
+    #[test]
+    fn the_box_of_sousse_holds_its_four_delegations_and_little_more() {
+        let areas = crate::containing::areas().expect("the outlines");
+        let around = ["3151", "3152", "3153", "3154"]
+            .into_iter()
+            .flat_map(|code| areas.of(code))
+            .filter_map(crate::Area::extent)
+            .reduce(Extent::with)
+            .expect("four outlines");
+        let city = Region::Sousse.extent();
+        assert!(around.covered_by(&city) >= 1.0, "{around:?}");
+        assert!(city.covered_by(&around) > 0.8, "{around:?}");
+    }
+
+    #[test]
+    fn a_box_says_how_much_of_another_it_covers() {
+        let of = |s, n, w, e| Extent::between((s, n), (w, e)).expect("a box");
+        let asked = of(35.0, 36.0, 10.0, 11.0);
+        assert!((asked.covered_by(&TUNISIA) - 1.0).abs() < 1e-12);
+        assert!((asked.covered_by(&of(35.5, 37.0, 10.0, 10.5)) - 0.25).abs() < 1e-12);
+        assert!(asked.covered_by(&of(33.0, 34.0, 10.0, 11.0)).abs() < 1e-12);
+        let point = of(35.8, 35.8, 10.6, 10.6);
+        assert!((point.covered_by(&Region::Sousse.extent()) - 1.0).abs() < 1e-12);
+        assert!(point.covered_by(&Region::RasJebel.extent()).abs() < 1e-12);
+        assert!(Extent::between((36.0, 35.0), (10.0, 11.0)).is_none());
     }
 
     #[test]

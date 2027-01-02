@@ -103,6 +103,8 @@ answered at once.
 | `find_agricultural_cooperatives` | as `find_crop_production_data`, for cooperatives | 1 + up to 25 |
 | `find_taxi_lines` | `package_show`, then `datastore_search` × 20 resources | 21 |
 | `find_geographic_features` | the files and [map services](#places-and-zones-map-services-and-files) of one category | 1–4, and 0 within a day, or an hour for events |
+| `find_geographic_sources` | none: it plans from its own tables | 0 |
+| `get_geographic_evidence` | the files, services and grids of the sources it chose, as the two tools around this row | 0–10 for a question without a period, counted for each indicator at eight places against recorded files; up to 60 for twelve months with a second source |
 | `read_grid_values` | parts of the [grid files](#values-at-a-point-grids) of one layer | 1–12 for the newest or only map, none for `aquifer-ras-jebel`; up to 120 for twelve months or years |
 | `search` | `package_search` on every portal the server fronts, in parallel, each cut off after 20 s | 1 per portal (4 on `tn-opendata-mcp`) |
 | `fetch` | a dataset id: `package_show`. A resource id: what `read_tabular_resource` or `read_pdf_resource` does (a PDF is read ten pages unasked) | 1–3 |
@@ -328,7 +330,7 @@ store. A request to the institute may take 120 seconds, because a year of trade 
 
 ### Places and zones: map services and files
 
-Read by `tn-geo-mcp`, for `find_geographic_features` only. The services were asked with these addresses on 2027-01-02, and all
+Read by `tn-geo-mcp`, for `find_geographic_features` and `get_geographic_evidence`. The services were asked with these addresses on 2027-01-02, and all
 answered 200. Terms and robots files are in [GEO-RECON](../07-reference/GEO-RECON-2027-01.md). The full address of each layer,
 with its fields, is in [`features.toml`](../../crates/tn-geo-server/resources/features.toml).
 
@@ -357,9 +359,13 @@ Five files of three portals are downloaded by their own address, without the Act
 
 A dated copy of each is inside the program and answers when the portal does not. A request may take 60 seconds.
 
+The change of the coast is a table inside the program, and no request is made for it. Its publisher has it in a file of 2.3 GB:
+`https://deafrica-services.s3.af-south-1.amazonaws.com/coastlines/v0.4.4/deafricacoastlines_v0.4.4.gpkg`. A new version has
+[its own steps](../06-runbooks/geo-data.md#the-change-of-the-coast).
+
 ### Values at a point: grids
 
-Read by `tn-geo-mcp`, for `read_grid_values` only. Each was read on 2027-01-02. Who publishes it, its terms and its robots
+Read by `tn-geo-mcp`, for `read_grid_values` and `get_geographic_evidence`. Each was read on 2027-01-02. Who publishes it, its terms and its robots
 file are in [GEO-RECON](../07-reference/GEO-RECON-2027-01.md), and the full address of each number is in
 [`grids.toml`](../../crates/tn-geo-server/resources/grids.toml). Twelve hosts serve grid files, and the program asks for a
 few kilobytes of a file that can have gigabytes:

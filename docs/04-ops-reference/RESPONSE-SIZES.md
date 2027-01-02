@@ -85,10 +85,12 @@ diff to review.
 | publications | `get_foreign_trade` | recorded answer | 2862 | 1326 | 1326 | 542 | 434 | 34 | 105 | 152 |
 | publications | `search_public_procurement` | recorded answer | 7780 | 3693 | 3693 | 2880 | 467 | 34 | 105 | 148 |
 | publications | `search` | recorded answer | 9776 | 4651 | 4651 | 0 | 0 | 0 | 0 | 4639 |
-| geography | `find_administrative_areas` | recorded answer | 3458 | 1603 | 1613 | 999 | 445 | 0 | 0 | 133 |
+| geography | `find_administrative_areas` | recorded answer | 3778 | 1752 | 1762 | 1097 | 445 | 0 | 0 | 184 |
 | geography | `find_containing_areas` | recorded answer | 8512 | 4011 | 4031 | 2945 | 637 | 0 | 0 | 413 |
-| geography | `list_geographic_layers` | recorded answer | 70546 | 33599 | 33899 | 33675 | 205 | 0 | 0 | 0 |
-| geography | `find_geographic_features` | recorded answer | 47158 | 22090 | 22100 | 20719 | 528 | 179 | 236 | 379 |
-| geography | `read_grid_values` | recorded answer | 4290 | 2013 | 2013 | 1222 | 606 | 0 | 0 | 149 |
+| geography | `list_geographic_layers` | recorded answer | 72612 | 34588 | 34898 | 34674 | 205 | 0 | 0 | 0 |
+| geography | `find_geographic_features` | recorded answer | 47462 | 22233 | 22243 | 20862 | 528 | 179 | 236 | 379 |
+| geography | `read_grid_values` | recorded answer | 4586 | 2151 | 2151 | 1360 | 606 | 0 | 0 | 149 |
+| geography | `find_geographic_sources` | recorded answer | 8954 | 4221 | 4241 | 3826 | 205 | 0 | 0 | 174 |
+| geography | `get_geographic_evidence` | recorded answer | 16196 | 7707 | 7707 | 6284 | 540 | 0 | 0 | 847 |
 | geography | `search` | recorded answer | 1360 | 612 | 612 | 0 | 0 | 0 | 0 | 600 |
 <!-- response-sizes:end -->

@@ -1,4 +1,5 @@
-//! A local stand-in for every publisher that `read_grid_values` reads, with the recorded answers.
+//! A local stand-in for every publisher that `read_grid_values` reads, with the recorded answers,
+//! and for the publishers of places too where a test asks for both.
 
 #![allow(dead_code, unreachable_pub)]
 
@@ -9,8 +10,8 @@ use std::sync::{Arc, Mutex};
 
 use tn_geo_server::GeoMcpServer;
 
-use self::recording::{Answer, Answers, recorded};
-use super::map_services::{Hands, NOON};
+use self::recording::{Answer, Answers, OF_THE_USE_CASES, recorded, recorded_in};
+use super::map_services::{self, Hands, NOON};
 
 /// What a test changes about the publishers.
 #[derive(Default)]
@@ -61,9 +62,35 @@ pub struct GridPublishers {
 impl GridPublishers {
     /// Every publisher answers as it did on the day of the recording.
     pub fn start() -> Self {
+        Self::with(recorded())
+    }
+
+    /// The publishers of grids and of places, with what the use cases ask of them.
+    pub fn of_the_use_cases() -> Self {
+        let places = map_services::answers(OF_THE_USE_CASES)
+            .into_iter()
+            .map(|(request, body)| {
+                let answer = Answer {
+                    status: 200,
+                    content_range: None,
+                    edition: None,
+                    last_modified: None,
+                    body: Arc::new(body),
+                };
+                ((request, None), answer)
+            });
+        Self::with(
+            recorded_in(OF_THE_USE_CASES)
+                .into_iter()
+                .chain(places)
+                .collect(),
+        )
+    }
+
+    fn with(answers: Answers) -> Self {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let publishers = Self {
-            answers: Arc::new(recorded()),
+            answers: Arc::new(answers),
             changes: Arc::default(),
             asked: Arc::default(),
             addr: listener.local_addr().expect("addr"),
@@ -166,6 +193,11 @@ impl GridPublishers {
     /// Addresses that hold `part` stop answering.
     pub fn silence(&self, part: &str) {
         self.changes.lock().unwrap().silent.push(part.to_owned());
+    }
+
+    /// Every address answers again.
+    pub fn end_the_silence(&self) {
+        self.changes.lock().unwrap().silent.clear();
     }
 
     /// Addresses that hold `part` are answered as if they held `recorded`.

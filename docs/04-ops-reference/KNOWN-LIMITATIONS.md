@@ -408,7 +408,7 @@ caveat says so, and the tool does not exchange them itself (#713).
 
 ### Places and zones: what the layers do not say
 
-`find_geographic_features` answers from 20 layers, and each answer repeats the coverage and the limits of those it used. How
+`find_geographic_features` answers from 21 layers, and each answer repeats the coverage and the limits of those it used. How
 many records of each have a usable position is in [the quality report](../07-reference/GEO-LAYER-QUALITY-2027-01-02.md).
 
 | Limit | What to do |
@@ -420,6 +420,7 @@ many records of each have a usable position is in [the quality report](../07-ref
 | No national file says when or how a position was measured, or how exact it is | do not use one where metres matter |
 | When a portal is silent, five national layers come from a copy of 2026-12-25 inside the program | the answer names the copy and its day |
 | The zones of Sousse are those of the plan of 2008. Whether it is in force is not known | ask the municipality before building |
+| The rates of the coast are the middle of many lines within 1 km, and say nothing of a cause | do not use one for a single beach or a building |
 | A planning zone, a permit or a block is no proof of a right, and no layer shows a parcel or an owner | ask the authority |
 
 ### Values of a grid: what they do not say
@@ -440,6 +441,19 @@ answer says what its publisher admits.
 | The newest month appears weeks later | `no_file` for a recent month is not "no rain" |
 | Ground water is covered in one place, Ras Jebel, by one study | `find_geographic_features` with `shared_aquifer` has the large aquifers |
 | A file is read from its publisher each time the program starts. When the publisher is silent there is no copy, except for Ras Jebel | ask again later |
+
+### Evidence: what an answer from several sources does not do
+
+`get_geographic_evidence` chooses by rules that are [written down](../05-architecture/geo-design.md), and each answer shows
+them. Five real questions, and what was missing for each, are in [the gap file](../07-reference/GEO-USE-CASE-GAPS-2027-01-02.md).
+
+| Limit | What to do |
+|---|---|
+| Two values are compared only for `elevation`, the one indicator with a stated tolerance (10 metres). For the rest `validation` says `not_comparable` | read both values with their sources. The tool does not say that they agree |
+| A whole delegation or governorate has no value from a grid. The cell of one place inside it is read, and the answer says so | ask with the point you mean. For people, the census is the first source of a unit |
+| `high` confidence is about the source and the question, not about truth: a register can hold an error | keep the source and the date beside the value |
+| 17 of the 59 indicators and 32 of the 63 sources are links only | open the link. What each needs before it can be read is in the gap file and in `sources.toml` |
+| A question in words has to be turned into an `indicator` by the assistant | name what you want to know and the place. The list is in the [tool reference](TOOL-REFERENCE.md#what-can-be-asked) |
 
 ### A single-portal binary still lists every portal in the `portal` argument
 

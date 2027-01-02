@@ -63,9 +63,12 @@ On 2027-01-01 every source was asked from Tunis and from abroad at the same time
 | `services.seismofaults.eu` | authors of EFSM20 | WFS | 1 | 6 | a model of 2020, not a survey |
 | `maps.effis.emergency.copernicus.eu` | EFFIS, European Union | WFS | 1 | 1,074 | burnt areas seen by satellite; small fires are missing |
 
+The change of the coast is not in this table, because no program asks for it: its file, in a store of Digital Earth Africa, has
+2.3 GB, and its summary for Tunisia is recorded ([runbook](../06-runbooks/geo-data.md#the-change-of-the-coast)).
+
 ## Stores of grids
 
-`tn-geo-mcp` reads the cell at one point out of these, for `read_grid_values`. All answered from abroad on 2027-01-02.
+`tn-geo-mcp` reads the cell at one point out of these, for `read_grid_values` and `get_geographic_evidence`. All answered from abroad on 2027-01-02.
 None was asked from Tunisia. None belongs to a Tunisian body. Terms are in
 [GEO-RECON](../07-reference/GEO-RECON-2027-01.md), and addresses in the
 [endpoint reference](ENDPOINT-REFERENCE.md#values-at-a-point-grids).

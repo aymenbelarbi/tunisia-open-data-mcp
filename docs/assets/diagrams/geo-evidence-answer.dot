@@ -1,0 +1,35 @@
+// title: What an answer of get_geographic_evidence holds
+// alt: A class diagram. GeographicEvidence has a summary, an overall confidence, gaps, limitations and a cost. It holds one Query, one AreaOfInterest and a TimePeriod where there is one. It holds any number of Findings, each with its value, unit, time, method, confidence and rule, and each belonging to one EvidenceSource with its publisher, role, reason, score and terms. It holds one Validation with any number of Comparisons. It lists LinkedSource, RejectedSource and Substitution where there are any, and up to three NextCalls that are ready to run.
+digraph geo_evidence_answer {
+  // @style
+  rankdir=LR;
+  nodesep=0.2;
+  ranksep=0.5;
+
+  q [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Query</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>indicator, asks</code><BR/><code>purpose, corroborate</code></TD></TR></TABLE>>];
+  i [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>AreaOfInterest</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>kind, unit, within_km</code><BR/><code>latitude, longitude</code></TD></TR></TABLE>>];
+  t [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>TimePeriod</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>start, end</code></TD></TR></TABLE>>];
+  l [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>LinkedSource</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>publisher, address</code><BR/><code>not_read</code></TD></TR></TABLE>>];
+  x [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>RejectedSource</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>gate, reason</code></TD></TR></TABLE>>];
+  u [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Substitution</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>planned, used, reason</code></TD></TR></TABLE>>];
+  n [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>NextCall</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>why, tool, arguments</code></TD></TR></TABLE>>];
+  e [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>GeographicEvidence</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>summary</code><BR/><code>overall_confidence</code><BR/><code>gaps, limitations</code><BR/><code>cost</code></TD></TR></TABLE>>];
+  f [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Finding</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>indicator, value, unit</code><BR/><code>class, count, details</code><BR/><code>observation_date</code><BR/><code>geometry, method</code><BR/><code>confidence</code><BR/><code>confidence_rule</code><BR/><code>interpretation</code></TD></TR></TABLE>>];
+  s [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>EvidenceSource</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>dataset_id, publisher</code><BR/><code>authority, method</code><BR/><code>role, why_selected</code><BR/><code>score, independent</code><BR/><code>access_method</code><BR/><code>source_url, licence</code><BR/><code>limitations</code></TD></TR></TABLE>>];
+  v [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Validation</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>cross_source_agreement</code><BR/><code>discrepancies</code><BR/><code>methodology</code></TD></TR></TABLE>>];
+  c [class="k-plain" shape=plain label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD><B>Comparison</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><code>first, second, result</code><BR/><code>difference, tolerance</code><BR/><code>reasons</code></TD></TR></TABLE>>];
+
+  edge [dir=both arrowhead=diamond arrowtail=none];
+  q -> e [label=<1>];
+  i -> e [label=<1>];
+  t -> e [label=<0..1>];
+  l -> e [label=<0..*>];
+  x -> e [label=<0..*>];
+  u -> e [label=<0..*>];
+  n -> e [label=<0..3>];
+  edge [arrowhead=none arrowtail=diamond];
+  e -> f [label=<0..*>];
+  e -> s [label=<0..*>];
+  e -> v [label=<1>];
+  { rank=same; f -> s [dir=forward arrowhead=vee arrowtail=none label=<from>]; v -> c [label=<0..*>]; }
+}

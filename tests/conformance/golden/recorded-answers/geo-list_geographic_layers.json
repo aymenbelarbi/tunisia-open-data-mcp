@@ -6,7 +6,7 @@
   },
   "result": {
     "data": {
-      "count": 41,
+      "count": 42,
       "layers": [
         {
           "coverage": "the whole country",
@@ -267,6 +267,18 @@
           "read_with": "find_geographic_features",
           "records": 1074,
           "source_id": "effis-burnt-areas"
+        },
+        {
+          "category": "shoreline_change",
+          "checked_on": "2027-01-02",
+          "coverage": "the whole coast, islands included, from 2000 to 2025",
+          "holds": "how many metres a year the shore retreated (below 0) or grew, one point for each kilometre of coast",
+          "kind": "features",
+          "layer": "shoreline-change",
+          "limits": "The middle of many lines within 1 km, not one beach. A rate says nothing of its cause, a harbour or a river. Trust it only where `certainty` is good.",
+          "read_with": "find_geographic_features",
+          "records": 3782,
+          "source_id": "dea-coastlines"
         },
         {
           "checked_on": "2027-01-02",
@@ -979,6 +991,18 @@
           "terms": "none stated",
           "title": "EMAG2 version 3, Earth Magnetic Anomaly Grid",
           "url": "https://www.ncei.noaa.gov/products/earth-magnetic-model-anomaly-grid-2"
+        },
+        {
+          "attribution": "Digital Earth Africa, Coastlines, version 0.4.4, CC BY 4.0",
+          "authority": "external",
+          "edition": "version 0.4.4, file of 2026-09-30",
+          "evidence": "derived_product",
+          "id": "dea-coastlines",
+          "publisher": "Digital Earth Africa",
+          "retrieved_at": "NOW",
+          "terms": "Creative Commons Attribution 4.0",
+          "title": "Coastlines: rates of shoreline change, summarised every kilometre",
+          "url": "https://docs.digitalearthafrica.org/en/latest/data_specs/Coastlines_specs.html"
         }
       ]
     },

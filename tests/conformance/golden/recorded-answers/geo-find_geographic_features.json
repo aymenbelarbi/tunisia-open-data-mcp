@@ -104,6 +104,17 @@
         }
       ],
       "matched": 18,
+      "next_call": {
+        "arguments": {
+          "category": "school",
+          "limit": 3,
+          "near_latitude": 35.8256,
+          "near_longitude": 10.6084,
+          "offset": 3,
+          "within_km": 2.0
+        },
+        "tool": "find_geographic_features"
+      },
       "next_offset": 3,
       "notes": [
         "Several layers were read and nothing was merged: one place can be in two of them.",

@@ -8,7 +8,8 @@ use tn_geo::divisions::{self, Division};
 use tn_mcp_common::terms::SourceTerms;
 use tn_mcp_common::{Caveat, FieldClass, ResultEnvelope, ToolFailure};
 
-use crate::areas::AreaRef;
+use crate::areas::{AreaRef, FindAreasArgs};
+use crate::next::ReadyCall;
 use crate::point;
 use crate::sources::{RecordedSource, SourceRecord};
 
@@ -23,7 +24,7 @@ pub enum OutlinedLevel {
 }
 
 /// Arguments of `find_containing_areas`.
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ContainingArgs {
     /// Latitude of the point in decimal degrees, 29 to 38.5 in Tunisia.
     #[schemars(range(min = -90.0, max = 90.0))]
@@ -32,7 +33,7 @@ pub struct ContainingArgs {
     #[schemars(range(min = -180.0, max = 180.0))]
     pub longitude: f64,
     /// Only this level. Omit for both. Sectors have no outlines.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<OutlinedLevel>,
 }
 
@@ -115,6 +116,10 @@ pub struct ContainingAreas {
     /// The delegations, the one that holds the point first.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delegations: Option<Vec<ContainingArea>>,
+    /// The call that gives the census's record of the delegation. Absent near a border and at
+    /// sea, where no single one is the answer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_call: Option<ReadyCall>,
     /// What to know before this is used.
     pub notes: Vec<String>,
     /// Who drew the outlines, then who gives the codes and the names.
@@ -142,15 +147,29 @@ pub(crate) fn find(args: &ContainingArgs) -> Result<ResultEnvelope<ContainingAre
     let point = point::in_tunisia(args.latitude, args.longitude)?;
     let outlines = containing::areas()
         .ok_or_else(|| ToolFailure::internal("the recorded outlines could not be read"))?;
-    Ok(answer(&outlines.containing(point), args.level))
+    answer(&outlines.containing(point), args.level)
 }
 
-fn answer(found: &Containing, level: Option<OutlinedLevel>) -> ResultEnvelope<ContainingAreas> {
+/// The record of the one delegation that holds the point.
+fn next_call(found: &Containing) -> Result<Option<ReadyCall>, ToolFailure> {
+    let [one] = found.delegations.as_slice() else {
+        return Ok(None);
+    };
+    if near_border(found) {
+        return Ok(None);
+    }
+    let record = FindAreasArgs {
+        query: Some(one.division.code.to_owned()),
+        ..FindAreasArgs::default()
+    };
+    ReadyCall::of("find_administrative_areas", &record).map(Some)
+}
+
+fn answer(
+    found: &Containing,
+    level: Option<OutlinedLevel>,
+) -> Result<ResultEnvelope<ContainingAreas>, ToolFailure> {
     let source = RecordedSource::Outlines;
-    let near_border = found
-        .delegations
-        .iter()
-        .any(|m| m.relation != Relation::Inside || m.to_border_m <= NEAR_A_BORDER_M);
 
     let mut delegations: Vec<ContainingArea> = found
         .delegations
@@ -163,45 +182,20 @@ fn answer(found: &Containing, level: Option<OutlinedLevel>) -> ResultEnvelope<Co
         .map(|(division, relation)| ContainingArea::governorate(division, (*relation).into()))
         .collect();
 
-    let mut notes = vec![
-        "According to the World Bank's outlines, which are simplified and for illustration. They \
-         are not the legal limits."
-            .to_owned(),
-    ];
     if let Some(nearest) = &found.nearest {
         delegations.push(ContainingArea::delegation(nearest, AreaRelation::Nearest));
         governorates.extend(
             divisions::division(nearest.division.governorate())
                 .map(|g| ContainingArea::governorate(g, AreaRelation::Nearest)),
         );
-        notes.push(
-            "The point is in no delegation: it is at sea or outside the country. `nearest` is the \
-             closest one and does not hold it."
-                .to_owned(),
-        );
-    } else if near_border {
-        notes.push(
-            "The point is within 1 km of a border of these outlines, so it can be on either side."
-                .to_owned(),
-        );
     }
 
-    notes.extend(found.differences.iter().map(|d| {
-        format!(
-            "{} puts this area in {} ({}), and these outlines put it in {} ({}): name both.",
-            sentence_case(d.body),
-            d.other.french_name(),
-            d.other.code,
-            d.drawn.french_name(),
-            d.drawn.code
-        )
-    }));
-
     let data = ContainingAreas {
-        near_border,
+        near_border: near_border(found),
         governorates: (level != Some(OutlinedLevel::Delegation)).then_some(governorates),
         delegations: (level != Some(OutlinedLevel::Governorate)).then_some(delegations),
-        notes,
+        next_call: next_call(found)?,
+        notes: notes(found),
         sources: [source, RecordedSource::Census]
             .into_iter()
             .filter_map(RecordedSource::record)
@@ -215,14 +209,53 @@ fn answer(found: &Containing, level: Option<OutlinedLevel>) -> ResultEnvelope<Co
                     .with_contributing([source.id(), RecordedSource::Census.id()])
                     .derived(),
             );
-    match not_drawn(&found.not_drawn) {
+    Ok(match not_drawn(&found.not_drawn) {
         Some(caveat) => envelope.with_caveat(caveat),
         None => envelope,
+    })
+}
+
+fn near_border(found: &Containing) -> bool {
+    found
+        .delegations
+        .iter()
+        .any(|m| m.relation != Relation::Inside || m.to_border_m <= NEAR_A_BORDER_M)
+}
+
+/// What the outlines are, as every answer that uses them says it.
+pub(crate) const OUTLINES_ARE: &str = "According to the World Bank's outlines, which are \
+     simplified and for illustration. They are not the legal limits.";
+
+/// What to know before the unit of a point is used.
+pub(crate) fn notes(found: &Containing) -> Vec<String> {
+    let mut notes = vec![OUTLINES_ARE.to_owned()];
+    if found.nearest.is_some() {
+        notes.push(
+            "The point is in no delegation: it is at sea or outside the country. `nearest` is the \
+             closest one and does not hold it."
+                .to_owned(),
+        );
+    } else if near_border(found) {
+        notes.push(
+            "The point is within 1 km of a border of these outlines, so it can be on either side."
+                .to_owned(),
+        );
     }
+    notes.extend(found.differences.iter().map(|d| {
+        format!(
+            "{} puts this area in {} ({}), and these outlines put it in {} ({}): name both.",
+            sentence_case(d.body),
+            d.other.french_name(),
+            d.other.code,
+            d.drawn.french_name(),
+            d.drawn.code
+        )
+    }));
+    notes
 }
 
 /// `text` with its first letter in upper case, to begin a sentence.
-fn sentence_case(text: &str) -> String {
+pub(crate) fn sentence_case(text: &str) -> String {
     let mut letters = text.chars();
     letters
         .next()

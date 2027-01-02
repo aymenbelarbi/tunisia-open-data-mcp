@@ -1,0 +1,130 @@
+# Questions that ask for more than one value: what helps to understand, a check, a change over time.
+
+? {"indicator":"rainfall","purpose":"context","within":"Kairouan"}
+  rainfall: 8 reads; second source not_wanted; national source linked
+    primary rainfall 92 = 30+20+20+15+7, 2 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      The only source that can be read for this.
+      read_grid_values {"latitude":35.952198,"layer":"rainfall","longitude":10.025838}
+    contextual vegetation 92 = 30+20+20+15+7, 2 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      Shown beside the answer: how unusual the greenness of a month was.
+      read_grid_values {"latitude":35.952198,"layer":"vegetation","longitude":10.025838}
+    contextual evapotranspiration 92 = 30+20+20+15+7, 2 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      Shown beside the answer: how much water left the ground and the plants for the air.
+      read_grid_values {"latitude":35.952198,"layer":"evapotranspiration","longitude":10.025838}
+    contextual land-cover-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025, placed by worldbank-boundaries
+      Shown beside the answer: what covers the ground: water, trees, crops, buildings or bare ground.
+      read_grid_values {"latitude":35.952198,"layer":"land-cover-yearly","longitude":10.025838}
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+    link fao-asis (external): It is given for a whole governorate, by the codes of FAO, and never for a place inside one.
+
+? {"indicator":"rainfall","latitude":36.806,"longitude":10.181,"purpose":"trend"}
+  rainfall: 12 reads; second source missing (a comparison or a change over time needs one); national source linked
+    primary rainfall 59 = 0+20+20+15+4, 12 reads, 2025-12 to 2026-11
+      The only source that can be read for this.
+      read_grid_values {"from":"2025-12","latitude":36.806,"layer":"rainfall","longitude":10.181,"to":"2026-11"}
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+
+? {"indicator":"rainfall","latitude":36.806,"longitude":10.181,"purpose":"compare"}
+  rainfall: 2 reads; second source missing (a comparison or a change over time needs one); national source linked
+    primary rainfall 62 = 0+20+20+15+7, 2 reads, 2026-11 to 2026-11
+      The only source that can be read for this.
+      read_grid_values {"latitude":36.806,"layer":"rainfall","longitude":10.181}
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+
+? {"indicator":"land_cover","latitude":36.806,"longitude":10.181,"purpose":"trend"}
+  land_cover: 9 reads; second source missing (a comparison or a change over time needs one); national source none
+    primary land-cover-yearly 89 = 30+20+20+15+4, 9 reads, 2017 to 2025
+      The only source that can be read for this.
+      read_grid_values {"from":"2017","latitude":36.806,"layer":"land-cover-yearly","longitude":10.181,"to":"2025"}
+    refused land-cover-2020 at purpose: It has one date, which shows no change.
+    refused land-cover-2021 at purpose: It has one date, which shows no change.
+    refused ras-jebel-rock at area: It covers the plain of Ras Jebel.
+
+? {"from":"2021","indicator":"land_cover","latitude":36.806,"longitude":10.181,"purpose":"compare"}
+  land_cover: 2 reads; second source missing (a comparison or a change over time needs one); national source none
+    primary land-cover-yearly 100 = 30+25+20+15+10, 1 reads, 2021 to 2021
+      It fits as well as land-cover-2021, and its data are newer.
+      read_grid_values {"from":"2021","latitude":36.806,"layer":"land-cover-yearly","longitude":10.181,"to":"2021"}
+    contextual land-cover-2021 100 = 30+25+20+15+10, 1 reads
+      Made from the same data as land-cover-yearly, so it is no check of it.
+      read_grid_values {"latitude":36.806,"layer":"land-cover-2021","longitude":10.181}
+    refused land-cover-2020 at time: It is about 2020.
+    refused ras-jebel-rock at area: It covers the plain of Ras Jebel.
+
+? {"from":"2025","indicator":"vegetation","latitude":36.806,"longitude":10.181,"purpose":"trend","to":"2026"}
+  vegetation: 12 reads; second source missing (a comparison or a change over time needs one); national source none
+    primary vegetation 94 = 30+25+20+15+4, 12 reads, 2026-01 to 2026-12, 12 left out
+      The only source that can be read for this.
+      read_grid_values {"from":"2026-01","latitude":36.806,"layer":"vegetation","longitude":10.181,"to":"2026-12"}
+
+? {"indicator":"elevation","latitude":36.806,"longitude":10.181,"purpose":"compare"}
+  elevation: 2 reads; second source read (a comparison or a change over time needs one); national source none
+    primary elevation 100 = 30+25+20+15+10, 1 reads
+      It fits as well as elevation-aw3d30, and its data are newer.
+      read_grid_values {"latitude":36.806,"layer":"elevation","longitude":10.181}
+    corroborating elevation-aw3d30 100 = 30+25+20+15+10, 1 reads
+      A second source, made from something else, because a comparison or a change over time needs one.
+      read_grid_values {"latitude":36.806,"layer":"elevation-aw3d30","longitude":10.181}
+    link nasadem (external): A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read.
+    refused elevation-srtm at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+
+? {"indicator":"elevation","latitude":36.806,"longitude":10.181,"purpose":"context"}
+  elevation: 2 reads; second source not_wanted; national source none
+    primary elevation 100 = 30+25+20+15+10, 1 reads
+      It fits as well as elevation-aw3d30, and its data are newer.
+      read_grid_values {"latitude":36.806,"layer":"elevation","longitude":10.181}
+    contextual geoid-height 70 = 0+25+20+15+10, 1 reads
+      Shown beside the answer: what to subtract from the height a satellite receiver gives to have a height above the sea.
+      read_grid_values {"latitude":36.806,"layer":"geoid-height","longitude":10.181}
+    link nasadem (external): A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read.
+    refused elevation-aw3d30 at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+    refused elevation-srtm at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+
+? {"indicator":"shoreline_change","purpose":"context","within":"Mahdia"}
+  shoreline_change: 4 reads; second source not_wanted; national source none
+    primary shoreline-change 100 = 30+25+20+15+10, 0 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"shoreline_change","within":"33"}
+    contextual surface-water-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025, placed by worldbank-boundaries
+      Shown beside the answer: how often open water was seen at a place. Made from the same data as shoreline-change, so it is no check of it.
+      read_grid_values {"latitude":35.504776,"layer":"surface-water-yearly","longitude":10.373512}
+    contextual land-cover-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025, placed by worldbank-boundaries
+      Shown beside the answer: what covers the ground: water, trees, crops, buildings or bare ground.
+      read_grid_values {"latitude":35.504776,"layer":"land-cover-yearly","longitude":10.373512}
+    refused sea-depth at area: It is read at a point of the sea, and the question gives no point.
+
+? {"indicator":"hydrocarbon_concession","purpose":"context","within":"Tataouine"}
+  hydrocarbon_concession: 5 reads; second source not_wanted; national source read
+    primary hydrocarbon-concessions 93 = 30+25+20+8+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"hydrocarbon_concession","within":"53"}
+    contextual hydrocarbon-permits 93 = 30+25+20+8+10, 1 reads, placed by worldbank-boundaries
+      Shown beside the answer: the permits to look for oil and gas. Made from the same data as hydrocarbon-concessions, so it is no check of it.
+      find_geographic_features {"category":"hydrocarbon_permit","within":"53"}
+    contextual hydrocarbon-open-blocks 93 = 30+25+20+8+10, 1 reads, placed by worldbank-boundaries
+      Shown beside the answer: the blocks offered to investors. Made from the same data as hydrocarbon-concessions, so it is no check of it.
+      find_geographic_features {"category":"hydrocarbon_open_block","within":"53"}
+    contextual magnetic-anomaly 93 = 30+25+20+8+10, 1 reads, placed by worldbank-boundaries
+      Shown beside the answer: how far the magnetic field is from a smooth one, a hint at rock at depth.
+      read_grid_values {"latitude":31.514471,"layer":"magnetic-anomaly","longitude":9.663629}
+    contextual crustal-faults 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      Shown beside the answer: the faults that can break in an earthquake.
+      find_geographic_features {"category":"fault","within":"53"}
+    link tn-hydrocarbon-lists (national): Two lists in PDF, without coordinates. The ministry grants the titles, so its list decides where the map of the state company differs.
+
+? {"indicator":"evapotranspiration","latitude":35.678,"longitude":10.096,"purpose":"trend"}
+  evapotranspiration: 12 reads; second source missing (a comparison or a change over time needs one); national source none
+    primary evapotranspiration 89 = 30+20+20+15+4, 12 reads, 2025-12 to 2026-11
+      It fits as well as crop-year, and its data are newer.
+      read_grid_values {"from":"2025-12","latitude":35.678,"layer":"evapotranspiration","longitude":10.096,"to":"2026-11"}
+    link fao-wapor-coarse (external): The layer `evapotranspiration` is the finer level of the same model.
+    refused crop-year at adds_nothing: It fits, and evapotranspiration already answers; 89 points to 89.

@@ -1,0 +1,159 @@
+# What an instrument, a satellite or a model finds: the kind of evidence comes first.
+
+? {"indicator":"elevation","latitude":36.806,"longitude":10.181}
+  elevation: 1 reads; second source not_wanted; national source none
+    primary elevation 100 = 30+25+20+15+10, 1 reads
+      It fits as well as elevation-aw3d30, and its data are newer.
+      read_grid_values {"latitude":36.806,"layer":"elevation","longitude":10.181}
+    link nasadem (external): A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read.
+    refused elevation-aw3d30 at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+    refused elevation-srtm at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+
+? {"corroborate":"always","indicator":"elevation","latitude":36.806,"longitude":10.181}
+  elevation: 2 reads; second source read (the caller asked for one); national source none
+    primary elevation 100 = 30+25+20+15+10, 1 reads
+      It fits as well as elevation-aw3d30, and its data are newer.
+      read_grid_values {"latitude":36.806,"layer":"elevation","longitude":10.181}
+    corroborating elevation-aw3d30 100 = 30+25+20+15+10, 1 reads
+      A second source, made from something else, because the caller asked for one.
+      read_grid_values {"latitude":36.806,"layer":"elevation-aw3d30","longitude":10.181}
+    link nasadem (external): A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read.
+    refused elevation-srtm at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+
+? {"corroborate":"never","indicator":"elevation","latitude":36.806,"longitude":10.181,"purpose":"compare"}
+  elevation: 1 reads; second source not_wanted; national source none
+    primary elevation 100 = 30+25+20+15+10, 1 reads
+      It fits as well as elevation-aw3d30, and its data are newer.
+      read_grid_values {"latitude":36.806,"layer":"elevation","longitude":10.181}
+    link nasadem (external): A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read.
+    refused elevation-aw3d30 at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+    refused elevation-srtm at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+
+? {"indicator":"elevation","within":"Ain Draham"}
+  elevation: 1 reads; second source not_wanted; national source none
+    primary elevation 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      It fits as well as elevation-aw3d30, and its data are newer.
+      read_grid_values {"latitude":36.793898,"layer":"elevation","longitude":8.774249}
+    link nasadem (external): A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read.
+    refused elevation-aw3d30 at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+    refused elevation-srtm at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+
+? {"indicator":"rainfall","within":"Sbikha"}
+  rainfall: 2 reads; second source not_wanted; national source linked
+    primary rainfall 87 = 25+20+20+15+7, 2 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      The only source that can be read for this.
+      read_grid_values {"latitude":35.952198,"layer":"rainfall","longitude":10.025838}
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+
+? {"from":"2026-11","indicator":"rainfall","latitude":36.806,"longitude":10.181}
+  rainfall: 1 reads; second source not_wanted; national source linked
+    primary rainfall 70 = 0+25+20+15+10, 1 reads, 2026-11 to 2026-11
+      The only source that can be read for this.
+      read_grid_values {"from":"2026-11","latitude":36.806,"layer":"rainfall","longitude":10.181,"to":"2026-11"}
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+
+? {"indicator":"rain_forecast","latitude":36.806,"longitude":10.181}
+  rain_forecast: 0 reads; second source not_wanted; national source none
+    link chirps-forecast (external): A forecast is not an observation. For a warning, ask the national weather institute.
+
+? {"indicator":"land_cover","latitude":36.806,"longitude":10.181}
+  land_cover: 2 reads; second source not_wanted; national source none
+    primary land-cover-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025
+      It fits better than land-cover-2021: 92 points to 75.
+      read_grid_values {"latitude":36.806,"layer":"land-cover-yearly","longitude":10.181}
+    refused land-cover-2020 at adds_nothing: It fits, and land-cover-yearly already answers; 75 points to 92.
+    refused land-cover-2021 at adds_nothing: It fits, and land-cover-yearly already answers; 75 points to 92.
+    refused ras-jebel-rock at area: It covers the plain of Ras Jebel.
+
+? {"from":"2021","indicator":"land_cover","latitude":36.806,"longitude":10.181}
+  land_cover: 1 reads; second source not_wanted; national source none
+    primary land-cover-yearly 100 = 30+25+20+15+10, 1 reads, 2021 to 2021
+      It fits as well as land-cover-2021, and its data are newer.
+      read_grid_values {"from":"2021","latitude":36.806,"layer":"land-cover-yearly","longitude":10.181,"to":"2021"}
+    refused land-cover-2020 at time: It is about 2020.
+    refused land-cover-2021 at adds_nothing: It fits, and land-cover-yearly already answers; 100 points to 100.
+    refused ras-jebel-rock at area: It covers the plain of Ras Jebel.
+
+? {"indicator":"tree_cover","latitude":36.7234,"longitude":8.7789}
+  tree_cover: 1 reads; second source not_wanted; national source none
+    primary tree-cover 75 = 30+0+20+15+10, 1 reads
+      The only source that can be read for this.
+      read_grid_values {"latitude":36.7234,"layer":"tree-cover","longitude":8.7789}
+
+? {"indicator":"surface_water","latitude":37.165,"longitude":9.67}
+  surface_water: 2 reads; second source not_wanted; national source none
+    primary surface-water-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025
+      It fits better than surface-water: 92 points to 85.
+      read_grid_values {"latitude":37.165,"layer":"surface-water-yearly","longitude":9.67}
+    link dea-wofs-scenes (external): The layer `surface-water-yearly` gives the same observations by year. One pass is for a person who looks at one day.
+    refused surface-water at adds_nothing: It fits, and surface-water-yearly already answers; 85 points to 92.
+
+? {"indicator":"water_table_depth","latitude":37.215,"longitude":10.12}
+  water_table_depth: 0 reads; second source not_wanted; national source none
+    primary aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      read_grid_values {"latitude":37.215,"layer":"aquifer-ras-jebel","longitude":10.12}
+
+? {"indicator":"soil_clay","latitude":36.806,"longitude":10.181}
+  soil_clay: 1 reads; second source missing (the first source is a model); national source none
+    primary soil 100 = 30+25+20+15+10, 1 reads
+      The only source that can be read for this.
+      read_grid_values {"latitude":36.806,"layer":"soil","longitude":10.181}
+
+? {"indicator":"magnetic_anomaly","latitude":34.425,"longitude":8.784}
+  magnetic_anomaly: 1 reads; second source not_wanted; national source none
+    primary magnetic-anomaly 63 = 0+25+20+8+10, 1 reads, sends the point
+      The only source that can be read for this.
+      read_grid_values {"latitude":34.425,"layer":"magnetic-anomaly","longitude":8.784}
+
+? {"from":"2000","indicator":"earthquake","within":"Gafsa"}
+  earthquake: 1 reads; second source not_wanted; national source none
+    primary earthquakes 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"earthquake","from_date":"2000-01-01","to_date":"2027-01-31","within":"61"}
+
+? {"indicator":"fault","latitude":36.5,"longitude":9.5,"within_km":60}
+  fault: 1 reads; second source missing (the first source is a model); national source none
+    primary crustal-faults 100 = 30+25+20+15+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"fault","near_latitude":36.5,"near_longitude":9.5,"within_km":60.0}
+
+? {"from":"2023","indicator":"burnt_area","to":"2023","within":"Jendouba"}
+  burnt_area: 1 reads; second source not_wanted; national source none
+    primary burnt-areas 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"burnt_area","from_date":"2023-01-01","to_date":"2023-12-31","within":"22"}
+
+? {"indicator":"sea_depth","latitude":36.9,"longitude":10.9}
+  sea_depth: 1 reads; second source not_wanted; national source none
+    primary sea-depth 95 = 25+25+20+15+10, 1 reads, sends the point
+      The only source that can be read for this.
+      read_grid_values {"latitude":36.9,"layer":"sea-depth","longitude":10.9}
+
+? {"indicator":"shoreline_change","within":"Nabeul"}
+  shoreline_change: 0 reads; second source not_wanted; national source none
+    primary shoreline-change 100 = 30+25+20+15+10, 0 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"shoreline_change","within":"15"}
+
+? {"indicator":"air_quality","latitude":36.806,"longitude":10.181}
+  air_quality: 0 reads; second source not_wanted; national source none
+    link sentinel-5p-products (external): It measures the whole column of air above a place, not the air that people breathe, and a pass under clouds has no usable value.
+
+? {"indicator":"species_record","within":"Jendouba"}
+  species_record: 0 reads; second source not_wanted; national source none
+    link gbif (external): Each record has its own terms, and some refuse commercial use. Where nothing was recorded, nobody may have looked.
+    link obis (external): Each dataset has its own terms. Where nothing was recorded, nobody may have looked.
+
+? {"indicator":"satellite_scene","latitude":36.806,"longitude":10.181}
+  satellite_scene: 0 reads; second source not_wanted; national source none
+    link landsat-scenes (external): A scene is a picture for a mapping program. It is the longest series: the first picture of Tunisia in it is of 1984.
+    link sentinel-1-scenes (external): A scene is a picture of about a gigabyte for a mapping program, not an answer.
+    link sentinel-2-scenes (external): A scene is a picture for a mapping program. The layers of vegetation and land cover are made from these.
+    link sentinel-3-products (external): Colour and temperature of the sea in files for a science program.

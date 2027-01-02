@@ -312,6 +312,64 @@ async fn the_tool_reference_lists_every_grid_as_the_program_does() {
     );
 }
 
+/// The subjects and indicators in the tool reference are those the program knows, each with its
+/// unit, and those that no source answers are told apart. When this fails it prints the table.
+///
+/// They are asked about the whole country, and about a place in the Gulf of Tunis, because the
+/// depth of the sea has no source for a country.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_tool_reference_lists_every_indicator_as_the_program_does() {
+    let client = common::connect(GeoMcpServer::new(), ProtocolVersion::V_2025_06_18).await;
+    let mut table = String::new();
+    for theme in tn_geo::indicator::Theme::ALL {
+        let mut plans = Vec::new();
+        for place in [
+            json!({ "theme": theme.word() }),
+            json!({ "theme": theme.word(), "latitude": 36.95, "longitude": 10.5 }),
+        ] {
+            let (_, answer, _) = ask(&client, "find_geographic_sources", place).await;
+            plans.push(answer["data"]["plans"].as_array().expect("plans").clone());
+        }
+        let (mut answered, mut linked) = (Vec::new(), Vec::new());
+        for (plan, at_sea) in plans[0].iter().zip(&plans[1]) {
+            let indicator = plan["indicator"].as_str().expect("an indicator");
+            assert_eq!(at_sea["indicator"], plan["indicator"]);
+            let has_steps = |plan: &Value| !plan["steps"].as_array().expect("steps").is_empty();
+            if !has_steps(plan) && !has_steps(at_sea) {
+                linked.push(format!("`{indicator}`"));
+            } else if let Some(unit) = plan["unit"].as_str() {
+                answered.push(format!("`{indicator}` ({unit})"));
+            } else {
+                answered.push(format!("`{indicator}`"));
+            }
+        }
+        let cell = |ids: Vec<String>| {
+            if ids.is_empty() {
+                "none".to_owned()
+            } else {
+                ids.join(", ")
+            }
+        };
+        table.push_str(&format!(
+            "| `{}` | {} | {} |\n",
+            theme.word(),
+            cell(answered),
+            cell(linked)
+        ));
+    }
+    let page = std::fs::read_to_string(
+        tn_conformance::root().join("docs/04-ops-reference/TOOL-REFERENCE.md"),
+    )
+    .expect("the tool reference");
+    assert!(
+        page.contains(&format!(
+            "| `theme` | `indicator` that a source answers | `indicator` with links only |\n\
+             |---|---|---|\n{table}\n"
+        )),
+        "the table under \"What can be asked\" should be:\n{table}"
+    );
+}
+
 /// What a code, a name in each language and a shared name return.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_code_and_a_name_find_their_unit_and_a_shared_name_finds_all() {

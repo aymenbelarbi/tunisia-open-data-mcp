@@ -22,6 +22,8 @@
 //! | Geography | `find_administrative_areas`, `find_containing_areas`, `list_geographic_layers` | the tables in `crates/tn-geo/data/`, which the program carries |
 //! | Places and zones | `find_geographic_features` | `fixtures/geo/sousse-schools-1.json`, and the dated copy of the schools that the program carries |
 //! | Grids | `read_grid_values` | `fixtures/geo/grid-parts` |
+//! | Choice of a source | `find_geographic_sources`, once for each purpose | the tables of sources and indicators, which the program carries |
+//! | Evidence | `get_geographic_evidence` | `fixtures/geo/use-case-parts` |
 //!
 //! # What is scrubbed
 //!
@@ -424,6 +426,69 @@ async fn the_recorded_answer_about_rain_is_pinned() {
     });
     let answer = record(server, "no portal", "read_grid_values", arguments).await;
     matches_golden("geo-read_grid_values", &answer);
+}
+
+/// The plan for a question of each purpose: the same subject where it can be, because what the
+/// purpose changes is then the only difference.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_plans_are_pinned() {
+    for (purpose, arguments) in [
+        (
+            "locate",
+            json!({ "indicator": "school", "within": "Sousse Medina", "purpose": "locate" }),
+        ),
+        (
+            "measure",
+            json!({ "indicator": "rainfall", "within": "Sbikha", "from": "2026-11" }),
+        ),
+        (
+            "compare",
+            json!({
+                "indicator": "elevation",
+                "latitude": 36.806,
+                "longitude": 10.181,
+                "purpose": "compare"
+            }),
+        ),
+        (
+            "trend",
+            json!({
+                "indicator": "rainfall",
+                "within": "Sbikha",
+                "from": "2026-01",
+                "to": "2026-11",
+                "purpose": "trend"
+            }),
+        ),
+        (
+            "context",
+            json!({
+                "indicator": "rainfall",
+                "within": "Sbikha",
+                "from": "2026-11",
+                "purpose": "context"
+            }),
+        ),
+    ] {
+        let (server, _) = grid_publishers::GridPublishers::start().server();
+        let answer = record(server, "no portal", "find_geographic_sources", arguments).await;
+        matches_golden(&format!("geo-find_geographic_sources-{purpose}"), &answer);
+    }
+}
+
+/// The rain of a month in a delegation with what helps to understand it: the use case on
+/// agriculture, whole.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_evidence_is_pinned() {
+    let (server, _) = grid_publishers::GridPublishers::of_the_use_cases().server();
+    let arguments = json!({
+        "indicator": "rainfall",
+        "within": "Sbikha",
+        "from": "2026-11",
+        "purpose": "context"
+    });
+    let answer = record(server, "no portal", "get_geographic_evidence", arguments).await;
+    matches_golden("geo-get_geographic_evidence", &answer);
 }
 
 /// Two layers of one category: the city's map answers and the ministry's file does not, so the

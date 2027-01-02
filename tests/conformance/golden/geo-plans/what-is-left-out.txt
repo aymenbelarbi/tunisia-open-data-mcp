@@ -1,0 +1,138 @@
+# Questions for which a source does not pass: the place, the time, the size of a cell, the purpose, the number of reads.
+
+? {"indicator":"water_mass_change"}
+  water_mass_change: 0 reads; second source not_wanted; national source none
+    link gsfc-mascons (external): One value is an area about 110 km wide. It says how the water of a region changes, never how deep a well or an aquifer is.
+
+? {"indicator":"water_mass_change","within":"Gafsa"}
+  water_mass_change: 0 reads; second source not_wanted; national source none
+    refused gsfc-mascons at resolution: One of its values stands for a cell about 111 km wide, which is wider than the place asked about.
+
+? {"indicator":"rainfall","within":"Medina"}
+  refused: `within` could be any of 4: La medina (1152), La nouvelle medina (1352), Sousse medina (3151), Gabes medina (5151)
+
+? {"indicator":"rainfall"}
+  rainfall: 2 reads; second source not_wanted; national source linked
+    primary rainfall 92 = 30+20+20+15+7, 2 reads, 2026-11 to 2026-11, needs a point
+      The only source that can be read for this.
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+  note: A step with `needs_point` reads one cell: ask with `latitude` and `longitude`, or with `within`.
+
+? {"indicator":"elevation"}
+  elevation: 1 reads; second source not_wanted; national source none
+    primary elevation 100 = 30+25+20+15+10, 1 reads, needs a point
+      It fits as well as elevation-aw3d30, and its data are newer.
+    link nasadem (external): A second treatment of the radar flight that `elevation-srtm` holds. Three other elevation models are read.
+    refused elevation-aw3d30 at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+    refused elevation-srtm at adds_nothing: It fits, and elevation already answers; 100 points to 100.
+  note: A step with `needs_point` reads one cell: ask with `latitude` and `longitude`, or with `within`.
+
+? {"indicator":"aquifer_vulnerability","latitude":36.806,"longitude":10.181}
+  aquifer_vulnerability: 0 reads; second source not_wanted; national source none
+    refused aquifer-ras-jebel at area: It covers the plain of Ras Jebel.
+
+? {"indicator":"planning_zone","latitude":34.74,"longitude":10.76}
+  planning_zone: 0 reads; second source not_wanted; national source refused
+    refused sousse-zoning-2008 at area: It covers the city of Sousse.
+
+? {"indicator":"green_space","within":"Sfax"}
+  green_space: 0 reads; second source not_wanted; national source refused
+    refused sousse-green-spaces at area: It covers the city of Sousse.
+
+? {"from":"1950","indicator":"rainfall","latitude":36.806,"longitude":10.181,"to":"1960"}
+  rainfall: 0 reads; second source not_wanted; national source refused
+    refused chirps-2 at time: Its values begin in 1981-01.
+    refused chirps-daily at time: Its values begin in 1981-01.
+    refused chirps-five-days at time: Its values begin in 1981-01.
+    refused rainfall at time: Its values begin in 1981-01.
+    refused tn-rain-bulletins at time: Its values begin in 2014-07.
+
+? {"from":"1970","indicator":"vegetation","latitude":36.806,"longitude":10.181}
+  vegetation: 0 reads; second source not_wanted; national source none
+    refused vegetation at time: Its values begin in 2017-01.
+
+? {"from":"1980","indicator":"population","within":"Sousse"}
+  population: 0 reads; second source not_wanted; national source refused
+    refused ins at time: It is about 2024.
+    refused population-2021 at time: It is about 2021.
+
+? {"from":"1960","indicator":"surface_water","latitude":36.806,"longitude":10.181}
+  surface_water: 0 reads; second source not_wanted; national source none
+    refused dea-wofs-scenes at time: Its values begin in 1984-01.
+    refused surface-water at time: It is about 1984 to 2024.
+    refused surface-water-yearly at time: Its values begin in 1984.
+
+? {"from":"2020","indicator":"land_cover","latitude":36.806,"longitude":10.181,"purpose":"trend","to":"2021"}
+  land_cover: 0 reads; second source not_wanted; national source none
+    refused land-cover-2020 at purpose: It has one date, which shows no change.
+    refused land-cover-2021 at purpose: It has one date, which shows no change.
+    refused land-cover-yearly at purpose: A change over time needs 3 dates by one method, and it has 2.
+    refused ras-jebel-rock at area: It covers the plain of Ras Jebel.
+
+? {"indicator":"population","purpose":"trend","within":"Sousse"}
+  population: 0 reads; second source not_wanted; national source refused
+    refused ins at purpose: It has one date, which shows no change.
+    refused population-2021 at purpose: It has one date, which shows no change.
+
+? {"indicator":"tree_cover","latitude":36.806,"longitude":10.181,"purpose":"trend"}
+  tree_cover: 0 reads; second source not_wanted; national source none
+    refused tree-cover at purpose: It has one date, which shows no change.
+
+? {"indicator":"rainfall","latitude":36.806,"longitude":10.181,"max_reads":2,"purpose":"trend"}
+  rainfall: 0 reads; second source not_wanted; national source linked
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+    refused rainfall at cost: It needs 3 or more reads, and 2 are left.
+
+? {"indicator":"vegetation","latitude":36.806,"longitude":10.181,"max_reads":1,"purpose":"trend"}
+  vegetation: 0 reads; second source not_wanted; national source none
+    refused vegetation at cost: It needs 3 or more reads, and 1 are left.
+
+? {"indicator":"soil_clay","latitude":36.806,"longitude":10.181,"purpose":"locate"}
+  soil_clay: 0 reads; second source not_wanted; national source none
+    refused soil at purpose: It gives a value at a place, and no list of places.
+
+? {"from":"1981","indicator":"rainfall","latitude":36.806,"longitude":10.181,"purpose":"trend","to":"2026"}
+  rainfall: 12 reads; second source missing (a comparison or a change over time needs one); national source linked
+    primary rainfall 64 = 0+25+20+15+4, 12 reads, 2026-01 to 2026-12, 540 left out
+      The only source that can be read for this.
+      read_grid_values {"from":"2026-01","latitude":36.806,"layer":"rainfall","longitude":10.181,"to":"2026-12"}
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+
+? {"corroborate":"always","indicator":"land_cover","latitude":36.806,"longitude":10.181,"max_reads":1}
+  land_cover: 1 reads; second source missing (the caller asked for one); national source none
+    primary land-cover-yearly 95 = 30+20+20+15+10, 1 reads, 2025 to 2025
+      It fits better than land-cover-2021: 95 points to 75.
+      read_grid_values {"latitude":36.806,"layer":"land-cover-yearly","longitude":10.181}
+    refused land-cover-2020 at adds_nothing: It fits, and land-cover-yearly already answers; 75 points to 95.
+    refused land-cover-2021 at adds_nothing: It fits, and land-cover-yearly already answers; 75 points to 95.
+    refused ras-jebel-rock at area: It covers the plain of Ras Jebel.
+
+? {"indicator":"sea_depth","within":"Mahdia"}
+  sea_depth: 0 reads; second source not_wanted; national source none
+    refused sea-depth at area: It is read at a point of the sea, and the question gives no point.
+
+? {"from":"1970","indicator":"rainfall","latitude":36.806,"longitude":10.181,"to":"1981"}
+  rainfall: 12 reads; second source not_wanted; national source refused
+    primary rainfall 64 = 0+25+20+15+4, 12 reads, 1981-01 to 1981-12
+      The only source that can be read for this.
+      read_grid_values {"from":"1981-01","latitude":36.806,"layer":"rainfall","longitude":10.181,"to":"1981-12"}
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+    refused tn-rain-bulletins at time: Its values begin in 2014-07.
+
+? {"from":"2030","indicator":"land_cover","latitude":36.806,"longitude":10.181}
+  land_cover: 0 reads; second source not_wanted; national source none
+    refused land-cover-2020 at time: It is about 2020.
+    refused land-cover-2021 at time: It is about 2021.
+    refused land-cover-yearly at time: It has nothing of that time yet.
+    refused ras-jebel-rock at area: It covers the plain of Ras Jebel.

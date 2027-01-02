@@ -1,5 +1,5 @@
 {
-  "commit": "81f3a7d2a0756abd8ee1ac372ec6743f06759ea7",
+  "commit": "19d3061374efaba3b89834a4eedba6d93d9be09e",
   "date": "2027-01-02",
   "rows": [
     {
@@ -485,13 +485,13 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 999,
-        "other": 133,
+        "data": 1097,
+        "other": 184,
         "source": 445,
-        "structured": 1613,
-        "text_mirror": 1603,
+        "structured": 1762,
+        "text_mirror": 1752,
         "warnings": 0,
-        "whole_result": 3458
+        "whole_result": 3778
       },
       "server_family": "geography",
       "tool": "find_administrative_areas",
@@ -515,13 +515,13 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 33675,
+        "data": 34674,
         "other": 0,
         "source": 205,
-        "structured": 33899,
-        "text_mirror": 33599,
+        "structured": 34898,
+        "text_mirror": 34588,
         "warnings": 0,
-        "whole_result": 70546
+        "whole_result": 72612
       },
       "server_family": "geography",
       "tool": "list_geographic_layers",
@@ -530,13 +530,13 @@
     {
       "bytes": {
         "caveats": 179,
-        "data": 20719,
+        "data": 20862,
         "other": 379,
         "source": 528,
-        "structured": 22100,
-        "text_mirror": 22090,
+        "structured": 22243,
+        "text_mirror": 22233,
         "warnings": 236,
-        "whole_result": 47158
+        "whole_result": 47462
       },
       "server_family": "geography",
       "tool": "find_geographic_features",
@@ -545,16 +545,46 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 1222,
+        "data": 1360,
         "other": 149,
         "source": 606,
-        "structured": 2013,
-        "text_mirror": 2013,
+        "structured": 2151,
+        "text_mirror": 2151,
         "warnings": 0,
-        "whole_result": 4290
+        "whole_result": 4586
       },
       "server_family": "geography",
       "tool": "read_grid_values",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 3826,
+        "other": 174,
+        "source": 205,
+        "structured": 4241,
+        "text_mirror": 4221,
+        "warnings": 0,
+        "whole_result": 8954
+      },
+      "server_family": "geography",
+      "tool": "find_geographic_sources",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 6284,
+        "other": 847,
+        "source": 540,
+        "structured": 7707,
+        "text_mirror": 7707,
+        "warnings": 0,
+        "whole_result": 16196
+      },
+      "server_family": "geography",
+      "tool": "get_geographic_evidence",
       "window": "recorded answer"
     },
     {

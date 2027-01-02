@@ -113,6 +113,7 @@ the current facts.
 | [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) | How far the recorded outlines of delegations agree with the positions of schools and with the city of Sousse. |
 | [`GEO-LAYER-QUALITY-2027-01-02.md`](../07-reference/GEO-LAYER-QUALITY-2027-01-02.md) | Which layers of places exist, which are read, and how many records of each have a position that can be used. |
 | [`GEO-GRID-CHECK-2027-01-02.md`](../07-reference/GEO-GRID-CHECK-2027-01-02.md) | The number each grid gives at eight places, by this program and by GDAL, what a series of months costs, and which grids are not read and why. |
+| [`GEO-USE-CASE-GAPS-2027-01-02.md`](../07-reference/GEO-USE-CASE-GAPS-2027-01-02.md) | What five real questions on places could not be answered with, and which Tunisian source would close each gap. |
 | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md) | Which geographic sources on Tunisia answer, what they hold, on which terms, and what each robots file says. |
 | [`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) | Which sources answered a network in Tunisia on 2027-01-01, and which answered abroad. |
 | [`WAYS-IN-2027-01-02.md`](../07-reference/WAYS-IN-2027-01-02.md) | Which portals the weekly live run reached since October 2026, and which routes the robots files of the three catalogues leave open. |
@@ -135,6 +136,7 @@ the current facts.
 | [`repo-architecture.md`](../05-architecture/repo-architecture.md) | The crates, binaries, tools, tests, scripts and workflows, regenerated from the tree. |
 | [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) | Where state lives, and what callers are told about the age of what they get. |
 | [`parser-worker.md`](../05-architecture/parser-worker.md) | How legacy XLS and PDF files are parsed in a worker process, killed, and memory-capped. |
+| [`geo-design.md`](../05-architecture/geo-design.md) | How the geography program picks a source, when it reads a second one, what it compares and how it says how sure an answer is. |
 | [`publications-program.md`](../05-architecture/publications-program.md) | How the program for publishers of files finds an issue, reads it and answers with a cell, and what it does when it cannot. |
 | [`ins-request-checks.md`](../05-architecture/ins-request-checks.md) | How an INS answer is checked against what was asked before it is returned. |
 

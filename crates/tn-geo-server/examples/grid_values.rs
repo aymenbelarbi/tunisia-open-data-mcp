@@ -4,7 +4,11 @@
 //! ```sh
 //! cargo run --release -p tn-geo-server --example grid_values                    # all of them
 //! cargo run --release -p tn-geo-server --example grid_values -- rainfall 36.8 10.18 2025 2026
+//! cargo run --release -p tn-geo-server --example grid_values -- cases fixtures/geo/use-cases.json
 //! ```
+//!
+//! The last one reads every grid that the plans for the questions of that file name, which is how
+//! the recordings of the five use cases are made.
 //!
 //! One line for each value, as JSON: the layer, the point, the measure, the month or year, the
 //! value or why there is none, and the address it is from. `scripts/check-grids.py` reads the same
@@ -50,6 +54,36 @@ async fn ask(server: &GeoMcpServer, place: &str, arguments: Value) -> anyhow::Re
     Ok(())
 }
 
+/// Read every grid that a plan for one of the questions in `file` names.
+async fn use_cases(server: &GeoMcpServer, file: &str) -> anyhow::Result<()> {
+    let cases: Vec<Value> = serde_json::from_slice(&std::fs::read(file)?)?;
+    for case in cases {
+        let arguments = case.get("arguments").cloned().unwrap_or_default();
+        let args = serde_json::from_value(arguments)?;
+        let plan = server.find_geographic_sources(Parameters(args)).await;
+        let plan = serde_json::to_value(plan.map_err(|failure| anyhow::anyhow!("{failure}"))?.0)?;
+        let steps = plan
+            .pointer("/data/plans/0/steps")
+            .and_then(Value::as_array);
+        for call in steps
+            .into_iter()
+            .flatten()
+            .filter_map(|step| step.get("call"))
+        {
+            if call.get("tool").and_then(Value::as_str) == Some("read_grid_values") {
+                let name = case.get("case").and_then(Value::as_str).unwrap_or("?");
+                ask(
+                    server,
+                    name,
+                    call.get("arguments").cloned().unwrap_or_default(),
+                )
+                .await?;
+            }
+        }
+    }
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let server = match std::env::var("VIA") {
@@ -59,6 +93,11 @@ async fn main() -> anyhow::Result<()> {
         Err(_) => GeoMcpServer::new(),
     };
     let asked: Vec<String> = std::env::args().skip(1).collect();
+    if let [cases, file] = asked.as_slice()
+        && cases == "cases"
+    {
+        return use_cases(&server, file).await;
+    }
     if let [layer, latitude, longitude, times @ ..] = asked.as_slice() {
         let arguments = json!({
             "layer": layer,

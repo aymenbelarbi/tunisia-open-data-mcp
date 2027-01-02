@@ -802,7 +802,7 @@
     {
       "id": "digital-earth-africa",
       "kind": "source",
-      "name": "Monthly vegetation anomaly, and water seen from space in each year",
+      "name": "Monthly vegetation anomaly, water seen from space in each year, and change of the coast",
       "publisher": "Digital Earth Africa",
       "publisher_kind": "international_body",
       "hosts": [
@@ -817,7 +817,7 @@
       "stated_restrictions": null,
       "observed_in": "https://docs.digitalearthafrica.org/en/latest/data_specs/NDVI_Anomaly_specs.html, read on 2027-01-02",
       "observed_on": "2027-01-02",
-      "notes": "Read by tn-geo-mcp. The page of the water product states the same licence: https://docs.digitalearthafrica.org/en/latest/data_specs/Landsat_WOfS_specs.html",
+      "notes": "Read by tn-geo-mcp. The pages of the water and coast products state the same licence: https://docs.digitalearthafrica.org/en/latest/data_specs/Landsat_WOfS_specs.html and https://docs.digitalearthafrica.org/en/latest/data_specs/Coastlines_specs.html. The points of the Tunisian coast are recorded in crates/tn-geo-server/recorded/shoreline-change.tsv, because the publisher's file of 2.3 GB cannot be read for one question.",
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,

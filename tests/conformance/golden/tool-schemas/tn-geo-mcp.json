@@ -197,7 +197,7 @@
       "readOnlyHint": true,
       "title": "Find a governorate, delegation or sector by name or code"
     },
-    "description": "Finds a governorate, a delegation or a sector of Tunisia by its name, in French or Arabic, or by its code, and lists the delegations of a governorate or the sectors of a delegation. Gives the code of the statistics institute, both names, the units above it and, for a delegation created since 2015, the decree. The list is that of the 2024 census. Not for figures about a place, and not for a point: the unit that holds a latitude and longitude is found with `find_containing_areas`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Finds a governorate, a delegation or a sector of Tunisia by its name, in French or Arabic, or by its code, and lists the delegations of a governorate or the sectors of a delegation. Gives the code of the statistics institute, both names, the population, the units above it and, for a delegation created since 2015, the decree. The list is that of the 2024 census. Not for what is measured or mapped there, which `get_geographic_evidence` answers, and not for a point: the unit that holds a latitude and longitude is found with `find_containing_areas`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -414,6 +414,10 @@
                   "name_fr": {
                     "type": "string"
                   },
+                  "population": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "source_id": {
                     "type": "string"
                   }
@@ -423,6 +427,7 @@
                   "level",
                   "name_fr",
                   "name_ar",
+                  "population",
                   "source_id"
                 ],
                 "type": "object"
@@ -441,6 +446,25 @@
             "matched": {
               "minimum": 0,
               "type": "integer"
+            },
+            "next_call": {
+              "properties": {
+                "arguments": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "tool": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tool",
+                "arguments"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
             },
             "next_offset": {
               "minimum": 0,
@@ -954,6 +978,25 @@
             "near_border": {
               "type": "boolean"
             },
+            "next_call": {
+              "properties": {
+                "arguments": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "tool": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tool",
+                "arguments"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "notes": {
               "items": {
                 "type": "string"
@@ -1239,7 +1282,7 @@
       "additionalProperties": false,
       "properties": {
         "category": {
-          "description": "What to look for.\n\nValues: `school` — Schools; `hill_lake` — Small reservoirs behind an earth dam; `rainfall_station` — Where the agriculture ministry measures rain; `cultural_centre` — Maisons de la culture; `library` — Public libraries; `public_facility` — Public buildings of the city of Sousse: administration, health, worship, sport, markets; `green_space` — Gardens and squares of the city of Sousse; `quarter` — Quarters of the city of Sousse; `street` — Named streets of the city of Sousse; `shared_taxi_station` — Shared-taxi stations of the city of Sousse; `planning_zone` — Zones of the 2008 urban plan of Sousse; `hydrocarbon_permit` — Permits to look for oil and gas; `hydrocarbon_concession` — Concessions that produce oil or gas; `hydrocarbon_open_block` — Blocks that the state company offers; `maritime_zone` — Internal waters, territorial sea, contiguous zone and exclusive economic zone; `shared_aquifer` — Aquifers shared with Algeria or Libya; `earthquake` — Recorded earthquakes, since 1900; `fault` — Faults of the European seismic hazard model; `burnt_area` — Burnt areas seen from satellites, since 2016.",
+          "description": "What to look for.\n\nValues: `school` — Schools; `hill_lake` — Small reservoirs behind an earth dam; `rainfall_station` — Where the agriculture ministry measures rain; `cultural_centre` — Maisons de la culture; `library` — Public libraries; `public_facility` — Public buildings of the city of Sousse: administration, health, worship, sport, markets; `green_space` — Gardens and squares of the city of Sousse; `quarter` — Quarters of the city of Sousse; `street` — Named streets of the city of Sousse; `shared_taxi_station` — Shared-taxi stations of the city of Sousse; `planning_zone` — Zones of the 2008 urban plan of Sousse; `hydrocarbon_permit` — Permits to look for oil and gas; `hydrocarbon_concession` — Concessions that produce oil or gas; `hydrocarbon_open_block` — Blocks that the state company offers; `maritime_zone` — Internal waters, territorial sea, contiguous zone and exclusive economic zone; `shared_aquifer` — Aquifers shared with Algeria or Libya; `earthquake` — Recorded earthquakes, since 1900; `fault` — Faults of the European seismic hazard model; `burnt_area` — Burnt areas seen from satellites, since 2016; `shoreline_change` — How fast the shore retreats or grows, for each kilometre of the coast.",
           "enum": [
             "school",
             "hill_lake",
@@ -1259,7 +1302,8 @@
             "shared_aquifer",
             "earthquake",
             "fault",
-            "burnt_area"
+            "burnt_area",
+            "shoreline_change"
           ],
           "type": "string"
         },
@@ -1304,6 +1348,14 @@
         },
         "query": {
           "description": "Words of the name or of a detail, in French or Arabic (translate English ones). Every word\nmust be there. Case and accents do not matter.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to_date": {
+          "description": "For the same two: only up to this day, `YYYY-MM-DD`.",
           "maxLength": 256,
           "type": [
             "string",
@@ -1531,6 +1583,25 @@
             "matched": {
               "minimum": 0,
               "type": "integer"
+            },
+            "next_call": {
+              "properties": {
+                "arguments": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "tool": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tool",
+                "arguments"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
             },
             "next_offset": {
               "minimum": 0,
@@ -1833,6 +1904,2017 @@
       "type": "object"
     },
     "title": "Find mapped places and zones near a point, in a unit or by name"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Find which source answers a geographic question, and why"
+    },
+    "description": "Says which source answers a question about a place in Tunisia, which second one checks it, and why every other was left out. Give an `indicator`, or a `theme` for the indicators of a subject; then a place, a time and what the answer is for. Each step is a call of another tool, ready to be made, with how well the source fits and how many reads it takes. Sources that this server does not read are given as links. Asks no publisher. Not for the answer itself: that is read, compared and explained by `get_geographic_evidence`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "corroborate": {
+          "description": "Whether a second source is planned. Defaults to `when_useful`.\n\nWhen a second source, made from something else, is read.\n\nValues: `never` — Not; `when_useful` — When the purpose or the first source calls for it; `always` — Whenever there is one.",
+          "enum": [
+            "never",
+            "when_useful",
+            "always",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from": {
+          "description": "The first month or year, `2025-03` or `2025`. Alone it is that month or year, and for\nearthquakes and burnt areas everything since. Omit for the newest.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "indicator": {
+          "description": "What is asked. Or give a `theme`.",
+          "enum": [
+            "administrative_unit",
+            "census_result",
+            "quarter",
+            "street",
+            "planning_zone",
+            "reference_system",
+            "population",
+            "school",
+            "cultural_centre",
+            "library",
+            "public_facility",
+            "green_space",
+            "shared_taxi_station",
+            "transport_stop",
+            "hydrocarbon_permit",
+            "hydrocarbon_concession",
+            "hydrocarbon_open_block",
+            "elevation",
+            "geoid_height",
+            "surface_water",
+            "hill_lake",
+            "dam",
+            "water_body",
+            "shared_aquifer",
+            "water_table_depth",
+            "groundwater_recharge",
+            "aquifer_vulnerability",
+            "ground_slope",
+            "water_mass_change",
+            "rainfall",
+            "rainfall_station",
+            "rain_forecast",
+            "evapotranspiration",
+            "air_quality",
+            "land_cover",
+            "tree_cover",
+            "tree_loss",
+            "canopy_height",
+            "ground_cover",
+            "vegetation",
+            "vegetation_anomaly",
+            "crop_growth",
+            "crop_stress",
+            "species_record",
+            "soil_clay",
+            "soil_sand",
+            "soil_acidity",
+            "soil_map",
+            "aquifer_rock",
+            "magnetic_anomaly",
+            "earthquake",
+            "fault",
+            "burnt_area",
+            "active_fire",
+            "tsunami_hazard",
+            "sea_depth",
+            "maritime_zone",
+            "shoreline_change",
+            "satellite_scene",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "largest_cell_metres": {
+          "description": "The widest cell that will do, in metres.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "latitude": {
+          "description": "Where: the latitude of a point, in decimal degrees. Needs `longitude`.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "longitude": {
+          "description": "The longitude of that point.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max_reads": {
+          "default": 24,
+          "description": "The most layers and cells to read, 1–24. Defaults to 24. A value outside 1 to 24 is brought into range, and the result says so.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "purpose": {
+          "description": "What the answer is for. Defaults to `measure`.\n\nWhat the answer is for. It decides which sources can serve.\n\nValues: `locate` — Which places there are and where; `measure` — A value or a fact; `compare` — A value set against another source's; `trend` — A change over time: three dates or more by one method; `context` — A value, with what helps to understand it.",
+          "enum": [
+            "locate",
+            "measure",
+            "compare",
+            "trend",
+            "context",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "theme": {
+          "description": "A subject: the first source of each of its indicators is given. Instead of `indicator`.",
+          "enum": [
+            "administration",
+            "people_and_services",
+            "oil_and_gas",
+            "relief",
+            "water",
+            "weather_and_air",
+            "land_and_plants",
+            "soil_and_rock",
+            "hazards",
+            "sea_and_coast",
+            "pictures_from_space",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "The last one.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within": {
+          "description": "Where: a governorate or a delegation, by name or code. Omit every place for the country.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within_km": {
+          "description": "How far around the point places are looked for, in kilometres. Defaults to 25.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "find_geographic_sources",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "transformed_text",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "area_of_interest": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "country",
+                    "unit",
+                    "point"
+                  ],
+                  "type": "string"
+                },
+                "latitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "longitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "square_km": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "unit": {
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name_ar": {
+                      "type": "string"
+                    },
+                    "name_fr": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "name_fr",
+                    "name_ar"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "within_km": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            "ceiling": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "next_call": {
+              "properties": {
+                "arguments": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "tool": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tool",
+                "arguments"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "plans": {
+              "items": {
+                "properties": {
+                  "asks": {
+                    "type": "string"
+                  },
+                  "indicator": {
+                    "type": "string"
+                  },
+                  "links": {
+                    "items": {
+                      "properties": {
+                        "address": {
+                          "type": "string"
+                        },
+                        "authority": {
+                          "enum": [
+                            "national",
+                            "external"
+                          ],
+                          "type": "string"
+                        },
+                        "dataset_id": {
+                          "type": "string"
+                        },
+                        "holds": {
+                          "type": "string"
+                        },
+                        "not_read": {
+                          "type": "string"
+                        },
+                        "publisher": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "dataset_id",
+                        "title",
+                        "publisher",
+                        "authority",
+                        "holds",
+                        "address",
+                        "not_read"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "national_source": {
+                    "enum": [
+                      "read",
+                      "linked",
+                      "refused",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "reads": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "rejected_sources": {
+                    "items": {
+                      "properties": {
+                        "dataset_id": {
+                          "type": "string"
+                        },
+                        "gate": {
+                          "enum": [
+                            "area",
+                            "time",
+                            "resolution",
+                            "purpose",
+                            "cost",
+                            "adds_nothing"
+                          ],
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "dataset_id",
+                        "gate",
+                        "reason"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "second_source": {
+                    "enum": [
+                      "not_wanted",
+                      "read",
+                      "missing"
+                    ],
+                    "type": "string"
+                  },
+                  "second_source_because": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "steps": {
+                    "items": {
+                      "properties": {
+                        "call": {
+                          "properties": {
+                            "arguments": {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            "tool": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "tool",
+                            "arguments"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "dataset_id": {
+                          "type": "string"
+                        },
+                        "from": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "holds": {
+                          "type": "string"
+                        },
+                        "indicator": {
+                          "type": "string"
+                        },
+                        "left_out": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "needs_point": {
+                          "type": "boolean"
+                        },
+                        "placed_by": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "reads": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "role": {
+                          "enum": [
+                            "primary",
+                            "corroborating",
+                            "contextual"
+                          ],
+                          "type": "string"
+                        },
+                        "score": {
+                          "properties": {
+                            "cost": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "coverage": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "spatial": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "terms": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "time": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "total": {
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "total",
+                            "spatial",
+                            "time",
+                            "coverage",
+                            "terms",
+                            "cost"
+                          ],
+                          "type": "object"
+                        },
+                        "sends_position": {
+                          "type": "boolean"
+                        },
+                        "source_id": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "why_selected": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "role",
+                        "indicator",
+                        "dataset_id",
+                        "holds",
+                        "reads",
+                        "score",
+                        "why_selected",
+                        "source_id"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "indicator",
+                  "asks",
+                  "steps",
+                  "second_source",
+                  "national_source",
+                  "reads"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "purpose": {
+              "type": "string"
+            },
+            "sources": {
+              "items": {
+                "properties": {
+                  "attribution": {
+                    "type": "string"
+                  },
+                  "authority": {
+                    "enum": [
+                      "national",
+                      "external"
+                    ],
+                    "type": "string"
+                  },
+                  "edition": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "enum": [
+                      "administrative_record",
+                      "direct_measurement",
+                      "satellite_observation",
+                      "interpolated",
+                      "model",
+                      "derived_product"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "publisher": {
+                    "type": "string"
+                  },
+                  "retrieved_at": {
+                    "type": "string"
+                  },
+                  "terms": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "publisher",
+                  "authority",
+                  "evidence",
+                  "url",
+                  "edition",
+                  "retrieved_at",
+                  "terms",
+                  "attribution"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "time_period": {
+              "properties": {
+                "end": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "area_of_interest",
+            "purpose",
+            "plans",
+            "ceiling",
+            "sources"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "route": {
+              "enum": [
+                "direct",
+                "relay",
+                "copy",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "terms": {
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "type": "boolean"
+                },
+                "licence": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "transport": {
+              "enum": [
+                "unencrypted",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Find which source answers a geographic question, and why"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Answer a geographic question from its best source, checked and explained"
+    },
+    "description": "Answers one question about a place in Tunisia, such as its rain, height, population, land cover, schools or shoreline, from the source that fits best. Reads a second source when one is needed, says whether the two agree, how sure the answer is and what is missing, and names every source that was left out with the reason. `summary` is the answer as text. Averages nothing and fills no gap. Reads at most 24 layers or cells. Some publishers of a grid are told where the point is: `find_geographic_sources` shows which before anything is read. Not for a whole list of places, which `find_geographic_features` gives, and not for a mean or a total of an area. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "corroborate": {
+          "description": "Whether a second source is read. Defaults to `when_useful`.\n\nWhen a second source, made from something else, is read.\n\nValues: `never` — Not; `when_useful` — When the purpose or the first source calls for it; `always` — Whenever there is one.",
+          "enum": [
+            "never",
+            "when_useful",
+            "always",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from": {
+          "description": "The first month or year, `2025-03` or `2025`. Alone it is that month or year, and for\nearthquakes and burnt areas everything since. Omit for the newest.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "indicator": {
+          "description": "What is asked.",
+          "enum": [
+            "administrative_unit",
+            "census_result",
+            "quarter",
+            "street",
+            "planning_zone",
+            "reference_system",
+            "population",
+            "school",
+            "cultural_centre",
+            "library",
+            "public_facility",
+            "green_space",
+            "shared_taxi_station",
+            "transport_stop",
+            "hydrocarbon_permit",
+            "hydrocarbon_concession",
+            "hydrocarbon_open_block",
+            "elevation",
+            "geoid_height",
+            "surface_water",
+            "hill_lake",
+            "dam",
+            "water_body",
+            "shared_aquifer",
+            "water_table_depth",
+            "groundwater_recharge",
+            "aquifer_vulnerability",
+            "ground_slope",
+            "water_mass_change",
+            "rainfall",
+            "rainfall_station",
+            "rain_forecast",
+            "evapotranspiration",
+            "air_quality",
+            "land_cover",
+            "tree_cover",
+            "tree_loss",
+            "canopy_height",
+            "ground_cover",
+            "vegetation",
+            "vegetation_anomaly",
+            "crop_growth",
+            "crop_stress",
+            "species_record",
+            "soil_clay",
+            "soil_sand",
+            "soil_acidity",
+            "soil_map",
+            "aquifer_rock",
+            "magnetic_anomaly",
+            "earthquake",
+            "fault",
+            "burnt_area",
+            "active_fire",
+            "tsunami_hazard",
+            "sea_depth",
+            "maritime_zone",
+            "shoreline_change",
+            "satellite_scene"
+          ],
+          "type": "string"
+        },
+        "largest_cell_metres": {
+          "description": "The widest cell that will do, in metres.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "latitude": {
+          "description": "Where: the latitude of a point, in decimal degrees. Needs `longitude`.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "longitude": {
+          "description": "The longitude of that point.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max_reads": {
+          "default": 24,
+          "description": "The most layers and cells to read, 1–24. Defaults to 24. A value outside 1 to 24 is brought into range, and the result says so.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "purpose": {
+          "description": "What the answer is for. Defaults to `measure`.\n\nWhat the answer is for. It decides which sources can serve.\n\nValues: `locate` — Which places there are and where; `measure` — A value or a fact; `compare` — A value set against another source's; `trend` — A change over time: three dates or more by one method; `context` — A value, with what helps to understand it.",
+          "enum": [
+            "locate",
+            "measure",
+            "compare",
+            "trend",
+            "context",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "The last one.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within": {
+          "description": "Where: a governorate or a delegation, by name or code. Instead of a point.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within_km": {
+          "description": "How far around the point places are looked for, in kilometres. Defaults to 25.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "indicator"
+      ],
+      "type": "object"
+    },
+    "name": "get_geographic_evidence",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "transformed_text",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "area_of_interest": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "country",
+                    "unit",
+                    "point"
+                  ],
+                  "type": "string"
+                },
+                "latitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "longitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "square_km": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "unit": {
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name_ar": {
+                      "type": "string"
+                    },
+                    "name_fr": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "name_fr",
+                    "name_ar"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "within_km": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            "cost": {
+              "properties": {
+                "ceiling": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "reads": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "reads",
+                "ceiling"
+              ],
+              "type": "object"
+            },
+            "findings": {
+              "items": {
+                "properties": {
+                  "address": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "confidence": {
+                    "enum": [
+                      "high",
+                      "medium",
+                      "low"
+                    ],
+                    "type": "string"
+                  },
+                  "confidence_rule": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "coverage_fraction": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "dataset_id": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "additionalProperties": true,
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "distance_km": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "geometry": {
+                    "properties": {
+                      "latitude": {
+                        "type": "number"
+                      },
+                      "longitude": {
+                        "type": "number"
+                      },
+                      "point_kind": {
+                        "enum": [
+                          "asked",
+                          "published",
+                          "representative"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "latitude",
+                      "longitude",
+                      "point_kind"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "indicator": {
+                    "type": "string"
+                  },
+                  "interpretation": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "enum": [
+                      "administrative_record",
+                      "direct_measurement",
+                      "satellite_observation",
+                      "interpolated",
+                      "model",
+                      "derived_product"
+                    ],
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name_ar": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name_ar_script": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "native_unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "native_value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "no_value_reason": {
+                    "enum": [
+                      "no_data",
+                      "at_sea",
+                      "outside",
+                      "no_file",
+                      "not_read",
+                      null
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "observation_date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "observation_period": {
+                    "properties": {
+                      "end": {
+                        "type": "string"
+                      },
+                      "start": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "role": {
+                    "enum": [
+                      "primary",
+                      "corroborating",
+                      "contextual"
+                    ],
+                    "type": "string"
+                  },
+                  "spatial_support": {
+                    "type": "string"
+                  },
+                  "uncertainty": {
+                    "properties": {
+                      "means": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "means"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "indicator",
+                  "dataset_id",
+                  "role",
+                  "method",
+                  "spatial_support",
+                  "confidence",
+                  "confidence_rule",
+                  "interpretation"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "gaps": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "limitations": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "authority": {
+                    "enum": [
+                      "national",
+                      "external"
+                    ],
+                    "type": "string"
+                  },
+                  "dataset_id": {
+                    "type": "string"
+                  },
+                  "holds": {
+                    "type": "string"
+                  },
+                  "not_read": {
+                    "type": "string"
+                  },
+                  "publisher": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dataset_id",
+                  "title",
+                  "publisher",
+                  "authority",
+                  "holds",
+                  "address",
+                  "not_read"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "next_calls": {
+              "items": {
+                "properties": {
+                  "arguments": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "tool": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "why",
+                  "tool",
+                  "arguments"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "overall_confidence": {
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ],
+              "type": "string"
+            },
+            "query": {
+              "properties": {
+                "asks": {
+                  "type": "string"
+                },
+                "corroborate": {
+                  "type": "string"
+                },
+                "indicator": {
+                  "type": "string"
+                },
+                "purpose": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "indicator",
+                "asks",
+                "purpose",
+                "corroborate"
+              ],
+              "type": "object"
+            },
+            "rejected_sources": {
+              "items": {
+                "properties": {
+                  "dataset_id": {
+                    "type": "string"
+                  },
+                  "gate": {
+                    "enum": [
+                      "area",
+                      "time",
+                      "resolution",
+                      "purpose",
+                      "cost",
+                      "adds_nothing"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dataset_id",
+                  "gate",
+                  "reason"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "sources": {
+              "items": {
+                "properties": {
+                  "access_method": {
+                    "enum": [
+                      "fixed_reference",
+                      "live_features",
+                      "grid_values"
+                    ],
+                    "type": "string"
+                  },
+                  "attribution": {
+                    "type": "string"
+                  },
+                  "authority": {
+                    "enum": [
+                      "national",
+                      "external"
+                    ],
+                    "type": "string"
+                  },
+                  "dataset_id": {
+                    "type": "string"
+                  },
+                  "dataset_version": {
+                    "type": "string"
+                  },
+                  "from_a_copy": {
+                    "type": "boolean"
+                  },
+                  "independent": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "licence": {
+                    "type": "string"
+                  },
+                  "limitations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "method": {
+                    "enum": [
+                      "administrative_record",
+                      "direct_measurement",
+                      "satellite_observation",
+                      "interpolated",
+                      "model",
+                      "derived_product"
+                    ],
+                    "type": "string"
+                  },
+                  "native_crs": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "position_was_sent": {
+                    "type": "boolean"
+                  },
+                  "publisher": {
+                    "type": "string"
+                  },
+                  "publisher_kind": {
+                    "type": "string"
+                  },
+                  "resolution": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "retrieved_at": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "enum": [
+                      "primary",
+                      "corroborating",
+                      "contextual"
+                    ],
+                    "type": "string"
+                  },
+                  "score": {
+                    "properties": {
+                      "cost": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "coverage": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "spatial": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "terms": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "time": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "total": {
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "total",
+                      "spatial",
+                      "time",
+                      "coverage",
+                      "terms",
+                      "cost"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "source_url": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "why_selected": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dataset_id",
+                  "source_id",
+                  "title",
+                  "publisher",
+                  "authority",
+                  "publisher_kind",
+                  "method",
+                  "role",
+                  "why_selected",
+                  "access_method",
+                  "source_url",
+                  "dataset_version",
+                  "retrieved_at",
+                  "licence",
+                  "attribution",
+                  "limitations"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "substitutions": {
+              "items": {
+                "properties": {
+                  "planned": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "used": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "planned",
+                  "used",
+                  "reason"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "time_period": {
+              "properties": {
+                "end": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "validation": {
+              "properties": {
+                "comparisons": {
+                  "items": {
+                    "properties": {
+                      "difference": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "first": {
+                        "type": "string"
+                      },
+                      "independent": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "observation_date": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "reasons": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "result": {
+                        "enum": [
+                          "agree",
+                          "differ",
+                          "not_comparable"
+                        ],
+                        "type": "string"
+                      },
+                      "second": {
+                        "type": "string"
+                      },
+                      "tolerance": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "unit": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "first",
+                      "second",
+                      "result"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "cross_source_agreement": {
+                  "enum": [
+                    "agree",
+                    "differ",
+                    "not_comparable",
+                    "single_source"
+                  ],
+                  "type": "string"
+                },
+                "discrepancies": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "methodology": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cross_source_agreement",
+                "discrepancies",
+                "methodology"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "summary",
+            "query",
+            "area_of_interest",
+            "overall_confidence",
+            "findings",
+            "validation",
+            "gaps",
+            "limitations",
+            "sources",
+            "cost",
+            "next_calls"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "route": {
+              "enum": [
+                "direct",
+                "relay",
+                "copy",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "terms": {
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "type": "boolean"
+                },
+                "licence": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "transport": {
+              "enum": [
+                "unencrypted",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Answer a geographic question from its best source, checked and explained"
   },
   {
     "annotations": {
@@ -2404,6 +4486,25 @@
                 "type": "object"
               },
               "type": "array"
+            },
+            "next_call": {
+              "properties": {
+                "arguments": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "tool": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tool",
+                "arguments"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
             },
             "next_from": {
               "type": [

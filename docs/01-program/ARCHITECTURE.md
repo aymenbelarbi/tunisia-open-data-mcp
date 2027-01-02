@@ -172,6 +172,10 @@ knows no network, `tn-http` fetches, and `crates/tn-geo-server/resources/grids.t
 numbers mean ([picture](../02-server-specs/MCP-21-geography-21.md#how-a-value-of-a-grid-is-read),
 [steps to add one](../06-runbooks/resource-map.md#a-layer-of-a-grid)).
 
+Several sources can often answer one question about a place, such as its rain or its height. `get_geographic_evidence` chooses
+between them by rules that stand in code and in `crates/tn-geo/data/indicators.toml`, and says what it chose, what it
+compared and what it left out. [The design](../05-architecture/geo-design.md) has those rules and their pictures.
+
 ## What the design leaves out
 
 | Left out | How you can check it |

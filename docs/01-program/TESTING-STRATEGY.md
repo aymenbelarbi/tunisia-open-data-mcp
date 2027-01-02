@@ -183,6 +183,13 @@ one, so the recorded tables are checked against sources that did not make them:
   cut at every byte and changed at every byte (`crates/tn-geo-grid/tests/against_gdal.rs`).
   [The report](../07-reference/GEO-GRID-CHECK-2027-01-02.md) has the numbers, and `scripts/check-grids.py` makes the
   comparison again from the publishers.
+- **The choice of a source as a table.** What `get_geographic_evidence` would read for every indicator and purpose is
+  recorded in `tests/conformance/golden/geo-plans/`, 98 plans. A new source or a changed rule shows there as a difference that
+  a reviewer reads. Four properties are checked on 6,000 questions that a seeded generator makes: the cost stays under the
+  ceiling; no source stands twice or against a gate; the order of the sources in the tables changes nothing; and neither does
+  a source that was refused (`crates/tn-geo/tests/route.rs`).
+- **Five real questions from start to end.** `crates/tn-geo-server/tests/evidence.rs` answers them from what the publishers sent,
+  kept in `fixtures/geo/use-case-parts/`, and again with a publisher that is silent.
 - **The terms of the data.** `tests/conformance/tests/data_notices.rs` fails when a table inside a program is missing
   from `DATA-NOTICES.txt`.
 

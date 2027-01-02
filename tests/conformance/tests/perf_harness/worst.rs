@@ -206,6 +206,18 @@ pub(crate) const CASES: &[Case] = &[
         call: "people in a cell, from a site that sends the whole file of 24 MB and no part of it",
         edge: false,
     },
+    Case {
+        id: "tool-find_geographic_sources",
+        tool: "find_geographic_sources",
+        call: "the first source of each indicator of the largest theme",
+        edge: false,
+    },
+    Case {
+        id: "tool-get_geographic_evidence",
+        tool: "get_geographic_evidence",
+        call: "the people of a unit beside the people of a cell, which is the same file of 24 MB",
+        edge: false,
+    },
 ];
 
 pub(crate) fn xlsx(rows: usize, columns: usize) -> Vec<u8> {
@@ -499,6 +511,21 @@ fn server_case(case: &str) -> (Family, Step) {
             Family::Geography,
             "read_grid_values",
             json!({"layer": "population-2021", "latitude": 36.806, "longitude": 10.181}),
+        ),
+        "tool-find_geographic_sources" => (
+            Family::Geography,
+            "find_geographic_sources",
+            json!({"theme": "land_and_plants", "latitude": 36.806, "longitude": 10.181}),
+        ),
+        "tool-get_geographic_evidence" => (
+            Family::Geography,
+            "get_geographic_evidence",
+            json!({
+                "indicator": "population",
+                "latitude": 36.806,
+                "longitude": 10.181,
+                "corroborate": "always"
+            }),
         ),
         "tool-read_publication_table" => (
             Family::Publications,

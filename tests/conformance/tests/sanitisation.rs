@@ -358,6 +358,29 @@ const ASSEMBLERS: &[Assembler] = &[
         portal_text: false,
     },
     Assembler {
+        tool: "find_geographic_sources",
+        modules: &[Module {
+            path: "crates/tn-geo-server/src/evidence/plan.rs",
+            source: include_str!("../../../crates/tn-geo-server/src/evidence/plan.rs"),
+        }],
+        portal_text: false,
+    },
+    // The records of places and zones, cleaned, come from the module of the tool that lists them.
+    Assembler {
+        tool: "get_geographic_evidence",
+        modules: &[
+            Module {
+                path: "crates/tn-geo-server/src/evidence/answer.rs",
+                source: include_str!("../../../crates/tn-geo-server/src/evidence/answer.rs"),
+            },
+            Module {
+                path: "crates/tn-geo-server/src/features/mod.rs",
+                source: include_str!("../../../crates/tn-geo-server/src/features/mod.rs"),
+            },
+        ],
+        portal_text: true,
+    },
+    Assembler {
         tool: "list_geographic_layers",
         modules: &[Module {
             path: "crates/tn-geo-server/src/layers.rs",
@@ -654,12 +677,14 @@ fn only_a_tool_over_recorded_tables_is_exempt_from_cleaning() {
     // tables in the repository, and the test below proves those hold nothing to clean (#746).
     // `read_grid_values` reads publishers and takes no text from them: numbers out of a grid, the
     // time of a file as a day, and words from this project's table of layers (#755).
+    // `find_geographic_sources` answers from this project's tables of sources (#773).
     assert_eq!(
         exempt,
         [
             "find_administrative_areas",
             "find_containing_areas",
             "read_grid_values",
+            "find_geographic_sources",
             "list_geographic_layers"
         ],
         "the set of tools that claim to return no text a portal wrote at run time has \

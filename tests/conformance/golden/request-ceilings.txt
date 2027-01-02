@@ -24,6 +24,8 @@ tn-geo-mcp fetch single-entity 0 whole
 tn-geo-mcp find_administrative_areas single-entity 0 whole
 tn-geo-mcp find_containing_areas single-entity 0 whole
 tn-geo-mcp find_geographic_features composes 4 per-item
+tn-geo-mcp find_geographic_sources single-entity 0 whole
+tn-geo-mcp get_geographic_evidence composes 60 per-item
 tn-geo-mcp list_geographic_layers single-entity 0 whole
 tn-geo-mcp read_grid_values composes 120 per-item
 tn-geo-mcp search single-entity 0 whole

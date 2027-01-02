@@ -4,10 +4,11 @@ use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use tn_geo::extent::Region;
+use tn_geo::period::{Series, Span};
 
 use super::address::Tile;
-use super::period::{Every, Period};
 
 /// How a layer is read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -23,32 +24,15 @@ pub(crate) enum ReadBy {
     Recorded,
 }
 
-/// The time steps of a layer with one file for each.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Steps {
-    pub every: Every,
-    pub from: String,
-    to: Option<String>,
-}
-
-impl Steps {
-    /// The first step. `None` for a text that is not one, which the tests of the table refuse.
-    pub(crate) fn first(&self) -> Option<Period> {
-        Period::read(&self.from)
-    }
-
-    /// The last step of a series that has ended.
-    pub(crate) fn ended(&self) -> Option<Period> {
-        self.to.as_deref().and_then(Period::read)
-    }
-}
-
 /// One number of a cell.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Measure {
     pub name: String,
+    /// The indicator it answers. None for a number that only helps to read another.
+    pub serves: Option<String>,
+    /// The year or years of its values. None for a layer with steps.
+    pub about: Option<Span>,
     pub holds: String,
     /// Its unit. None for a code.
     pub unit: Option<String>,
@@ -66,6 +50,19 @@ pub(crate) struct Measure {
     pub no_data: Option<f64>,
     /// What a number of the file is multiplied by, where the file does not say so itself.
     pub scale: Option<f64>,
+    /// For a height: the surface it is counted from.
+    pub counted_from: Option<String>,
+    /// How far from the truth the publisher says a value can be.
+    pub uncertainty: Option<Uncertainty>,
+}
+
+/// How far from the truth a value can be, in the unit of the value.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Uncertainty {
+    pub value: f64,
+    /// What that number means, as its publisher defines it.
+    pub means: String,
 }
 
 const fn first() -> u32 {
@@ -86,12 +83,18 @@ pub(crate) struct Layer {
     /// How finely a service for one point is told where it is.
     #[serde(default)]
     pub decimals: usize,
+    /// Why it says nothing of the place inside a unit, as the first half of a sentence.
+    pub only_at_a_point: Option<String>,
     pub cell_metres: u32,
     pub data: String,
     /// How a new edition shows. For the maintainer: no answer carries it, and the tests read it.
     changes: String,
     pub looked_on: String,
-    pub steps: Option<Steps>,
+    /// The area it covers.
+    #[serde(default, rename = "box")]
+    pub area: Region,
+    /// For a layer with one file for each month or year.
+    pub steps: Option<Series>,
     pub tile: Option<Tile>,
     pub measure: Vec<Measure>,
 }
@@ -122,7 +125,7 @@ pub(crate) fn layers() -> &'static [Layer] {
 }
 
 /// The id of a layer of the table. Its schema lists them, so the table is the only list.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct GridLayer(pub(crate) String);
 
@@ -147,12 +150,42 @@ mod tests {
 
     use std::collections::BTreeSet;
 
+    use tn_geo::period::Every;
+
     use super::*;
 
     /// What makes an address the address of a picture and not of values.
     const PICTURES: [&str; 8] = [
         "getmap", "/wms", "/wmts", "{z}", ".png", ".jpg", "/tiles/", "/export",
     ];
+
+    /// A number in a unit that nobody converts would have no value in an answer.
+    #[test]
+    fn a_number_that_serves_an_indicator_can_be_given_in_its_unit() {
+        for layer in layers() {
+            for measure in &layer.measure {
+                let Some(indicator) = measure
+                    .serves
+                    .as_deref()
+                    .and_then(tn_geo::indicator::indicator)
+                else {
+                    assert!(measure.serves.is_none(), "{} {}", layer.id, measure.name);
+                    continue;
+                };
+                match (&measure.unit, &indicator.unit) {
+                    (Some(from), Some(to)) => assert!(
+                        tn_geo::normalise::convert(1.0, from, to).is_some(),
+                        "{} {}: {from} to {to}",
+                        layer.id,
+                        measure.name
+                    ),
+                    // A class has no unit, and neither has what it answers.
+                    (None, None) => assert!(!measure.classes.is_empty(), "{}", layer.id),
+                    (from, to) => unreachable!("{} {}: {from:?} {to:?}", layer.id, measure.name),
+                }
+            }
+        }
+    }
 
     #[test]
     fn the_table_reads_and_each_layer_is_whole() {
@@ -174,9 +207,8 @@ mod tests {
             let source = tn_geo::catalog::source(&layer.source).expect("a source of the table");
             assert_eq!(source.read, tn_geo::catalog::ReadAs::Grid, "{id}");
             if let Some(steps) = &layer.steps {
-                let first = steps.first().expect("a first step");
-                assert_eq!(first.month().is_some(), steps.every == Every::Month, "{id}");
-                assert_eq!(steps.to.is_some(), steps.ended().is_some(), "{id}");
+                assert_eq!(steps.from, steps.first(), "{id}");
+                assert!(steps.late > 0, "{id}: no publisher is never late");
             }
             let names: BTreeSet<&str> = layer.measure.iter().map(|m| m.name.as_str()).collect();
             assert_eq!(names.len(), layer.measure.len(), "{id}");
@@ -234,10 +266,11 @@ mod tests {
                     Some(Tile::Zone {}) => &["zone", "band"],
                     Some(Tile::Metres(_)) => &["x", "y"],
                 };
+                // No slot is filled for what comes more often than once a month.
                 let steps: &[&str] = match layer.steps.as_ref().map(|steps| steps.every) {
-                    None => &[],
                     Some(Every::Year) => &["year"],
                     Some(Every::Month) => &["year", "month", "last"],
+                    _ => &[],
                 };
                 let point: &[&str] = match layer.read {
                     ReadBy::Point => &["latitude", "longitude"],
@@ -259,7 +292,8 @@ mod tests {
                     slots.iter().any(|s| tile.contains(s)),
                     "{url}"
                 );
-                assert_eq!(!steps.is_empty(), slots.contains("year"), "{url}");
+                assert_eq!(layer.steps.is_some(), slots.contains("year"), "{url}");
+                assert_eq!(layer.steps.is_some(), !steps.is_empty(), "{url}");
                 assert_eq!(
                     point.len(),
                     slots.iter().filter(|s| point.contains(s)).count()

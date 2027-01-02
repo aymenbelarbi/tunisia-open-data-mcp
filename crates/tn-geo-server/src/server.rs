@@ -13,6 +13,10 @@ use tn_mcp_common::{FieldClass, ResultEnvelope, ServerIdentity, ToolFailure};
 use crate::areas::{self, AreasFound, FindAreasArgs};
 use crate::containing::{self, ContainingAreas, ContainingArgs};
 use crate::documents::{self, AreaFetchArgs, AreaSearchArgs};
+use crate::evidence::answer::{self, GeographicEvidence};
+use crate::evidence::gather::Stores;
+use crate::evidence::plan::{self, SourcePlan};
+use crate::evidence::question::{EvidenceArgs, SourcesArgs};
 use crate::features::{self, FeaturesFound, FindFeaturesArgs};
 use crate::grids::{self, GridValues, ReadGridArgs};
 use crate::layers::{self, LayerList, ListLayersArgs};
@@ -22,38 +26,44 @@ use crate::publishers::{Publishers, StandIn};
 pub(crate) const SERVER: &str = "tn-geo-mcp";
 
 const INSTRUCTIONS: &str = "\
-The geography of Tunisia: its governorates, delegations and sectors by name or code, the unit a \
-point is in, and places and zones that public bodies map.
+The geography of Tunisia: its governorates, delegations and sectors, the places and zones that \
+public bodies map, and values read from grids, such as rain, height and land cover.
 
-`find_administrative_areas` turns a name into the statistics institute's code, and lists what is \
-inside a governorate or a delegation. Names are in French and Arabic: translate an English one \
-first. Codes are two digits for a governorate, four for a delegation and six for a sector, and \
-begin with the code of the unit above. ISO 3166-2 numbers the governorates differently: the digits \
-of `TN-61`, Sfax, are those of Gafsa in the institute's list. Many sectors share a name; when \
-`ambiguous` is true, ask which is meant.
+Which tool to call:
+1. A question about a place, such as its rain, population, zoning or shoreline: \
+`get_geographic_evidence`. It picks the source, reads a second one where that is needed, and says \
+how sure the answer is and what is missing.
+2. Which source answers, or what can be asked of a subject: `find_geographic_sources`, which asks no \
+publisher.
+3. A name or a code of a unit: `find_administrative_areas`. The unit a point is in: \
+`find_containing_areas`.
+4. The whole list of places or zones of one category: `find_geographic_features`.
+5. One layer at one point, several months or years: `read_grid_values`.
+6. What is held, from whom and of what date: `list_geographic_layers`.
+7. `next_call` and `next_calls` in an answer are calls that are ready to be made.
 
-`find_containing_areas` takes a latitude and a longitude. Within 1 km of a border it lists the units \
-on both sides: name them all.
+Names are in French and Arabic: translate an English one first. Codes are the statistics \
+institute's: two digits for a governorate, four for a delegation and six for a sector, each \
+beginning with the code of the unit above. ISO 3166-2 numbers the governorates differently: the \
+digits of `TN-61`, Sfax, are those of Gafsa in the institute's list. Many sectors share a name; when \
+`ambiguous` is true, ask which is meant. Within 1 km of a border `find_containing_areas` lists the \
+units on both sides: name them all.
 
-`find_geographic_features` finds schools, hill lakes, oil and gas permits, earthquakes and other \
-things of one category near a point, inside a unit or by name. It reads every layer of the category \
-and merges nothing, so one place can come twice. A layer without a record of a place does not show \
-that nothing is there.
+A place can come twice in `find_geographic_features`, which merges nothing. A layer without a record \
+of a place does not show that nothing is there. A value of a grid is that of one cell, whose side is \
+`cell_metres`; no total, mean or trend is worked out, and `absent` means that there is no value, \
+and never 0.
 
-`read_grid_values` reads one layer at one point: height, rain by month, vegetation, water, land \
-cover, soil and others. It gives the value of a single cell, whose side is `cell_metres`, and works \
-out no total, mean or trend. `absent` means that there is no value, and never 0.
-
-`list_geographic_layers` says what this server reads, from whom, of what date and where it has \
-records.
-
-Each record names its source in `source_id`, and `sources` gives the publisher, the edition and the \
-line to cite. `national` means that a Tunisian public body answers for the content, `external` that \
-somebody else does. `evidence` says how it was obtained: a register, a measurement, a satellite, a \
-model. The outlines of the units are `external`: say that they are the World Bank's.
+When you answer, give each value with its date, its source and the word in `confidence`. When \
+`cross_source_agreement` is `differ`, give both values and what can explain it, and never their \
+average. Say what `gaps` lists. Each record names its source in `source_id` or `dataset_id`, and \
+`sources` gives the publisher, the edition and the line to cite. `national` means that a Tunisian \
+public body answers for the content, `external` that somebody else does. `evidence` or `method` says how \
+it was obtained: a register, a measurement, a satellite, a model. The outlines of the units are `external`: \
+say that they are the World Bank's.
 
 This server does not turn an address into a point, does not plan a route and knows nothing of land \
-parcels or their owners. Give any count with its edition or date.
+parcels or their owners.
 
 Current view only: each answer holds what the publisher gives today or the edition it names. There \
 are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to \
@@ -72,6 +82,8 @@ pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, FieldClass)
         .chain(of("find_containing_areas", containing::FIELD_CLASSES))
         .chain(of("find_geographic_features", features::FIELD_CLASSES))
         .chain(of("read_grid_values", grids::FIELD_CLASSES))
+        .chain(of("find_geographic_sources", plan::FIELD_CLASSES))
+        .chain(of("get_geographic_evidence", answer::FIELD_CLASSES))
         .collect()
 }
 
@@ -154,9 +166,10 @@ impl GeoMcpServer {
         description = "Finds a governorate, a delegation or a sector of Tunisia by its name, in \
             French or Arabic, or by its code, and lists the delegations of a governorate or the \
             sectors of a delegation. Gives the code of the statistics institute, both names, the \
-            units above it and, for a delegation created since 2015, the decree. The list is that \
-            of the 2024 census. Not for figures about a place, and not for a point: the unit that \
-            holds a latitude and longitude is found with `find_containing_areas`."
+            population, the units above it and, for a delegation created since 2015, the decree. \
+            The list is that of the 2024 census. Not for what is measured or mapped there, which \
+            `get_geographic_evidence` answers, and not for a point: the unit that holds a latitude \
+            and longitude is found with `find_containing_areas`."
     )]
     pub async fn find_administrative_areas(
         &self,
@@ -242,6 +255,64 @@ impl GeoMcpServer {
         Parameters(args): Parameters<ReadGridArgs>,
     ) -> Result<Json<ResultEnvelope<GridValues>>, ToolFailure> {
         grids::values_at(&self.grids, &args).await.map(Json)
+    }
+
+    /// An answer with the evidence for it.
+    #[tool(
+        name = "get_geographic_evidence",
+        title = "Answer a geographic question from its best source, checked and explained",
+        annotations(
+            title = "Answer a geographic question from its best source, checked and explained",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
+        description = "Answers one question about a place in Tunisia, such as its rain, height, \
+            population, land cover, schools or shoreline, from the source that fits best. Reads a \
+            second source when one is needed, says whether the two agree, how sure the answer is \
+            and what is missing, and names every source that was left out with the reason. \
+            `summary` is the answer as text. Averages nothing and fills no gap. Reads at most 24 \
+            layers or cells. Some publishers of a grid are told where the point is: \
+            `find_geographic_sources` shows which before anything is read. Not for a whole list \
+            of places, which `find_geographic_features` gives, and not for a mean or a total of \
+            an area."
+    )]
+    pub async fn get_geographic_evidence(
+        &self,
+        Parameters(args): Parameters<EvidenceArgs>,
+    ) -> Result<Json<ResultEnvelope<GeographicEvidence>>, ToolFailure> {
+        let stores = Stores {
+            features: &self.features,
+            grids: &self.grids,
+        };
+        answer::evidence(stores, &args).await.map(Json)
+    }
+
+    /// Which source answers a question.
+    #[tool(
+        name = "find_geographic_sources",
+        title = "Find which source answers a geographic question, and why",
+        annotations(
+            title = "Find which source answers a geographic question, and why",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        ),
+        description = "Says which source answers a question about a place in Tunisia, which second \
+            one checks it, and why every other was left out. Give an `indicator`, or a `theme` for \
+            the indicators of a subject; then a place, a time and what the answer is for. Each \
+            step is a call of another tool, ready to be made, with how well the source fits and \
+            how many reads it takes. Sources that this server does not read are given as links. \
+            Asks no publisher. Not for the answer itself: that is read, compared and explained by \
+            `get_geographic_evidence`."
+    )]
+    pub async fn find_geographic_sources(
+        &self,
+        Parameters(args): Parameters<SourcesArgs>,
+    ) -> Result<Json<ResultEnvelope<SourcePlan>>, ToolFailure> {
+        plan::plan_at(&args, self.features.now()).map(Json)
     }
 
     /// What this server holds.
@@ -444,8 +515,12 @@ mod tests {
     fn the_tools_say_whether_they_ask_a_publisher_and_what_they_are_not_for() {
         for tool in GeoMcpServer::new().tool_router_surface() {
             let hints = tool.annotations.as_ref().expect("annotations");
-            let asks =
-                ["find_geographic_features", "read_grid_values"].contains(&tool.name.as_ref());
+            let asks = [
+                "find_geographic_features",
+                "read_grid_values",
+                "get_geographic_evidence",
+            ]
+            .contains(&tool.name.as_ref());
             assert_eq!(hints.open_world_hint, Some(asks), "{}", tool.name);
             let description = tool.description.as_deref().unwrap_or_default();
             assert!(description.contains("Not "), "{}", tool.name);

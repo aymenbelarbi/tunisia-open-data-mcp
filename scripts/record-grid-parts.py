@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Record the bytes of the publishers' grids that the tests of `read_grid_values` read (#756).
+"""Record the bytes of the publishers' grids that the tests read (#756, #776).
 
     python3 scripts/record-grid-parts.py serve WORK &
     VIA=http://127.0.0.1:9000 cargo run -p tn-geo-server --example grid_values > WORK/values.txt
     python3 scripts/record-grid-parts.py keep WORK
 
+The five use cases of `get_geographic_evidence` have recordings of their own, made the same way in
+another WORK:
+
+    VIA=http://127.0.0.1:9000 cargo run -p tn-geo-server --example grid_values -- \\
+        cases fixtures/geo/use-cases.json > WORK/values.txt
+    python3 scripts/record-grid-parts.py keep WORK use-case-parts
+
 `serve` stands between the program and the publishers. It asks each publisher for exactly what the
 program asked for and keeps the answer in the folder WORK, which is outside the repository. What is
 there already is not asked for again.
 
-`keep` writes `fixtures/geo/grid-parts/` from that folder. An answer is up to two megabytes and a
+`keep` writes `fixtures/geo/grid-parts/`, or the folder beside it that is named, from that folder. An answer is up to two megabytes and a
 test looks at one cell, so it is cut. Of a header and an index, only the entries that are read stay;
 of a block, only the rows that hold a test point, and it is compressed again the way it was. The
 rest is zeros, which are not written down. `index.json` says for each answer where it is from, when
@@ -32,7 +39,7 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-KEPT = ROOT / "fixtures/geo/grid-parts"
+KEPT = ROOT / "fixtures/geo"
 TABLE = ROOT / "crates/tn-geo-server/resources/grids.toml"
 AGENT = "geo-research-probe/1.0"
 PORT = 9000
@@ -289,9 +296,10 @@ def leaner(entry, body, heads, points):
     return bytes(lean)
 
 
-def keep(work):
-    KEPT.mkdir(parents=True, exist_ok=True)
-    for old in KEPT.iterdir():
+def keep(work, name="grid-parts"):
+    kept_in = KEPT / name
+    kept_in.mkdir(parents=True, exist_ok=True)
+    for old in [*kept_in.glob("*.bin"), *kept_in.glob("index.json")]:
         old.unlink()
     points = places_of(work)
     heads = {}
@@ -312,12 +320,16 @@ def keep(work):
         told = {k: v for k, v in entry.items() if k not in ("file", "seconds")}
         index.append({**told, "cut": lean != body, "pieces": kept})
     for layer, pack in packs.items():
-        (KEPT / f"{layer}.bin").write_bytes(pack)
+        (kept_in / f"{layer}.bin").write_bytes(pack)
     lines = ",\n".join(json.dumps(entry) for entry in index)
-    (KEPT / "index.json").write_text(f"[\n{lines}\n]\n", encoding="utf-8")
+    (kept_in / "index.json").write_text(f"[\n{lines}\n]\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("serve", "keep"):
+    command, *rest = sys.argv[1:] or [""]
+    known = {"serve": (serve, 1), "keep": (keep, 2)}
+    if command not in known or not 1 <= len(rest) <= known[command][1]:
         raise SystemExit(__doc__)
-    {"serve": serve, "keep": keep}[sys.argv[1]](pathlib.Path(sys.argv[2]))
+    if rest[1:] and not re.fullmatch("[a-z-]+", rest[1]):
+        raise SystemExit("the second argument is the name of a folder beside grid-parts")
+    known[command][0](pathlib.Path(rest[0]), *rest[1:])

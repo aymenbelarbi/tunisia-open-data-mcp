@@ -41,7 +41,7 @@ impl Shape {
                 let longest = lines.iter().max_by_key(|line| line.len())?;
                 longest.get(longest.len() / 2)?.point()
             }
-            Self::Area(area) => inside(area),
+            Self::Area(area) => area.place(),
         }
     }
 
@@ -85,53 +85,6 @@ impl Shape {
 
 fn sides(line: &[Corner]) -> impl Iterator<Item = (Corner, Corner)> + '_ {
     line.iter().copied().zip(line.iter().copied().skip(1))
-}
-
-/// A place inside `area`: the middle of the widest stretch of the area along one parallel, which
-/// is the middle parallel of its box, or one beside it where the middle one only touches a corner.
-fn inside(area: &Area) -> Option<Coordinate> {
-    let (south_west, north_east) = area.bounds();
-    let (south, north) = (
-        i64::from(south_west.latitude),
-        i64::from(north_east.latitude),
-    );
-    let mut widest: Option<(i64, Corner)> = None;
-    // The middle parallel first, then those beside it, in eighths of the height.
-    for eighth in [4, 3, 5, 2, 6, 1, 7] {
-        let latitude = i32::try_from(south + (north - south) * eighth / 8).ok()?;
-        let mut crossings: Vec<i64> = area
-            .rings()
-            .iter()
-            .flat_map(|ring| sides(ring))
-            .filter(|(a, b)| (a.latitude > latitude) != (b.latitude > latitude))
-            .map(|(a, b)| {
-                let (ay, by) = (i64::from(a.latitude), i64::from(b.latitude));
-                let (ax, bx) = (i64::from(a.longitude), i64::from(b.longitude));
-                ax + (bx - ax) * (i64::from(latitude) - ay) / (by - ay)
-            })
-            .collect();
-        crossings.sort_unstable();
-        // Along a parallel the area is between the first crossing and the second, and so on.
-        for stretch in crossings.chunks_exact(2) {
-            let &[west, east] = stretch else { continue };
-            let middle = Corner {
-                latitude,
-                longitude: i32::try_from(west.midpoint(east)).ok()?,
-            };
-            let width = east - west;
-            if widest.is_none_or(|(most, _)| width > most)
-                && middle
-                    .point()
-                    .is_some_and(|p| area.position_of(p) != Position::Outside)
-            {
-                widest = Some((width, middle));
-            }
-        }
-        if widest.is_some() {
-            break;
-        }
-    }
-    widest.and_then(|(_, place)| place.point())
 }
 
 #[cfg(test)]

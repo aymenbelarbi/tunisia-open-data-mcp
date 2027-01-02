@@ -34,12 +34,19 @@
           "level": "delegation",
           "name_ar": "عين جلولة",
           "name_fr": "Ain jeloula",
+          "population": 6441,
           "source_id": "ins"
         }
       ],
       "edition": "2024 census",
       "match_kind": "name",
       "matched": 1,
+      "next_call": {
+        "arguments": {
+          "within": "4162"
+        },
+        "tool": "find_administrative_areas"
+      },
       "notes": [
         "A delegation with `created` is not in data that follows the 2012 list (264 delegations): there its area is part of the delegations in `taken_from`."
       ],
@@ -70,6 +77,10 @@
       {
         "class": "merged",
         "path": "areas[].created"
+      },
+      {
+        "class": "calculated",
+        "path": "areas[].population"
       }
     ],
     "source": {

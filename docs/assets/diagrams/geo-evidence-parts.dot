@@ -1,0 +1,41 @@
+// title: The parts that turn a question into evidence
+// alt: A component diagram in three groups. In tn-geo-server are the tools, which check the arguments, the reading, which carries out a plan, and the answer, which writes the text and the fields from the same facts. In tn-geo are the tables of sources and indicators, the plan, the comparison and the confidence rules: all without a network or a clock. Below are the three ways to read: recorded tables in tn-geo, grids through tn-geo-grid, and places. Only tn-http reaches a publisher, directly or through the relay in Tunisia.
+digraph geo_evidence_parts {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.42;
+  compound=true;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>indicator, place, time, purpose</small>>];
+  subgraph cluster_server { kind=group label="tn-geo-server";
+    t [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>Tools</B><BR/><small>check the arguments</small>>];
+    r [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>Reading</B><BR/><small>carries out the plan</small>>];
+    w [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>Answer</B><BR/><small>text and fields<BR/>from the same facts</small>>];
+    { rank=same; t -> r -> w [kind=no arrowhead=vee]; }
+  }
+  subgraph cluster_core { kind=group label="tn-geo: no network, no clock";
+    s [class="k-store" shape=cylinder style=solid margin="0.2,0.1" label=<<B>Tables</B><BR/><small>63 sources,<BR/>59 indicators</small>>];
+    p [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>Plan</B><BR/><small>gates, order, check</small>>];
+    c [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>Comparison</B><BR/><small>and confidence</small>>];
+    { rank=same; s -> p [kind=no arrowhead=vee dir=back arrowtail=vee arrowhead=none]; p -> c [kind=hidden]; }
+  }
+  subgraph cluster_read { kind=group label="Three ways to read";
+    f [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>Recorded tables</B><BR/><small>units, outlines, copies</small>>];
+    g [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>Places</B><BR/><small>one layer, whole</small>>];
+    k [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>Grids</B><BR/><small>one cell, by tn-geo-grid</small>>];
+    { rank=same; f -> g -> k [kind=hidden]; }
+  }
+  h [class="k-comp" shape=component style=solid margin="0.24,0.12" label=<<B>tn-http</B><BR/><small>hosts, pace, direct or by the relay</small>>];
+  o [kind=portal label=<<B>Publishers</B>>];
+
+  a -> t;
+  t -> s [kind=hidden];
+  r -> p [kind=no arrowhead=vee];
+  w -> c [kind=no arrowhead=vee];
+  p -> g [kind=hidden];
+  r -> g [kind=no arrowhead=vee lhead=cluster_read constraint=false];
+  g -> h [kind=no arrowhead=vee];
+  k -> h [kind=no arrowhead=vee];
+  h -> o;
+}

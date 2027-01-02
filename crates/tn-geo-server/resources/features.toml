@@ -22,6 +22,14 @@
 # date             the column of the day of the record, for a layer of events.
 # refresh          daily: a file or a map that changes rarely. hourly: a catalogue of events.
 # copy             a dated copy in `recorded/`, used when the publisher does not answer.
+# summary          a table in `recorded/` that stands for a file nobody can read for one question.
+#                  `because` is said in every answer from it.
+# about            the time the records are about, where it is not the day they are read.
+# since            the first year of a layer of events.
+# box              the area it covers, where that is not the country: a name of tn_geo::extent.
+# answer           for the evidence tools: the detail that is the number asked for, its standard
+#                  error, the chance that nothing changes, and the word by which the publisher
+#                  says that the number can be trusted.
 # records          how many the layer had when it was last looked at, on `looked_on`.
 #
 # LEFT OUT ON PURPOSE
@@ -171,6 +179,7 @@ limits = "The city's own map, last edited in 2022."
 refresh = "daily"
 records = 62
 looked_on = "2027-01-02"
+box = "sousse"
 name = "Nom_FR"
 name_ar = "Nom"
 details = [
@@ -192,6 +201,7 @@ limits = "The city's own map, last edited in 2022. Military and police sites are
 refresh = "daily"
 records = 241
 looked_on = "2027-01-02"
+box = "sousse"
 name = "NOM_FR"
 name_ar = "NOM_AR"
 withheld = [
@@ -216,6 +226,7 @@ limits = "Some records have no outline and are left out."
 refresh = "daily"
 records = 317
 looked_on = "2027-01-02"
+box = "sousse"
 name = "Nom"
 details = [
     { from = "Type_Espace", as = "kind" },
@@ -235,6 +246,7 @@ limits = "The city's working division, not a legal unit. The year of the populat
 refresh = "daily"
 records = 57
 looked_on = "2027-01-02"
+box = "sousse"
 name = "Quartier_F"
 name_ar = "Quartier_A"
 details = [
@@ -255,6 +267,7 @@ limits = "No house numbers. Streets without a name are left out."
 refresh = "daily"
 records = 3490
 looked_on = "2027-01-02"
+box = "sousse"
 name = "NomFr"
 name_ar = "NomAr"
 unnamed = ["rue", "نهج", "شارع", "avenue", "impasse", "زنقة"]
@@ -274,6 +287,7 @@ limits = "`legal` is the city's own word for whether it recognises the station."
 refresh = "daily"
 records = 12
 looked_on = "2027-01-02"
+box = "sousse"
 name = "Nom_Station"
 details = [{ from = "Legale", as = "legal" }]
 [layer.service]
@@ -289,6 +303,8 @@ limits = "The plan of 2008. Whether it is still in force is the municipality's t
 refresh = "daily"
 records = 447
 looked_on = "2027-01-02"
+about = "2008"
+box = "sousse"
 name = "NOM"
 withheld = [{ from = "NOM", begins = ["zone militaire", "securit"] }]
 details = [
@@ -423,6 +439,7 @@ limits = "Small and early earthquakes are missing. Not a warning service."
 refresh = "hourly"
 records = 883
 looked_on = "2027-01-02"
+since = "1900"
 name = "place"
 date = { from = "time", read = "time" }
 details = [
@@ -466,6 +483,7 @@ limits = "Small fires are missing. The service names neither governorate nor pla
 refresh = "hourly"
 records = 1074
 looked_on = "2027-01-02"
+since = "2016"
 date = { from = "FIREDATE", read = "day" }
 details = [
     { from = "FINALDATE", as = "last_day", read = "day" },
@@ -473,3 +491,31 @@ details = [
 ]
 [layer.service]
 urls = ["https://maps.effis.emergency.copernicus.eu/effis?service=WFS&version=1.1.0&request=GetFeature&typename=ms:modis.ba.poly&outputformat=geojson&Filter=%3CFilter%3E%3CPropertyIsEqualTo%3E%3CPropertyName%3ECOUNTRY%3C/PropertyName%3E%3CLiteral%3ETN%3C/Literal%3E%3C/PropertyIsEqualTo%3E%3C/Filter%3E"]
+
+# ------------------------------------------------------------- points summarised by the publisher
+
+[[layer]]
+id = "shoreline-change"
+category = "shoreline_change"
+source = "dea-coastlines"
+holds = "how many metres a year the shore retreated (below 0) or grew, one point for each kilometre of coast"
+coverage = "the whole coast, islands included, from 2000 to 2025"
+limits = "The middle of many lines within 1 km, not one beach. A rate says nothing of its cause, a harbour or a river. Trust it only where `certainty` is good."
+refresh = "daily"
+copy = "shoreline-change.tsv"
+records = 3782
+looked_on = "2027-01-02"
+about = "2000..2025"
+details = [
+    { from = "rate_time", as = "rate_m_per_year", read = "number" },
+    { from = "se_time", as = "standard_error_m_per_year", read = "number" },
+    { from = "sig_time", as = "chance_of_no_change", read = "number" },
+    { from = "n", as = "points_within_1_km", read = "number" },
+    { from = "certainty", as = "certainty" },
+]
+answer = { detail = "rate_m_per_year", error = "standard_error_m_per_year", chance = "chance_of_no_change", trusted = ["certainty", "good"], stands_for = "about 1 km of coast" }
+[layer.summary]
+address = "https://deafrica-services.s3.af-south-1.amazonaws.com/coastlines/v0.4.4/deafricacoastlines_v0.4.4.gpkg"
+because = "the publisher's file of 2.3 GB is too large to read for a question"
+latitude = "latitude"
+longitude = "longitude"

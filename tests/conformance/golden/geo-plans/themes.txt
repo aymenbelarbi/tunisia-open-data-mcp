@@ -1,0 +1,112 @@
+# A theme in place of an indicator: the source that answers each of its questions.
+
+? {"latitude":37.215,"longitude":10.12,"theme":"water"}
+  surface_water: 2 reads; second source not_wanted; national source none
+    primary surface-water-yearly 92 = 30+20+20+15+7, 2 reads, 2025 to 2025
+      It fits better than surface-water: 92 points to 85.
+      read_grid_values {"latitude":37.215,"layer":"surface-water-yearly","longitude":10.12}
+    link dea-wofs-scenes (external): The layer `surface-water-yearly` gives the same observations by year. One pass is for a person who looks at one day.
+  hill_lake: 1 reads; second source not_wanted; national source read
+    primary hill-lakes 100 = 30+25+20+15+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"hill_lake","near_latitude":37.215,"near_longitude":10.12,"within_km":25.0}
+  dam: 0 reads; second source not_wanted; national source none
+    link aquastat-dams (external): The file states neither its reference system nor how its positions were found, and its address holds a token.
+  water_body: 0 reads; second source not_wanted; national source none
+    link dea-water-bodies (external): One file of 933 MB for Africa, which cannot be read in parts for one question.
+  shared_aquifer: 1 reads; second source not_wanted; national source none
+    primary shared-aquifers 93 = 30+25+20+8+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"shared_aquifer","near_latitude":37.215,"near_longitude":10.12,"within_km":25.0}
+  water_table_depth: 0 reads; second source not_wanted; national source none
+    primary aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      read_grid_values {"latitude":37.215,"layer":"aquifer-ras-jebel","longitude":10.12}
+  groundwater_recharge: 0 reads; second source not_wanted; national source none
+    primary aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      read_grid_values {"latitude":37.215,"layer":"aquifer-ras-jebel","longitude":10.12}
+  aquifer_vulnerability: 0 reads; second source not_wanted; national source none
+    primary aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      read_grid_values {"latitude":37.215,"layer":"aquifer-ras-jebel","longitude":10.12}
+  ground_slope: 0 reads; second source not_wanted; national source none
+    primary aquifer-ras-jebel 90 = 20+25+20+15+10, 0 reads
+      The only source that can be read for this.
+      read_grid_values {"latitude":37.215,"layer":"aquifer-ras-jebel","longitude":10.12}
+  water_mass_change: 0 reads; second source not_wanted; national source none
+    link gsfc-mascons (external): One value is an area about 110 km wide. It says how the water of a region changes, never how deep a well or an aquifer is.
+  note: For each indicator only the source that answers first is given. Ask with `indicator` for the second source and for the reasons.
+
+? {"theme":"oil_and_gas"}
+  hydrocarbon_permit: 1 reads; second source not_wanted; national source read
+    primary hydrocarbon-permits 93 = 30+25+20+8+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"hydrocarbon_permit"}
+    link tn-hydrocarbon-lists (national): Two lists in PDF, without coordinates. The ministry grants the titles, so its list decides where the map of the state company differs.
+  hydrocarbon_concession: 1 reads; second source not_wanted; national source read
+    primary hydrocarbon-concessions 93 = 30+25+20+8+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"hydrocarbon_concession"}
+    link tn-hydrocarbon-lists (national): Two lists in PDF, without coordinates. The ministry grants the titles, so its list decides where the map of the state company differs.
+  hydrocarbon_open_block: 1 reads; second source not_wanted; national source read
+    primary hydrocarbon-open-blocks 93 = 30+25+20+8+10, 1 reads
+      The only source that can be read for this.
+      find_geographic_features {"category":"hydrocarbon_open_block"}
+  note: For each indicator only the source that answers first is given. Ask with `indicator` for the second source and for the reasons.
+
+? {"theme":"sea_and_coast","within":"Nabeul"}
+  sea_depth: 0 reads; second source not_wanted; national source none
+    refused sea-depth at area: It is read at a point of the sea, and the question gives no point.
+  maritime_zone: 1 reads; second source not_wanted; national source none
+    primary maritime-zones 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"maritime_zone","within":"15"}
+  shoreline_change: 0 reads; second source not_wanted; national source none
+    primary shoreline-change 100 = 30+25+20+15+10, 0 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"shoreline_change","within":"15"}
+  note: For each indicator only the source that answers first is given. Ask with `indicator` for the second source and for the reasons.
+
+? {"theme":"hazards","within":"Gafsa"}
+  earthquake: 1 reads; second source not_wanted; national source none
+    primary earthquakes 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"earthquake","within":"61"}
+  fault: 1 reads; second source missing (the first source is a model); national source none
+    primary crustal-faults 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"fault","within":"61"}
+  burnt_area: 1 reads; second source not_wanted; national source none
+    primary burnt-areas 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"burnt_area","within":"61"}
+  active_fire: 0 reads; second source not_wanted; national source none
+    link nasa-firms (external): A hot spot can be a flare of a gas field or a factory. The areas that burnt are read from another source. In an emergency, call the civil protection.
+  tsunami_hazard: 0 reads; second source not_wanted; national source none
+    link neamthm18 (external): What its 95 columns mean is explained in the documentation and not in the service. For a warning, ask the civil protection.
+  note: For each indicator only the source that answers first is given. Ask with `indicator` for the second source and for the reasons.
+
+? {"theme":"weather_and_air","within":"Sbikha"}
+  rainfall: 2 reads; second source not_wanted; national source linked
+    primary rainfall 87 = 25+20+20+15+7, 2 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      The only source that can be read for this.
+      read_grid_values {"latitude":35.952198,"layer":"rainfall","longitude":10.025838}
+    link tn-rain-bulletins (national): Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates.
+    link chirps-daily (external): The layer `rainfall` gives the same estimate by month. The publisher shares out its sums of five days to make the days.
+    link chirps-five-days (external): The layer `rainfall` is the sum of these by month.
+    link chirps-2 (external): Version 3 replaces it. Use it only to repeat an older study.
+  rainfall_station: 1 reads; second source not_wanted; national source read
+    primary rainfall-stations 100 = 30+25+20+15+10, 1 reads, placed by worldbank-boundaries
+      The only source that can be read for this.
+      find_geographic_features {"category":"rainfall_station","within":"4154"}
+  rain_forecast: 0 reads; second source not_wanted; national source none
+    link chirps-forecast (external): A forecast is not an observation. For a warning, ask the national weather institute.
+  evapotranspiration: 2 reads; second source missing (the first source is a model); national source none
+    primary evapotranspiration 92 = 30+20+20+15+7, 2 reads, 2026-11 to 2026-11, placed by worldbank-boundaries
+      It fits as well as crop-year, and its data are newer.
+      read_grid_values {"latitude":35.952198,"layer":"evapotranspiration","longitude":10.025838}
+    link fao-wapor-coarse (external): The layer `evapotranspiration` is the finer level of the same model.
+  air_quality: 0 reads; second source not_wanted; national source none
+    link sentinel-5p-products (external): It measures the whole column of air above a place, not the air that people breathe, and a pass under clouds has no usable value.
+  note: For each indicator only the source that answers first is given. Ask with `indicator` for the second source and for the reasons.

@@ -8,8 +8,8 @@ The lists are derived from the tree by `./scripts/regenerate-inventories.sh`, wh
 by hand. When the document and the tree disagree, the tree is right and this file is a bug.
 
 <!-- derived-stamp:start -->
-Derived from the tree: 16 crates, 10 binaries, 50 tools,
-26 scripts, 8 workflows, 101 conformance suites.
+Derived from the tree: 16 crates, 10 binaries, 52 tools,
+26 scripts, 8 workflows, 104 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -110,7 +110,7 @@ server publishes is § 6.
 | `tn-agridata-mcp` | 16 | `tn-ckan-server` |
 | `tn-datagovtn-mcp` | 11 | `tn-ckan-server` |
 | `tn-environnement-mcp` | 4 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
-| `tn-geo-mcp` | 7 | `tn-geo-server`, `tn-mcp-remote`, `tn-observability`, `tn-tabular` |
+| `tn-geo-mcp` | 9 | `tn-geo-server`, `tn-mcp-remote`, `tn-observability`, `tn-tabular` |
 | `tn-ins-mcp` | 6 | `tn-ins-client`, `tn-mcp-remote`, `tn-observability` |
 | `tn-interieur-mcp` | 5 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 | `tn-openculture-mcp` | 13 | `tn-ckan-server` |
@@ -164,7 +164,7 @@ which fails CI on any rename, and the counts are asserted against the README.
 | Server | Tools |
 |---|---|
 | `tn-environnement-mcp` | `fetch`, `list_environment_inventories`, `read_environment_inventory`, `search` |
-| `tn-geo-mcp` | `fetch`, `find_administrative_areas`, `find_containing_areas`, `find_geographic_features`, `list_geographic_layers`, `read_grid_values`, `search` |
+| `tn-geo-mcp` | `fetch`, `find_administrative_areas`, `find_containing_areas`, `find_geographic_features`, `find_geographic_sources`, `get_geographic_evidence`, `list_geographic_layers`, `read_grid_values`, `search` |
 | `tn-ins-mcp` | `describe_ins_cube`, `fetch`, `get_ins_observations`, `list_ins_cubes`, `search`, `search_ins_indicators` |
 | `tn-interieur-mcp` | `fetch`, `get_administrative_divisions`, `get_interior_dataset`, `search`, `search_interior_datasets` |
 | `tn-opendata-mcp` | `fetch`, `find_agricultural_cooperatives`, `find_crop_production_data`, `find_cultural_events`, `find_cultural_sites`, `find_taxi_lines`, `find_transport_stops`, `find_water_resource_data`, `get_climate_observations`, `get_dataset_metadata`, `get_resource_schema`, `list_climate_stations`, `list_organizations`, `list_portals`, `list_themes`, `query_tabular_dataset`, `read_pdf_resource`, `read_tabular_resource`, `search`, `search_tunisian_open_data` |
@@ -242,6 +242,9 @@ tests/
         ├── failure_policy.rs
         ├── field_classes.rs
         ├── gazetteer_drift.rs
+        ├── geo_answer_shape.rs
+        ├── geo_plans.rs
+        ├── geo_sources.rs
         ├── geography_answers.rs
         ├── glossary.rs
         ├── handshake_examples.rs
@@ -330,7 +333,7 @@ in required CI: several portals are measurably flaky and would produce false fai
 fixtures/
 ├── ckan/     25 files
 ├── csv/      2 files
-├── geo/      64 files
+├── geo/      82 files
 ├── html/     2 files
 ├── http/     1 file
 ├── ins/      26 files

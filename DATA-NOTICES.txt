@@ -176,13 +176,30 @@ Changes       None. The files are as the publisher posted them. An answer gives 
               the classes in English.
 
 
-10. Files this project wrote
+10. Change of the coast
+-----------------------
+Files         crates/tn-geo-server/recorded/shoreline-change.tsv
+Program       tn-geo-mcp
+Publisher     Digital Earth Africa
+Title         Digital Earth Africa Coastlines v0.4.4, coastal change hotspots, 1 km
+Edition       Version 0.4.4, yearly shorelines of 2000 to 2025
+Address       https://deafrica-services.s3.af-south-1.amazonaws.com/coastlines/v0.4.4/deafricacoastlines_v0.4.4.gpkg
+Read on       2027-01-02
+Terms         Creative Commons Attribution 4.0
+Attribution   Digital Earth Africa Coastlines, Digital Earth Africa, CC BY 4.0
+Changes       The points of the coast of Tunisia, and five columns of 35. Positions were changed
+              from metres of EPSG:6933 to degrees. No other number was changed.
+
+
+11. Files this project wrote
 ----------------------------
-They hold no publisher's data set. Six describe sources and one is a measurement.
+They hold no publisher's data set. Seven describe sources or questions and one is a
+measurement.
 
 Files         crates/tn-mcp-common/data/reuse-conditions.json     the terms each publisher states
               crates/tn-ckan-server/resources/openculture.toml    columns of pinned resources
               crates/tn-ckan-server/resources/transport.toml      columns of pinned resources
+              crates/tn-geo/data/indicators.toml                  what can be asked of them
               crates/tn-geo/data/sources.toml                     the sources of the geography
               crates/tn-geo-server/resources/features.toml        columns of the layers of places
               crates/tn-geo-server/resources/grids.toml           addresses, units and legends of
