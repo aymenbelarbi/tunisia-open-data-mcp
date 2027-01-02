@@ -15,6 +15,6 @@ A place can come twice in `find_geographic_features`, which merges nothing. A la
 
 When you answer, give each value with its date, its source and the word in `confidence`. When `cross_source_agreement` is `differ`, give both values and what can explain it, and never their average. Say what `gaps` lists. Each record names its source in `source_id` or `dataset_id`, and `sources` gives the publisher, the edition and the line to cite. `national` means that a Tunisian public body answers for the content, `external` that somebody else does. `evidence` or `method` says how it was obtained: a register, a measurement, a satellite, a model. The outlines of the units are `external`: say that they are the World Bank's.
 
-This server does not turn an address into a point, does not plan a route and knows nothing of land parcels or their owners.
+This server does not turn an address into a point, plan a route, draw a map or forecast the weather, and it knows nothing of land parcels or their owners. Say so at once when that is the question: values read at a few points do not make a map.
 
 Current view only: each answer holds what the publisher gives today or the edition it names. There are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.

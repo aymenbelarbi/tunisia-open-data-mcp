@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Write the website's pages into docs/site/pages from content.py and slides.json.
+"""Write the website's pages into docs/site/pages from content.py, sources.toml and slides.json.
 
     python3 docs/site/source/build.py            write the pages
     python3 docs/site/source/build.py --check    fail if a page differs from what would be written
     python3 docs/site/source/build.py --preview DIR   also lay the site out as GitHub Pages serves it
+    python3 docs/site/source/build.py --sources FILE --preview DIR   a preview from another list of sources
+
+What the programs themselves know of a source is read from their own files: the catalogue
+crates/tn-geo/data/sources.toml, the register of terms and the recorded list of tools. So a page
+cannot say something else, and the build stops when a source has no words or its terms no translation.
 
 GitHub Pages builds the branch with Jekyll: each page carries its address in `permalink`, and
 _config.yml keeps the rest of the repository out of the site. Standard library only.
@@ -16,7 +21,9 @@ import re
 import shutil
 import struct
 import sys
+import tomllib
 from pathlib import Path
+from urllib.parse import urlsplit
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
@@ -38,6 +45,111 @@ ICONS = {p.stem: re.sub(r"<svg [^>]*>", '<svg viewBox="0 0 256 256" fill="curren
 MONTHS = {"en": "January February March April May June July August September October November December".split(),
           "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(),
           "ar": "جانفي فيفري مارس أفريل ماي جوان جويلية أوت سبتمبر أكتوبر نوفمبر ديسمبر".split()}
+
+
+def option(name):
+    return Path(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else None
+
+
+def toml(path):
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+CATALOGUE = {x["id"]: x for x in toml(ROOT / "crates/tn-geo/data/sources.toml")["source"]}
+REGISTER = {x["id"]: x for x in json.loads((ROOT / "crates/tn-mcp-common/data/reuse-conditions.json").read_text(encoding="utf-8"))["entries"]}
+
+
+def stated_terms(p, entries):
+    """The terms of a source, in the words of the catalogue or of the register."""
+    known = REGISTER[p["register"]] if "register" in p else None
+    if known is None:
+        return entries[0]["terms"]
+    if known["licence_scope"] == "per_record":
+        said = "stated by each dataset"
+    else:
+        said = known["licence_title"] or ("none stated" if known["stated_terms"] == "not established" else None)
+    if (said is None) != ("terms" in p):
+        raise SystemExit(f"{p['key']}: write `terms` when the register quotes terms without a title, and only then")
+    return said or p["terms"]
+
+
+def load_sources(path):
+    """Every source of sources.toml, with what the catalogue and the register say of it."""
+    found, used = [], set()
+    for p in toml(path)["source"]:
+        entries = [CATALOGUE[i] for i in p.get("catalogue", [])]
+        if used & set(p.get("catalogue", [])) or any(p["authority"] != e["authority"] for e in entries):
+            raise SystemExit(f"{p['key']}: a catalogue entry is named twice or belongs to the other authority")
+        used |= set(p.get("catalogue", []))
+        if "theme" in p:
+            (e,) = entries
+            p |= dict(title=e["title"], publisher=e["publisher"], cite=e["cite"], url=e["address"], host=urlsplit(e["address"]).netloc, read=e["read"] != "link", prog="tn-geo-mcp", checked=e["verified"])
+        p.setdefault("read", True)
+        p["checked"] = str(p["checked"])
+        known = REGISTER.get(p.get("register"), {})
+        if known.get("licence_scope") == "source" and known["licence_title"] and "cite" not in p:
+            raise SystemExit(f"{p['key']}: one licence covers the whole source, so write the credit it asks for in `cite`")
+        p["terms"] = C.TERMS[stated_terms(p, entries)]
+        home = p.get("theme") in dict(C.THEMES) if "theme" in p else p["family"] in [f["key"] for f in C.FAMILIES]
+        words = [p[k] for k in ("name", "about", "what", "n", "d", "why") if k in p]
+        if not home or "what" not in p or any(set(w) != set(LANGS) for w in words):
+            raise SystemExit(f"{p['key']}: its section is unknown, or words are missing in a language")
+        found.append(p)
+    if used != set(CATALOGUE) or len({p["key"] for p in found}) != len(found):
+        raise SystemExit(f"not on the page: {sorted(set(CATALOGUE) - used)}, or a key is used twice")
+    return found
+
+
+SOURCES = load_sources(option("--sources") or Path(__file__).parent / "sources.toml")
+NATIONAL = [p for p in SOURCES if p["authority"] == "national"]
+EXTERNAL = [p for p in SOURCES if p["authority"] == "external"]
+# The programs that serve one portal with the tools of another program are left out of the count.
+ONE_PORTAL = {"tn-datagovtn-mcp", "tn-agridata-mcp", "tn-transport-mcp", "tn-openculture-mcp"}
+TOOLS = [s.split()[0] for s in (ROOT / "tests/conformance/golden/tool-surface.txt").read_text(encoding="utf-8").splitlines() if s and not s.startswith("#") and s.split()[0] not in ONE_PORTAL]
+COUNTS = {
+    "national": len(NATIONAL), "external": len(EXTERNAL), "tools": len(TOOLS),
+    "read": sum(p["read"] for p in SOURCES), "ext_read": sum(p["read"] for p in EXTERNAL), "ext_named": sum(not p["read"] for p in EXTERNAL),
+    **{f["key"]: sum(p.get("family") == f["key"] for p in SOURCES) for f in C.FAMILIES},
+}
+
+
+def counted(key, lang):
+    n, forms = COUNTS[key], C.COUNTED[key][lang]
+    if lang == "ar":
+        form = forms[0 if 3 <= n % 100 <= 10 else 1 if n % 100 >= 11 else 2]
+    else:
+        form = forms[0 if n == 1 else 1]
+    return form.format(n=n)
+
+
+def filled(x, lang=None):
+    """The words of content.py with each @name@ replaced by what was counted."""
+    if isinstance(x, dict):
+        return {k: filled(v, k if k in LANGS else lang) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return type(x)(filled(v, lang) for v in x)
+    if isinstance(x, str):
+        return re.sub(r"@(n\.)?([a-z_]+)@", lambda k: str(COUNTS[k[2]]) if k[1] else counted(k[2], lang), x)
+    return x
+
+
+QUOTED = {x["key"]: x for x in json.loads((Path(__file__).parent / "places.json").read_text(encoding="utf-8"))}
+
+
+def quoted(key, lang):
+    """The words of one recorded answer, with the values that places.json quotes from it."""
+    def value(k):
+        v = QUOTED[key]["quoted"][k[1]]["is"]
+        if isinstance(v, str):
+            return v
+        s = num(round(v, int(k[2])) if k[2] else v, lang).replace("-", "\u2212")
+        return f"[[{s}]]" if lang == "ar" and v < 0 else s
+    put = lambda s: re.sub(r"<([a-z0-9_]+)(?::(\d))?>", value, s)  # noqa: E731
+    return {k: [put(s) for s in v[lang]] if isinstance(v[lang], list) else put(v[lang]) for k, v in C.PLACES[key].items()}
+
+
+for _name in ("META", "HOME", "FAMILIES", "SRC", "EXAMPLES", "INSTALL", "WHY"):
+    setattr(C, _name, filled(getattr(C, _name)))
 
 
 def url(page, lang):
@@ -176,8 +288,8 @@ def graph(page, lang):
     if page == "why":
         g.append({"@type": "Article", "headline": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "datePublished": "2026-12-27", "author": {"@id": ORIGIN + BASE + "/#author"}, "url": here})
     if page == "sources":
-        g.append({"@type": "CollectionPage", "name": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "url": here, "mainEntity": {"@type": "ItemList", "numberOfItems": len(C.SOURCES), "itemListElement": [
-            {"@type": "ListItem", "position": i, "name": p["name"][lang], "url": f"{here}#{p['key']}"} for i, p in enumerate(C.SOURCES, 1)]}})
+        g.append({"@type": "CollectionPage", "name": C.META[page]["title"][lang], "description": C.META[page]["desc"][lang], "inLanguage": lang, "url": here, "mainEntity": {"@type": "ItemList", "numberOfItems": len(SOURCES), "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": p["name"][lang] if "name" in p else p["title"], "url": f"{here}#{p['key']}"} for i, p in enumerate(NATIONAL + EXTERNAL, 1)]}})
     if page == "examples":
         g.append({"@type": "CollectionPage", "name": C.META[page]["title"][lang], "inLanguage": lang, "url": here, "hasPart": [{"@id": f"{here}#{p['key']}"} for p in C.PAPERS] + [{"@id": here + "#slides"}]})
         g += [ld_paper(p, lang) for p in C.PAPERS]
@@ -231,49 +343,91 @@ def bars(lang):
 
 
 def logo(p, lang):
+    if "logo" not in p:
+        return f'<span class="logo mark" aria-hidden="true">{html.escape(p["mark"])}</span>'
     name = p["logo"] + ("-ar" if p["logo"] in ("transport", "finance") and lang == "ar" else "")
     w, h = png_size(f"logos/{name}.png")
     return f'<span class="logo{" light" if p["light"] else ""}"><img src="{FILES}/logos/{name}.png" width="{w}" height="{h}" alt="{html.escape(typo(C.LOGO_ALT[p["logo"]][lang], lang))}" loading="lazy" decoding="async"></span>'
 
 
+def standing(p, lang):
+    """Who reads a source, under which terms it is published, and when it was last checked."""
+    t = lambda k: m(C.SRC[k][lang], lang)  # noqa: E731
+    by = f'{t("reads")} <code dir="ltr">{p["prog"]}</code>' if p["read"] else f'<b>{t("address")}</b>'
+    cite = p.get("cite")
+    credit = "" if cite is None else f'<p class="by">{t("cite")} {m(cite[lang], lang) if isinstance(cite, dict) else f"""<bdi dir="ltr">{html.escape(cite)}</bdi>"""}</p>'
+    return f'<p class="by">{by}</p><p class="by">{t("terms")} {m(p["terms"][lang], lang)}. {t("seen")} <time datetime="{p["checked"]}">{day(p["checked"], lang)}</time></p>{credit}'
+
+
+def source_row(p, lang):
+    """A source with a section of its own: its logo, what it holds and how large that is."""
+    count = f'<p class="num">{m(p["n"][lang], lang)} <small>{m(p["d"][lang], lang)}</small></p>' if "n" in p and "d" in p else f'<p class="num">{m(p["n"][lang], lang)}</p>' if "n" in p else ""
+    note = f'. {m(p["why"][lang], lang)}' if "why" in p else ""
+    new = f' <span class="new">{m(C.SRC["new"][lang], lang)}</span>' if p.get("new") else ""
+    return f"""<li class="portal src" id="{p["key"]}">{logo(p, lang)}<div class="what"><h3>{m(p["name"][lang], lang)}{new}</h3><a href="{p["url"]}" dir="ltr">{p["host"]}</a><p>{m(p["what"][lang], lang)}</p>
+{count}<p class="reach {p["reach"]}"><i></i><span>{m(C.REACH[p["reach"]][lang], lang)}{note}</span></p>{standing(p, lang)}</div></li>"""
+
+
+def source_card(p, lang):
+    """A source on a place: its own title and publisher, and what it tells."""
+    e = html.escape
+    return f"""<li id="{p["key"]}"><h4><a href="{e(p["url"])}"><bdi lang="en" dir="ltr">{e(p["title"])}</bdi></a></h4><p>{m(p["what"][lang], lang)}</p><p class="by"><bdi lang="en" dir="ltr">{e(p["publisher"])}</bdi></p>{standing(p, lang)}</li>"""
+
+
 def sources(lang):
-    """Every source once, under the one family it belongs to, then the same sources by subject."""
+    """Every source once: the Tunisian ones, then the international ones, then the same by subject."""
     x = C.SRC
     t = lambda k: m(x[k][lang], lang)  # noqa: E731
-    by = {f["key"]: [p for p in C.SOURCES if p["family"] == f["key"]] for f in C.FAMILIES}
-    chip = lambda f: f'<a href="#{f["key"]}"><b>{len(by[f["key"]])}</b>{m(f["name"][lang], lang)}</a>'  # noqa: E731
-    a, b, c, d = C.FAMILIES
+    chip = lambda to, n, name: f'<a href="#{to}"><b>{n}</b>{name}</a>'  # noqa: E731
+    own = {f["key"]: [p for p in SOURCES if p.get("family") == f["key"]] for f in C.FAMILIES}
+    fam = {f["key"]: f for f in C.FAMILIES}
+    of = lambda k: chip(k, COUNTS[k], m(fam[k]["name"][lang], lang))  # noqa: E731
     tree = f"""<div class="tree" role="group" aria-label="{t("tree")}"><p>{t("tree")}</p><ul>
-<li><span>{t("tn")}</span><ul><li>{chip(a)}</li><li>{chip(b)}</li></ul></li><li>{chip(c)}</li><li>{chip(d)}</li></ul></div>"""
-    parts = []
+<li><span>{t("tn")}</span><ul><li>{of("portals")}</li><li>{of("bodies")}</li></ul></li><li>{of("citizens")}</li><li>{chip("international", COUNTS["external"], t("world"))}</li></ul></div>"""
+    part = {}
     for f in C.FAMILIES:
-        rows = []
-        for p in by[f["key"]]:
-            count = m(p["n"][lang], lang) + (f' <small>{m(p["d"][lang], lang)}</small>' if p["d"] else "")
-            note = f'. {m(p["why"][lang], lang)}' if p.get("why") else ""
-            rows.append(f"""<li class="portal src" id="{p["key"]}">{logo(p, lang)}<div class="what"><h3>{m(p["name"][lang], lang)}{f' <span class="new">{t("new")}</span>' if p.get("new") else ""}</h3><a href="{p["url"]}" dir="ltr">{p["host"]}</a><p>{m(p["what"][lang], lang)}</p>
-<p class="num">{count}</p><p class="reach {p["reach"]}"><i></i><span>{m(C.REACH[p["reach"]][lang], lang)}{note}</span></p><p class="by">{t("reads")} <code dir="ltr">{p["prog"]}</code></p></div></li>""")
-        parts.append(f"""<section class="split tall family" id="{f["key"]}"><div class="wrap"><div class="words"><p class="kick">{m(f["kind"][lang], lang)}</p><h2>{m(f["name"][lang], lang)}</h2><p class="body">{m(f["p"][lang], lang)}</p>
-<div class="stage" data-scene="{f["scene"]}" aria-hidden="true"></div><p class="note">{m(f["see"][lang], lang)}</p></div><ul class="portals">{"".join(rows)}</ul></div></section>""")
-    name = {p["key"]: p for p in C.SOURCES}
-    cols = "".join(f'<th scope="col">{m(f["name"][lang], lang)}</th>' for f in C.FAMILIES)
+        part[f["key"]] = f"""<section class="split tall family" id="{f["key"]}"><div class="wrap"><div class="words"><p class="kick">{m(f["kind"][lang], lang)}</p><h2>{m(f["name"][lang], lang)}</h2><p class="body">{m(f["p"][lang], lang)}</p>
+<div class="stage" data-scene="{f["scene"]}" aria-hidden="true"></div><p class="note">{m(f["see"][lang], lang)}</p></div><ul class="portals">{"".join(source_row(p, lang) for p in own[f["key"]])}</ul></div></section>"""
+    themes = []
+    for key, name in C.THEMES:
+        cards = [p for p in EXTERNAL if p.get("theme") == key]
+        themes.append(f'<h3 class="sm" id="{key}">{m(name[lang], lang)} <small>{len(cards)}</small></h3><ul class="cards">{"".join(source_card(p, lang) for p in cards)}</ul>')
+    jump = "".join(f'<li><a href="#{k}">{m(n[lang], lang)}</a></li>' for k, n in C.THEMES)
+    name, theme = {p["key"]: p for p in SOURCES}, dict(C.THEMES)
+    cols = [m(f.get("column", f["name"])[lang], lang) for f in C.FAMILIES]
     body = []
     for subject, keys in C.SUBJECTS:
         cells = []
-        for f in C.FAMILIES:
-            own = [k for k in keys if name[k]["family"] == f["key"]]
-            cells.append(f'<td data-in="{html.escape(typo(f["name"][lang], lang))}">' + "".join(f'<a href="#{k}" dir="ltr">{name[k]["host"]}</a>' for k in own) + "</td>" if own else f'<td class="no"><span class="vh">{t("none")}</span></td>')
+        for f, col in zip(C.FAMILIES, cols):
+            links = [f'<a href="#{k}" dir="ltr">{name[k].get("mark", name[k]["host"])}</a>' for k in keys if k in name and name[k].get("family") == f["key"]]
+            links += [f'<a class="to" href="#{k}">{m(theme[k][lang], lang)}</a>' for k in keys if k in theme and f["key"] == "world"]
+            cells.append(f'<td data-in="{col}">{"".join(links)}</td>' if links else f'<td class="no"><span class="vh">{t("none")}</span></td>')
         body.append(f'<tr><th scope="row">{m(subject[lang], lang)}</th>{"".join(cells)}</tr>')
     gaps = "".join(f'<tr><th scope="row"><bdi dir="ltr">{h}</bdi></th><td>{m(w[lang], lang)}</td><td>{m(y[lang], lang)}</td></tr>' for h, w, y in x["gaps"])
     gap_c = "".join(f'<th scope="col">{m(v, lang)}</th>' for v in x["gap_c"][lang])
+    counts = ",".join(str(COUNTS["external"] if f["key"] == "world" else COUNTS[f["key"]]) for f in C.FAMILIES)
     return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(x["h1"][lang], lang)}</h1><p class="lead">{t("sub")}</p>{tree}</div>
-<div class="stage" data-scene="atlas" data-focus="0" aria-hidden="true"></div></div></section>
-{"".join(parts)}
+<div class="stage" data-scene="atlas" data-focus="0" data-count="{counts}" aria-hidden="true"></div></div></section>
+{part["portals"]}
+{part["bodies"]}
+{part["citizens"]}
+<section class="doc wide" id="international"><div class="wrap"><h2>{t("ext_h")}</h2><p class="body">{t("ext_p")}</p><p class="body">{t("ext_p2")}</p></div></section>
+{part["world"]}
+<section class="doc wide" id="places"><div class="wrap"><h2>{t("place_h")}</h2><p class="body">{t("place_p")}</p><ul class="jump">{jump}</ul>{"".join(themes)}</div></section>
 <section class="doc wide" id="subjects"><div class="wrap"><h2>{t("by_h")}</h2><p class="body">{t("by_p")}</p>
-<table class="grid" data-play><thead><tr><th scope="col">{t("subject")}</th>{cols}</tr></thead><tbody>{"".join(body)}</tbody></table></div></section>
+<table class="grid" data-play><thead><tr><th scope="col">{t("subject")}</th>{"".join(f'<th scope="col">{c}</th>' for c in cols)}</tr></thead><tbody>{"".join(body)}</tbody></table></div></section>
 <section class="doc wide"><div class="wrap"><h2>{t("gap_h")}</h2><div class="scroll" tabindex="0" role="region" aria-label="{t("gap_h")}"><table><thead><tr>{gap_c}</tr></thead><tbody>{gaps}</tbody></table></div><p class="note">{t("checked")}</p></div></section>
 <section class="end"><div class="wrap"><div class="stage" data-scene="orbit" aria-hidden="true"></div>
 <h2>{t("end_h")}</h2><p class="body">{t("end_p")}</p><div class="acts"><a class="btn red" href="{C.REPO}/issues/new/choose">{t("suggest")}</a>{star(lang)}</div></div></section>"""
+
+
+def answer(key, lang):
+    """A recorded answer about a place: the question, the call, what came back and what is missing."""
+    x, call = quoted(key, lang), QUOTED[key]
+    args = ", ".join(f"{k}: {json.dumps(v)}" for k, v in call["arguments"].items())
+    return f"""<div class="chat" data-play><p class="q"><span>{m(x["q"], lang)}</span></p>
+<p class="call" dir="ltr">{ICONS["check"]}<code>{call["tool"]}</code><span>{html.escape(args)}</span></p>
+<div class="ans"><h3>{m(x["h"], lang)}</h3><ul>{"".join(f"<li>{m(s, lang)}</li>" for s in x["says"])}</ul><p class="src">{m(x["src"], lang)}</p><p class="src warn">{m(x["gap"], lang)}</p></div></div>"""
 
 
 def home(lang):
@@ -281,11 +435,9 @@ def home(lang):
     t = lambda k: m(h[k][lang], lang)  # noqa: E731
     facts = "".join(f"<li>{m(x, lang)}</li>" for x in h["facts"][lang])
     places = "".join(f'<li><bdi dir="ltr" lang="fr">{x}</bdi></li>' for x in C.MUSEUMS)
-    fams = []
-    for f in C.FAMILIES:
-        own = [p for p in C.SOURCES if p["family"] == f["key"]]
-        fams.append(f"""<li class="fam"><i class="mk"></i><a href="{url("sources", lang)}#{f["key"]}"><b>{len(own)}</b><span>{m(f["name"][lang], lang)}<em>{m(f["kind"][lang], lang)}</em></span>{ICONS["arrow-right"]}</a>
-<ul class="names">{"".join(f'<li><a href="{url("sources", lang)}#{p["key"]}"><b>{m(p["name"][lang], lang)}</b><span>{m(p["about"][lang], lang)}</span></a></li>' for p in own)}</ul></li>""")
+    to, arrow = url("sources", lang), ICONS["arrow-right"]
+    added = "".join(f'<li class="add"><i class="mk"></i><a href="{to}#{p["key"]}"><span><b>{m(p["name"][lang], lang)}</b>{m(p["about"][lang], lang)}</span>{arrow}</a></li>' for p in NATIONAL)
+    added += f'<li class="add more"><i class="mk"></i><a href="{to}#international"><span><b><span class="plus" dir="ltr">+{COUNTS["external"]}</span> {t("more")}</b>{t("more_p")}</span>{arrow}</a></li>'
     papers = "".join(f'<li><a href="{url("examples", lang)}#{p["key"]}"><span class="kick">{m(p["topic"][lang], lang)}</span><b>{m(p["ask"][lang], lang)}</b>{ICONS["arrow-right"]}</a></li>' for p in C.PAPERS)
     trust = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["trust"][lang])
     start = "".join(f"<li><h3>{m(a, lang)}</h3><p>{m(b, lang)}</p></li>" for a, b in h["start"][lang])
@@ -312,10 +464,16 @@ def home(lang):
 <p class="note">{t("ask_cap")}</p></div>
 </div></section>
 
+<section class="split" id="place"><div class="wrap">
+<div class="words"><h2>{t("geo_h")}</h2><p class="body">{t("geo_p")}</p>{answer("shore", lang)}<p class="note">{t("geo_not")}</p>
+<div class="acts"><a class="btn ghost" href="{url("examples", lang)}#place">{t("geo_cta")}</a></div></div>
+<div class="stage" data-scene="sea" aria-hidden="true"></div>
+</div></section>
+
 <section class="split tall" id="portals"><div class="wrap">
 <div class="words"><h2>{t("portals_h")}</h2><p class="body">{t("portals_p")}</p>
 <div class="stage" data-scene="hub" aria-hidden="true"></div></div>
-<div class="list"><ul class="fams">{"".join(fams)}</ul><div class="acts"><a class="btn ghost" href="{url("sources", lang)}">{t("portals_cta")}</a></div></div>
+<div class="list"><ul class="added">{added}</ul><div class="acts"><a class="btn ghost" href="{url("sources", lang)}">{t("portals_cta")}</a></div></div>
 </div></section>
 
 <section class="split flip" id="rows"><div class="wrap">
@@ -350,9 +508,9 @@ def install(lang):
     build = f"git clone {C.REPO}.git\ncd tunisia-open-data-mcp\ncargo build --release --bin tn-opendata-mcp\nsudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/"
     conf = '{\n  "mcpServers": {\n    "tn-opendata": {\n      "command": "/usr/local/bin/tn-opendata-mcp"\n    }\n  }\n}'
     cli = "claude mcp add --transport stdio --scope user tn-opendata -- /usr/local/bin/tn-opendata-mcp"
-    more_cli = "cargo build --release --bin tn-publications-mcp\nsudo install -m 755 target/release/tn-publications-mcp /usr/local/bin/\nclaude mcp add --transport stdio --scope user tn-publications -- /usr/local/bin/tn-publications-mcp"
+    one_more = lambda b: f"cargo build --release --bin {b}\nsudo install -m 755 target/release/{b} /usr/local/bin/\nclaude mcp add --transport stdio --scope user {b.removesuffix('-mcp')} -- /usr/local/bin/{b}"  # noqa: E731
     where = "".join(f"<div><dt>{m(a, lang)}</dt><dd>{m(b, lang)}</dd></div>" for a, b in i["s2_t"][lang])
-    prog = "".join(f'<tr><th scope="row"><code dir="ltr">{a}</code></th><td>{m(c[lang], lang)}</td><td class="n">{b}</td></tr>' for a, b, c in i["prog"])
+    prog = "".join(f'<tr><th scope="row"><code dir="ltr">{a}</code></th><td>{m(c[lang], lang)}</td><td class="n">{TOOLS.count(a)}</td></tr>' for a, c in i["prog"])
     th = "".join(f'<th scope="col">{m(x, lang)}</th>' for x in i["prog_c"][lang])
     tools = "".join(f'<div><dt><code dir="ltr">{a}</code></dt><dd>{m(b[lang], lang)}</dd></div>' for a, b in i["tools"])
     fix = "".join(f"<details><summary><span>{m(a, lang)}</span></summary><p>{m(b, lang)}</p></details>" for a, b in i["fix"][lang])
@@ -363,7 +521,7 @@ def install(lang):
 <li><h2>{t("s1_h")}</h2><p class="body">{t("s1_p")}</p>{code(build, lang, i["s1_h"][lang])}<p class="note">{t("s1_w")}</p><p class="note">{t("s1_r")}</p></li>
 <li><h2>{t("s2_h")}</h2><p class="body">{t("s2_p")}</p>{code(conf, lang, i["s2_h"][lang])}<h3 class="sm">{t("s2_where")}</h3><dl class="kv">{where}</dl>{code(cli, lang, "Claude Code")}</li>
 <li><h2>{t("s3_h")}</h2><p class="q still"><span>{t("s3_q")}</span></p><p class="body">{t("s3_p")}</p></li></ol></div></section>
-<section class="doc"><div class="wrap"><h2>{t("prog_h")}</h2><p class="body">{t("prog_p")}</p><div class="scroll" tabindex="0" role="region" aria-label="{html.escape(i["prog_h"][lang])}"><table><thead><tr>{th}</tr></thead><tbody>{prog}</tbody></table></div><p class="body">{t("prog_b")}</p>{code(more_cli, lang, "tn-publications-mcp")}<p class="note">{t("prog_n")}</p></div></section>
+<section class="doc"><div class="wrap"><h2>{t("prog_h")}</h2><p class="body">{t("prog_p")}</p><div class="scroll" tabindex="0" role="region" aria-label="{html.escape(i["prog_h"][lang])}"><table><thead><tr>{th}</tr></thead><tbody>{prog}</tbody></table></div><p class="body">{t("prog_b")}</p>{code(one_more("tn-publications-mcp"), lang, "tn-publications-mcp")}<p class="body">{t("prog_g")}</p>{code(one_more("tn-geo-mcp"), lang, "tn-geo-mcp")}<p class="note">{t("prog_n")}</p></div></section>
 <section class="doc"><div class="wrap"><h2>{t("tools_h")}</h2><p class="body">{t("tools_p")}</p><dl class="kv">{tools}</dl></div></section>
 <section class="doc"><div class="wrap"><h2>{t("fix_h")}</h2><div class="faq">{fix}</div><h3 class="sm">{t("more_h")}</h3><ul class="go">{more}</ul></div></section>"""
 
@@ -397,7 +555,7 @@ def examples(lang):
     arts, cites = [], []
     for p in C.PAPERS:
         others = {"ar": "، "}.get(lang, ", ").join(f'<a href="{FILES}/files/{p["file"]}-paper-{l}.pdf" target="_blank" rel="noopener" hreflang="{l}">{m(r["also_names"][lang][l], lang)}</a>' for l in LANGS if l != lang)
-        host = {q["host"]: q["url"] for q in C.SOURCES}
+        host = {q["host"]: q["url"] for q in SOURCES}
         used = "".join(f'<a href="{host[d]}" dir="ltr">{d}</a>' for d in p["data"])
         n = r["pages"][lang].replace("{n}", str(p["pages"][lang]))
         arts.append(f"""<article class="paper" id="{p["key"]}"><div class="words"><p class="kick">{m(p["topic"][lang], lang)}</p><h3 class="ask">{m(p["ask"][lang], lang)}</h3><p class="body">{m(p["find"][lang], lang)}</p>
@@ -405,11 +563,12 @@ def examples(lang):
 <div class="acts">{pdf(p["file"] + "-paper-" + lang + ".pdf", t("paper") + f' <small><bdi>PDF</bdi>{'،' if lang == 'ar' else ','} {m(n, lang)}</small>', lang)}{pdf(p["file"] + "-summary-" + lang + ".pdf", t("summary"), lang, "btn text")}</div></div>{figure(p, lang)}</article>""")
         cites.append(f'<li>{t("author")} (2026). <cite>{m(p["title"][lang], lang)}</cite>{"" if p["title"][lang][-1] in "?؟" else "."} {t("wp")}. <a href="{FILES}/files/{p["file"]}-paper-{lang}.pdf" target="_blank" rel="noopener">PDF</a></li>')
     asks = "".join(f'<li><p class="q still"><span>{m(q[lang], lang)}</span></p><code dir="ltr">{tool}</code></li>' for tool, q in x["asks"])
-    jump = "".join(f'<li><a href="#{k}">{m(n, lang)}</a></li>' for k, n in zip(("ask", "papers", "slides"), x["jump"][lang]))
+    jump = "".join(f'<li><a href="#{k}">{m(n, lang)}</a></li>' for k, n in zip(("ask", "place", "papers", "slides"), x["jump"][lang]))
     e = lambda k: m(x[k][lang], lang)  # noqa: E731
     return f"""<section class="hero sub"><div class="wrap"><div class="words"><h1>{lines(x["h1"][lang], lang)}</h1><p class="lead">{e("sub")}</p><ol class="jump">{jump}</ol></div>
 <div class="stage" data-scene="sea" aria-hidden="true"></div></div></section>
 <section class="part" id="ask"><div class="wrap"><h2>{e("ask_h")}</h2><p class="body">{e("ask_p")}</p><ul class="prompts">{asks}</ul></div></section>
+<section class="part" id="place"><div class="wrap"><h2>{e("place_h")}</h2><p class="body">{e("place_p")}</p><div class="answers">{"".join(answer(k, lang) for k in C.PLACES)}</div><p class="note">{e("place_n")}</p></div></section>
 <section class="part arts" id="papers"><div class="wrap"><div class="intro"><h2>{e("study_h")}</h2><p class="body">{t("sub")}</p><p class="body">{t("how_p")}</p></div>{"".join(arts)}
 <details class="citebox"><summary>{t("cite_h")}</summary><ol class="cites">{"".join(cites)}</ol></details></div></section>
 {deck(lang)}"""
@@ -465,6 +624,7 @@ def why(lang):
 <section class="tale"><div class="wrap"><h2>{t("town_h")}</h2><p class="big-p">{t("town_p")}</p><p class="note">{t("town_s")}</p></div></section>
 <section class="tale"><div class="wrap"><h2>{t("early_h")}</h2><dl class="kv years">{early}</dl></div></section>
 <section class="tale pair"><div class="wrap"><div><h2>{t("hard_h")}</h2><p class="body">{t("hard_p")}</p><p class="body">{t("hard_p2")}</p></div>{figure(w, lang)}</div></section>
+<section class="tale"><div class="wrap"><h2>{t("both_h")}</h2><p class="body">{t("both_p")}</p><p class="body">{t("both_p2")}</p></div></section>
 <section class="tale"><div class="wrap"><h2>{t("built_h")}</h2><p class="big-p">{t("built_p")}</p><p class="body">{t("built_p2")}</p><div class="acts"><a class="btn red" href="{url("install", lang)}">{m(C.UI["install"][lang], lang)}</a><a class="btn ghost" href="{url("examples", lang)}">{m(C.HOME["res_all"][lang], lang)}</a></div></div></section>
 <section class="tale"><div class="wrap"><h2>{t("now_h")}</h2><ul class="six three">{now}</ul></div></section>
 <section class="end"><div class="wrap"><div class="stage" data-scene="file" aria-hidden="true"></div>
@@ -550,7 +710,7 @@ def outputs():
 def main():
     stale, dest = [], SITE / "pages"
     dest.mkdir(exist_ok=True)
-    preview = Path(sys.argv[sys.argv.index("--preview") + 1]) if "--preview" in sys.argv else None
+    preview, only_preview = option("--preview"), "--sources" in sys.argv
     if preview:
         top = preview / BASE.strip("/")
         shutil.rmtree(top, ignore_errors=True)
@@ -566,13 +726,13 @@ def main():
         if "--check" in sys.argv:
             if not f.exists() or f.read_text(encoding="utf-8") != full:
                 stale.append(name)
-        else:
-            f.write_text(full, encoding="utf-8")
+        elif not only_preview:
+            f.write_text(full, encoding="utf-8", newline="\n")
         if preview:
             o = top / (address.strip("/") + "/index.html" if address.endswith("/") else address.strip("/"))
             o = top / "index.html" if address == "/" else o
             o.parent.mkdir(parents=True, exist_ok=True)
-            o.write_text(text, encoding="utf-8")
+            o.write_text(text, encoding="utf-8", newline="\n")
     if stale:
         raise SystemExit("stale pages, run python3 docs/site/source/build.py: " + ", ".join(stale))
 

@@ -288,6 +288,7 @@ Ask in any language. The assistant picks the tool and passes the publication.
 | [The census of 2024](#the-census-of-2024) | `tn-publications-mcp` | 1.9.0 | Tunisia |
 | [Reported water cuts](#water-cuts-that-citizens-reported) | `tn-publications-mcp` | 1.9.0 | anywhere |
 | [The code of a place, and the delegation of a point](#places-and-their-codes) | `tn-geo-mcp` | none yet: build it from source | no network needed |
+| [The height, the rain or the ground of a place](#the-height-the-rain-or-the-ground-of-a-place) | `tn-geo-mcp` | none yet: build it from source | anywhere |
 | [Schools, permits, earthquakes and other places](#what-is-near-a-place) | `tn-geo-mcp` | none yet: build it from source | anywhere; five lists from a dated copy when their portal does not answer |
 | [Datasets of UN agencies and others](#what-international-organisations-publish-about-tunisia) | `tn-opendata-mcp` | 1.9.0 | anywhere |
 
@@ -591,6 +592,36 @@ What to know before you use an answer:
 | Nothing found is not nothing there | The answer says where each list has records. No list of clinics or pharmacies is open to everyone. |
 | Some positions are wrong | A few schools are tens of kilometres off in the ministry's own file. Check one before you go there. |
 | The sea zones are for information | Their publisher says that they are not for legal or navigational use. |
+
+## The height, the rain or the ground of a place
+
+`tn-geo-mcp` also reads one value of a map that covers the whole country: the height, the rain of a month, what covers the
+ground, the soil, the depth of the sea, how fast a shore moves.
+
+> How high is the ground at 36.72 N, 8.78 E?
+
+> How much did it rain in Sbikha in November 2026, and does a Tunisian body measure it?
+
+> Is the shore at Hammamet retreating?
+
+Most of these maps come from space agencies and universities abroad, because no Tunisian file that the program can read has
+them. Each answer names its source and says how sure it is, and why:
+
+| The answer says | It means |
+|---|---|
+| `high` | The record of a Tunisian body, or a measurement that needs no second source or agrees with one |
+| `medium` | An estimate, a map made from other data, or one value that stands for a whole delegation |
+| `low` | A model that nothing else supports, two sources that disagree, an old value, or none |
+| a gap | What could not be answered: no Tunisian source, no second source, or a publisher that did not reply |
+
+What to know before you use a value:
+
+| | |
+|---|---|
+| The rain is an estimate | For Sbikha it gave 2.5 mm in November 2026, and the gauge had 49 mm by the 28th. Where there is a gauge, trust the gauge. The assistant reads the gauges' bulletins with `tn-publications-mcp`, so connect both programs. |
+| A value is for one cell | 10 m for land cover, 5 km for rain. Ask for several points when you need an area. |
+| It draws no map | Ask for the address of the source and open it in a mapping program such as QGIS. |
+| It gives no forecast | For the weather, ask the Institut National de la Météorologie. |
 
 ## What international organisations publish about Tunisia
 

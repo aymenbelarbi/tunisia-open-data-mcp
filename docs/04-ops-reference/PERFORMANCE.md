@@ -456,6 +456,7 @@ rows that were there is still the 2026-12-19 measurement.
 | 2027-01-02 | #691, #698 and #701 | The handshake `tools_list_bytes` fell by 1,644 in both transports: every output schema names `route` and `transport`, and none repeats a `default` any more. The `response_bytes` of the four INS tools rose by 56, because the statistics portal serves plain HTTP and the answer now says so, and those of `find_geographic_features` by 34, because part of its answer comes from a dated copy. |
 | 2027-01-02 | #773 to #776 | `find_geographic_sources` and `get_geographic_evidence` were added and the rows of `tn-geo-mcp` were measured again. The case of the second asks for the height of a point with a check: four parts, 2.8 MB in all, of the files of two publishers. The other answers of the program grew by up to 2,066 bytes: `next_call`, the population of a unit, and the coast in the list of layers. No count of another program changed. |
 | 2027-01-02 | #761 | The `response_bytes` of `list_geographic_layers` rose by 180 in both transports, because a layer whose publisher gave no answer to its last check now says on which day (`no_answer_on`). The tool list of `tn-geo-mcp` rose by 42 for the same field. The times are those measured for #773, before the change. |
+| 2027-01-02 | #765 | The `response_bytes` of `find_geographic_sources` rose by 208 in both transports, because the daily rain reports of the agriculture observatory are described in full. The times are those measured for #773. |
 
 ![Bars for the median time of the first call of a tool, in milliseconds, measured against a local portal. get_administrative_divisions 60.73, read_publication_text 28.03, get_interior_dataset 25.36, get_ins_observations 16.54, search_ins_indicators 13.90, read_environment_inventory 10.91, search_interior_datasets 7.76, get_geographic_evidence 6.56, find_geographic_features 3.26, read_publication_table 3.01, list_publication_issues 2.80, read_grid_values 2.36, list_geographic_layers 1.68, list_ins_cubes 1.53. The other tools of the table take at most 1.27.](../assets/diagrams/perf-tools.svg)
 
@@ -483,7 +484,7 @@ rows that were there is still the 2026-12-19 measurement.
 | `list_geographic_layers` | 1.26 / 1.68 / 2.49 | 1.19 / 1.49 / 2.13 | 0 / 0 | 0 | 72,792 |
 | `find_geographic_features` | 2.97 / 3.26 / 21.55 | 1.33 / 1.53 / 1.85 | 2 / 0 | 1,757 | 47,462 |
 | `read_grid_values` | 2.11 / 2.36 / 5.21 | 0.49 / 0.64 / 1.24 | 3 / 0 | 66,315 | 4,586 |
-| `find_geographic_sources` | 0.56 / 0.60 / 0.83 | 0.48 / 0.55 / 0.87 | 0 / 0 | 0 | 8,954 |
+| `find_geographic_sources` | 0.56 / 0.60 / 0.83 | 0.48 / 0.55 / 0.87 | 0 / 0 | 0 | 9,162 |
 | `get_geographic_evidence` | 5.18 / 6.56 / 9.60 | 1.36 / 1.55 / 2.01 | 4 / 0 | 2,844,610 | 16,196 |
 
 The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment,

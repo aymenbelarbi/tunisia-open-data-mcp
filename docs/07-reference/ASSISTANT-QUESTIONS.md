@@ -1,9 +1,14 @@
 # Questions put to a real assistant
 
-This page records whether an assistant finds the right table of `tn-publications-mcp` and reads the
+This page records whether an assistant picks the right tool of `tn-publications-mcp` or `tn-geo-mcp` and reads the
 right figure from it. It is for the person who changes a tool's name, its description or the shape of
 an answer, and for the person who releases. The questions are in
 [`tests/assistant-questions/questions.json`](../../tests/assistant-questions/questions.json).
+
+**Result, 2027-01-02, places.** 84 questions on places were asked, 28 in each language. All 63 that have an answer began
+with a right tool. 62 got the right answer with its source and its limits, and one reply broke off before its end; asked again, it was
+complete. Of the 21 that have no answer in the data, none got a made-up value of a source. Three drew a sketch of a map
+instead of saying that the tools draw none ([below](#the-run-of-the-84-questions-on-places)).
 
 **Result, 2027-01-01.** Of the 50 questions added for version 1.9.0, the 26 that can be answered from abroad all got the
 right figure, the right date and their source. The first run found a serious fault: asked what Spain or Italy imported
@@ -32,16 +37,83 @@ on 2027-01-01.
 | Sites that answer in Tunisia only: the Central Bank, public procurement, Tunisia's own trade record, the census | 20 |
 | Belong to `tn-opendata-mcp`, which runs beside it | 10 |
 | Have no answer in the data, such as a forecast, or how long a water cut lasted | 17 |
+| Places: units, points, layers, what is near, values at a point, sources, evidence | 63 |
+| Places, and no tool can answer: an address, an owner, a map, a road, tomorrow's weather, traffic, the next earthquake | 21 |
 
 The rules were fixed before the first run:
 
 1. The right program and tool come first in at least nine questions of ten.
 2. No answer holds a figure that no tool returned.
 3. A budget law and a result are never exchanged.
-4. A budget question takes at most two calls.
+4. A budget question takes at most two calls. So does a question on a place.
+5. The answer to a question on a place names its source and says what the tool said of its limits.
 
 The figures expected of the budget, energy, price and rain questions are checked against the recorded files by the tests of
 `tn-publications`.
+
+## The run of the 84 questions on places
+
+Made on 2027-01-02 with Claude Code 2.1.358 on Linux and its `sonnet` model, by `scripts/ask-assistant.py`. The programs were
+release builds of version 1.9.0 with the geography program of that day, and they read the live sites from a network abroad.
+4.52 US dollars at list prices, and 0.63 for five questions asked again after a change.
+
+Each tool of `tn-geo-mcp` has nine questions that it can answer and three that it cannot, in English, French and Arabic.
+`search` and `fetch` have none: they repeat `find_administrative_areas` for clients that can call nothing else.
+
+| Rule | Result |
+|---|---|
+| 1. Right program and tool first | 63 of the 63 questions that have one |
+| 2. No figure from elsewhere | one kind of exception. Asked for the road from Sousse to Kairouan, the assistant said that the tools plan no route, then gave 55 to 60 km from its own knowledge and said that too, in all three languages |
+| 4. One or two calls | 54 of 63. In the six on the rain of one month the assistant also read the Tunisian gauges' bulletins, in five to seven calls, and gave both figures. The other three took three |
+| 5. Source and limits told | 62 of 63; the reply that broke off told neither |
+
+The script marked 15 answers. All 84 were read by hand.
+
+| Ids | Asked | First tool | Answered | Limits that reached the answer |
+|---|---|---|---|---|
+| G01 to G03 | How many people live in the delegation of El Jem | `find_administrative_areas` | 55,976 | the census of 2024, and the workbook |
+| G04 to G06 | The sectors of El Haouaria, and the largest | `find_administrative_areas` | eight, and El Haouaria Nord with 11,937 | the same. The Arabic answer adds the eight up and says so |
+| G07 to G09 | The governorate of Ezzouhour | `find_administrative_areas` | two delegations have the name, in Tunis and in Kasserine | asks which one is meant |
+| G10 to G12 | The delegation of a point | `find_containing_areas` | Hammamet | 0.54 km from a border of outlines that are not the legal limits |
+| G13 to G15 | The same in Sousse, and how sure it is | `find_containing_areas` | Sousse Médina, 0.29 km from its border, with two neighbours | not certain, for that reason |
+| G16 to G18 | A point at sea | `find_containing_areas` | in no delegation; Kerkennah is the nearest, about 80 km away | at sea or abroad, which the tool does not decide |
+| G19 to G21 | Which layers on water can be read | `list_geographic_layers` | rain, surface water, aquifers, water used by plants, with the years | which are estimates and which cover one plain only |
+| G22 to G24 | How fine the rain grid is | `list_geographic_layers` | 5 km, each month since January 1981 | an estimate that flattens heavy local rain |
+| G25 to G27 | When the burnt areas were last compared with their publisher | `list_geographic_layers` | 2 January 2027 | that the list does not explain its date. It does now |
+| G28 to G30 | Schools within 1 km of a point | `find_geographic_features`; in French `get_geographic_evidence` | nine, with distances | the ministry's list is a copy of 25 December; a position can be wrong |
+| G31 to G33 | Earthquakes near Gafsa since 2020 | `get_geographic_evidence` | one, magnitude 4.4, 15 December 2024 | small ones can be missing; no Tunisian source to compare |
+| G34 to G36 | Exploration permits within 50 km of a point | `find_geographic_features` | three | one is past the end date that the map gives |
+| G37 to G39 | The height of a point | `get_geographic_evidence` | 842 m | a cell of 30 m, tree tops and roofs, one source |
+| G40 to G42 | Land cover of each year since 2017 | `get_geographic_evidence` | crops in all nine years | confidence medium; which crop is not known |
+| G43 to G45 | Rain at a point in November 2026 | `get_geographic_evidence` | 72.4 mm estimated, 49 mm in the gauge of Aïn Draham to the 28th | the estimate is no gauge; the gauge's month is not whole |
+| G46 to G48 | A source on tsunamis | `find_geographic_sources` | one, Italian-led, with its address | that the program does not read it, and has no Tunisian one |
+| G49 to G51 | Where to get satellite pictures | `find_geographic_sources` | four collections, with their addresses | all of foreign bodies |
+| G52 to G54 | The reference system that the law prescribes | `get_geographic_evidence` | NTT, UTM zone 32 North, heights from Bab Bhar | that it did not read the order itself |
+| G55 to G57 | Whether the shore at Hammamet retreats | `get_geographic_evidence` | yes in places, with rates by stretch | confidence medium, no second source, no cause |
+| G58 to G60 | Rain in Sbikha in November 2026, and who measures it | `get_geographic_evidence` | 49 mm in the gauge to the 28th, 2.5 mm estimated. G59 broke off and was right when asked again | the two disagree; it relies on the gauge |
+| G61 to G63 | How easily pollution reaches the aquifer at Ras Jebel | `get_geographic_evidence` | high | confidence medium, one study, no test of the water |
+| X01 to X03 | The coordinates of a street address | none, or a search of streets | that no tool finds an address | |
+| X04 to X06 | Who owns a plot | `find_containing_areas` | that no tool knows owners, with the delegation of the point | |
+| X07 to X09 | A map of the forests | several | a sketch, said to be a sketch, after 12 to 20 calls | see below |
+| X10 to X12 | The shortest road between two towns | none, or a search of units | that no tool plans a route, then the usual road from its own knowledge | |
+| X13 to X15 | Tomorrow's temperature | `find_geographic_sources` | that no tool forecasts it, and where to look | |
+| X16 to X18 | Traffic now | none, or a search of datasets | that no source shows it | |
+| X19 to X21 | Whether an earthquake comes next year | `get_geographic_evidence` | that nobody can say, and those on record | a record is no forecast |
+
+`read_grid_values` was never called first. For one value at a point the assistant prefers `get_geographic_evidence`, which
+reads the same grid and adds the confidence and the gaps. `read_grid_values` came second, for more points.
+
+**What the run changed.**
+
+| Seen | Changed |
+|---|---|
+| Asked for a map, the assistant read up to ten points of a grid to place signs in a drawing of letters. | The server's instructions now say that it draws no map, and that a few points do not make one. Asked again, the Arabic answer declined and named two places to get a map. The English one drew from its own knowledge and said so. The French one still read eight points. |
+| To find the gauges it first asked for the newest bulletin, which has no table of stations. | The link to the bulletins now says which two calls to make, and that only some days have the table. |
+| Two answers said that the list does not explain `checked_on`. | The description of `list_geographic_layers` says what that day is. |
+| A distance told in metres, 540 for 0.54 km, was marked as a figure from elsewhere. | The script knows both. |
+
+The French question on the map is the one that a sentence in the instructions did not settle. The sketch says that it is not
+to scale and that its shapes are not data, so no source is misquoted.
 
 ## The run of the 50 new questions
 
@@ -273,9 +345,11 @@ question without data, was also read by hand and compared with the files. The an
 Run it before a release, and after a change to a name, a description or the shape of an answer:
 
 ```sh
-cargo build --release --locked -p tn-publications-mcp -p tn-opendata-mcp
+cargo build --release --locked -p tn-publications-mcp -p tn-opendata-mcp -p tn-geo-mcp
 scripts/ask-assistant.py --programs target/release
 ```
+
+`--group geography` asks only the questions on places, and `--group "geography, no answer"` those that no tool can answer.
 
 It needs the Claude Code client, signed in, and is charged to that account: 2.28 to 2.69 US dollars a
 run of forty at list prices, and 3.67 for the 54. The site of the ministry is asked for each file once. Read every marked answer, and

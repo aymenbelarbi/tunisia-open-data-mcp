@@ -257,6 +257,9 @@ pub struct PublicationIssues {
     pub publication: String,
     /// The publisher's page.
     pub page: String,
+    /// What the publisher's list does not say about them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
     /// The issues, the latest upload first.
     pub issues: Vec<IssueSummary>,
     /// Issues in this window.
@@ -1080,6 +1083,12 @@ impl PublicationsMcpServer {
                      those of another"
                 ),
             }]);
+        }
+        if kind.is_daily() {
+            answer.data.note = Some(format!(
+                "Most of these reports have no table, and the list does not say which. \
+                 {FULL_REPORTS} `read_publication_text` reads the others."
+            ));
         }
         Ok(Json(answer))
     }
@@ -2388,6 +2397,7 @@ impl PublicationsMcpServer {
             page: page.to_string(),
             issues: shown,
             returned,
+            note: None,
             total: whole.then_some(issues.len()),
             next_offset: tn_mcp_common::next_offset(offset, returned, issues.len()),
         };

@@ -127,7 +127,7 @@
     put(px, py, (big ? max(11, s * 0.17) : max(6.5, s * 0.095)), k, 1, 0);
   };
   /* The families of the page of sources: how many each holds, and the arc it takes. */
-  const COUNT = [7, 6, 3, 1], FIRST = [0, 7, 13, 16], FAM = COUNT.flatMap((n, f) => Array(n).fill(f));
+  const COUNT = (document.querySelector("[data-count]")?.dataset.count || "1,1,1,1").split(",").map(Number), ALL = COUNT.reduce((a, n) => a + n, 0), FIRST = COUNT.map((_, f) => COUNT.slice(0, f).reduce((a, n) => a + n, 0)), FAM = COUNT.flatMap((n, f) => Array(n).fill(f));
   const ARC = [TAU * 0.98, TAU * 0.74, TAU * 0.5, TAU * 0.14], START = [0, 0.35, 3.5, TAU * 0.74 + 0.5];
   /* The page of sources: dots and place of each portal's disc (datasets counted in 2026, divided by four); Tunis and
      eight places that record trade with it, on a unit globe, with their angle from Tunis. */
@@ -181,7 +181,7 @@
       delay: (i) => h1[i],
       more(b, t, g) { const k = clamp((g - 0.5) / 0.7); put(b.cx, b.cy, b.hub * 5, 0.8 * k, 1, 1); put(b.cx, b.cy, 16 + sin(t * 2) * 1.2, k, 1, 0); },
     },
-    /* Seventeen sources on three orbits around Tunis, grouped by who publishes them. The family in view is lit
+    /* Every source on three orbits around Tunis, grouped by who publishes them. The family in view is lit
        and its data flows in; the page's words say which family that is. */
     atlas: {
       spot(j, t) {
@@ -193,19 +193,19 @@
         const s = scenes.atlas.scale(b), q = h3[i], on = +b.el.dataset.focus;
         if (q < 0.14) return dust(i, t);
         if (q < 0.26) { const a = h1[i] * TAU + t * (0.2 + h2[i] * 0.3), r = 0.04 + 0.12 * Math.sqrt(h2[i]); sheet(cos(a) * r, sin(a) * r, 0, b, s); Z = 1.5 + h2[i] * 1.5; A = 0.85 - h2[i] * 0.5; R = h2[i] < 0.4 ? 1 : 0; return; }
-        const j = i % 17, p = scenes.atlas.spot(j, t), lit = !on || p[2] === on - 1, z = 0.05 * sin(t * 0.8 + j);
+        const j = i % ALL, p = scenes.atlas.spot(j, t), lit = !on || p[2] === on - 1, z = 0.05 * sin(t * 0.8 + j);
         if (q < 0.5) { const a = h1[i] * TAU + t * (h2[i] < 0.5 ? 0.35 : -0.25), r = 0.055 + 0.035 * h2[i] * h2[i]; sheet(p[0] + cos(a) * r, p[1] + sin(a) * r, z, b, s); Z = 1.4 + h2[i] * 1.2; A = lit ? 0.9 : 0.2; R = 0; return; }
         if (q < 0.62) { const a = h1[i] * TAU, r = [0.56, 0.8, 1][i % 3]; sheet(cos(a) * r, sin(a) * r, 0, b, s); Z = 1.2; A = 0.16; R = 0; return; }
         const u = (h1[i] + t * (0.05 + h2[i] * 0.035)) % 1, v = 1 - u, w = sin(u * Math.PI) * (0.16 + (h2[i] - 0.5) * 0.07);
         sheet(p[0] * v - p[1] * w, p[1] * v + p[0] * w, z * v, b, s);
         Z = 1.4 + h2[i] * 1.5; A = (lit ? 0.72 : 0.09) * min(1, u * 9) * min(1, v * 7); R = on && lit && h2[i] > 0.72 ? 1 : 0;
       },
-      delay: (i) => (i % 17) / 17 * 0.6 + h1[i] * 0.4,
+      delay: (i) => (i % ALL) / ALL * 0.6 + h1[i] * 0.4,
       more(b, t, g) {
         const s = scenes.atlas.scale(b), on = +b.el.dataset.focus, k0 = clamp((g - 0.3) / 0.6);
         sheet(0, 0, 0, b, s); const cx = X, cy = Y; put(cx, cy, s * 0.62, 0.8 * k0, 1, 1); put(cx, cy, max(11, s * 0.085) * (1 + 0.05 * sin(t * 2.2)), k0, 1, 0);
-        for (let j = 0; j < 17; j++) {
-          const p = scenes.atlas.spot(j, t), lit = !on || p[2] === on - 1, k = clamp((g - 0.5 - j * 0.045) / 0.4); sheet(p[0], p[1], 0.05 * sin(t * 0.8 + j), b, s);
+        for (let j = 0; j < ALL; j++) {
+          const p = scenes.atlas.spot(j, t), lit = !on || p[2] === on - 1, k = clamp((g - 0.5 - j / ALL * 0.765) / 0.4); sheet(p[0], p[1], 0.05 * sin(t * 0.8 + j), b, s);
           const x = X, y = Y; put(x, y, (lit ? max(8, s * 0.06) : max(5, s * 0.035)) * k, (lit ? 1 : 0.4) * k, 0, 0);
           if (on && lit) { const q = (t * 0.3 + j * 0.21) % 1; put(x, y, s * (0.08 + q * 0.24), (1 - q) * 0.7 * k, 1, 2); }
         }

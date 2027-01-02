@@ -1110,7 +1110,8 @@ fn differences(
 /// categories a caller may ask for: 30,455 bytes. Raised for #755, its tool on grids with their 19
 /// names: 36,553 bytes. Raised for #773 to #775, the plan and the evidence over several sources
 /// with their 59 indicators, and a ready next call on the tools that read one thing: 59,394 bytes.
-/// The day of a check without an answer, for #761, made it 59,436.
+/// The day of a check without an answer, for #761, made it 59,436, and what that day means, for
+/// #765, 59,486.
 /// ADR-0033 reviews the program at 60,000.
 ///
 /// Lowered for #698 on every server. The source of an answer has two fields more, `route` and
@@ -1123,7 +1124,7 @@ const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-environnement-mcp", 11_880),
     ("tn-interieur-mcp", 19_730),
     ("tn-publications-mcp", 38_530),
-    ("tn-geo-mcp", 59_450),
+    ("tn-geo-mcp", 59_500),
     ("tn-agridata-mcp", 76_170),
     ("tn-datagovtn-mcp", 51_850),
     ("tn-transport-mcp", 62_120),

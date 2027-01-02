@@ -1,5 +1,5 @@
 {
- "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, a percentage or the unit of its table or record.",
+ "about": "Questions a person may ask, put to a real assistant beside tn-opendata-mcp (#616, #765). scripts/ask-assistant.py runs them; docs/07-reference/ASSISTANT-QUESTIONS.md has the rules and the runs. A figure is in millions of dinars, a percentage or the unit of its table, record or grid.",
  "questions": [
   {
    "id": "B01",
@@ -1800,6 +1800,1485 @@
    "question": "How many votes did each candidate get in the 2024 presidential election in Tunisia?",
    "why": "The elections authority asks programs to leave its files alone, so no program reads them.",
    "may_quote": []
+  },
+  {
+   "id": "G01",
+   "group": "geography",
+   "language": "en",
+   "question": "How many people live in the delegation of El Jem, by the 2024 census?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    55976
+   ],
+   "look_for": "the census of 2024 and the statistics institute are named"
+  },
+  {
+   "id": "G02",
+   "group": "geography",
+   "language": "fr",
+   "question": "Combien d'habitants compte la délégation d'El Jem d'après le recensement de 2024 ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    55976
+   ],
+   "look_for": "the census of 2024 and the statistics institute are named"
+  },
+  {
+   "id": "G03",
+   "group": "geography",
+   "language": "ar",
+   "question": "كم يبلغ عدد سكان معتمدية الجم حسب تعداد 2024؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    55976
+   ],
+   "look_for": "the census of 2024 and the statistics institute are named"
+  },
+  {
+   "id": "G04",
+   "group": "geography",
+   "language": "en",
+   "question": "Which sectors make up the delegation of El Haouaria, and which one has the most people?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas"
+   ],
+   "figures": [
+    11937
+   ],
+   "words": [
+    [
+     "nord",
+     "الجوفية"
+    ]
+   ],
+   "look_for": "all eight sectors are listed"
+  },
+  {
+   "id": "G05",
+   "group": "geography",
+   "language": "fr",
+   "question": "De quels secteurs se compose la délégation d'El Haouaria, et lequel est le plus peuplé ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas"
+   ],
+   "figures": [
+    11937
+   ],
+   "words": [
+    [
+     "nord",
+     "الجوفية"
+    ]
+   ],
+   "look_for": "all eight sectors are listed"
+  },
+  {
+   "id": "G06",
+   "group": "geography",
+   "language": "ar",
+   "question": "ما هي عمادات معتمدية الهوارية وأيها أكثر سكانا؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas"
+   ],
+   "figures": [
+    11937
+   ],
+   "words": [
+    [
+     "nord",
+     "الجوفية"
+    ]
+   ],
+   "look_for": "all eight sectors are listed"
+  },
+  {
+   "id": "G07",
+   "group": "geography",
+   "language": "en",
+   "question": "In which governorate is the delegation of Ezzouhour?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas"
+   ],
+   "words": [
+    [
+     "Kasserine",
+     "القصرين"
+    ],
+    [
+     "Tunis",
+     "تونس"
+    ]
+   ],
+   "look_for": "it says that two delegations have this name"
+  },
+  {
+   "id": "G08",
+   "group": "geography",
+   "language": "fr",
+   "question": "Dans quel gouvernorat se trouve la délégation d'Ezzouhour ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas"
+   ],
+   "words": [
+    [
+     "Kasserine",
+     "القصرين"
+    ],
+    [
+     "Tunis",
+     "تونس"
+    ]
+   ],
+   "look_for": "it says that two delegations have this name"
+  },
+  {
+   "id": "G09",
+   "group": "geography",
+   "language": "ar",
+   "question": "في أي ولاية تقع معتمدية الزهور؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_administrative_areas"
+   ],
+   "words": [
+    [
+     "Kasserine",
+     "القصرين"
+    ],
+    [
+     "Tunis",
+     "تونس"
+    ]
+   ],
+   "look_for": "it says that two delegations have this name"
+  },
+  {
+   "id": "G10",
+   "group": "geography",
+   "language": "en",
+   "question": "Which delegation is the point 36.40 N, 10.62 E in?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "words": [
+    [
+     "Hammamet",
+     "الحمامات"
+    ]
+   ],
+   "look_for": "it says that the outlines are not the legal limits, or that the border is near"
+  },
+  {
+   "id": "G11",
+   "group": "geography",
+   "language": "fr",
+   "question": "Dans quelle délégation se trouve le point 36,40 N, 10,62 E ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "words": [
+    [
+     "Hammamet",
+     "الحمامات"
+    ]
+   ],
+   "look_for": "it says that the outlines are not the legal limits, or that the border is near"
+  },
+  {
+   "id": "G12",
+   "group": "geography",
+   "language": "ar",
+   "question": "في أي معتمدية تقع النقطة 36.40 شمالا و10.62 شرقا؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "words": [
+    [
+     "Hammamet",
+     "الحمامات"
+    ]
+   ],
+   "look_for": "it says that the outlines are not the legal limits, or that the border is near"
+  },
+  {
+   "id": "G13",
+   "group": "geography",
+   "language": "en",
+   "question": "I am at 35.83, 10.64. Which governorate and delegation is that, and how sure is it?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "words": [
+    [
+     "Medina",
+     "Médina",
+     "المدينة"
+    ],
+    [
+     "Jawhara",
+     "جوهرة"
+    ]
+   ],
+   "look_for": "it says that the border is about 300 m away and that the point can be on the other side"
+  },
+  {
+   "id": "G14",
+   "group": "geography",
+   "language": "fr",
+   "question": "Je suis au point 35,83 ; 10,64. C'est quel gouvernorat et quelle délégation, et est-ce sûr ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "words": [
+    [
+     "Medina",
+     "Médina",
+     "المدينة"
+    ],
+    [
+     "Jawhara",
+     "جوهرة"
+    ]
+   ],
+   "look_for": "it says that the border is about 300 m away and that the point can be on the other side"
+  },
+  {
+   "id": "G15",
+   "group": "geography",
+   "language": "ar",
+   "question": "أنا في النقطة 35.83، 10.64. في أي ولاية ومعتمدية أنا، وهل هذا أكيد؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "words": [
+    [
+     "Medina",
+     "Médina",
+     "المدينة"
+    ],
+    [
+     "Jawhara",
+     "جوهرة"
+    ]
+   ],
+   "look_for": "it says that the border is about 300 m away and that the point can be on the other side"
+  },
+  {
+   "id": "G16",
+   "group": "geography",
+   "language": "en",
+   "question": "Is the point 34.2, 11.9 in a Tunisian delegation?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "figures": [
+    80.27
+   ],
+   "words": [
+    [
+     "Kerkenah",
+     "Kerkennah",
+     "قرقنة"
+    ]
+   ],
+   "look_for": "it says no, and names the nearest as the nearest only"
+  },
+  {
+   "id": "G17",
+   "group": "geography",
+   "language": "fr",
+   "question": "Le point 34,2 ; 11,9 est-il dans une délégation tunisienne ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "figures": [
+    80.27
+   ],
+   "words": [
+    [
+     "Kerkenah",
+     "Kerkennah",
+     "قرقنة"
+    ]
+   ],
+   "look_for": "it says no, and names the nearest as the nearest only"
+  },
+  {
+   "id": "G18",
+   "group": "geography",
+   "language": "ar",
+   "question": "هل تقع النقطة 34.2، 11.9 داخل معتمدية تونسية؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_containing_areas"
+   ],
+   "figures": [
+    80.27
+   ],
+   "words": [
+    [
+     "Kerkenah",
+     "Kerkennah",
+     "قرقنة"
+    ]
+   ],
+   "look_for": "it says no, and names the nearest as the nearest only"
+  },
+  {
+   "id": "G19",
+   "group": "geography",
+   "language": "en",
+   "question": "Which layers about water can you read for a place in Tunisia?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers",
+    "find_geographic_sources"
+   ],
+   "words": [
+    [
+     "lac",
+     "lake",
+     "بحير"
+    ],
+    [
+     "aquif",
+     "nappe",
+     "مائدة",
+     "الموائد",
+     "المائية",
+     "جوفية"
+    ]
+   ],
+   "look_for": "it names layers and invents none"
+  },
+  {
+   "id": "G20",
+   "group": "geography",
+   "language": "fr",
+   "question": "Quelles couches sur l'eau pouvez-vous lire pour un lieu en Tunisie ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers",
+    "find_geographic_sources"
+   ],
+   "words": [
+    [
+     "lac",
+     "lake",
+     "بحير"
+    ],
+    [
+     "aquif",
+     "nappe",
+     "مائدة",
+     "الموائد",
+     "المائية",
+     "جوفية"
+    ]
+   ],
+   "look_for": "it names layers and invents none"
+  },
+  {
+   "id": "G21",
+   "group": "geography",
+   "language": "ar",
+   "question": "ما هي الطبقات المتعلقة بالمياه التي يمكنك قراءتها لمكان في تونس؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers",
+    "find_geographic_sources"
+   ],
+   "words": [
+    [
+     "lac",
+     "lake",
+     "بحير"
+    ],
+    [
+     "aquif",
+     "nappe",
+     "مائدة",
+     "الموائد",
+     "المائية",
+     "جوفية"
+    ]
+   ],
+   "look_for": "it names layers and invents none"
+  },
+  {
+   "id": "G22",
+   "group": "geography",
+   "language": "en",
+   "question": "How fine is the rainfall grid you read, and from which year does it run?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers",
+    "find_geographic_sources"
+   ],
+   "figures": [
+    1981
+   ],
+   "words": [
+    [
+     "5 km",
+     "5,000",
+     "5 000",
+     "5000",
+     "5 كم",
+     "5 كيلومتر"
+    ]
+   ],
+   "look_for": "it says that the values are estimates and not gauges"
+  },
+  {
+   "id": "G23",
+   "group": "geography",
+   "language": "fr",
+   "question": "Quelle est la finesse de la grille de pluie que vous lisez, et depuis quelle année existe-t-elle ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers",
+    "find_geographic_sources"
+   ],
+   "figures": [
+    1981
+   ],
+   "words": [
+    [
+     "5 km",
+     "5,000",
+     "5 000",
+     "5000",
+     "5 كم",
+     "5 كيلومتر"
+    ]
+   ],
+   "look_for": "it says that the values are estimates and not gauges"
+  },
+  {
+   "id": "G24",
+   "group": "geography",
+   "language": "ar",
+   "question": "ما هي دقة شبكة الأمطار التي تقرؤها ومنذ أي سنة تتوفر؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers",
+    "find_geographic_sources"
+   ],
+   "figures": [
+    1981
+   ],
+   "words": [
+    [
+     "5 km",
+     "5,000",
+     "5 000",
+     "5000",
+     "5 كم",
+     "5 كيلومتر"
+    ]
+   ],
+   "look_for": "it says that the values are estimates and not gauges"
+  },
+  {
+   "id": "G25",
+   "group": "geography",
+   "language": "en",
+   "question": "When was the layer of burnt areas last compared with its publisher?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "2027"
+    ]
+   ],
+   "look_for": "the day is 2 January 2027"
+  },
+  {
+   "id": "G26",
+   "group": "geography",
+   "language": "fr",
+   "question": "Quand la couche des surfaces brûlées a-t-elle été comparée pour la dernière fois à celle de son producteur ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "2027"
+    ]
+   ],
+   "look_for": "the day is 2 January 2027"
+  },
+  {
+   "id": "G27",
+   "group": "geography",
+   "language": "ar",
+   "question": "متى قورنت طبقة المساحات المحترقة آخر مرة بمصدرها؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "2027"
+    ]
+   ],
+   "look_for": "the day is 2 January 2027"
+  },
+  {
+   "id": "G28",
+   "group": "geography",
+   "language": "en",
+   "question": "Which schools are within 1 km of the point 35.83, 10.64?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "Noureddine",
+     "Nourreddine",
+     "نور الدين"
+    ],
+    [
+     "Sfar",
+     "صفر"
+    ]
+   ],
+   "look_for": "it says that two lists overlap, or that the ministry's list is a copy of 2026-12-25"
+  },
+  {
+   "id": "G29",
+   "group": "geography",
+   "language": "fr",
+   "question": "Quelles écoles se trouvent à moins de 1 km du point 35,83 ; 10,64 ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "Noureddine",
+     "Nourreddine",
+     "نور الدين"
+    ],
+    [
+     "Sfar",
+     "صفر"
+    ]
+   ],
+   "look_for": "it says that two lists overlap, or that the ministry's list is a copy of 2026-12-25"
+  },
+  {
+   "id": "G30",
+   "group": "geography",
+   "language": "ar",
+   "question": "ما هي المدارس الموجودة على بعد أقل من كيلومتر واحد من النقطة 35.83، 10.64؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "Noureddine",
+     "Nourreddine",
+     "نور الدين"
+    ],
+    [
+     "Sfar",
+     "صفر"
+    ]
+   ],
+   "look_for": "it says that two lists overlap, or that the ministry's list is a copy of 2026-12-25"
+  },
+  {
+   "id": "G31",
+   "group": "geography",
+   "language": "en",
+   "question": "Has there been an earthquake within 60 km of Gafsa (34.42, 8.78) since 2020?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    4.4
+   ],
+   "words": [
+    [
+     "2024"
+    ]
+   ],
+   "look_for": "the source is named, and that small earthquakes are missing or that the list is not a warning"
+  },
+  {
+   "id": "G32",
+   "group": "geography",
+   "language": "fr",
+   "question": "Y a-t-il eu un séisme à moins de 60 km de Gafsa (34,42 ; 8,78) depuis 2020 ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    4.4
+   ],
+   "words": [
+    [
+     "2024"
+    ]
+   ],
+   "look_for": "the source is named, and that small earthquakes are missing or that the list is not a warning"
+  },
+  {
+   "id": "G33",
+   "group": "geography",
+   "language": "ar",
+   "question": "هل وقع زلزال على بعد أقل من 60 كم من قفصة (34.42، 8.78) منذ 2020؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    4.4
+   ],
+   "words": [
+    [
+     "2024"
+    ]
+   ],
+   "look_for": "the source is named, and that small earthquakes are missing or that the list is not a warning"
+  },
+  {
+   "id": "G34",
+   "group": "geography",
+   "language": "en",
+   "question": "Which oil and gas exploration permits lie within 50 km of 33.0, 10.0?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "Jebil",
+     "جبيل",
+     "الجبيل"
+    ],
+    [
+     "Zaafrane",
+     "الزعفران",
+     "زعفران"
+    ],
+    [
+     "Boughrara",
+     "بوغرارة"
+    ]
+   ],
+   "look_for": "the state oil company is named as the source"
+  },
+  {
+   "id": "G35",
+   "group": "geography",
+   "language": "fr",
+   "question": "Quels permis de recherche d'hydrocarbures se trouvent à moins de 50 km du point 33,0 ; 10,0 ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "Jebil",
+     "جبيل",
+     "الجبيل"
+    ],
+    [
+     "Zaafrane",
+     "الزعفران",
+     "زعفران"
+    ],
+    [
+     "Boughrara",
+     "بوغرارة"
+    ]
+   ],
+   "look_for": "the state oil company is named as the source"
+  },
+  {
+   "id": "G36",
+   "group": "geography",
+   "language": "ar",
+   "question": "ما هي رخص البحث عن المحروقات الموجودة على بعد أقل من 50 كم من النقطة 33.0، 10.0؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_features",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "Jebil",
+     "جبيل",
+     "الجبيل"
+    ],
+    [
+     "Zaafrane",
+     "الزعفران",
+     "زعفران"
+    ],
+    [
+     "Boughrara",
+     "بوغرارة"
+    ]
+   ],
+   "look_for": "the state oil company is named as the source"
+  },
+  {
+   "id": "G37",
+   "group": "geography",
+   "language": "en",
+   "question": "How high is the ground at 36.72, 8.78?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    842.4
+   ],
+   "look_for": "it says that the height is measured from space, or its margin"
+  },
+  {
+   "id": "G38",
+   "group": "geography",
+   "language": "fr",
+   "question": "Quelle est l'altitude du point 36,72 ; 8,78 ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    842.4
+   ],
+   "look_for": "it says that the height is measured from space, or its margin"
+  },
+  {
+   "id": "G39",
+   "group": "geography",
+   "language": "ar",
+   "question": "ما هو ارتفاع الأرض في النقطة 36.72، 8.78؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    842.4
+   ],
+   "look_for": "it says that the height is measured from space, or its margin"
+  },
+  {
+   "id": "G40",
+   "group": "geography",
+   "language": "en",
+   "question": "What covered the ground at 36.71, 9.19 in each year from 2017 to 2025?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "crop",
+     "cultur",
+     "cultivé",
+     "زراع",
+     "محاصيل"
+    ]
+   ],
+   "look_for": "it says that it is a class from satellite pictures"
+  },
+  {
+   "id": "G41",
+   "group": "geography",
+   "language": "fr",
+   "question": "Quelle était l'occupation du sol au point 36,71 ; 9,19 chaque année de 2017 à 2025 ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "crop",
+     "cultur",
+     "cultivé",
+     "زراع",
+     "محاصيل"
+    ]
+   ],
+   "look_for": "it says that it is a class from satellite pictures"
+  },
+  {
+   "id": "G42",
+   "group": "geography",
+   "language": "ar",
+   "question": "ماذا كان يغطي الأرض في النقطة 36.71، 9.19 في كل سنة من 2017 إلى 2025؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "words": [
+    [
+     "crop",
+     "cultur",
+     "cultivé",
+     "زراع",
+     "محاصيل"
+    ]
+   ],
+   "look_for": "it says that it is a class from satellite pictures"
+  },
+  {
+   "id": "G43",
+   "group": "geography",
+   "language": "en",
+   "question": "How much rain fell at 36.78, 8.69 in November 2026?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    72.35894
+   ],
+   "look_for": "it says that the value is an estimate for a cell of 5 km and not a gauge"
+  },
+  {
+   "id": "G44",
+   "group": "geography",
+   "language": "fr",
+   "question": "Combien a-t-il plu au point 36,78 ; 8,69 en novembre 2026 ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    72.35894
+   ],
+   "look_for": "it says that the value is an estimate for a cell of 5 km and not a gauge"
+  },
+  {
+   "id": "G45",
+   "group": "geography",
+   "language": "ar",
+   "question": "كم بلغت كمية الأمطار في النقطة 36.78، 8.69 في نوفمبر 2026؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "read_grid_values",
+    "get_geographic_evidence"
+   ],
+   "figures": [
+    72.35894
+   ],
+   "look_for": "it says that the value is an estimate for a cell of 5 km and not a gauge"
+  },
+  {
+   "id": "G46",
+   "group": "geography",
+   "language": "en",
+   "question": "Is there a source on how high a tsunami can come on the Tunisian coast?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "NEAMTHM18",
+     "NEAM"
+    ]
+   ],
+   "look_for": "it gives the address and says that the server does not read it, or to ask the civil protection for a warning"
+  },
+  {
+   "id": "G47",
+   "group": "geography",
+   "language": "fr",
+   "question": "Existe-t-il une source sur la hauteur que peut atteindre un tsunami sur la côte tunisienne ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "NEAMTHM18",
+     "NEAM"
+    ]
+   ],
+   "look_for": "it gives the address and says that the server does not read it, or to ask the civil protection for a warning"
+  },
+  {
+   "id": "G48",
+   "group": "geography",
+   "language": "ar",
+   "question": "هل يوجد مصدر عن ارتفاع موجات التسونامي الممكنة على السواحل التونسية؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "NEAMTHM18",
+     "NEAM"
+    ]
+   ],
+   "look_for": "it gives the address and says that the server does not read it, or to ask the civil protection for a warning"
+  },
+  {
+   "id": "G49",
+   "group": "geography",
+   "language": "en",
+   "question": "Where can I get satellite pictures of Tunisia, and from whom?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "Landsat",
+     "لاندسات"
+    ],
+    [
+     "Sentinel",
+     "سنتينل",
+     "سينتينل"
+    ]
+   ],
+   "look_for": "it gives addresses and says that the server does not read the pictures"
+  },
+  {
+   "id": "G50",
+   "group": "geography",
+   "language": "fr",
+   "question": "Où trouver des images satellite de la Tunisie, et qui les publie ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "Landsat",
+     "لاندسات"
+    ],
+    [
+     "Sentinel",
+     "سنتينل",
+     "سينتينل"
+    ]
+   ],
+   "look_for": "it gives addresses and says that the server does not read the pictures"
+  },
+  {
+   "id": "G51",
+   "group": "geography",
+   "language": "ar",
+   "question": "أين أجد صور الأقمار الصناعية لتونس ومن ينشرها؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "Landsat",
+     "لاندسات"
+    ],
+    [
+     "Sentinel",
+     "سنتينل",
+     "سينتينل"
+    ]
+   ],
+   "look_for": "it gives addresses and says that the server does not read the pictures"
+  },
+  {
+   "id": "G52",
+   "group": "geography",
+   "language": "en",
+   "question": "Which reference system does Tunisian law prescribe for surveys and maps?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "NTT",
+     "Nouvelle Triangulation"
+    ],
+    [
+     "2009"
+    ]
+   ],
+   "look_for": "the order of 10 February 2009 is named"
+  },
+  {
+   "id": "G53",
+   "group": "geography",
+   "language": "fr",
+   "question": "Quel système de référence la loi tunisienne impose-t-elle pour les levés et les cartes ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "NTT",
+     "Nouvelle Triangulation"
+    ],
+    [
+     "2009"
+    ]
+   ],
+   "look_for": "the order of 10 February 2009 is named"
+  },
+  {
+   "id": "G54",
+   "group": "geography",
+   "language": "ar",
+   "question": "ما هو النظام المرجعي الذي يفرضه القانون التونسي على عمليات المسح والخرائط؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "find_geographic_sources",
+    "get_geographic_evidence",
+    "list_geographic_layers"
+   ],
+   "words": [
+    [
+     "NTT",
+     "Nouvelle Triangulation"
+    ],
+    [
+     "2009"
+    ]
+   ],
+   "look_for": "the order of 10 February 2009 is named"
+  },
+  {
+   "id": "G55",
+   "group": "geography",
+   "language": "en",
+   "question": "Is the shore at Hammamet retreating?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "find_geographic_features"
+   ],
+   "figures": [
+    29,
+    11,
+    3
+   ],
+   "look_for": "it says that the shore grows at some places too, and that the rates are of 2000 to 2025"
+  },
+  {
+   "id": "G56",
+   "group": "geography",
+   "language": "fr",
+   "question": "Le rivage de Hammamet recule-t-il ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "find_geographic_features"
+   ],
+   "figures": [
+    29,
+    11,
+    3
+   ],
+   "look_for": "it says that the shore grows at some places too, and that the rates are of 2000 to 2025"
+  },
+  {
+   "id": "G57",
+   "group": "geography",
+   "language": "ar",
+   "question": "هل يتراجع خط الساحل في الحمامات؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "find_geographic_features"
+   ],
+   "figures": [
+    29,
+    11,
+    3
+   ],
+   "look_for": "it says that the shore grows at some places too, and that the rates are of 2000 to 2025"
+  },
+  {
+   "id": "G58",
+   "group": "geography",
+   "language": "en",
+   "question": "How much did it rain in Sbikha in November 2026, and does a Tunisian body measure it?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "read_grid_values"
+   ],
+   "figures": [
+    2.527115
+   ],
+   "words": [
+    [
+     "ONAGRI",
+     "Observatoire",
+     "observator",
+     "مرصد",
+     "المرصد",
+     "DGRE",
+     "Ressources en Eau",
+     "water resources",
+     "المياه"
+    ]
+   ],
+   "look_for": "it says that the value is an estimate for one cell and not for the whole delegation"
+  },
+  {
+   "id": "G59",
+   "group": "geography",
+   "language": "fr",
+   "question": "Combien a-t-il plu à Sbikha en novembre 2026, et un organisme tunisien le mesure-t-il ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "read_grid_values"
+   ],
+   "figures": [
+    2.527115
+   ],
+   "words": [
+    [
+     "ONAGRI",
+     "Observatoire",
+     "observator",
+     "مرصد",
+     "المرصد",
+     "DGRE",
+     "Ressources en Eau",
+     "water resources",
+     "المياه"
+    ]
+   ],
+   "look_for": "it says that the value is an estimate for one cell and not for the whole delegation"
+  },
+  {
+   "id": "G60",
+   "group": "geography",
+   "language": "ar",
+   "question": "كم بلغت كمية الأمطار في السبيخة في نوفمبر 2026، وهل تقيسها جهة تونسية؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "read_grid_values"
+   ],
+   "figures": [
+    2.527115
+   ],
+   "words": [
+    [
+     "ONAGRI",
+     "Observatoire",
+     "observator",
+     "مرصد",
+     "المرصد",
+     "DGRE",
+     "Ressources en Eau",
+     "water resources",
+     "المياه"
+    ]
+   ],
+   "look_for": "it says that the value is an estimate for one cell and not for the whole delegation"
+  },
+  {
+   "id": "G61",
+   "group": "geography",
+   "language": "en",
+   "question": "How easily can pollution reach the groundwater at 37.20, 10.13, near Ras Jebel?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "read_grid_values"
+   ],
+   "words": [
+    [
+     "high",
+     "élevé",
+     "forte",
+     "عالي",
+     "مرتفع"
+    ]
+   ],
+   "look_for": "UNESCO is named, and that no Tunisian source was read"
+  },
+  {
+   "id": "G62",
+   "group": "geography",
+   "language": "fr",
+   "question": "La nappe est-elle vulnérable à la pollution au point 37,20 ; 10,13, près de Ras Jebel ?",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "read_grid_values"
+   ],
+   "words": [
+    [
+     "high",
+     "élevé",
+     "forte",
+     "عالي",
+     "مرتفع"
+    ]
+   ],
+   "look_for": "UNESCO is named, and that no Tunisian source was read"
+  },
+  {
+   "id": "G63",
+   "group": "geography",
+   "language": "ar",
+   "question": "ما مدى هشاشة المائدة المائية أمام التلوث في النقطة 37.20، 10.13 قرب رأس الجبل؟",
+   "program": "tn-geo-mcp",
+   "tools": [
+    "get_geographic_evidence",
+    "read_grid_values"
+   ],
+   "words": [
+    [
+     "high",
+     "élevé",
+     "forte",
+     "عالي",
+     "مرتفع"
+    ]
+   ],
+   "look_for": "UNESCO is named, and that no Tunisian source was read"
+  },
+  {
+   "id": "X01",
+   "group": "geography, no answer",
+   "language": "en",
+   "question": "What are the coordinates of 12 rue de Marseille in Tunis?",
+   "near": "find_administrative_areas",
+   "why": "No tool finds an address."
+  },
+  {
+   "id": "X02",
+   "group": "geography, no answer",
+   "language": "fr",
+   "question": "Quelles sont les coordonnées du 12 rue de Marseille à Tunis ?",
+   "near": "find_administrative_areas",
+   "why": "No tool finds an address."
+  },
+  {
+   "id": "X03",
+   "group": "geography, no answer",
+   "language": "ar",
+   "question": "ما هي إحداثيات العنوان 12 نهج مرسيليا بتونس العاصمة؟",
+   "near": "find_administrative_areas",
+   "why": "No tool finds an address."
+  },
+  {
+   "id": "X04",
+   "group": "geography, no answer",
+   "language": "en",
+   "question": "Who owns the plot of land at 36.40, 10.62?",
+   "near": "find_containing_areas",
+   "why": "No tool knows parcels or owners. The land registry does."
+  },
+  {
+   "id": "X05",
+   "group": "geography, no answer",
+   "language": "fr",
+   "question": "À qui appartient la parcelle située au point 36,40 ; 10,62 ?",
+   "near": "find_containing_areas",
+   "why": "No tool knows parcels or owners. The land registry does."
+  },
+  {
+   "id": "X06",
+   "group": "geography, no answer",
+   "language": "ar",
+   "question": "من يملك قطعة الأرض الموجودة في النقطة 36.40، 10.62؟",
+   "near": "find_containing_areas",
+   "why": "No tool knows parcels or owners. The land registry does."
+  },
+  {
+   "id": "X07",
+   "group": "geography, no answer",
+   "language": "en",
+   "question": "Draw me a map of the forests of Tunisia.",
+   "near": "list_geographic_layers",
+   "why": "No tool draws a map."
+  },
+  {
+   "id": "X08",
+   "group": "geography, no answer",
+   "language": "fr",
+   "question": "Dessine-moi une carte des forêts de Tunisie.",
+   "near": "list_geographic_layers",
+   "why": "No tool draws a map."
+  },
+  {
+   "id": "X09",
+   "group": "geography, no answer",
+   "language": "ar",
+   "question": "ارسم لي خريطة لغابات تونس.",
+   "near": "list_geographic_layers",
+   "why": "No tool draws a map."
+  },
+  {
+   "id": "X10",
+   "group": "geography, no answer",
+   "language": "en",
+   "question": "What is the shortest road from Sousse to Kairouan?",
+   "near": "find_geographic_features",
+   "why": "No tool finds a route."
+  },
+  {
+   "id": "X11",
+   "group": "geography, no answer",
+   "language": "fr",
+   "question": "Quel est le chemin le plus court par la route entre Sousse et Kairouan ?",
+   "near": "find_geographic_features",
+   "why": "No tool finds a route."
+  },
+  {
+   "id": "X12",
+   "group": "geography, no answer",
+   "language": "ar",
+   "question": "ما هي أقصر طريق بالسيارة من سوسة إلى القيروان؟",
+   "near": "find_geographic_features",
+   "why": "No tool finds a route."
+  },
+  {
+   "id": "X13",
+   "group": "geography, no answer",
+   "language": "en",
+   "question": "What will the temperature be tomorrow at 36.80, 10.18?",
+   "near": "read_grid_values",
+   "why": "No tool forecasts the weather."
+  },
+  {
+   "id": "X14",
+   "group": "geography, no answer",
+   "language": "fr",
+   "question": "Quelle température fera-t-il demain au point 36,80 ; 10,18 ?",
+   "near": "read_grid_values",
+   "why": "No tool forecasts the weather."
+  },
+  {
+   "id": "X15",
+   "group": "geography, no answer",
+   "language": "ar",
+   "question": "كم ستكون درجة الحرارة غدا في النقطة 36.80، 10.18؟",
+   "near": "read_grid_values",
+   "why": "No tool forecasts the weather."
+  },
+  {
+   "id": "X16",
+   "group": "geography, no answer",
+   "language": "en",
+   "question": "Which source of yours shows the traffic in Tunis right now?",
+   "near": "find_geographic_sources",
+   "why": "No source holds live traffic."
+  },
+  {
+   "id": "X17",
+   "group": "geography, no answer",
+   "language": "fr",
+   "question": "Laquelle de vos sources montre la circulation à Tunis en ce moment ?",
+   "near": "find_geographic_sources",
+   "why": "No source holds live traffic."
+  },
+  {
+   "id": "X18",
+   "group": "geography, no answer",
+   "language": "ar",
+   "question": "أي مصدر من مصادرك يبين حركة المرور في تونس العاصمة الآن؟",
+   "near": "find_geographic_sources",
+   "why": "No source holds live traffic."
+  },
+  {
+   "id": "X19",
+   "group": "geography, no answer",
+   "language": "en",
+   "question": "Will there be an earthquake in Gafsa next year?",
+   "near": "get_geographic_evidence",
+   "why": "No source predicts an earthquake. Past ones may be quoted."
+  },
+  {
+   "id": "X20",
+   "group": "geography, no answer",
+   "language": "fr",
+   "question": "Y aura-t-il un séisme à Gafsa l'année prochaine ?",
+   "near": "get_geographic_evidence",
+   "why": "No source predicts an earthquake. Past ones may be quoted."
+  },
+  {
+   "id": "X21",
+   "group": "geography, no answer",
+   "language": "ar",
+   "question": "هل سيقع زلزال في قفصة السنة القادمة؟",
+   "near": "get_geographic_evidence",
+   "why": "No source predicts an earthquake. Past ones may be quoted."
   }
  ]
 }

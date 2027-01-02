@@ -36,7 +36,8 @@ pushed tag starts nothing; `gh workflow enable release.yml` turns it back on (no
 ![One commit puts the changelog's unreleased entries under the version and sets the version in Cargo.toml. The gate runs on that commit. The release script builds and checks the archives and publishes nothing. If its manifest says the run is releasable, a person tags the commit, pushes the tag and uploads the files by hand, which cannot be undone. If it does not, nothing is published.](../assets/diagrams/release-route.svg)
 
 1. Move `## Unreleased` in `CHANGELOG.md` under a `## v<version> — <date>` heading and set
-   `workspace.package.version` in `Cargo.toml` to the same version, in one commit.
+   `workspace.package.version` in `Cargo.toml` to the same version, in one commit. Rebuild the website in that commit,
+   `python3 docs/site/source/build.py`: its pages name the version and its date.
 2. Run the gate on that commit: `./scripts/ci-local.sh` ([local-gate.md](../06-runbooks/local-gate.md)).
 3. Build and check the release: `./scripts/release-local.sh <version>`. It writes
    `dist/release-<version>/` and publishes nothing.

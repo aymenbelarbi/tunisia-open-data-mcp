@@ -563,7 +563,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `list_ins_cubes` | `count`, `cubes` | none | none |
 | `list_organizations` | `count`, `organizations`, `portal` | none | none |
 | `list_portals` | `available`, `base_url`, `bulk_export`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | none | `checked_at`, `checked_at_utc`, `ckan_version`, `unavailable_reason` |
-| `list_publication_issues` | `issues`, `page`, `publication`, `returned` | none | `next_offset`, `total` |
+| `list_publication_issues` | `issues`, `page`, `publication`, `returned` | none | `next_offset`, `note`, `total` |
 | `list_publications` | `count`, `publications` | none | none |
 | `list_themes` | `count`, `portal`, `themes` | none | none |
 | `query_tabular_dataset` | `outcome` | none | `columns`, `download_url`, `format`, `next_offset`, `next_step`, `reason`, `returned`, `rows`, `total` |
@@ -654,7 +654,7 @@ classification instead.
 | `list_ins_cubes` | `count`, `cubes` | none | `cubes[].id`, `name`, `description` and the dimension names in `cubes[].dimensions` are the portal's |
 | `list_organizations` | `count`, `organizations`, `portal` | none | `organizations[]` are the portal's slugs |
 | `list_portals` | `available`, `base_url`, `bulk_export`, `checked_at`, `checked_at_utc`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | `ckan_version`, `unavailable_reason` | the registry entries and the probe results are ours; `ckan_version` and `unavailable_reason` are what the portal answered |
-| `list_publication_issues` | `next_offset`, `publication`, `returned`, `total` | `issues`, `page` | `issues[].title` is the ministry's and `issues[].file` its address; `issue`, `period_start` and `period_end` are read from the title (declared `transformed`), `read_as_tables` and `replaced` are this product's, and `also_at` has the addresses of earlier uploads with the same title |
+| `list_publication_issues` | `next_offset`, `note`, `publication`, `returned`, `total` | `issues`, `page` | `issues[].title` is the ministry's and `issues[].file` its address; `issue`, `period_start` and `period_end` are read from the title (declared `transformed`), `read_as_tables` and `replaced` are this product's, and `also_at` has the addresses of earlier uploads with the same title |
 | `list_publications` | `count`, `publications` | none | the list is this product's; `publications[].title_fr` is the ministry's title and `page` its address |
 | `list_themes` | `count`, `portal`, `themes` | none | `themes[]` are the portal's group slugs |
 | `query_tabular_dataset` | `next_offset`, `next_step`, `outcome`, `reason`, `returned` | `columns`, `download_url`, `format`, `rows`, `total` | `columns[].value_states` counts the returned cells of that column that are null, blank or a marker such as `n/a`, present only when there is one, computed by this product and declared in `field_classes`; `columns[].name`, `datastore_type`, the rows' keys and cells are the DataStore's; `total` is the portal's count; `download_url` and `format` are the resource's |

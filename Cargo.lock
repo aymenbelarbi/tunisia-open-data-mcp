@@ -2599,6 +2599,7 @@ dependencies = [
  "tn-publications",
  "tn-tabular",
  "tokio",
+ "toml",
  "tracing",
  "tracing-subscriber",
  "url",

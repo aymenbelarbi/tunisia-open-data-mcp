@@ -159,6 +159,9 @@ h3.ask{font-size:clamp(1.65rem,6vw,2.6rem);letter-spacing:-.032em;line-height:1.
 .citebox{border-block:1px solid var(--line)}
 .citebox summary{display:flex;align-items:center;min-height:60px;cursor:pointer;font-weight:600}
 
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:1rem;margin-block-start:1.6rem}
+.answers .chat{margin:0}
+
 /* Portals */
 #portals .stage{height:13rem;min-height:0;margin-block:1rem 0}
 .portal{position:relative;display:grid;grid-template-columns:108px 1fr;gap:.2rem 1.1rem;align-items:start;padding-block:1.35rem;border-block-end:1px solid var(--line);padding-inline-start:1.4rem}
@@ -173,23 +176,20 @@ h3.ask{font-size:clamp(1.65rem,6vw,2.6rem);letter-spacing:-.032em;line-height:1.
 .size{grid-column:2;margin-block-start:.35rem;font-variant-numeric:tabular-nums}
 .size b{font-weight:500}
 
-/* The families of sources, on the home page */
-.fam{position:relative;padding-block:1.5rem;border-block-end:1px solid var(--line);padding-inline-start:1.4rem}
-.fam{isolation:isolate}.fam::before{content:"";position:absolute;inset-block:0;inset-inline:1.4rem 0;background:var(--bg);z-index:-1}
-.fam .mk{inset-block-start:calc(1.5rem + 1.05rem)}
-.fam:hover .mk{background:var(--accent);transform:scale(1.8)}
-.fam>a{display:flex;align-items:baseline;gap:.9rem;min-height:44px;text-decoration:none}
-.fam>a b{font:600 1.7rem/1.2 var(--mono);min-width:1.3ch;font-variant-numeric:tabular-nums}
-.fam>a span{flex:1;font-weight:600;font-size:1.125rem;line-height:1.35}
-.fam>a em{display:block;font-style:normal;font-weight:400;font-size:.9375rem;color:var(--text-2)}
-.fam>a svg{align-self:center;color:var(--text-2);transition:transform .45s var(--out),color .2s}
-.fam>a:hover svg{color:var(--accent);transform:translateX(4px)}
-[dir=rtl] .fam>a svg{transform:scaleX(-1)}[dir=rtl] .fam>a:hover svg{transform:scaleX(-1) translateX(4px)}
-.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:.6rem;margin-block-start:.9rem}
-.names a{display:block;height:100%;min-height:44px;padding:.8rem 1rem .85rem;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);text-decoration:none;transition:border-color .2s,background .2s}
-.names a:hover{border-color:var(--text-2);background:var(--surface-2)}
-.names b{display:block;font-weight:600;font-size:1rem;line-height:1.35;text-wrap:balance}
-.names span{display:block;margin-block-start:.2rem;font-size:.875rem;line-height:1.4;color:var(--text-2)}
+/* The Tunisian sources in the order they were added, on the home page */
+.add{position:relative;isolation:isolate;padding-inline-start:1.4rem;border-block-end:1px solid var(--line)}
+.add::before{content:"";position:absolute;inset-block:0;inset-inline:1.4rem 0;background:var(--bg);z-index:-1}
+.add .mk{inset-block-start:calc(.9rem + .68rem)}
+.add:hover .mk{background:var(--accent);transform:scale(1.8)}
+.add a{display:flex;align-items:center;gap:1rem;min-height:44px;padding-block:.9rem;text-decoration:none}
+.add a>span{flex:1;font-size:.9375rem;line-height:1.45;color:var(--text-2)}
+.add b{display:block;font-weight:600;font-size:1.0625rem;line-height:1.35;color:var(--text);text-wrap:balance}
+.add svg{flex:none;color:var(--text-2);transition:transform .45s var(--out),color .2s}
+.add a:hover svg{color:var(--accent);transform:translateX(4px)}
+[dir=rtl] .add svg{transform:scaleX(-1)}[dir=rtl] .add a:hover svg{transform:scaleX(-1) translateX(4px)}
+.add.more .mk{background:var(--accent)}
+.add.more b{font-size:1.125rem}
+.add .plus{font:600 1.7rem/1.2 var(--mono);font-variant-numeric:tabular-nums}
 
 /* The page of sources */
 .tree{margin-block-start:1.8rem}
@@ -213,6 +213,16 @@ h3.ask{font-size:clamp(1.65rem,6vw,2.6rem);letter-spacing:-.032em;line-height:1.
 .reach.tn i{background:linear-gradient(90deg,var(--text) 50%,transparent 50%)}
 .reach.no i{border-color:var(--text-2);border-style:dashed}
 .src .what .by{margin-block-start:.35rem;font-size:.875rem}
+.logo.mark{font:600 1.0625rem/1 var(--mono);color:var(--text)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:.8rem;margin-block:.9rem 2.2rem}
+.cards li{display:flex;flex-direction:column;gap:.45rem;padding:1rem 1.1rem 1.1rem;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow-wrap:anywhere}
+.cards h4{margin:0;font-weight:600;font-size:1rem;line-height:1.4}
+.cards p{font-size:.9375rem;line-height:1.5}
+.cards .by{font-size:.875rem;color:var(--text-2)}
+.cards h4+p+.by{margin-block-start:auto}
+.by b{font-weight:500;color:var(--text)}
+#places h3{scroll-margin-top:calc(var(--top) + 1rem)}#places h3 small{font:500 .9375rem/1 var(--mono);color:var(--text-2)}
+#places .jump{margin-block-end:1.6rem}
 .src:target .logo{outline:2px solid var(--accent);outline-offset:3px}
 .doc.wide .wrap{max-width:82rem}
 .grid{margin-block-start:1.8rem}
@@ -223,6 +233,7 @@ h3.ask{font-size:clamp(1.65rem,6vw,2.6rem);letter-spacing:-.032em;line-height:1.
 .grid td.no{display:none}
 .grid a{display:inline-flex;align-items:center;min-height:36px;padding-inline:.8rem;border:1px solid var(--line);border-radius:18px;background:var(--surface);font:500 .8125rem/1.3 var(--mono);text-decoration:none;transition:border-color .2s,background-color .2s}
 .grid a:hover{border-color:var(--accent);background:var(--surface-2)}
+.grid a.to{font-family:var(--sans);font-size:.875rem}
 .js .grid.wait a{opacity:0;transform:scale(.86)}
 .js .grid.in a{transition:opacity .7s var(--out),transform .9s var(--out),border-color .2s,background-color .2s;transition-delay:calc(var(--r,0)*55ms),calc(var(--r,0)*55ms),0s,0s}
 

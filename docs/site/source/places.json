@@ -1,0 +1,50 @@
+[
+  {
+    "key": "units",
+    "tool": "find_containing_areas",
+    "arguments": {"latitude": 36.8008, "longitude": 10.1865},
+    "recorded_on": "2027-01-01",
+    "quoted": {
+      "delegation_fr": {"at": "/delegations/0/name_fr", "is": "Bab el bhar"},
+      "delegation_ar": {"at": "/delegations/0/name_ar", "is": "باب البحر"},
+      "governorate_fr": {"at": "/governorates/0/name_fr", "is": "Tunis"},
+      "governorate_ar": {"at": "/governorates/0/name_ar", "is": "تونس"},
+      "border_km": {"at": "/delegations/0/border_distance_km", "is": 0.54},
+      "beside1_fr": {"at": "/delegations/1/name_fr", "is": "La medina"},
+      "beside1_ar": {"at": "/delegations/1/name_ar", "is": "المدينة"},
+      "beside2_fr": {"at": "/delegations/2/name_fr", "is": "Sidi el bechir"},
+      "beside2_ar": {"at": "/delegations/2/name_ar", "is": "سيدي البشير"}
+    }
+  },
+  {
+    "key": "rain",
+    "tool": "get_geographic_evidence",
+    "arguments": {"indicator": "rainfall", "within": "Sbikha", "from": "2026-11", "purpose": "context"},
+    "recorded_on": "2027-01-02",
+    "quoted": {
+      "rain": {"at": "/findings/0/value", "is": 2.527115},
+      "unit": {"at": "/findings/0/unit", "is": "mm"},
+      "confidence": {"at": "/overall_confidence", "is": "medium"},
+      "green": {"at": "/findings/1/value", "is": -0.96151},
+      "gap": {"at": "/gaps/0", "is": "A Tunisian public body publishes this, and this server does not read it: see `links`."},
+      "bulletins": {"at": "/links/0/address", "is": "https://www.onagri.nat.tn/Pluviometrie-journaliere/fr/181"},
+      "months": {"at": "/findings/0/observation_date", "is": "2026-11"}
+    }
+  },
+  {
+    "key": "shore",
+    "tool": "get_geographic_evidence",
+    "arguments": {"indicator": "shoreline_change", "within": "Hammamet", "purpose": "trend"},
+    "recorded_on": "2027-01-02",
+    "quoted": {
+      "points": {"at": "/findings/0/count", "is": 29},
+      "back": {"at": "/findings/1/count", "is": 11},
+      "grown": {"at": "/findings/2/count", "is": 3},
+      "low": {"at": "/findings/3/value", "is": -0.611},
+      "high": {"at": "/findings/4/value", "is": 0.744},
+      "confidence": {"at": "/overall_confidence", "is": "medium"},
+      "gap": {"at": "/gaps/0", "is": "No source of a Tunisian public body that this server may read covers this."},
+      "second": {"at": "/gaps/1", "is": "A second source is needed, because a comparison or a change over time needs one, and none that was made from other data can be read."}
+    }
+  }
+]

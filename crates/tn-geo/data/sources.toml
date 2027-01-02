@@ -809,7 +809,7 @@ terms_ref = "onagri"
 lineage = ["water-directorate-gauges"]
 recon = ["onagri-daily-rain-bulletin"]
 verified = "2027-01-01"
-not_read = "Another program reads it: `read_publication_table` of tn-publications-mcp. The bulletins name the gauges and give no coordinates."
+not_read = "Another program reads it, tn-publications-mcp: call `list_publication_issues`, then `read_publication_table`. Only some days have the table of stations, with the rain of the month so far. It names the gauges and gives no coordinates."
 [[source.offer]]
 indicator = "rainfall"
 holds = "the rain that gauges measured in a day, by station"

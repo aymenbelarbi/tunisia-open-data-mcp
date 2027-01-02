@@ -11,9 +11,11 @@
 # commits on main between 2026-08-01 and 2026-11-27 named no issue, and only one used a
 # closing keyword, so "why did this change" had to be reconstructed from the diff.
 #
-# With no arguments the range is what this branch has that its upstream does not, and an
-# empty range — nothing unpushed, or no upstream — passes. In CI the workflow passes the
-# pushed range, or the pull request's.
+# With no arguments the range is what this branch has that `origin/main` does not, pushed or
+# not: the commits that its pull request will show. It was once what the branch's own upstream
+# did not have, and a gate run after a push then found nothing to check (#817). Without an
+# `origin/main` the upstream is compared as before. An empty range passes, and the output says
+# that it was empty. In CI the workflow passes the pushed range, or the pull request's.
 set -euo pipefail
 
 base="${1:-}"
@@ -24,6 +26,8 @@ head="${2:-HEAD}"
 if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
   if [ -n "${1:-}" ]; then
     range="$head -1"
+  elif git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+    range="origin/main..$head"
   elif upstream=$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null); then
     range="$upstream..$head"
   else
