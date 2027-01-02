@@ -9,8 +9,10 @@
 //! coordinate.
 
 pub mod area;
+pub mod catalog;
 pub mod containing;
 pub mod coordinate;
+pub mod day;
 pub mod distance;
 pub mod divisions;
 pub mod extent;
@@ -18,7 +20,10 @@ pub mod nearby;
 pub mod pack;
 pub mod reading;
 pub mod recorded;
+pub mod shape;
+pub mod shared;
 
 pub use area::{Area, AreaError, Corner, Position};
 pub use coordinate::{Coordinate, CoordinateError, Degrees};
 pub use extent::{Extent, TUNISIA};
+pub use shape::Shape;

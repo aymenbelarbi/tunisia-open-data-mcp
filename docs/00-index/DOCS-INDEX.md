@@ -110,6 +110,7 @@ the current facts.
 | [`RECON-2026-12-27.md`](../07-reference/RECON-2026-12-27.md) | What three publishers of files answered on 2026-12-27 and after: the finance ministry, the energy ministry and the agriculture observatory. |
 | [`RECON-2027-01-01.md`](../07-reference/RECON-2027-01-01.md) | What the sources planned after those three answered on 2027-01-01 and after, beginning with the international publishers. |
 | [`GEO-BOUNDARY-CHECK-2027-01-02.md`](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) | How far the recorded outlines of delegations agree with the positions of schools and with the city of Sousse. |
+| [`GEO-LAYER-QUALITY-2027-01-02.md`](../07-reference/GEO-LAYER-QUALITY-2027-01-02.md) | Which layers of places exist, which are read, and how many records of each have a position that can be used. |
 | [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md) | Which geographic sources on Tunisia answer, what they hold, on which terms, and what each robots file says. |
 | [`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) | Which sources answered a network in Tunisia on 2027-01-01, and which answered abroad. |
 | [`WAYS-IN-2027-01-02.md`](../07-reference/WAYS-IN-2027-01-02.md) | Which portals the weekly live run reached since October 2026, and which routes the robots files of the three catalogues leave open. |

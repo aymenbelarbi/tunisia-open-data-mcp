@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","crs":{"type":"name","properties":{"name":"EPSG:4326"}},"features":[
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[10.6106096336358,35.8159798727677],[10.6110022584298,35.8154339158235],[10.6105146599363,35.8152378626073],[10.610230183026,35.8158273038393],[10.6106096336358,35.8159798727677]]]},"properties":{"NOM":"Zones Vertes Aménagées","cat":"UVa","des":" "}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[10.6674332166255,35.7989026225951],[10.667712928849,35.7990008538],[10.6678304288364,35.7987775081644],[10.667569315953,35.7986707097517],[10.6674332166255,35.7989026225951]]]},"properties":{"NOM":"Culture","cat":"E","des":"Ribat Ksar Ettoub 14"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[10.6,35.8],[10.600999999999999,35.8],[10.600999999999999,35.800999999999995],[10.6,35.800999999999995],[10.6,35.8]]]},"properties":{"NOM":"Zone militaire","cat":"ZM","des":" "}}]}

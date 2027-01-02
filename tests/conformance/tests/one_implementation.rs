@@ -451,9 +451,11 @@ const PARSERS: &[&str] = &[
 ];
 
 /// Where those parsers are defined: calls inside these files are the parsers themselves
-/// and their synchronous wrappers, not tool code on a worker.
+/// and their synchronous wrappers, not tool code on a worker. `offline.rs` is what the examples of
+/// its crate run on a file on disk, with no runtime anywhere to block.
 const PARSERS_DEFINED_IN: &[&str] = &[
     "crates/tn-tabular/",
+    "crates/tn-geo-server/src/features/offline.rs",
     "crates/tn-html-crawl/src/interieur.rs",
     "crates/tn-html-crawl/src/harvest.rs",
     "crates/tn-ins-client/src/catalogue.rs",

@@ -680,8 +680,8 @@ four. No log line holds a token or the value of a claim.
 
 The limit follows what the portals can take, not what this process could serve. Whatever the
 callers do, the HTTP client holds each portal host to 5 requests a second, except
-`catalog.data.gov.tn` at 10 and `dataportal.ins.tn` at 2. Publishers' own sites, such as
-`www.finances.gov.tn`, get 1 a second. The evidence for each is in
+`catalog.data.gov.tn` at 10 and `dataportal.ins.tn` at 2. The hosts of maps, such as
+`services5.arcgis.com`, and publishers' own sites, such as `www.finances.gov.tn`, get 1 a second. The evidence for each is in
 [`ENDPOINT-REFERENCE.md`](ENDPOINT-REFERENCE.md#which-tool-calls-which-endpoint). Requests without
 a limit have taken the INS portal down once during this project.
 

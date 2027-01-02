@@ -110,8 +110,15 @@ pub(crate) const RESOURCE_HOSTS: &[&str] = &[
 /// Anyone can keep a file on that store, so the name alone proves nothing about who wrote it;
 /// the bucket, the first part of the path, does. Measured on 2027-01-01
 /// (`docs/07-reference/RECON-2027-01-01.md`).
-pub(crate) const PATH_BOUND_HOSTS: &[(&str, &str)] =
-    &[("s3.us-east-1.amazonaws.com", "/hdx-production-filestore/")];
+///
+/// The two hosts of ArcGIS Online are the same kind of place: the first part of the path is the
+/// organisation, here the state petroleum company and the municipality of Sousse. Measured on
+/// 2027-01-01 (`docs/07-reference/GEO-RECON-2027-01.md`).
+pub(crate) const PATH_BOUND_HOSTS: &[(&str, &str)] = &[
+    ("s3.us-east-1.amazonaws.com", "/hdx-production-filestore/"),
+    ("services-eu1.arcgis.com", "/PZdPH0kWiSrIKL2w/"),
+    ("services5.arcgis.com", "/jrt7qLvyaz5L9bhT/"),
+];
 
 /// Public bodies that publish files on their own sites, read by `tn-publications-mcp` alone.
 ///
@@ -134,12 +141,38 @@ pub(crate) const PUBLISHER_HOSTS: &[&str] = &[
     "www.watchwater.tn",
 ];
 
+/// Hosts of maps and of catalogues of places, read by `tn-geo-mcp` alone.
+///
+/// Each was measured in `docs/07-reference/GEO-RECON-2027-01.md` and passes the tests of
+/// ADR-0024. What is asked of them is fixed in `crates/tn-geo-server/resources/`: no address and
+/// no part of one comes from a caller.
+pub(crate) const GEO_HOSTS: &[&str] = &[
+    // The state petroleum company's map services.
+    "services-eu1.arcgis.com",
+    // The municipality of Sousse's map services.
+    "services5.arcgis.com",
+    // Not Tunisian: earthquakes, sea limits, shared aquifers, faults, burnt areas.
+    "earthquake.usgs.gov",
+    "geo.vliz.be",
+    "ggis.un-igrac.org",
+    "services.seismofaults.eu",
+    "maps.effis.emergency.copernicus.eu",
+];
+
+/// The portals whose files `tn-geo-mcp` reads besides [`GEO_HOSTS`].
+const GEO_PORTALS: &[&str] = &[
+    "catalog.data.gov.tn",
+    "catalog.agridata.tn",
+    "www.openculture.gov.tn",
+];
+
 /// Every host any program of this project may contact.
 pub(crate) fn every_host() -> impl Iterator<Item = &'static str> {
     API_HOSTS
         .iter()
         .chain(RESOURCE_HOSTS)
         .chain(PUBLISHER_HOSTS)
+        .chain(GEO_HOSTS)
         .copied()
 }
 
@@ -179,6 +212,14 @@ pub fn resource_hosts() -> &'static [&'static str] {
 #[must_use]
 pub fn publisher_hosts() -> &'static [&'static str] {
     PUBLISHER_HOSTS
+}
+
+/// Every host of maps and catalogues of places that is not a portal of this family.
+///
+/// Separate from the other lists: only [`HostAllowlist::geographic`] permits these.
+#[must_use]
+pub fn geo_hosts() -> &'static [&'static str] {
+    GEO_HOSTS
 }
 
 /// Hosts that are never permitted, with the reason recorded.
@@ -251,6 +292,20 @@ impl HostAllowlist {
     pub fn publishers() -> Self {
         Self {
             hosts: PUBLISHER_HOSTS.iter().map(|h| (*h).to_owned()).collect(),
+            ports: BTreeSet::new(),
+        }
+    }
+
+    /// The hosts of `tn-geo-mcp`: the map services, and the three portals whose files of places
+    /// it reads.
+    #[must_use]
+    pub fn geographic() -> Self {
+        Self {
+            hosts: GEO_HOSTS
+                .iter()
+                .chain(GEO_PORTALS)
+                .map(|h| (*h).to_owned())
+                .collect(),
             ports: BTreeSet::new(),
         }
     }
@@ -448,6 +503,49 @@ mod tests {
                 *host == both,
                 "{host}"
             );
+        }
+    }
+
+    /// #749: the map services are reached by the one program that reads them, and that program
+    /// reaches the three portals whose files of places it reads and nobody else.
+    #[test]
+    fn map_services_are_on_a_list_of_their_own() {
+        let geo = HostAllowlist::geographic();
+        for host in geo_hosts().iter().chain(GEO_PORTALS) {
+            assert!(geo.permits(host), "{host}");
+        }
+        for host in geo_hosts() {
+            assert!(!HostAllowlist::portal_family().permits(host), "{host}");
+            assert!(!HostAllowlist::publishers().permits(host), "{host}");
+            assert!(!HostAllowlist::api_only().permits(host), "{host}");
+        }
+        for host in API_HOSTS
+            .iter()
+            .chain(RESOURCE_HOSTS)
+            .chain(PUBLISHER_HOSTS)
+        {
+            assert_eq!(geo.permits(host), GEO_PORTALS.contains(host), "{host}");
+        }
+    }
+
+    /// Anyone can publish a map on ArcGIS Online. The organisation is the first part of the path.
+    #[test]
+    fn a_shared_map_host_is_open_for_one_organisation_only() {
+        let geo = HostAllowlist::geographic();
+        for ours in [
+            "https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/x/FeatureServer/0",
+            "https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/x",
+        ] {
+            assert!(geo.check(&url(ours)).is_ok(), "{ours}");
+        }
+        for other in [
+            "https://services5.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/x",
+            "https://services5.arcgis.com/another/arcgis/rest/services/x",
+            "https://services5.arcgis.com/jrt7qLvyaz5L9bhT/../another/x",
+            "https://services5.arcgis.com/",
+            "https://services6.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/x",
+        ] {
+            assert!(geo.check(&url(other)).is_err(), "{other}");
         }
     }
 

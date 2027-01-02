@@ -1,14 +1,21 @@
 //! Each tool of the geography program, called once, against its line in
 //! `tests/conformance/golden/request-ceilings.txt` (#362, #744).
 //!
-//! The tools here answer from tables in the program, so the ceiling of each is 0. What proves it
-//! is that the crate has nothing to send a request with: a module that names an HTTP client fails
-//! the second test, and its tools then need a counting server as in the other crates.
+//! All but one answer from tables in the program, so the ceiling of each is 0. What proves it is a
+//! server whose publishers are a local address that counts: they leave it at nothing. The tool
+//! that reads publishers is asked for each category on an empty cache, and no category may cost
+//! more than the ceiling.
 
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+mod map_services;
 
 use rmcp::handler::server::wrapper::Parameters;
-use tn_geo_server::GeoMcpServer;
 use tn_geo_server::areas::FindAreasArgs;
 use tn_geo_server::containing::ContainingArgs;
 use tn_geo_server::documents::{AreaFetchArgs, AreaSearchArgs};
@@ -30,8 +37,9 @@ fn ceiling(tool: &str) -> usize {
 }
 
 #[tokio::test]
-async fn every_tool_answers_with_no_network_and_its_ceiling_says_so() {
-    let server = GeoMcpServer::new();
+async fn the_tools_over_recorded_tables_ask_nobody() {
+    let services = map_services::MapServices::start();
+    let (server, _) = services.server();
 
     let found = server
         .find_administrative_areas(Parameters(FindAreasArgs {
@@ -75,21 +83,30 @@ async fn every_tool_answers_with_no_network_and_its_ceiling_says_so() {
         .expect("a document");
     assert!(document.0.text.contains("Sousse"));
     assert_eq!(ceiling("fetch"), 0);
+    assert!(services.asked().is_empty(), "{:?}", services.asked());
 }
 
-#[test]
-fn the_crate_has_nothing_to_send_a_request_with() {
-    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut read = 0;
-    for entry in std::fs::read_dir(src).expect("the sources").flatten() {
-        let source = std::fs::read_to_string(entry.path()).expect("a source file");
-        assert!(
-            !source.contains("HttpClient"),
-            "{} names an HTTP client: count its requests against a local server and state the \
-             ceiling in request-ceilings.txt",
-            entry.path().display()
-        );
-        read += 1;
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_category_costs_more_requests_than_the_ceiling() {
+    let ceiling = ceiling("find_geographic_features");
+    let schema =
+        serde_json::to_value(schemars::schema_for!(tn_geo_server::features::Category)).unwrap();
+    let words = schema["oneOf"].as_array().expect("the categories");
+    let mut most = 0;
+    for word in words {
+        let services = map_services::MapServices::start();
+        let (server, _) = services.server();
+        let args = serde_json::json!({ "category": word["const"] });
+        server
+            .find_geographic_features(Parameters(serde_json::from_value(args).unwrap()))
+            .await
+            .expect("an answer");
+        let asked = services.asked().len();
+        assert!(asked <= ceiling, "{} asks {asked} times", word["const"]);
+        most = most.max(asked);
     }
-    assert!(read > 4, "only {read} files were read");
+    assert_eq!(
+        most, ceiling,
+        "the ceiling is higher than any category needs"
+    );
 }

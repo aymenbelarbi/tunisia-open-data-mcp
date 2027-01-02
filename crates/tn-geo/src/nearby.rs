@@ -63,7 +63,7 @@ impl Window {
         ]
     }
 
-    fn may_hold(&self, point: Coordinate) -> bool {
+    pub(crate) fn may_hold(&self, point: Coordinate) -> bool {
         if (point.latitude() - self.latitude).abs() > self.latitude_span {
             return false;
         }

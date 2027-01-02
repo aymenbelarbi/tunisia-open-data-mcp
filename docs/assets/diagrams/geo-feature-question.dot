@@ -1,0 +1,34 @@
+// title: How a question about places is answered
+// alt: A flowchart. The assistant asks for one category, near a point, in a unit or by name. The program takes every layer of that category. Each layer comes from memory when it was read in the last 24 hours, or hour for events. Otherwise the whole layer is asked of its publisher, without the point. When the publisher does not answer, a dated copy inside the program is used if there is one, and if there is none the layer is named as missing. The program then measures, filters and sorts, and the answer gives each place with its source, and each layer with what it covers.
+digraph geo_feature_question {
+  // @style
+  rankdir=TB;
+  nodesep=0.9;
+  ranksep=0.38;
+  compound=true;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>a category, and a point, a unit or words</small>>];
+  subgraph cluster_p {
+    label=<<B>For each layer of the category</B>>;
+    d1 [kind=decision label=<Read in the<BR/>last 24 hours?<BR/><small>(events: 1 hour)</small>>];
+    d2 [kind=decision label=<Does its<BR/>publisher answer?>];
+    d3 [kind=decision label=<Is there a copy<BR/>inside the program?>];
+    o1 [kind=ok label=<<B>The layer as kept</B><BR/><small>no request</small>>];
+    o2 [kind=ok label=<<B>The layer as sent</B><BR/><small>asked for whole: the publisher<BR/>never learns the point</small>>];
+    o3 [kind=ok label=<<B>The copy</B><BR/><small>the answer gives its date</small>>];
+    o4 [kind=stop label=<<B>Missing</B><BR/><small>named in the answer, with the reason</small>>];
+    { rank=same; d1 -> o1 [label="yes"]; }
+    { rank=same; d2 -> o2 [label="yes"]; }
+    { rank=same; d3 -> o3 [label="yes"]; }
+    d1 -> d2 [label=" no" kind=no];
+    d2 -> d3 [label=" no" kind=no];
+    d3 -> o4 [label=" no" kind=no];
+    o1 -> o2 -> o3 [kind=hidden];
+  }
+  f [kind=step label=<<B>Measure, filter, sort</B><BR/><small>nothing is merged</small>>];
+  r [kind=ok label=<<B>Answer</B><BR/><small>each place with its source, each layer with what it covers</small>>];
+
+  a -> d1;
+  o4 -> f [ltail=cluster_p];
+  f -> r;
+}

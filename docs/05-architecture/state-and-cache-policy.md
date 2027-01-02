@@ -123,6 +123,17 @@ are compiled into the programs that answer from them, each with its edition and 
 edition comes with a release ([`geo-data.md`](../06-runbooks/geo-data.md)). An answer names the edition and never calls
 it live.
 
+**Five layers of places have a dated copy** in the program: schools, hill lakes, rainfall stations, cultural centres and
+libraries. Their portals answer inside Tunisia and hardly ever from abroad
+([ADR-0037](decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md)).
+
+| Step | |
+|---|---|
+| The layer is not in the cache | the portal is asked, for 15 seconds |
+| It does not answer | the copy answers. The answer says so and carries the date of the copy |
+| The next 10 minutes | the copy answers at once |
+| The portal answers | its file is used and kept like any other layer |
+
 The values below live in `tn_cache::policy::presets`. Each has a caller (CODE-17):
 
 | Surface | TTL | Grace | Why |
@@ -132,6 +143,8 @@ The values below live in `tn_cache::policy::presets`. Each has a caller (CODE-17
 | INS catalogue (78 cubes) | 24 h | 12 h | Metadata only. |
 | HTML crawl indices | 12 h | 12 h | The interior catalogue (210 datasets, 21 pages in each language). The host is flaky. Also where each finance workbook is: its address is read from its page, because it changes with the budget law in its name. |
 | Merged place listings (`find_*` tools, one per portal and collection) | 5 min | none | Following `next_offset` through a listing would otherwise repeat the whole read of every pinned resource on every page (#157). A chosen default, not measured (ADR-0010). Never served stale: a read that fails or stops short is not held, and the next call reads again. The answer carries the listing's age. |
+| Layers of places (`find_geographic_features`) that change slowly: schools, streets, permits, sea zones | 24 h | 24 h | The whole layer is read, so its publisher never learns which place was asked about ([ADR-0030](decisions/ADR-0030-geographic-questions.md)). Ten questions cost one request. |
+| Layers of events: earthquakes and burnt areas | 1 h | 24 h | Their publishers add to them through the day. |
 | Downloaded PDF files (`read_pdf_resource`, by resource id) | 24 h | 24 h | The parsed-file window. Paging a document downloads it once; the text of the requested pages is extracted from the held file on each call. |
 | INS observations | never | none | MCP-03 requires downtime to fail clearly rather than serve old statistics. No cache exists for them, and no continuation token is issued (ADR-0006 adds none in v1), so each page of a long answer is a fresh fetch and parse. Recorded as the reason in #157; a window with the age reported would hold old statistics through an outage, which MCP-03 forbids. |
 | CKAN catalogue metadata and DataStore rows | never | none | Every discovery call and row query goes to the portal. The one exception is the merged place listing above, built from DataStore rows and held for five minutes. |
@@ -234,6 +247,7 @@ token or the client (#368):
 | `tabular-{portal}-{resource}`, `tabular-{portal}-{resource}-sheet-{sheet}` | One parsed file, or one sheet of it, of one portal |
 | `pdf-{portal}-{resource}` | One downloaded PDF of one portal |
 | `places-{portal}-{collection}` | One place collection of one portal |
+| `geo-{layer}` | One layer of places, whole. Never the point or the words of a question |
 | `fanout-{portal}-{kind}-{resource}` | One per-resource read of one portal |
 
 `tests/conformance/tests/cache_keys.rs` holds the rule:

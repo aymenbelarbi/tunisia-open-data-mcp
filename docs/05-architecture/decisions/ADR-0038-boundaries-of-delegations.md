@@ -42,7 +42,8 @@ towns.
 | Sector | none | |
 | Municipality | none | |
 
-1. **Class.** The set is `derived`: an international body made it. `publisher_kind` is `international_body`.
+1. **Class.** The set is `external` and a `derived_product`: an international body made it from other data
+   ([ADR-0035](ADR-0035-several-sources-in-one-answer.md)). `publisher_kind` is `international_body`.
 2. **Codes are the institute's.** Each outline is tied to its census code by name within its governorate. All 279 have a
    partner. The joined table is in `crates/tn-geo/data/boundary-names.tsv`.
 3. **Words.** An answer says "according to the World Bank's outlines". It never says "official boundary", "current" or

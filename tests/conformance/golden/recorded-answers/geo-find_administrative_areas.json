@@ -46,8 +46,9 @@
       "sources": [
         {
           "attribution": "Institut National de la Statistique, RGPH 2024 (general census of population and housing, 2024)",
-          "authority": "official",
+          "authority": "national",
           "edition": "RGPH 2024 (general census of population and housing, 2024)",
+          "evidence": "administrative_record",
           "id": "ins",
           "publisher": "Institut National de la Statistique",
           "retrieved_at": "NOW",

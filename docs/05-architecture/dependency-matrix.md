@@ -17,7 +17,7 @@ A crate uses the layers below its own and never one above. Two cases inside a la
 `tn-publications` to `tn-html-crawl`, and the bottom layer, where each crate uses those to its right.
 
 An arrow shows which crate holds a program's tools. Every other use is written in the box of the crate that is used,
-after "used by". The programs also use `tn-mcp-remote`, `tn-observability` and, for one of them, `tn-tabular` directly.
+after "used by". The programs also use `tn-mcp-remote`, `tn-observability` and, where they start a process that reads files, `tn-tabular` directly.
 The Matrix below has the same facts as a table. The manifests check both: the Matrix through
 `the_dependency_matrix_names_every_internal_edge`, the picture through
 `the_crate_layers_picture_draws_the_declared_graph`, in the same file. How many binaries there are and how many tools
@@ -41,7 +41,7 @@ crate's own column, so there is no cycle.
 | **tn-mcp-remote** |  | ● |  |  |  | ● |  |  |  |  |
 | **tn-html-crawl** | ● | ● | ● | ● | ● | ● | ● |  |  |  |
 | **tn-ins-client** | ● | ● | ● | ● |  | ● |  |  |  |  |
-| **tn-geo-server** |  | ● |  | ● | ● | ● |  |  |  |  |
+| **tn-geo-server** | ● | ● | ● | ● | ● | ● | ● |  |  |  |
 | **tn-ckan-server** | ● | ● | ● | ● | ● | ● | ● | ● | ● |  |
 | **tn-publications** | ● | ● | ● | ● |  | ● | ● |  |  | ● |
 
@@ -53,13 +53,13 @@ The same edges, with their reasons:
 | `tn-mcp-security` | — | The one leaf: it depends on nothing in this repository. Validators, redaction, output budgets. No async, no I/O. |
 | `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Neither dependency depends on this crate (`tn-observability` depends only on `tn-mcp-security`, which depends on nothing here), so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
 | `tn-cache` | `tn-mcp-security`, `tn-observability` | Keys become filenames, so they are validated rather than trusted. The observability edge is for `Cache::counted_in`: hits, misses, stale answers and discarded refreshes reach the process counters. |
-| `tn-geo` | `tn-mcp-common` | Points, distance, the areas that hold a point, and the recorded divisions. No network, no clock, no protocol type. The one edge is for the number grammar, the folding of names and the codes of the governorates. |
+| `tn-geo` | `tn-mcp-common` | Points, distance, lines and areas, the recorded divisions and the list of sources. No network, no clock, no protocol type. The one edge is for the number grammar, the folding of names and the codes of the governorates. |
 | `tn-mcp-remote` | `tn-http`, `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only, no tools. |
 | `tn-tabular` | `tn-mcp-common`, `tn-mcp-security` *(the second, feature `mcp`)* | Parsing only. Takes bytes, returns a table; never fetches. The common edge is for the one number grammar (`tn_mcp_common::number`) that cell reading and column typing share with the other crates (#314). The security edge is for the error path: a parser message quotes the file it failed on. |
 | `tn-http` | `tn-mcp-common` *(feature `mcp`)*, `tn-mcp-security`, `tn-observability` | The only crate that opens a socket to a portal. The observability edge is for the transport observer: `Metrics` counts the retries and failures a client reports. The security edge is for the 4xx excerpt a model reads, cleaned with the same list of hidden characters as result text. |
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
-| `tn-geo-server` | `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-observability` | One server: the units of Tunisia by name or code, the units a point is in, and the recorded layers. The questions are answered in `tn-geo`; this crate adds the schemas, the sources and the notes. |
+| `tn-geo-server` | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server: the units of Tunisia by name or code, the units a point is in, the places of 20 layers, and the list of what it holds. What is measured is in `tn-geo`; this crate reads the publishers' files and map services, and adds the schemas, the sources and the notes. |
 | `tn-html-crawl` | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
 | `tn-publications` | `tn-cache`, `tn-html-crawl`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | One server of eight tools for publishers of files. From `tn-html-crawl` it takes the reading of links and the wording of failures. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; five portals share it by profile. |

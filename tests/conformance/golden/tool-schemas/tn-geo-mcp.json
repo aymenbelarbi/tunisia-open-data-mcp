@@ -479,13 +479,23 @@
                   },
                   "authority": {
                     "enum": [
-                      "official",
-                      "community",
-                      "derived"
+                      "national",
+                      "external"
                     ],
                     "type": "string"
                   },
                   "edition": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "enum": [
+                      "administrative_record",
+                      "direct_measurement",
+                      "satellite_observation",
+                      "interpolated",
+                      "model",
+                      "derived_product"
+                    ],
                     "type": "string"
                   },
                   "id": {
@@ -512,6 +522,7 @@
                   "title",
                   "publisher",
                   "authority",
+                  "evidence",
                   "url",
                   "edition",
                   "retrieved_at",
@@ -967,13 +978,23 @@
                   },
                   "authority": {
                     "enum": [
-                      "official",
-                      "community",
-                      "derived"
+                      "national",
+                      "external"
                     ],
                     "type": "string"
                   },
                   "edition": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "enum": [
+                      "administrative_record",
+                      "direct_measurement",
+                      "satellite_observation",
+                      "interpolated",
+                      "model",
+                      "derived_product"
+                    ],
                     "type": "string"
                   },
                   "id": {
@@ -1000,6 +1021,7 @@
                   "title",
                   "publisher",
                   "authority",
+                  "evidence",
                   "url",
                   "edition",
                   "retrieved_at",
@@ -1211,20 +1233,624 @@
     "annotations": {
       "destructiveHint": false,
       "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Find mapped places and zones near a point, in a unit or by name"
+    },
+    "description": "Finds what public bodies map in Tunisia, one `category` at a time: near a point, inside a governorate or a delegation, or by words of a name. Schools, hill lakes, rainfall stations, libraries, oil and gas permits, sea zones, earthquakes, burnt areas; for the city of Sousse also streets, quarters and public facilities. Gives the name, a position, the distance, what the publisher says of it, and the source. Every layer of the category is read and nothing is merged. Not for an address, a route or a land parcel. The unit a point is in is found with `find_containing_areas`, and what each layer lacks with `list_geographic_layers`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "description": "What to look for.\n\nValues: `school` — Schools; `hill_lake` — Small reservoirs behind an earth dam; `rainfall_station` — Where the agriculture ministry measures rain; `cultural_centre` — Maisons de la culture; `library` — Public libraries; `public_facility` — Public buildings of the city of Sousse: administration, health, worship, sport, markets; `green_space` — Gardens and squares of the city of Sousse; `quarter` — Quarters of the city of Sousse; `street` — Named streets of the city of Sousse; `shared_taxi_station` — Shared-taxi stations of the city of Sousse; `planning_zone` — Zones of the 2008 urban plan of Sousse; `hydrocarbon_permit` — Permits to look for oil and gas; `hydrocarbon_concession` — Concessions that produce oil or gas; `hydrocarbon_open_block` — Blocks that the state company offers; `maritime_zone` — Internal waters, territorial sea, contiguous zone and exclusive economic zone; `shared_aquifer` — Aquifers shared with Algeria or Libya; `earthquake` — Recorded earthquakes, since 1900; `fault` — Faults of the European seismic hazard model; `burnt_area` — Burnt areas seen from satellites, since 2016.",
+          "enum": [
+            "school",
+            "hill_lake",
+            "rainfall_station",
+            "cultural_centre",
+            "library",
+            "public_facility",
+            "green_space",
+            "quarter",
+            "street",
+            "shared_taxi_station",
+            "planning_zone",
+            "hydrocarbon_permit",
+            "hydrocarbon_concession",
+            "hydrocarbon_open_block",
+            "maritime_zone",
+            "shared_aquifer",
+            "earthquake",
+            "fault",
+            "burnt_area"
+          ],
+          "type": "string"
+        },
+        "from_date": {
+          "description": "For `earthquake` and `burnt_area`: only from this day on, `YYYY-MM-DD`.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "default": 50,
+          "description": "How many to return, 1–200. Defaults to 50. A value outside 1 to 200 is brought into range, and the result says so.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "near_latitude": {
+          "description": "Latitude of the point to search around, in decimal degrees. Needs `near_longitude`.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "near_longitude": {
+          "description": "Longitude of the point to search around, in decimal degrees. Needs `near_latitude`.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "How many to skip: the `next_offset` an answer gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "Words of the name or of a detail, in French or Arabic (translate English ones). Every word\nmust be there. Case and accents do not matter.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within": {
+          "description": "Only inside this governorate or delegation, by name or code.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within_km": {
+          "description": "Radius around the point in kilometres, up to 1,000. Defaults to 25.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "category"
+      ],
+      "type": "object"
+    },
+    "name": "find_geographic_features",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "transformed_text",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "category": {
+              "type": "string"
+            },
+            "features": {
+              "items": {
+                "properties": {
+                  "date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "details": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "distance_km": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "drawn_as": {
+                    "enum": [
+                      "point",
+                      "line",
+                      "area"
+                    ],
+                    "type": "string"
+                  },
+                  "holds_point": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "layer": {
+                    "type": "string"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name_ar": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name_ar_script": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "off_governorate_km": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "point_kind": {
+                    "enum": [
+                      "published",
+                      "representative"
+                    ],
+                    "type": "string"
+                  },
+                  "source_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "latitude",
+                  "longitude",
+                  "point_kind",
+                  "drawn_as",
+                  "details",
+                  "layer",
+                  "source_id"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "layers": {
+              "items": {
+                "properties": {
+                  "coverage": {
+                    "type": "string"
+                  },
+                  "holds": {
+                    "type": "string"
+                  },
+                  "layer": {
+                    "type": "string"
+                  },
+                  "left_out": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "limits": {
+                    "type": "string"
+                  },
+                  "matched": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "read_from": {
+                    "enum": [
+                      "publisher",
+                      "copy"
+                    ],
+                    "type": "string"
+                  },
+                  "records": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "source_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "layer",
+                  "holds",
+                  "coverage",
+                  "limits",
+                  "records",
+                  "left_out",
+                  "matched",
+                  "read_from",
+                  "source_id"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "layers_unavailable": {
+              "items": {
+                "properties": {
+                  "holds": {
+                    "type": "string"
+                  },
+                  "layer": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "layer",
+                  "holds",
+                  "reason"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "matched": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "next_offset": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "sources": {
+              "items": {
+                "properties": {
+                  "attribution": {
+                    "type": "string"
+                  },
+                  "authority": {
+                    "enum": [
+                      "national",
+                      "external"
+                    ],
+                    "type": "string"
+                  },
+                  "edition": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "enum": [
+                      "administrative_record",
+                      "direct_measurement",
+                      "satellite_observation",
+                      "interpolated",
+                      "model",
+                      "derived_product"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "publisher": {
+                    "type": "string"
+                  },
+                  "retrieved_at": {
+                    "type": "string"
+                  },
+                  "terms": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "publisher",
+                  "authority",
+                  "evidence",
+                  "url",
+                  "edition",
+                  "retrieved_at",
+                  "terms",
+                  "attribution"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "within": {
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name_ar": {
+                  "type": "string"
+                },
+                "name_fr": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "name_fr",
+                "name_ar"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "category",
+            "features",
+            "matched",
+            "layers",
+            "sources"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publisher_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Find mapped places and zones near a point, in a unit or by name"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true,
-      "title": "List the geographic layers this server holds"
+      "title": "List the geographic layers this server reads"
     },
-    "description": "Lists the geographic layers of this server: what each holds, how many records, who publishes it, its edition, the terms its publisher states, what it cannot tell, and the tool that answers from it. Not a catalogue of every map of Tunisia: only what this server answers from. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Lists the geographic layers of this server: what each holds, where it has records and how many, who publishes it, its edition, the terms its publisher states, what it cannot tell, and the tool that answers from it. Asks no publisher. Not a catalogue of every map of Tunisia, and not the records themselves: the places and zones of a layer are found with `find_geographic_features`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "description": "Only layers of this kind. Omit for all.\n\nWhat a layer is made of.\n\nValues: `units` — Units with codes and names, and no shape; `outlines` — Outlines of units.",
+          "description": "Only layers of this kind. Omit for all.\n\nWhat a layer is made of.\n\nValues: `units` — Units with codes and names, and no shape; `outlines` — Outlines of units; `features` — Places and zones, each with a position.",
           "enum": [
             "units",
             "outlines",
+            "features",
             null
           ],
           "type": [
@@ -1271,6 +1897,18 @@
             "layers": {
               "items": {
                 "properties": {
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "counted_on": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "coverage": {
                     "type": "string"
                   },
@@ -1280,7 +1918,8 @@
                   "kind": {
                     "enum": [
                       "units",
-                      "outlines"
+                      "outlines",
+                      "features"
                     ],
                     "type": "string"
                   },
@@ -1323,13 +1962,23 @@
                   },
                   "authority": {
                     "enum": [
-                      "official",
-                      "community",
-                      "derived"
+                      "national",
+                      "external"
                     ],
                     "type": "string"
                   },
                   "edition": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "enum": [
+                      "administrative_record",
+                      "direct_measurement",
+                      "satellite_observation",
+                      "interpolated",
+                      "model",
+                      "derived_product"
+                    ],
                     "type": "string"
                   },
                   "id": {
@@ -1356,6 +2005,7 @@
                   "title",
                   "publisher",
                   "authority",
+                  "evidence",
                   "url",
                   "edition",
                   "retrieved_at",
@@ -1561,7 +2211,7 @@
       ],
       "type": "object"
     },
-    "title": "List the geographic layers this server holds"
+    "title": "List the geographic layers this server reads"
   },
   {
     "annotations": {

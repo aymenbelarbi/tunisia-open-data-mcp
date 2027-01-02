@@ -1,5 +1,5 @@
 {
-  "_comment": "The first row of each resource pinned in crates/tn-ckan-server/resources/openculture.toml, as datastore_search returned it on 2026-12-25, with the column names and the number of rows of the table. The name, telephone and e-mail of the director of a library were removed: no tool reads them. Serves tests/conformance/tests/recorded_answers.rs.",
+  "_comment": "The first row of each resource pinned in crates/tn-ckan-server/resources/openculture.toml, as datastore_search returned it on the day given with each, with the column names and the number of rows of the table. The name, telephone and e-mail of the director of a library were removed: no tool reads them. Serves tests/conformance/tests/recorded_answers.rs.",
   "portal": "www.openculture.gov.tn",
   "tables": {
     "f776cced-8bd4-410c-a464-079f57b5b1c9": {
@@ -215,6 +215,64 @@
         "X": 7.8841117,
         "Y": 33.8699879,
         "المهرجان": "مهرجان الموسيقى الصوفية والروحانيات بنفطة‎‎‎\n‎"
+      }
+    },
+    "be7967a0-b6c6-41d6-9c92-fe525b862751": {
+      "dataset": "geolocalisation-des-institutions-culturelles",
+      "recorded_at": "2027-01-02T03:01:09Z",
+      "rows_in_the_table": 225,
+      "columns": [
+        "_id",
+        "gov_name_f",
+        "gov_name_a",
+        "gov_id",
+        "maison_culture_f",
+        "maison_culture_a",
+        "adresse_f",
+        "adresse_a",
+        "Latitude",
+        "Longitude"
+      ],
+      "row": {
+        "_id": 1,
+        "gov_name_f": "Tunis",
+        "gov_name_a": "تونس",
+        "gov_id": 11,
+        "maison_culture_f": "",
+        "maison_culture_a": "دار الجمعيات الثقافية العاشورية",
+        "adresse_f": "",
+        "adresse_a": " 62 نهج عاشور،1059 باب سويقة   ",
+        "Latitude": 36.80258,
+        "Longitude": 10.16858
+      }
+    },
+    "ebe893b4-9359-4636-b7c7-26f33cbea37d": {
+      "dataset": "geolocalisation-des-institutions-culturelles",
+      "recorded_at": "2027-01-02T03:01:21Z",
+      "rows_in_the_table": 351,
+      "columns": [
+        "_id",
+        "gov_id",
+        "gov_name_f",
+        "gov_name_a",
+        "bibliotheque_a",
+        "bibliotheque_f",
+        "adresse_a",
+        "adresse_f",
+        "Longitude",
+        "Latitude"
+      ],
+      "row": {
+        "_id": 1,
+        "gov_id": 11,
+        "gov_name_f": "Tunis",
+        "gov_name_a": "تونس",
+        "bibliotheque_a": "المكتبة العمومية باب السويقة",
+        "bibliotheque_f": "",
+        "adresse_a": "بطحاء باب سويقة 1006 باب سويقة",
+        "adresse_f": "",
+        "Longitude": 10.168785,
+        "Latitude": 36.805482
       }
     }
   }

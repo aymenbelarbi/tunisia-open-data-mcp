@@ -207,6 +207,62 @@ async fn a_point_elsewhere_is_refused_with_a_way_forward() {
     }
 }
 
+/// The categories in the tool reference are those the program lists, with the same counts,
+/// publishers and coverage. When this fails it prints the table as it should be.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_tool_reference_lists_every_category_as_the_program_does() {
+    let client = common::connect(GeoMcpServer::new(), ProtocolVersion::V_2025_06_18).await;
+    let (_, answer, _) = ask(&client, "list_geographic_layers", json!({})).await;
+    let list = |name: &str| answer["data"][name].as_array().expect("a list").clone();
+    let text = |of: &Value, field: &str| of[field].as_str().expect("a text").to_owned();
+    let publishers: std::collections::HashMap<String, String> = list("sources")
+        .iter()
+        .map(|source| (text(source, "id"), text(source, "publisher")))
+        .collect();
+    let mut rows: Vec<(String, [Vec<String>; 3])> = Vec::new();
+    for layer in list("layers") {
+        let Some(category) = layer["category"].as_str() else {
+            continue;
+        };
+        let cells = [
+            tn_conformance::grouped(layer["records"].as_u64().expect("a count")),
+            publishers[&text(&layer, "source_id")].clone(),
+            text(&layer, "coverage"),
+        ];
+        let at = rows
+            .iter()
+            .position(|(known, _)| known == category)
+            .unwrap_or_else(|| {
+                rows.push((category.to_owned(), Default::default()));
+                rows.len() - 1
+            });
+        for (column, cell) in rows[at].1.iter_mut().zip(cells) {
+            column.push(cell);
+        }
+    }
+    let table: String = rows
+        .iter()
+        .map(|(category, [records, whose, place])| {
+            format!(
+                "| `{category}` | {} | {} | {} |\n",
+                records.join("; "),
+                whose.join("; "),
+                place.join("; ")
+            )
+        })
+        .collect();
+    let page = std::fs::read_to_string(
+        tn_conformance::root().join("docs/04-ops-reference/TOOL-REFERENCE.md"),
+    )
+    .expect("the tool reference");
+    assert!(
+        page.contains(&format!(
+            "| Category | Records | Whose | Where |\n|---|---|---|---|\n{table}\n"
+        )),
+        "the table under \"Places and zones\" should be:\n{table}"
+    );
+}
+
 /// What a code, a name in each language and a shared name return.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_code_and_a_name_find_their_unit_and_a_shared_name_finds_all() {

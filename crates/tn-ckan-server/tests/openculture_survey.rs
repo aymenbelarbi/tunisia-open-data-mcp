@@ -186,14 +186,14 @@ async fn print_real_column_names_of_every_queryable_resource() {
 
     // Zero is not a failure of this portal — a catalogue of files rather than
     // tables is a design input, and this one has been both. It *is* a failure
-    // of the nine resource ids `openculture.toml` pins, every one of which is
+    // of the eleven resource ids `openculture.toml` pins, every one of which is
     // a DataStore resource on this portal: if none is queryable any more, the
     // culture tools return nothing and `resource_map_live` is the next thing
     // to run.
     assert!(
         seen > 0 || !answered,
         "the portal answered and holds no queryable resource at all, while \
-         `openculture.toml` pins nine. Run `resource_map_live` — the map is the thing \
+         `openculture.toml` pins eleven. Run `resource_map_live` — the map is the thing \
          that has drifted, and `find_cultural_sites` is returning less than it says."
     );
 }

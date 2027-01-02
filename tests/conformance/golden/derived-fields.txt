@@ -12,6 +12,13 @@ find_containing_areas delegations[].relation calculated
 find_containing_areas delegations[].border_distance_km calculated
 find_containing_areas governorates[] calculated
 find_containing_areas near_border calculated
+find_geographic_features features[].latitude calculated
+find_geographic_features features[].longitude calculated
+find_geographic_features features[].distance_km calculated
+find_geographic_features features[].holds_point calculated
+find_geographic_features features[].off_governorate_km calculated
+find_geographic_features features[].date transformed
+find_geographic_features features[].details transformed
 find_cultural_events places[] merged
 find_cultural_events places[].distance_km calculated
 find_cultural_sites places[] merged

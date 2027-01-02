@@ -260,6 +260,14 @@ const PINNED: &[(&str, [&str; 5])] = &[
         ["musee_site_fr", "lattitude", "longitude", "", ""],
     ),
     (
+        "be7967a0-b6c6-41d6-9c92-fe525b862751",
+        ["maison_culture_a", "Latitude", "Longitude", "adresse_a", ""],
+    ),
+    (
+        "ebe893b4-9359-4636-b7c7-26f33cbea37d",
+        ["bibliotheque_a", "Latitude", "Longitude", "adresse_a", ""],
+    ),
+    (
         "5235f775-fe83-40b5-bace-ca12161e0e72",
         ["Nom-de-festival", "lattitude", "longitude", "", ""],
     ),
@@ -324,11 +332,18 @@ fn pinned_page(id: &str, columns: [&str; 5]) -> Value {
             empty.insert(column.to_owned(), Value::Null);
         }
     }
-    // The map of the national museums also names an Arabic fallback for the name.
-    if name == "musse_name_f" {
-        fields.push(json!({ "id": "musee_name_a", "type": "text" }));
-        row.insert("musee_name_a".to_owned(), Value::Null);
-        empty.insert("musee_name_a".to_owned(), Value::Null);
+    // These maps also name a column of the other language, for a row without a name.
+    for (_, other) in [
+        ("musse_name_f", "musee_name_a"),
+        ("maison_culture_a", "maison_culture_f"),
+        ("bibliotheque_a", "bibliotheque_f"),
+    ]
+    .iter()
+    .filter(|(column, _)| *column == name)
+    {
+        fields.push(json!({ "id": other, "type": "text" }));
+        row.insert((*other).to_owned(), Value::Null);
+        empty.insert((*other).to_owned(), Value::Null);
     }
     json!({ "fields": fields, "records": [row, empty], "total": 2 })
 }
@@ -592,6 +607,21 @@ fn cases_of_this_file() -> Vec<Case> {
                 ("/data/near_border", json!(false)),
             ],
         ),
+        case(
+            "find_geographic_features",
+            "the schools within a kilometre, one of them far from the governorate its file names",
+            Source::Recorded(Family::Geography),
+            json!({
+                "category": "school",
+                "near_latitude": 35.8256,
+                "near_longitude": 10.6084,
+                "within_km": 1
+            }),
+            vec![
+                ("/data/features/0/source_id", json!("tn-schools")),
+                ("/data/features/0/point_kind", json!("published")),
+            ],
+        ),
     ]
     .into_iter()
     .chain(place_cases())
@@ -604,7 +634,7 @@ fn place_cases() -> Vec<Case> {
     let mut all = Vec::new();
     for (tool, portal, resources) in [
         ("find_transport_stops", PortalId::Transport, 5),
-        ("find_cultural_sites", PortalId::Openculture, 5),
+        ("find_cultural_sites", PortalId::Openculture, 7),
         ("find_cultural_events", PortalId::Openculture, 4),
     ] {
         all.push(case(

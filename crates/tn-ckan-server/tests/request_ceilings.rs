@@ -291,7 +291,10 @@ async fn a_pinned_resource_that_does_not_answer_is_named_and_the_others_still_re
     );
     assert!(requests > (pinned - 1) * 20, "{requests}");
     assert_eq!(answer.data.resources_unavailable.len(), 1);
-    assert_eq!(answer.data.resources_read.len(), pinned - 1);
+    // Two of the resources are of one dataset, and a dataset is named once.
+    let datasets: std::collections::BTreeSet<_> = answer.data.resources_read.iter().collect();
+    assert_eq!(datasets.len(), answer.data.resources_read.len());
+    assert_eq!(answer.data.resources_read.len(), pinned - 2);
 }
 
 // ------------------------------------------------------------- the climate tools

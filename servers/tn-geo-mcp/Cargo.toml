@@ -1,6 +1,6 @@
 [package]
 name = "tn-geo-mcp"
-description = "MCP server for the geography of Tunisia: governorates, delegations and sectors by name or code, and the unit a point is in, each answer with its sources."
+description = "MCP server for the geography of Tunisia: administrative units by name or code, the unit a point is in, and the places that public bodies map, each answer with its sources."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,6 +13,7 @@ anyhow.workspace = true
 tn-geo-server.workspace = true
 tn-mcp-remote.workspace = true
 tn-observability.workspace = true
+tn-tabular = { workspace = true, features = ["mcp"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
 
 [lints]

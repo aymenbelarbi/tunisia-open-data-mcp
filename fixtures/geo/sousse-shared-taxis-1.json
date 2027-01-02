@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","crs":{"type":"name","properties":{"name":"EPSG:4326"}},"features":[
+{"type":"Feature","geometry":{"type":"Point","coordinates":[10.6291338617329,35.8135513907767]},"properties":{"Nom_Station":"station souk lahad 1","Legale":"Non"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[10.6294825489047,35.8130706985121]},"properties":{"Nom_Station":"station souk lahad 2","Legale":"Non"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[10.6389346534723,35.8281947968478]},"properties":{"Nom_Station":"station beb bhar","Legale":"Oui"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[10.6364230057474,35.8101764285189]},"properties":{"Nom_Station":"station tafalla 1","Legale":"Oui"}}]}

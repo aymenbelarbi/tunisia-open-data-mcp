@@ -92,26 +92,80 @@ File          crates/tn-geo/data/divisions-notes.tsv
 Program       tn-geo-mcp
 Publisher     This project, from two sources. The decrees are in the Journal Officiel de la
               République Tunisienne; each row gives the number, the issue and the page. The
-              spellings are those of the Centre National des Technologies en Éducation in
-              "Coordonnées GPS des établissements scolaires en Tunisie".
+              spellings are those of the Centre National des Technologies en Education in
+              "Coordonnées GPS des établissements scolaires en Tunisie", and one of the Ministère
+              des Affaires Culturelles in "Géolocalisation des institutions culturelles".
 Edition       Decrees of 2015 to 2020; the file of schools as the catalogue dates it, 2024-11-04
 Address       https://catalog.data.gov.tn/dataset/9e84a521-5a90-461a-8fd9-8b30ba85bcc3
 Read on       2026-12-25 to 2027-01-02
 Terms         The catalogue states "LNDPO-TN" for the file of schools, which are the initials of
               the national licence of open public data:
               https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf
-Attribution   Spellings of delegations: Centre National des Technologies en Éducation, national
+Attribution   Spellings of delegations: Centre National des Technologies en Education, national
               open data catalogue, file of 2024-11-04
 Changes       Only the names of delegations that differ from the census were kept. No school, no
               position and no personal data was.
 
 
-6. Files this project wrote
+6. Schools with their positions
+-------------------------------
+File          crates/tn-geo-server/recorded/schools.tsv
+Program       tn-geo-mcp
+Publisher     Centre National des Technologies en Education
+Title         Coordonnées GPS des établissements scolaires en Tunisie
+Edition       File of 2024-11-04
+Address       https://catalog.data.gov.tn/dataset/9e84a521-5a90-461a-8fd9-8b30ba85bcc3
+Read on       2026-12-25
+Terms         The national licence of open public data, as under 5.
+Attribution   Centre National des Technologies en Education, Coordonnées GPS des établissements
+              scolaires en Tunisie, Licence Nationale de Données Publiques Ouvertes
+Changes       Every row. Of the columns: both names, code, kind, delegation, education region and
+              position. Saved as text. No value was corrected.
+
+
+7. Hill lakes and rainfall stations
+-----------------------------------
+Files         crates/tn-geo-server/recorded/hill-lakes.tsv
+              crates/tn-geo-server/recorded/rainfall-stations.tsv
+Program       tn-geo-mcp
+Publisher     Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche
+Title         Répartition géographique des lacs collinaires en Tunisie
+              Liste des stations pluviométriques en Tunisie
+Edition       No date stated. On the portal since 2025-02-25 and 2025-02-26
+Address       https://catalog.agridata.tn/dataset/b64b3b6f-0ec4-425a-9e93-b871e5d0f75d
+              https://catalog.agridata.tn/dataset/eca09b82-cae4-44aa-8d03-3a096f4200d2
+Read on       2026-12-25
+Terms         The national licence of open public data, as under 5.
+Attribution   Ministère de l'Agriculture, des Ressources Hydrauliques et de la Pêche, with the
+              title of the file, Licence Nationale de Données Publiques Ouvertes
+Changes       Every row, and the columns that an answer passes on. Saved as text. No value was
+              corrected.
+
+
+8. Cultural centres and public libraries
+----------------------------------------
+Files         crates/tn-geo-server/recorded/cultural-centres.tsv
+              crates/tn-geo-server/recorded/libraries.tsv
+Program       tn-geo-mcp
+Publisher     Ministère des Affaires Culturelles
+Title         Géolocalisation des Institutions Culturelles
+Edition       Files of 2019-04-01
+Address       http://www.openculture.gov.tn/dataset/geolocalisation-des-institutions-culturelles
+Read on       2026-12-25
+Terms         The portal states "Other (Open)" and links no text of a licence.
+Attribution   Ministère des Affaires Culturelles, Géolocalisation des Institutions Culturelles
+Changes       Every row, and the columns that an answer passes on. Saved as text. No value was
+              corrected.
+
+
+9. Files this project wrote
 ---------------------------
-They hold no publisher's data set. Three describe sources and one is a measurement.
+They hold no publisher's data set. Five describe sources and one is a measurement.
 
 Files         crates/tn-mcp-common/data/reuse-conditions.json     the terms each publisher states
               crates/tn-ckan-server/resources/openculture.toml    columns of pinned resources
               crates/tn-ckan-server/resources/transport.toml      columns of pinned resources
+              crates/tn-geo/data/sources.toml                     the sources of the geography
+              crates/tn-geo-server/resources/features.toml        columns of the layers of places
               crates/tn-geo/data/boundary-differences.tsv         where the city of Sousse draws
                                                                   a delegation otherwise

@@ -5,6 +5,7 @@
 | Status | ACCEPTED |
 | Date | 2027-01-01 |
 | Decided | 2027-01-01. The owner approved the plan for geographic sources and told the AI agent working on this repository to implement all of it without waiting for them. The agent decided; the owner can reverse it |
+| Amended | 2027-01-02: the tool list passed the 25,000 bytes at which this record asked for a review, and the program stays one ([the review](#review-of-2027-01-02)) |
 | Decision owner | Technical Lead |
 | Questions | Q009 and Q010 of the audit of 2026-12-12, for geography |
 | Decision issue | [#670](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/670), [#676](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/676) |
@@ -67,9 +68,23 @@ library for rounding.
 - A user who wants geography installs one more program.
 - The distance is checked against values that GeographicLib's authors published and against its Python version.
 
+### Review of 2027-01-02
+
+`find_geographic_features` took the tool list from 21,333 to some 31,000 bytes
+([#749](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/749)). The steps of
+[ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md) were taken in their order:
+
+| Step | Result |
+|---|---|
+| Trim what is there | the 19 categories are listed once, in the input, and no longer in two outputs: 600 bytes |
+| A program of its own | no. A question about a place takes two of these tools in turn, a name or a point first and what is there second. Two programs would each carry the list of sources and the envelope, which are half of every tool |
+| Raise the budget | yes, tool by tool, each with its line in [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.md) |
+
+The three tools still to come are expected to take it to some 50,000 bytes, which is half of `tn-opendata-mcp`.
+
 ## Review this decision when
 
-- the tool list of `tn-geo-mcp` passes 25,000 bytes;
+- the tool list of `tn-geo-mcp` passes 60,000 bytes;
 - `geo` builds at the minimum Rust version with a clean advisory check, and a question needs more than it replaces here.
 
 ## Related work

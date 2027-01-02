@@ -322,8 +322,8 @@ const ASSEMBLERS: &[Assembler] = &[
         portal_text: true,
     },
     // ---- tn-geo-mcp ------------------------------------------------------
-    // Names of administrative units, recorded in `crates/tn-geo/data/` and reviewed there.
-    // Nothing is read from a publisher while the program runs.
+    // The two that find administrative units answer from tables recorded in
+    // `crates/tn-geo/data/` and reviewed there. The one that finds places reads publishers.
     Assembler {
         tool: "find_administrative_areas",
         modules: &[Module {
@@ -339,6 +339,14 @@ const ASSEMBLERS: &[Assembler] = &[
             source: include_str!("../../../crates/tn-geo-server/src/containing.rs"),
         }],
         portal_text: false,
+    },
+    Assembler {
+        tool: "find_geographic_features",
+        modules: &[Module {
+            path: "crates/tn-geo-server/src/features/mod.rs",
+            source: include_str!("../../../crates/tn-geo-server/src/features/mod.rs"),
+        }],
+        portal_text: true,
     },
     Assembler {
         tool: "list_geographic_layers",

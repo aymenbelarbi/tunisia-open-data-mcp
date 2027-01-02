@@ -1105,13 +1105,16 @@ fn differences(
 ///
 /// Raised again for #595, #600, #602 and #612, for `tn-publications-mcp` alone: two tools and
 /// seventeen publications more, 39,311 bytes.
+///
+/// `tn-geo-mcp` began with 21,333 bytes. Raised for #749, its tool on places with the 19
+/// categories a caller may ask for: 30,455 bytes. ADR-0033 reviews the program at 60,000.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 99_300),
     ("tn-ins-mcp", 24_600),
     ("tn-environnement-mcp", 12_620),
     ("tn-interieur-mcp", 20_600),
     ("tn-publications-mcp", 39_650),
-    ("tn-geo-mcp", 21_400),
+    ("tn-geo-mcp", 30_500),
     ("tn-agridata-mcp", 78_370),
     ("tn-datagovtn-mcp", 53_500),
     ("tn-transport-mcp", 63_970),

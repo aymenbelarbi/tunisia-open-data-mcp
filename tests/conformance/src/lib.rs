@@ -62,6 +62,20 @@ pub fn root() -> PathBuf {
         .expect("the workspace root resolves")
 }
 
+/// A count as the documents write it: `10,902`.
+#[must_use]
+pub fn grouped(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
 /// Every `.rs` file in the tree, excluding build output and VCS internals.
 pub fn rust_sources(dir: &Path, out: &mut Vec<PathBuf>) {
     walk(dir, out, "rs");

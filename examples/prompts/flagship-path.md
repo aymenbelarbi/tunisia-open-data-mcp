@@ -174,6 +174,13 @@ the legal limits. Near a border it names the units on both sides.
 
 It works without a network. It does not turn an address into a point.
 
+> Which schools are within 2 km of that point?
+
+The assistant calls `find_geographic_features` once, with the category `school`. Two publishers have
+schools there, the ministry and the city of Sousse, so a school can come twice, each time with its
+source. When the national catalogue does not answer, the ministry's list comes from a copy of
+2026-12-25, and the answer says so.
+
 ## What every answer carries
 
 Every result is wrapped in the same envelope: the data, where it came from, when it was

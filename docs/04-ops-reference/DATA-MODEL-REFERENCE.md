@@ -110,6 +110,7 @@ the documents of the generic `search` and `fetch`.
 | A climate reading | `climate::Observation`, in `climate::Observations` | `get_climate_observations` |
 | An administrative unit | `tn_geo_server::AdministrativeArea`, in `AreasFound`; the record behind it is `tn_geo::divisions::Division` | `find_administrative_areas` |
 | A unit and what it is to a point | `tn_geo_server::ContainingArea`, in `ContainingAreas` | `find_containing_areas` |
+| A place or a zone of a map | `tn_geo_server::FeatureRecord`, in `FeaturesFound` | `find_geographic_features` |
 | A layer of geographic records | `tn_geo_server::Layer`, in `LayerList` | `list_geographic_layers` |
 | A weather station | `climate::Station` with its `Measurement` list, in `climate::Stations` | `list_climate_stations` |
 | A collective-taxi line | `taxi::TaxiLine`, in `taxi::TaxiLines` | `find_taxi_lines` |

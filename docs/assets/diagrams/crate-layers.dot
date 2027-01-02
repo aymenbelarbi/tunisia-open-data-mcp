@@ -31,7 +31,7 @@ digraph crate_layers {
     "tn-publications" [class="k-pkg" shape=tab style=solid label=<<code>tn-publications</code><BR/><small>tables and texts<BR/>of files</small>>];
     "tn-html-crawl"   [class="k-pkg" shape=tab style=solid label=<<code>tn-html-crawl</code><BR/><small>links and files<BR/>of sites</small>>];
     "tn-ins-client"   [class="k-pkg" shape=tab style=solid label=<<code>tn-ins-client</code><BR/><small>cubes and<BR/>indicators</small>>];
-    "tn-geo-server"   [class="k-pkg" shape=tab style=solid label=<<code>tn-geo-server</code><BR/><small>the unit of a name<BR/>or of a point</small>>];
+    "tn-geo-server"   [class="k-pkg" shape=tab style=solid label=<<code>tn-geo-server</code><BR/><small>units and places, by<BR/>name or by point</small>>];
     { rank=same; edge [kind=hidden]; l4 -> "tn-html-crawl" -> "tn-publications" -> "tn-ckan-server" -> "tn-ins-client" -> "tn-geo-server" -> r4; }
   }
 
@@ -47,9 +47,9 @@ digraph crate_layers {
     kind=group; label="2  Shared work";
     l2 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r2 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
     "tn-http"    [class="k-pkg" shape=tab style=solid label=<<code>tn-http</code><BR/><small>every request: host list,<BR/>certificates, pace, retries<BR/>used by ckan-client,<BR/>ckan-server, geo-server,<BR/>html-crawl, ins-client,<BR/>mcp-remote, publications</small>>];
-    "tn-cache"   [class="k-pkg" shape=tab style=solid label=<<code>tn-cache</code><BR/><small>answers kept, with age<BR/>used by ckan-server,<BR/>html-crawl, ins-client,<BR/>publications</small>>];
-    "tn-tabular" [class="k-pkg" shape=tab style=solid label=<<code>tn-tabular</code><BR/><small>XLSX, XLS, CSV, PDF<BR/>used by ckan-server,<BR/>html-crawl,<BR/>publications</small>>];
-    "tn-geo"     [class="k-pkg" shape=tab style=solid label=<<code>tn-geo</code><BR/><small>points, distance, units;<BR/>no network<BR/>used by ckan-server,<BR/>geo-server, html-crawl</small>>];
+    "tn-cache"   [class="k-pkg" shape=tab style=solid label=<<code>tn-cache</code><BR/><small>answers kept, with age<BR/>used by ckan-server,<BR/>geo-server, html-crawl,<BR/>ins-client, publications</small>>];
+    "tn-tabular" [class="k-pkg" shape=tab style=solid label=<<code>tn-tabular</code><BR/><small>XLSX, XLS, CSV, PDF<BR/>used by ckan-server,<BR/>geo-server, html-crawl,<BR/>publications</small>>];
+    "tn-geo"     [class="k-pkg" shape=tab style=solid label=<<code>tn-geo</code><BR/><small>points, distance, units,<BR/>sources; no network<BR/>used by ckan-server,<BR/>geo-server, html-crawl</small>>];
     { rank=same; edge [kind=hidden]; l2 -> "tn-http" -> "tn-cache" -> "tn-tabular" -> "tn-geo" -> r2; }
   }
 
@@ -58,7 +58,7 @@ digraph crate_layers {
     l1 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r1 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
     "tn-mcp-common"    [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-common</code><BR/><small>answers, errors, names; owns rmcp<BR/>used by all but cache,<BR/>mcp-remote</small>>];
     "tn-observability" [class="k-pkg" shape=tab style=solid label=<<code>tn-observability</code><BR/><small>log and counters<BR/>used by all but ckan-client,<BR/>geo, tabular</small>>];
-    "tn-mcp-security"  [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-security</code><BR/><small>limits, clean text<BR/>used by all but geo,<BR/>geo-server, mcp-remote</small>>];
+    "tn-mcp-security"  [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-security</code><BR/><small>limits, clean text<BR/>used by all but geo,<BR/>mcp-remote</small>>];
     { rank=same; edge [kind=hidden]; l1 -> "tn-mcp-common" -> "tn-observability" -> "tn-mcp-security" -> r1; }
   }
 

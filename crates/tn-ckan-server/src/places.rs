@@ -44,6 +44,7 @@ use serde::{Deserialize, Serialize};
 use tn_ckan_client::CkanClient;
 use tn_geo::nearby::{MAX_RADIUS_KM, within};
 use tn_geo::reading::{Published, Reading, read_pair};
+use tn_geo::shared::SharedPoints;
 use tn_geo::{Coordinate, CoordinateError, Degrees, TUNISIA};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
@@ -57,8 +58,8 @@ use crate::resource_map::{MappedResource, ResourceMap, validate};
 ///
 /// The comment here used to say *"the largest pinned resource has 929 rows and
 /// the whole map is 1,519, so this reads everything rather than paging"*. That
-/// was true of `openculture.toml`, and it is still true of it — its largest
-/// resource is 929 rows and every one of its nine fits in a single page.
+/// was true of `openculture.toml`, and every resource of it still fits in a single page:
+/// the largest has 929 rows.
 ///
 /// Then `find_transport_stops` was added to this same function, against
 /// `transport.toml`, whose `Référentiel national d'arrêts` alone holds **8,148**
@@ -359,6 +360,37 @@ fn dropped_caveat(tallies: &std::collections::BTreeMap<String, DropTally>) -> Op
     })
 }
 
+/// The caveat for the places of an answer that stand at a point their dataset gives to several:
+/// how many of them, and what such a point is. `None` when there are none (#741).
+fn shared_points_caveat(answered: &[Place], all: &[Place]) -> Option<Caveat> {
+    let datasets: std::collections::BTreeSet<&str> =
+        answered.iter().map(|p| p.source_dataset.as_str()).collect();
+    let shared: std::collections::BTreeMap<&str, SharedPoints> = datasets
+        .into_iter()
+        .map(|dataset| {
+            let of_it = all.iter().filter(|p| p.source_dataset == dataset);
+            (dataset, SharedPoints::of(of_it.filter_map(Place::point)))
+        })
+        .collect();
+    let count = answered
+        .iter()
+        .filter(|place| {
+            place.point().is_some_and(|point| {
+                shared
+                    .get(place.source_dataset.as_str())
+                    .is_some_and(|points| points.has(point))
+            })
+        })
+        .count();
+    (count > 0).then(|| Caveat::PartialCoverage {
+        detail: format!(
+            "{count} of the places returned are at a point that their dataset gives to {} or more \
+             of its places: read it as the site or the town they are in, not as where each one is",
+            tn_geo::shared::SHARED_BY
+        ),
+    })
+}
+
 /// Turn one DataStore row into a place, or skip it.
 ///
 /// A row with no name or no coordinates is skipped rather than returned with
@@ -374,10 +406,7 @@ fn place_from_row(
     resource: &MappedResource,
     clean: &mut Sanitiser,
 ) -> Result<Place, Dropped> {
-    // The mapped name first, then the fallback the map may declare. On
-    // `liste-et-localisation-de-musees-nationaux`, 239 of 302 rows have an
-    // empty French name and a populated Arabic one — taking only the French
-    // column loses four fifths of the national museums.
+    // The mapped name first, then the fallback the map may declare.
     let text_at = |column: Option<&str>| {
         column
             .and_then(|c| row.get(c))
@@ -714,7 +743,10 @@ async fn read_listing(
                     unavailable.push(described);
                     continue 'resources;
                 }
-                read.push(resource.dataset.clone());
+                // Once, though two resources may be of one dataset.
+                if !read.contains(&resource.dataset) {
+                    read.push(resource.dataset.clone());
+                }
                 validated = true;
             }
 
@@ -879,6 +911,7 @@ pub(crate) async fn find_in_on(
     let matched = places.len();
     let offset = args.offset.unwrap_or(0) as usize;
     let (truncated, next_offset) = tn_mcp_common::page(&mut places, offset, limit)?;
+    let shared_points = shared_points_caveat(&places, &listing.places);
 
     let mut envelope = ResultEnvelope::from_cache(
         Places {
@@ -975,6 +1008,10 @@ pub(crate) async fn find_in_on(
     // Rows the read dropped for want of a name or a point: counted per dataset, with the
     // reason, so that a count of places is not silently short (#158).
     if let Some(caveat) = dropped_caveat(&listing.dropped) {
+        envelope = envelope.with_caveat(caveat);
+    }
+
+    if let Some(caveat) = shared_points {
         envelope = envelope.with_caveat(caveat);
     }
 
@@ -1859,6 +1896,59 @@ mod tests {
             "{note}"
         );
         assert!(note.contains("`stops`"), "{note}");
+    }
+
+    /// #741: a point that a list gives to three places or more is that of their site or town,
+    /// and the answer says so of the places it returns.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn places_at_one_point_are_said_to_share_it() {
+        let row = |id: u32, name: &str, lat: f64| serde_json::json!({ "_id": id, "nom": name, "lat": lat, "lon": 10.08 });
+        let records = vec![
+            row(1, "Mausolée un", 35.68),
+            row(2, "Mausolée deux", 35.68),
+            row(3, "Zaouia", 35.68),
+            row(4, "Porte nord", 35.9),
+            row(5, "Porte sud", 35.9),
+        ];
+        let (client, map) = stops_portal_holding(records, "2999-01-01").await;
+        for (asked, said) in [
+            (None, Some("3 of the places returned")),
+            // Counted in the whole list and said of what is returned.
+            (Some("zaouia"), Some("1 of the places returned")),
+            (Some("porte"), None),
+        ] {
+            let args = FindArgs {
+                query: asked.map(str::to_owned),
+                near_latitude: None,
+                near_longitude: None,
+                within_km: None,
+                limit: None,
+                offset: None,
+            };
+            let found = find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &args,
+                &listing_cache(),
+            )
+            .await
+            .expect("an answer");
+            let note = found.caveats.iter().find_map(|caveat| match caveat {
+                Caveat::PartialCoverage { detail } if detail.contains("are at a point") => {
+                    Some(detail.as_str())
+                }
+                _ => None,
+            });
+            match said {
+                Some(said) => assert!(
+                    note.is_some_and(|n| n.contains(said)),
+                    "{asked:?}: {note:?}"
+                ),
+                None => assert_eq!(note, None, "{asked:?}"),
+            }
+        }
     }
 
     /// A listing with nothing dropped says nothing of dropped rows.

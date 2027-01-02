@@ -285,6 +285,7 @@ Ask in any language. The assistant picks the tool and passes the publication.
 | [The census of 2024](#the-census-of-2024) | `tn-publications-mcp` | 1.9.0 | Tunisia |
 | [Reported water cuts](#water-cuts-that-citizens-reported) | `tn-publications-mcp` | 1.9.0 | anywhere |
 | [The code of a place, and the delegation of a point](#places-and-their-codes) | `tn-geo-mcp` | none yet: build it from source | no network needed |
+| [Schools, permits, earthquakes and other places](#what-is-near-a-place) | `tn-geo-mcp` | none yet: build it from source | anywhere; five lists from a dated copy when their portal does not answer |
 | [Datasets of UN agencies and others](#what-international-organisations-publish-about-tunisia) | `tn-opendata-mcp` | 1.9.0 | anywhere |
 
 ![Ten Tunisian sites that the programs read were asked. Four answered in Tunis and abroad. Five answered in Tunis and gave no answer to any place abroad that asked, among them the national catalogue and the statistics portal. One, the transport catalogue, answered nowhere.](../assets/diagrams/reach-inside-abroad.svg)
@@ -525,8 +526,8 @@ at 26.
 ## Places and their codes
 
 `tn-geo-mcp` knows the governorates, delegations and sectors of the 2024 census, and the outlines of the
-delegations. It is newer than version 1.9.0, so build it from source and give it its own entry. It asks
-no website, so it answers without a network.
+delegations. It is newer than version 1.9.0, so build it from source and give it its own entry. For these
+questions it asks no website, so it answers without a network.
 
 > Which delegation is the point 35.83 N, 10.64 E in?
 
@@ -542,6 +543,32 @@ Three things it does not do:
 - **It does not draw the legal limits.** The outlines are the World Bank's, simplified. Within 1 km of a
   border the answer names the units on both sides.
 - **It knows no parcel of land and no owner.**
+
+## What is near a place
+
+The same program finds places and zones that public bodies map.
+
+> Which schools are within 2 km of 35.83 N, 10.64 E?
+
+> Which companies hold an oil or gas permit in the governorate of Kébili?
+
+> List the earthquakes recorded in the governorate of Gafsa since 2020, with their magnitude.
+
+| You can ask for | Where |
+|---|---|
+| Schools, hill lakes, rainfall stations, cultural centres, public libraries | the whole country |
+| Oil and gas permits, concessions and open blocks; sea zones; aquifers shared with Algeria and Libya | the whole country |
+| Earthquakes since 1900, burnt areas since 2016, faults | the whole country, the faults in the north |
+| Streets, quarters, gardens, public buildings, shared-taxi stations, zones of the urban plan | the city of Sousse |
+
+What to know before you use an answer:
+
+| | |
+|---|---|
+| A place can come twice | A school of Sousse is in the ministry's file and on the city's map. The program does not merge them, and says which is which. |
+| Nothing found is not nothing there | The answer says where each list has records. No list of clinics or pharmacies is open to everyone. |
+| Some positions are wrong | A few schools are tens of kilometres off in the ministry's own file. Check one before you go there. |
+| The sea zones are for information | Their publisher says that they are not for legal or navigational use. |
 
 ## What international organisations publish about Tunisia
 

@@ -503,6 +503,7 @@ of its other fields are the portal's own values. Declared as of 2026-12-21:
 | `read_publication_table` (since 2026-12-28, #571) | `columns[].year`, `columns[].status`, `unit` and `rows[].unit` transformed; `rows[].of` calculated |
 | `find_administrative_areas` (since 2027-01-02, #746) | `areas[].name_fr`, `areas[].name_ar` and `areas[].created` merged: a name the workbook cuts short is completed, and a decree is set beside a new delegation |
 | `find_containing_areas` (since 2027-01-02, #747) | `governorates[]`, `near_border`, `delegations[].relation` and `delegations[].border_distance_km` calculated; the names, the code and the governorate of a delegation merged from the census list |
+| `find_geographic_features` (since 2027-01-02, #749) | `features[].latitude`, `features[].longitude`, `features[].distance_km` and `features[].holds_point` calculated; `features[].date` and `features[].details` transformed |
 
 The boolean `source.terms.derived` is unchanged. The per-column counts are described in
 [value-states](../07-reference/value-states.md).
@@ -778,11 +779,12 @@ And `tn-publications-mcp`, whose budget is 39,650 bytes:
 | 2027-01-01, #606 | the water cuts reported by citizens | 39,536 |
 | 2027-01-01 | `flow` takes `from_tunisia` and `to_tunisia` ([why](../07-reference/ASSISTANT-QUESTIONS.md#why-trade-is-from_tunisia-or-to_tunisia)) | 39,633 |
 
-And `tn-geo-mcp`, whose budget is 21,400 bytes:
+And `tn-geo-mcp`, whose budget is 30,500 bytes:
 
 | Date, issue | What was added | Bytes after it |
 |---|---|---|
 | 2027-01-02, #744 to #748 | the program, with three tools and the pair `search` and `fetch` | 21,333 |
+| 2027-01-02, #749 | `find_geographic_features`, with 19 categories; `evidence` in every source; the budget was 21,400 ([review](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md#review-of-2027-01-02)) | 30,455 |
 
 ## Paging
 
@@ -1177,7 +1179,7 @@ The portals change without notice, so four of their behaviours are pinned in cod
 | The Sectigo intermediate of `catalog.data.gov.tn` | a pinned certificate, never disabled verification; CI fails any change that brings the shortcut back | nothing reports a repaired chain: a person who notices drops the pin |
 | CKAN capabilities, not versions | behaviour is chosen from the extension list at runtime, because two of the four portals omit `ckan_version` | an upgrade in place needs no release here |
 | `datastore_search_sql` is never called | `read_only.rs` keeps it out of the code: SQL from a model is an injection surface ([`QUERY-CAPABILITIES.md`](QUERY-CAPABILITIES.md)) | nothing: the refusal does not depend on whether the action answers |
-| Resource ids and column names | the culture tools read nine resources named in [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), with the portal's own spellings | `resource_map_live` names what changed. A drifted map is a bug fix, not a version bump |
+| Resource ids and column names | the culture tools read eleven resources named in [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), with the portal's own spellings | `resource_map_live` names what changed. A drifted map is a bug fix, not a version bump |
 
 ## Portal drift is not a version event
 

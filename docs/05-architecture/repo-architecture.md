@@ -8,7 +8,7 @@ The lists are derived from the tree by `./scripts/regenerate-inventories.sh`, wh
 by hand. When the document and the tree disagree, the tree is right and this file is a bug.
 
 <!-- derived-stamp:start -->
-Derived from the tree: 14 crates, 10 binaries, 48 tools,
+Derived from the tree: 14 crates, 10 binaries, 49 tools,
 26 scripts, 8 workflows, 100 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
@@ -81,7 +81,7 @@ well, and `tn-geo-server` holds the tools of `tn-geo-mcp`.
 | `tn-http` | Shared HTTP client: host and port allowlist, public-address check on resolution, pinned TLS intermediates, retry with backoff, per-portal rate limiting. | `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
 | `tn-tabular` | Safe reading of XLSX, XLS, CSV and TSV tables with inferred column types and header confidence, and text extraction from PDFs that have a text layer. Reaches the ~96% of catalog resources DataStore does not index. | `tn-mcp-common`, `tn-mcp-security` |
 | `tn-ckan-client` | CKAN Action API client spanning versions 2.5.3 through 2.11.7 with runtime capability detection. | `tn-http`, `tn-mcp-common`, `tn-mcp-security` |
-| `tn-geo-server` | The geography tools: units of Tunisia by name or code, the units a point is in, and what each recorded layer holds, each answer with its sources. | `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-observability` |
+| `tn-geo-server` | The geography tools: units of Tunisia by name or code, the units a point is in, and what each recorded layer holds, each answer with its sources. | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-html-crawl` | HTML discovery and crawling for the Tunisian portals that expose no API (CakePHP, Django, TYPO3), and the environment and interior MCP servers built on them. | `tn-cache`, `tn-geo`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-ins-client` | Plain-XML-over-HTTP client for the INS Prognoz statistics portal, XXE-safe by construction, and the MCP server built on it. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
 | `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-http`, `tn-observability` |
@@ -108,7 +108,7 @@ server publishes is § 6.
 | `tn-agridata-mcp` | 16 | `tn-ckan-server` |
 | `tn-datagovtn-mcp` | 11 | `tn-ckan-server` |
 | `tn-environnement-mcp` | 4 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
-| `tn-geo-mcp` | 5 | `tn-geo-server`, `tn-mcp-remote`, `tn-observability` |
+| `tn-geo-mcp` | 6 | `tn-geo-server`, `tn-mcp-remote`, `tn-observability`, `tn-tabular` |
 | `tn-ins-mcp` | 6 | `tn-ins-client`, `tn-mcp-remote`, `tn-observability` |
 | `tn-interieur-mcp` | 5 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 | `tn-openculture-mcp` | 13 | `tn-ckan-server` |
@@ -162,7 +162,7 @@ which fails CI on any rename, and the counts are asserted against the README.
 | Server | Tools |
 |---|---|
 | `tn-environnement-mcp` | `fetch`, `list_environment_inventories`, `read_environment_inventory`, `search` |
-| `tn-geo-mcp` | `fetch`, `find_administrative_areas`, `find_containing_areas`, `list_geographic_layers`, `search` |
+| `tn-geo-mcp` | `fetch`, `find_administrative_areas`, `find_containing_areas`, `find_geographic_features`, `list_geographic_layers`, `search` |
 | `tn-ins-mcp` | `describe_ins_cube`, `fetch`, `get_ins_observations`, `list_ins_cubes`, `search`, `search_ins_indicators` |
 | `tn-interieur-mcp` | `fetch`, `get_administrative_divisions`, `get_interior_dataset`, `search`, `search_interior_datasets` |
 | `tn-opendata-mcp` | `fetch`, `find_agricultural_cooperatives`, `find_crop_production_data`, `find_cultural_events`, `find_cultural_sites`, `find_taxi_lines`, `find_transport_stops`, `find_water_resource_data`, `get_climate_observations`, `get_dataset_metadata`, `get_resource_schema`, `list_climate_stations`, `list_organizations`, `list_portals`, `list_themes`, `query_tabular_dataset`, `read_pdf_resource`, `read_tabular_resource`, `search`, `search_tunisian_open_data` |
@@ -327,6 +327,7 @@ in required CI: several portals are measurably flaky and would produce false fai
 fixtures/
 ├── ckan/     25 files
 ├── csv/      2 files
+├── geo/      25 files
 ├── html/     2 files
 ├── http/     1 file
 ├── ins/      26 files
@@ -362,7 +363,7 @@ nothing to record. The endpoint works upstream as of 2026-08-17; the refusal is 
 | `check-docs.sh` | Validate the documentation tree. |
 | `check-no-insecure-curl.sh` | Fail when a shell script or a workflow calls curl with certificate |
 | `check-pinned-intermediate.sh` | Is each pinned intermediate still one a browser would accept? (SEC-29) |
-| `check-publisher-certificates.sh` | Does the certificate of a publisher of files run out within two weeks? (#573) |
+| `check-publisher-certificates.sh` | Does the certificate of a publisher of files or maps run out within two weeks? (#573) |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `check-runbook-trust-anchors.sh` | Fail when a runbook fetches a certificate over plain HTTP or keeps a CA |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |

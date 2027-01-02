@@ -104,6 +104,10 @@
         "cpu_ms": 200,
         "peak_rss_growth_kib": 32768
       },
+      "tool-find_geographic_features": {
+        "cpu_ms": 500,
+        "peak_rss_growth_kib": 34816
+      },
       "csv-at-the-cell-cap": {
         "cpu_ms": 30000,
         "peak_rss_growth_kib": 623616
@@ -211,6 +215,10 @@
         "peak_rss_growth_kib": 32768
       },
       "tool-find_containing_areas": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-find_geographic_features": {
         "cpu_ms": 200,
         "peak_rss_growth_kib": 32768
       },

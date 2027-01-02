@@ -227,7 +227,12 @@ async fn a_coordinate_reaches_no_line_of_the_log() {
         let mut tools = BTreeSet::new();
         for client in [
             connect().await,
-            connect_to(tn_geo_server::GeoMcpServer::new()).await,
+            connect_to(tn_geo_server::GeoMcpServer::over(
+                // Nobody listens there, so the one tool that asks a publisher asks nobody.
+                url::Url::parse("http://127.0.0.1:1/").expect("an address"),
+                std::sync::Arc::new(tn_cache::SystemClock),
+            ))
+            .await,
         ] {
             for tool in client.list_all_tools().await.expect("the tool list") {
                 let properties = tool.input_schema.get("properties").cloned();
@@ -250,6 +255,9 @@ async fn a_coordinate_reaches_no_line_of_the_log() {
                     let mut arguments = serde_json::Map::new();
                     arguments.insert(latitude.clone(), first);
                     arguments.insert(longitude.clone(), second);
+                    if names.iter().any(|name| name == "category") {
+                        arguments.insert("category".to_owned(), "hill_lake".into());
+                    }
                     let request =
                         CallToolRequestParams::new(tool.name.clone()).with_arguments(arguments);
                     let said = format!("{:?}", client.call_tool(request).await);

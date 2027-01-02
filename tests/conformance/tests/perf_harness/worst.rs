@@ -194,6 +194,12 @@ pub(crate) const CASES: &[Case] = &[
         call: "a point in the capital, against every outline",
         edge: false,
     },
+    Case {
+        id: "tool-find_geographic_features",
+        tool: "find_geographic_features",
+        call: "the schools near a point: 6,104 records of the copy and the map of a city",
+        edge: false,
+    },
 ];
 
 pub(crate) fn xlsx(rows: usize, columns: usize) -> Vec<u8> {
@@ -472,6 +478,16 @@ fn server_case(case: &str) -> (Family, Step) {
             Family::Geography,
             "find_containing_areas",
             json!({"latitude": 36.8, "longitude": 10.18}),
+        ),
+        "tool-find_geographic_features" => (
+            Family::Geography,
+            "find_geographic_features",
+            json!({
+                "category": "school",
+                "near_latitude": 35.8256,
+                "near_longitude": 10.6084,
+                "limit": 200
+            }),
         ),
         "tool-read_publication_table" => (
             Family::Publications,

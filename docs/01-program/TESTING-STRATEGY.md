@@ -173,6 +173,10 @@ one, so the recorded tables are checked against sources that did not make them:
   [The report](../07-reference/GEO-BOUNDARY-CHECK-2027-01-02.md) gives the agreement by distance from a border.
 - **The side of a border by a second method.** A test asks both methods about 100,000 places and accepts no difference.
 - **Distances against reference values** from a published geodesic library, kept in the test.
+- **Every layer of places against what its publisher sent.** `crates/tn-geo-server/tests/feature_layers.rs` asks each category
+  over cuts of the real answers in `fixtures/geo/`: each record has its source, a layer that cannot be read is named, and
+  the point asked about is in no request. The counts of usable positions are measured on the whole files
+  ([the report](../07-reference/GEO-LAYER-QUALITY-2027-01-02.md)).
 - **The terms of the data.** `tests/conformance/tests/data_notices.rs` fails when a table inside a program is missing
   from `DATA-NOTICES.txt`.
 

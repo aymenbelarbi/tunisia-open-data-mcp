@@ -1,5 +1,5 @@
 // title: Each record points to one source
-// alt: Class diagram. An answer has one list of sources and many records. Each record points to exactly one source by its id. A source has its publisher, its authority class, its edition or date, its terms and its attribution. Two records of the same place from two publishers stay two records.
+// alt: Class diagram. An answer has one list of sources and many records. Each record points to exactly one source by its id. A source has its publisher, its authority, the kind of its evidence, its edition or date, its terms and its attribution. Two records of the same place from two publishers stay two records.
 digraph adr_0035_sources {
   // @style
   rankdir=LR;
@@ -8,7 +8,7 @@ digraph adr_0035_sources {
 
   a [kind=step label=<<B>Answer</B><BR/><small>records: many<BR/>sources: one list</small>>];
   r [kind=step label=<<B>Record</B><BR/><small>name<BR/>point, point_kind<BR/>source_id</small>>];
-  s [kind=doc label=<<B>Source</B><BR/><small>id, title, publisher<BR/>authority<BR/>edition or date<BR/>terms, attribution</small>>];
+  s [kind=doc label=<<B>Source</B><BR/><small>id, title, publisher<BR/>authority, evidence<BR/>edition or date<BR/>terms, attribution</small>>];
 
   a -> r [label="has 0 or more"];
   a -> s [label="has 1 or more"];

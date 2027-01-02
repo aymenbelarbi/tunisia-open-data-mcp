@@ -55,6 +55,22 @@ The records of all 161 Tunisian datasets were read, not the files.
 | Monthly posts of the water observatory | no personal data | counts by governorate. The line with the account that wrote a post is left out |
 | The observatory's register of reports | natural persons | the words each person wrote and the place they marked. The program never asks for it, and nothing of it is kept here |
 
+## Addition of 2027-01-02: layers of places
+
+The column names of every file were read, and the names of the records for whether they can be those of persons. The
+files, and why some are not read at all, are listed in
+[the report on the layers](GEO-LAYER-QUALITY-2027-01-02.md#5-what-was-examined-and-is-not-read).
+
+| Where | Class | What it is |
+|---|---|---|
+| Schools, hill lakes, rainfall stations, cultural centres, public libraries | no personal data | places, their codes and, for the lakes, what they cost |
+| List of regional libraries (`7b3ae5c1`), columns `Directeur`, `Telephone`, `E-mail` | possible natural person | the director of each library. `find_cultural_sites` reads this file and returns none of the three |
+| Business centres (`7a9acd95`), columns `RESPONSABLE`, `GSM`, `MAIL` | natural persons | a person for each centre and a mobile telephone. The file is not read |
+| Incubators, technology parks, technical centres, cultural centres of Nabeul: telephone and e-mail columns | organisational contact | the file is not read |
+| Milk collection centres (`97240321`), mining concessions (`4acd1407`), column `TITULAIRES` | possible natural person | a centre or a holder can bear the name of a person. The files are not read |
+| Map services of the city of Sousse, columns `Creator`, `Editor` | possible natural person | the account that drew or changed a record. The program names the columns it wants and never these |
+| Petroleum titles, maritime zones, earthquakes, faults, aquifers, burnt areas | no personal data | companies, states and events |
+
 ## What follows for the design
 
 These are engineering choices, not legal ones.

@@ -1,0 +1,38 @@
+// title: What happens to the position of a record
+// alt: A flowchart of what is asked about each record. Is there a position that can be read, in degrees or in degrees, minutes and seconds? If not it is left out. Are the numbers metres of a projection? Then it is left out, because the file does not say which. Are latitude and longitude the wrong way round? Then it is left out and counted as such. Is it a point outside Tunisia and its waters? Then it is left out. Every other record is kept, and two more questions decide its marks. Do three records or more have this very point? Then it is marked representative. Is it more than 5 kilometres outside the governorate that its publisher names? Then the distance is given. Every record left out is counted in the answer.
+digraph geo_position_rules {
+  // @style
+  rankdir=TB;
+  nodesep=0.8;
+  ranksep=0.34;
+
+  a [kind=actor label=<<B>A record of a file or a map service</B>>];
+  q1 [kind=decision label=<Can a position<BR/>be read?>];
+  q2 [kind=decision label=<Is it in metres of<BR/>a projection?>];
+  q3 [kind=decision label=<Are latitude and<BR/>longitude exchanged?>];
+  q4 [kind=decision label=<Is it a point<BR/>outside Tunisia?>];
+  ok [kind=ok label=<<B>Kept</B>>];
+  q5 [kind=decision label=<Do three records or more<BR/>have this point?>];
+  q6 [kind=decision label=<Is it 5 km outside the<BR/>governorate its file names?>];
+  x1 [kind=stop label=<<B>Left out</B><BR/><small>no position</small>>];
+  x2 [kind=stop label=<<B>Left out</B><BR/><small>the file does not say<BR/>which projection</small>>];
+  x3 [kind=stop label=<<B>Left out</B><BR/><small>not turned round:<BR/>that would be a guess</small>>];
+  x4 [kind=stop label=<<B>Left out</B><BR/><small>latitude 29 to 38.5,<BR/>longitude 6 to 13.7</small>>];
+  m [kind=ok label=<<B>Marked</B><BR/><small><code>representative</code></small>>];
+  g [kind=ok label=<<B>Marked</B><BR/><small>with the distance:<BR/><code>off_governorate_km</code></small>>];
+
+  a -> q1;
+  { rank=same; q1 -> x1 [label="no" kind=no]; }
+  { rank=same; q2 -> x2 [label="yes" kind=no]; }
+  { rank=same; q3 -> x3 [label="yes" kind=no]; }
+  { rank=same; q4 -> x4 [label="yes" kind=no]; }
+  { rank=same; q5 -> m [label="yes"]; }
+  { rank=same; q6 -> g [label="yes"]; }
+  q1 -> q2 [label=" yes"];
+  q2 -> q3 [label=" no"];
+  q3 -> q4 [label=" no"];
+  q4 -> ok [label=" no"];
+  ok -> q5;
+  q5 -> q6 [label=" in both cases"];
+  x1 -> x2 -> x3 -> x4 -> m -> g [kind=hidden];
+}

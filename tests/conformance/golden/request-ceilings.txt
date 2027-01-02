@@ -23,6 +23,7 @@ tn-environnement-mcp search single-entity 1 whole
 tn-geo-mcp fetch single-entity 0 whole
 tn-geo-mcp find_administrative_areas single-entity 0 whole
 tn-geo-mcp find_containing_areas single-entity 0 whole
+tn-geo-mcp find_geographic_features composes 4 per-item
 tn-geo-mcp list_geographic_layers single-entity 0 whole
 tn-geo-mcp search single-entity 0 whole
 tn-ins-mcp describe_ins_cube single-entity 1 whole
@@ -40,7 +41,7 @@ tn-opendata-mcp fetch single-entity 4 whole
 tn-opendata-mcp find_agricultural_cooperatives composes 30 per-item
 tn-opendata-mcp find_crop_production_data composes 30 per-item
 tn-opendata-mcp find_cultural_events composes 80 per-item
-tn-opendata-mcp find_cultural_sites composes 100 per-item
+tn-opendata-mcp find_cultural_sites composes 140 per-item
 tn-opendata-mcp find_taxi_lines composes 41 per-item
 tn-opendata-mcp find_transport_stops composes 100 per-item
 tn-opendata-mcp find_water_resource_data composes 30 per-item

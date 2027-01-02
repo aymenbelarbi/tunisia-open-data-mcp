@@ -1,0 +1,475 @@
+# The layers that `find_geographic_features` reads (#739, #749).
+#
+# One entry per layer. A category can have several: each is read, and no record of one is merged
+# with a record of another. A new layer is a row here, a source in
+# `crates/tn-geo/data/sources.toml` and an entry in
+# `docs/07-reference/GEO-RECON-2027-01.md`; the steps are in `docs/06-runbooks/resource-map.md`.
+#
+# WHAT A FIELD MEANS
+#
+# file | service   how it is read: a table the publisher posts as one file, or a map service that
+#                  answers GeoJSON. Each address is fixed here. A caller's point is never in it.
+# name, name_ar    the columns of the name, spelled as the file spells them.
+# unnamed          texts that stand for "no name" in the file.
+# needs_name       a record without a name is left out, and counted.
+# details          what else is passed on: the file's column, and the name it has in the answer.
+#                  `or` is another spelling of the column, where the services of one layer differ.
+#                  `read` says how: text (the default), number, day or time.
+# governorate      the detail that names the governorate of a record. A record that lies more than
+#                  5 km outside that governorate is marked in the answer, and not left out.
+# withheld         records that are left out, and counted: those whose column begins with one of
+#                  these words, without capitals and accents.
+# date             the column of the day of the record, for a layer of events.
+# refresh          daily: a file or a map that changes rarely. hourly: a catalogue of events.
+# copy             a dated copy in `recorded/`, used when the publisher does not answer.
+# records          how many the layer had when it was last looked at, on `looked_on`.
+#
+# LEFT OUT ON PURPOSE
+#
+# The military zones of Sousse and the posts of its police and guard, which its maps show: this
+# project adds no second place to look them up. The pharmacies: each is named after a person. The
+# accounts of the city's staff that edited a record, the address of a private survey server in the
+# bus stops, and the kind of street, whose letters are broken in 2,617 rows.
+
+# ------------------------------------------------------------- points in files
+
+[[layer]]
+id = "schools"
+category = "school"
+source = "tn-schools"
+holds = "primary, preparatory and secondary schools"
+coverage = "the whole country"
+limits = "Some positions are wrong by tens of kilometres. The file gives no date for a position."
+refresh = "daily"
+copy = "schools.tsv"
+records = 6104
+looked_on = "2026-12-25"
+name = "nom_etablissement"
+name_ar = "nom_etablissement_ar"
+details = [
+    { from = "code_etablissement", as = "code" },
+    { from = "Type", as = "kind" },
+    { from = "delegation", as = "delegation" },
+    # `CRE`, the French name of the region, says Zaghouan for 73 schools of Manouba.
+    { from = "cre_ar", as = "education_region" },
+]
+governorate = "education_region"
+[layer.file]
+url = "https://catalog.data.gov.tn/dataset/9e84a521-5a90-461a-8fd9-8b30ba85bcc3/resource/ff93e73a-1b67-4f63-bc9a-0ad4f4043789/download/gps_etablissements_scolaires.xls"
+format = "xls"
+latitude = "Latitude initiale"
+longitude = "Longitude initiale"
+
+[[layer]]
+id = "hill-lakes"
+category = "hill_lake"
+source = "tn-hill-lakes"
+holds = "hill lakes: small reservoirs behind an earth dam"
+coverage = "the whole country, by governorate of the time"
+limits = "The file states neither the reference system of its degrees nor the date of a capacity."
+refresh = "daily"
+copy = "hill-lakes.tsv"
+records = 908
+looked_on = "2026-12-25"
+name = "NOM"
+details = [
+    { from = "GOUVERNORAT", as = "governorate" },
+    { from = "DELEGATION", as = "delegation" },
+    { from = "ANNEE_PROG", as = "programme_year", read = "number" },
+    { from = "CAP_M3__", as = "capacity_m3", read = "number" },
+    { from = "S_B_V_HA", as = "catchment_ha", read = "number" },
+    { from = "OBJECTIFS", as = "purpose" },
+]
+governorate = "governorate"
+[layer.file]
+url = "https://catalog.agridata.tn/dataset/b64b3b6f-0ec4-425a-9e93-b871e5d0f75d/resource/522edfc6-c65d-4159-a879-9ca0f4ea2288/download/od_lacs.xls"
+format = "xls"
+latitude = "Lat"
+longitude = "Long"
+
+[[layer]]
+id = "rainfall-stations"
+category = "rainfall_station"
+source = "tn-rainfall-stations"
+holds = "rainfall stations of the agriculture ministry"
+coverage = "the whole country"
+limits = "Where a station is, not what it measured."
+refresh = "daily"
+copy = "rainfall-stations.tsv"
+records = 125
+looked_on = "2026-12-25"
+name = "Nom_fr"
+name_ar = "Nom_ar"
+details = [
+    { from = "gouvernorat_fr", as = "governorate" },
+    { from = "region_fr", as = "region" },
+]
+governorate = "governorate"
+[layer.file]
+url = "https://catalog.agridata.tn/dataset/eca09b82-cae4-44aa-8d03-3a096f4200d2/resource/f448a7e2-c321-4cf7-9fc1-1cb89556190d/download/stations_pluviometrie.xls"
+format = "xls"
+latitude = "Latitude"
+longitude = "Longitude"
+
+[[layer]]
+id = "cultural-centres"
+category = "cultural_centre"
+source = "tn-cultural-institutions"
+holds = "cultural centres (maisons de la culture)"
+coverage = "the whole country"
+limits = "As the ministry listed them in 2019."
+refresh = "daily"
+copy = "cultural-centres.tsv"
+records = 225
+looked_on = "2027-01-02"
+name = "maison_culture_f"
+name_ar = "maison_culture_a"
+details = [
+    { from = "gov_name_f", as = "governorate" },
+    { from = "adresse_a", as = "address" },
+]
+governorate = "governorate"
+[layer.file]
+url = "http://www.openculture.gov.tn/dataset/f04e47ce-0b08-4a74-9072-79c04a2c4702/resource/be7967a0-b6c6-41d6-9c92-fe525b862751/download/tunisiemc2.csv"
+format = "csv"
+latitude = "Latitude"
+longitude = "Longitude"
+
+[[layer]]
+id = "libraries"
+category = "library"
+source = "tn-cultural-institutions"
+holds = "public libraries"
+coverage = "the whole country"
+limits = "As the ministry listed them in 2019."
+refresh = "daily"
+copy = "libraries.tsv"
+records = 351
+looked_on = "2027-01-02"
+name = "bibliotheque_f"
+name_ar = "bibliotheque_a"
+details = [
+    { from = "gov_name_f", as = "governorate" },
+    { from = "adresse_a", as = "address" },
+]
+governorate = "governorate"
+[layer.file]
+url = "http://www.openculture.gov.tn/dataset/f04e47ce-0b08-4a74-9072-79c04a2c4702/resource/ebe893b4-9359-4636-b7c7-26f33cbea37d/download/tunisie-g-b1.csv"
+format = "csv"
+latitude = "Latitude"
+longitude = "Longitude"
+
+# ------------------------------------------------------------- the municipality of Sousse
+
+[[layer]]
+id = "sousse-schools"
+category = "school"
+source = "tn-sousse"
+holds = "the grounds of public schools"
+coverage = "the municipality of Sousse"
+limits = "The city's own map, last edited in 2022."
+refresh = "daily"
+records = 62
+looked_on = "2027-01-02"
+name = "Nom_FR"
+name_ar = "Nom"
+details = [
+    { from = "code", as = "code" },
+    { from = "Sous_caté", as = "kind" },
+    { from = "Nbr_classe", as = "classes", read = "number" },
+    { from = "Nbr_eleves", as = "pupils", read = "number" },
+]
+[layer.service]
+urls = ["https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/C05_Equipements_publics/FeatureServer/3/query?where=1%3D1&outFields=Nom_FR,Nom,code,Sous_cat%C3%A9,Nbr_classe,Nbr_eleves&outSR=4326&f=geojson"]
+
+[[layer]]
+id = "sousse-facilities"
+category = "public_facility"
+source = "tn-sousse"
+holds = "public facilities: administration, health, worship, sport, culture, transport, markets"
+coverage = "the municipality of Sousse"
+limits = "The city's own map, last edited in 2022. Military and police sites are left out here."
+refresh = "daily"
+records = 241
+looked_on = "2027-01-02"
+name = "NOM_FR"
+name_ar = "NOM_AR"
+withheld = [
+    { from = "SECTEUR", begins = ["securit"] },
+    { from = "EQUIPEMENT", begins = ["clinique militaire"] },
+]
+details = [
+    { from = "SECTEUR", as = "sector" },
+    { from = "EQUIPEMENT", as = "kind" },
+    { from = "PROPRIETE", as = "owner_kind" },
+]
+[layer.service]
+urls = ["https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/C05_Equipements_publics/FeatureServer/4/query?where=1%3D1&outFields=NOM_FR,NOM_AR,SECTEUR,EQUIPEMENT,PROPRIETE&outSR=4326&f=geojson"]
+
+[[layer]]
+id = "sousse-green-spaces"
+category = "green_space"
+source = "tn-sousse"
+holds = "gardens, parks, squares and green roundabouts"
+coverage = "the municipality of Sousse"
+limits = "Some records have no outline and are left out."
+refresh = "daily"
+records = 317
+looked_on = "2027-01-02"
+name = "Nom"
+details = [
+    { from = "Type_Espace", as = "kind" },
+    { from = "Surface", as = "area_m2", read = "number" },
+    { from = "Etat", as = "condition" },
+]
+[layer.service]
+urls = ["https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/Espace_Vert_Polygon/FeatureServer/0/query?where=1%3D1&outFields=Nom,Type_Espace,Surface,Etat&outSR=4326&f=geojson"]
+
+[[layer]]
+id = "sousse-quarters"
+category = "quarter"
+source = "tn-sousse"
+holds = "the quarters the city works with"
+coverage = "the municipality of Sousse"
+limits = "The city's working division, not a legal unit. The year of the population is not stated."
+refresh = "daily"
+records = 57
+looked_on = "2027-01-02"
+name = "Quartier_F"
+name_ar = "Quartier_A"
+details = [
+    { from = "Arrond", as = "district" },
+    { from = "POPULATION", as = "population", read = "number" },
+    { from = "NBR_MENAGE", as = "households", read = "number" },
+]
+[layer.service]
+urls = ["https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/QUARTIERS/FeatureServer/0/query?where=1%3D1&outFields=Quartier_F,Quartier_A,Arrond,POPULATION,NBR_MENAGE&outSR=4326&f=geojson"]
+
+[[layer]]
+id = "sousse-streets"
+category = "street"
+source = "tn-sousse"
+holds = "named streets"
+coverage = "the municipality of Sousse"
+limits = "No house numbers. Streets without a name are left out."
+refresh = "daily"
+records = 3490
+looked_on = "2027-01-02"
+name = "NomFr"
+name_ar = "NomAr"
+unnamed = ["rue", "نهج", "شارع", "avenue", "impasse", "زنقة"]
+needs_name = true
+details = [{ from = "Largeur", as = "width_m", read = "number" }]
+[layer.service]
+urls = ["https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/VOIE_Nom_Rues_Arabe/FeatureServer/0/query?where=1%3D1&outFields=NomFr,NomAr,Largeur&outSR=4326&orderByFields=FID&f=geojson"]
+pages = 3
+
+[[layer]]
+id = "sousse-shared-taxis"
+category = "shared_taxi_station"
+source = "tn-sousse"
+holds = "stations of shared taxis"
+coverage = "the municipality of Sousse"
+limits = "`legal` is the city's own word for whether it recognises the station."
+refresh = "daily"
+records = 12
+looked_on = "2027-01-02"
+name = "Nom_Station"
+details = [{ from = "Legale", as = "legal" }]
+[layer.service]
+urls = ["https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/Station_Taxi_Collectif/FeatureServer/0/query?where=1%3D1&outFields=Nom_Station,Legale&outSR=4326&f=geojson"]
+
+[[layer]]
+id = "sousse-zoning-2008"
+category = "planning_zone"
+source = "tn-sousse"
+holds = "zones of the urban plan of 2008"
+coverage = "the municipality of Sousse"
+limits = "The plan of 2008. Whether it is still in force is the municipality's to say. Not parcels. Military and police sites are left out here."
+refresh = "daily"
+records = 447
+looked_on = "2027-01-02"
+name = "NOM"
+withheld = [{ from = "NOM", begins = ["zone militaire", "securit"] }]
+details = [
+    { from = "cat", as = "zone" },
+    { from = "des", as = "description" },
+]
+[layer.service]
+urls = ["https://services5.arcgis.com/jrt7qLvyaz5L9bhT/arcgis/rest/services/URB_PAU_2008/FeatureServer/0/query?where=1%3D1&outFields=NOM,cat,des&outSR=4326&f=geojson"]
+
+# ------------------------------------------------------------- hydrocarbons
+
+[[layer]]
+id = "hydrocarbon-permits"
+category = "hydrocarbon_permit"
+source = "tn-hydrocarbon-titles"
+holds = "exploration and prospection permits in force"
+coverage = "the whole country and its waters"
+limits = "The state company's map. The permits are granted by the energy ministry, whose list is the authority."
+refresh = "daily"
+records = 12
+looked_on = "2027-01-02"
+name = "Nom"
+details = [
+    { from = "TYP", as = "kind" },
+    { from = "HOLDERS", as = "holders" },
+    { from = "PARTICIPAT", as = "shares_percent" },
+    { from = "ACREAGE", as = "area_km2", read = "number" },
+    { from = "DATE", as = "granted_on", read = "day" },
+    { from = "VALIDITY", as = "period" },
+    { from = "EXPIRE_DAT", as = "expires_on", read = "day" },
+]
+[layer.service]
+urls = ["https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/HYDROCARBON_TITLES_/FeatureServer/0/query?where=1%3D1&outFields=Nom,TYP,HOLDERS,PARTICIPAT,ACREAGE,DATE,VALIDITY,EXPIRE_DAT&outSR=4326&f=geojson"]
+
+[[layer]]
+id = "hydrocarbon-concessions"
+category = "hydrocarbon_concession"
+source = "tn-hydrocarbon-titles"
+holds = "production concessions"
+coverage = "the whole country and its waters"
+limits = "The state company's map. The concessions are granted by the energy ministry, whose list is the authority."
+refresh = "daily"
+records = 58
+looked_on = "2027-01-02"
+name = "NAME"
+details = [
+    { from = "Type", as = "kind" },
+    { from = "HOLDERS_CO", as = "holders" },
+    { from = "AREA_KM_", as = "area_km2", read = "number" },
+    { from = "GRANTING_O", as = "granted_on", read = "day" },
+    { from = "JORT_N__D", as = "official_gazette" },
+    { from = "EXPIRY_DAT", as = "expires_on", read = "day" },
+]
+[layer.service]
+urls = ["https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/Oil_and_Gas_Licence_Fields2/FeatureServer/0/query?where=1%3D1&outFields=NAME,Type,HOLDERS_CO,AREA_KM_,GRANTING_O,JORT_N__D,EXPIRY_DAT&outSR=4326&f=geojson"]
+
+[[layer]]
+id = "hydrocarbon-open-blocks"
+category = "hydrocarbon_open_block"
+source = "tn-hydrocarbon-titles"
+holds = "blocks open to applications"
+coverage = "the south, the centre and the sea; the northern blocks are not in the service"
+limits = "An offer of the state company on the day, not a right."
+refresh = "daily"
+records = 31
+looked_on = "2027-01-02"
+name = "Name"
+details = [
+    { from = "N_", as = "number" },
+    { from = "Size_km_", or = ["Size_Km_"], as = "area_km2", read = "number" },
+    { from = "Location", or = ["Lcation"], as = "group" },
+]
+[layer.service]
+urls = [
+    "https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/Southern_blocks/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson",
+    "https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/Central_blocks-1/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson",
+    "https://services-eu1.arcgis.com/PZdPH0kWiSrIKL2w/arcgis/rest/services/Offshore_Blocks_-2/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson",
+]
+
+# ------------------------------------------------------------- international
+
+[[layer]]
+id = "maritime-zones"
+category = "maritime_zone"
+source = "marine-regions"
+holds = "internal waters, territorial sea, contiguous zone, exclusive economic zone"
+coverage = "the sea that the database gives to Tunisia"
+limits = "Not for legal, economic or navigational use, as its publisher says."
+refresh = "daily"
+records = 4
+looked_on = "2027-01-02"
+name = "geoname"
+details = [
+    { from = "pol_type", as = "kind" },
+    { from = "area_km2", as = "area_km2", read = "number" },
+]
+[layer.service]
+urls = [
+    "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=MarineRegions:eez_internal_waters&cql_filter=sovereign1%3D%27Tunisia%27&outputFormat=application/json",
+    "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=MarineRegions:eez_12nm&cql_filter=sovereign1%3D%27Tunisia%27&outputFormat=application/json",
+    "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=MarineRegions:eez_24nm&cql_filter=sovereign1%3D%27Tunisia%27&outputFormat=application/json",
+    "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=MarineRegions:eez&cql_filter=sovereign1%3D%27Tunisia%27&outputFormat=application/json",
+]
+
+[[layer]]
+id = "shared-aquifers"
+category = "shared_aquifer"
+source = "igrac-aquifers"
+holds = "aquifers that Tunisia shares with Algeria or Libya"
+coverage = "the aquifers that touch the country"
+limits = "Drawn for the world map. An outline is not the limit of usable water."
+refresh = "daily"
+records = 3
+looked_on = "2027-01-02"
+name = "name"
+details = [
+    { from = "countries", as = "countries" },
+    { from = "litho_a", as = "rock" },
+    { from = "aq_type", as = "kind" },
+    { from = "ref_shape", as = "outline_from" },
+]
+[layer.service]
+urls = ["https://ggis.un-igrac.org/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=geonode:tba_map_2025&outputFormat=application/json&bbox=7.5,30.2,11.7,37.6"]
+
+[[layer]]
+id = "earthquakes"
+category = "earthquake"
+source = "usgs-earthquakes"
+holds = "recorded earthquakes, with magnitude and depth"
+coverage = "the box around Tunisia and its waters, since 1900"
+limits = "Small and early earthquakes are missing. Not a warning service."
+refresh = "hourly"
+records = 883
+looked_on = "2027-01-02"
+name = "place"
+date = { from = "time", read = "time" }
+details = [
+    { from = "mag", as = "magnitude", read = "number" },
+    { from = "magType", as = "magnitude_type" },
+    { from = "@altitude", as = "depth_km", read = "number" },
+    { from = "status", as = "status" },
+]
+[layer.service]
+urls = ["https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minlatitude=29&maxlatitude=38.5&minlongitude=6&maxlongitude=13.7&starttime=1900-01-01&orderby=time"]
+
+[[layer]]
+id = "crustal-faults"
+category = "fault"
+source = "efsm20-faults"
+holds = "faults able to cause earthquakes, as the European hazard model draws them"
+coverage = "the north and its sea"
+limits = "A model for hazard studies. A fault that is not in it can exist."
+refresh = "daily"
+records = 6
+looked_on = "2027-01-02"
+name = "idfs"
+details = [
+    { from = "faulttype", as = "kind" },
+    { from = "length", as = "length_km", read = "number" },
+    { from = "mindepth", as = "min_depth_km", read = "number" },
+    { from = "maxdepth", as = "max_depth_km", read = "number" },
+    { from = "mwmaxavg", as = "maximum_magnitude", read = "number" },
+    { from = "sramean", as = "slip_rate_mm_per_year", read = "number" },
+]
+[layer.service]
+urls = ["https://services.seismofaults.eu/EFSM20/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=EFSM20:efsm20_cf_top&outputFormat=application/json&bbox=7.5,30.2,11.7,37.6"]
+
+[[layer]]
+id = "burnt-areas"
+category = "burnt_area"
+source = "effis-burnt-areas"
+holds = "areas that burnt, mapped from satellite pictures"
+coverage = "the whole country, since 2016"
+limits = "Small fires are missing. The service names neither governorate nor place."
+refresh = "hourly"
+records = 1074
+looked_on = "2027-01-02"
+date = { from = "FIREDATE", read = "day" }
+details = [
+    { from = "FINALDATE", as = "last_day", read = "day" },
+    { from = "AREA_HA", as = "area_ha", read = "number" },
+]
+[layer.service]
+urls = ["https://maps.effis.emergency.copernicus.eu/effis?service=WFS&version=1.1.0&request=GetFeature&typename=ms:modis.ba.poly&outputformat=geojson&Filter=%3CFilter%3E%3CPropertyIsEqualTo%3E%3CPropertyName%3ECOUNTRY%3C/PropertyName%3E%3CLiteral%3ETN%3C/Literal%3E%3C/PropertyIsEqualTo%3E%3C/Filter%3E"]

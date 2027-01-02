@@ -15,7 +15,12 @@ number each one carried before.
 ### Added
 
 - The website has a page of all 17 sources by publisher, with a table that finds the source for a subject (#795).
-- `tn-geo-mcp`, a tenth program, holds the administrative map: the codes and names of the 24 governorates, 279 delegations and 2,082 sectors of the 2024 census, and the outlines of the delegations. `find_administrative_areas` finds a unit by name or code, `find_containing_areas` says which unit a point is in, and `list_geographic_layers` says whose data it is. It answers without a network (#744 to #748).
+- `tn-geo-mcp`, a tenth program, holds the administrative map: the codes and names of the 24 governorates, 279 delegations and 2,082 sectors of the 2024 census, and the outlines of the delegations. `find_administrative_areas` finds a unit by name or code, `find_containing_areas` says which unit a point is in, and `list_geographic_layers` says whose data it is. For these it needs no network (#744 to #748).
+- `find_geographic_features` of `tn-geo-mcp` lists places of one kind near a point, in a governorate or delegation, or by name: 19 kinds from 20 layers of ten publishers. National ones are schools, hill lakes, rainfall stations, cultural centres, libraries, oil and gas titles, and the city of Sousse's streets, facilities and zones; international ones are earthquakes, burnt areas, faults, shared aquifers and maritime zones. Every place names its source, and nothing is merged (#739, #748, #749).
+- `find_cultural_sites` finds cultural centres and public libraries too: 2,028 rows in seven resources. Their names are in Arabic only (#738).
+- A place tool says when several of the places it returns share one point, which is then that of a site or a town (#741).
+- A place that lies more than 5 km outside the governorate its own file names is marked in the answer with the distance: 105 of the 7,701 places in the national files, such as a school of Zaghouan in the middle of Sousse (#741).
+- A report on every layer of places that was examined: what is read, what is not and why, and how many positions can be used (#737, #741).
 - A name as the Ministry of Education writes it finds its delegation too, such as El Jem for the census's Eljem: 116 delegations have such a second spelling (#726, #727).
 - The outlines were checked against 6,096 schools whose delegation the ministry names, and against the city of Sousse's own map. 94 % of the schools are in the delegation named. Where the city draws a border otherwise, `find_containing_areas` says so (#734).
 - `DATA-NOTICES.txt` names the source and the terms of every table inside the programs. It is in each archive, bundle and container (#735).

@@ -106,15 +106,18 @@ async fn sites_come_back_named_and_placed() {
         "a pinned resource failed: {:?}",
         found.resources_unavailable
     );
-    assert_eq!(found.resources_read.len(), 5, "all five sites resources");
-    // Measured: 1,210 of the 1,452 pinned rows map. The first version of this
-    // assertion guessed 500 and passed at 281, because 929 monuments were being
-    // dropped for storing their coordinates as degrees-minutes-seconds. The
-    // number is now the one the portal actually yields, with a margin for
-    // legitimate churn.
+    assert_eq!(
+        found.resources_read.len(),
+        6,
+        "seven resources of six datasets"
+    );
+    // Measured on 2027-01-02: 1,758 of the 2,028 pinned rows map. The first
+    // version of this assertion guessed 500 and passed at 281, because 929
+    // monuments were being dropped for storing their coordinates as
+    // degrees-minutes-seconds. The margin is for legitimate churn.
     assert!(
-        found.matched > 1_100,
-        "expected ~1,210 of the 1,452 pinned rows to map, got {}",
+        found.matched > 1_600,
+        "expected ~1,758 of the 2,028 pinned rows to map, got {}",
         found.matched
     );
 

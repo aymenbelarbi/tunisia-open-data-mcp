@@ -259,7 +259,17 @@ const DEFAULT_BUDGET_CONSIDERED: &[(&str, &str)] = &[
         "its one refusal is HTTP 403 when the questions of an address are used up, which is not \
          retried: its message says when to ask again.",
     ),
+    ("services-eu1.arcgis.com", MAP_REASON),
+    ("services5.arcgis.com", MAP_REASON),
+    ("earthquake.usgs.gov", MAP_REASON),
+    ("geo.vliz.be", MAP_REASON),
+    ("ggis.un-igrac.org", MAP_REASON),
+    ("services.seismofaults.eu", MAP_REASON),
+    ("maps.effis.emergency.copernicus.eu", MAP_REASON),
 ];
+
+/// Why the map services are on the default.
+const MAP_REASON: &str = "every request answered on 2027-01-01 and 2027-01-02.";
 
 impl RetryPolicy {
     /// Why this host is on the shared default budget, when that is a decision.
@@ -385,6 +395,7 @@ mod tests {
         for host in crate::allowlist::API_HOSTS
             .iter()
             .chain(crate::allowlist::PUBLISHER_HOSTS)
+            .chain(crate::allowlist::GEO_HOSTS)
         {
             let has_own = budgeted.contains(host);
             let considered = RetryPolicy::why_default_budget(host).is_some();
@@ -410,9 +421,10 @@ mod tests {
         for host in RetryPolicy::hosts_on_the_default_by_decision() {
             assert!(
                 crate::allowlist::API_HOSTS.contains(&host)
-                    || crate::allowlist::PUBLISHER_HOSTS.contains(&host),
+                    || crate::allowlist::PUBLISHER_HOSTS.contains(&host)
+                    || crate::allowlist::GEO_HOSTS.contains(&host),
                 "{host} has a recorded reason for taking the default retry budget and is \
-                 neither an API host nor a publisher of files — the reason describes a host \
+                 neither an API host nor a publisher of files or maps — the reason describes a host \
                  nothing reaches."
             );
             assert!(

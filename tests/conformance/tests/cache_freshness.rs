@@ -126,6 +126,15 @@ const CACHE_SITES: &[CacheSite] = &[
                              answer is only as fresh as its oldest part",
     },
     CacheSite {
+        file: "crates/tn-geo-server/src/features/store.rs",
+        caches: "each layer of places, read whole from its map service or its file",
+        surfaces: "held.freshness.age()",
+        reaches_the_caller: "ResultEnvelope::from_cache on find_geographic_features, where the \
+                             ages of the layers are combined with older(), and `retrieved_at` of \
+                             each entry of `sources`. A dated copy is not a cache entry: the \
+                             answer carries its own date",
+    },
+    CacheSite {
         file: "crates/tn-ins-client/src/server.rs",
         caches: "the cube catalogue, and each dimension's elements",
         surfaces: "cache_age(&",

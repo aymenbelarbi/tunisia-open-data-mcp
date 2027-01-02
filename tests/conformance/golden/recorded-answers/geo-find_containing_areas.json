@@ -67,8 +67,9 @@
       "sources": [
         {
           "attribution": "World Bank, World Bank Global Administrative Divisions, second level (ADM2), Tunisia, CC BY 4.0, adapted",
-          "authority": "derived",
+          "authority": "external",
           "edition": "service data of 2026-08-28; 279 delegations, the list of the 2024 census",
+          "evidence": "derived_product",
           "id": "worldbank-boundaries",
           "publisher": "World Bank",
           "retrieved_at": "NOW",
@@ -78,8 +79,9 @@
         },
         {
           "attribution": "Institut National de la Statistique, RGPH 2024 (general census of population and housing, 2024)",
-          "authority": "official",
+          "authority": "national",
           "edition": "RGPH 2024 (general census of population and housing, 2024)",
+          "evidence": "administrative_record",
           "id": "ins",
           "publisher": "Institut National de la Statistique",
           "retrieved_at": "NOW",

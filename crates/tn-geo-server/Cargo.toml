@@ -9,16 +9,30 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+futures.workspace = true
 rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
 schemars.workspace = true
 serde.workspace = true
+# The answers of map services, which are GeoJSON.
+serde_json.workspace = true
+tn-cache.workspace = true
 tn-geo.workspace = true
 tn-http = { workspace = true, features = ["mcp"] }
 tn-mcp-common.workspace = true
+tn-mcp-security.workspace = true
 tn-observability.workspace = true
+# The files of the portals, which are workbooks and CSV.
+tn-tabular = { workspace = true, features = ["mcp"] }
+thiserror.workspace = true
+# For the limit on one read where a dated copy stands by.
+tokio = { workspace = true, features = ["time"] }
+toml.workspace = true
+url.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
+anyhow.workspace = true
+# The checksum of a file that `examples/record_layers.rs` copies.
+sha2 = "0.10"
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 
 [lints]
