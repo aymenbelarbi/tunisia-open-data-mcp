@@ -3,7 +3,8 @@
 // Every conformance client in this repository is rmcp, the same SDK as the servers, so a
 // defect both halves share cannot show. This script uses the TypeScript SDK instead and, over
 // stdio and over the Streamable HTTP edge, does what a first session does: initialize,
-// tools/list, and one tools/call of `list_portals`, which needs no portal answer.
+// tools/list, and one tools/call that needs no portal answer: `list_portals`, or the list a
+// program without portals ships (`CALLS`).
 //
 // No packet leaves the machine: the binary is started with every proxy variable pointing at a
 // local socket that accepts connections and says nothing, exactly as the Rust tests do, so
@@ -24,7 +25,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 
 const binary = process.argv[2];
 if (!binary) {
-  console.error("usage: node run.mjs <path to tn-opendata-mcp>");
+  console.error("usage: node run.mjs <path to a program that lists one of the tools in CALLS>");
   process.exit(2);
 }
 
@@ -50,6 +51,13 @@ function environment(proxy, extra) {
   return env;
 }
 
+// The call each program has to answer with no network: the first of these that it lists.
+const CALLS = [
+  { name: "list_portals", arguments: {}, rows: (data) => data?.length },
+  { name: "list_publications", arguments: {}, rows: (data) => data?.publications?.length },
+  { name: "list_geographic_layers", arguments: {}, rows: (data) => data?.layers?.length },
+];
+
 function show(label, value) {
   console.log(`${label}: ${value}`);
 }
@@ -60,15 +68,16 @@ async function session(label, client) {
   const listed = await client.listTools();
   const names = listed.tools.map((tool) => tool.name);
   show(`${label} tools/list`, `${names.length} tools: ${names.join(", ")}`);
-  if (!names.includes("list_portals")) throw new Error(`${label}: list_portals is not listed`);
   const unannotated = listed.tools.filter((tool) => tool.annotations?.readOnlyHint !== true).map((tool) => tool.name);
   if (unannotated.length > 0) throw new Error(`${label}: not read-only annotated: ${unannotated.join(", ")}`);
-  const called = await client.callTool({ name: "list_portals", arguments: {} });
-  if (called.isError) throw new Error(`${label}: list_portals failed: ${JSON.stringify(called.content)}`);
+  const call = CALLS.find((known) => names.includes(known.name));
+  if (!call) throw new Error(`${label}: none of ${CALLS.map((known) => known.name).join(", ")} is listed`);
+  const called = await client.callTool({ name: call.name, arguments: call.arguments });
+  if (called.isError) throw new Error(`${label}: ${call.name} failed: ${JSON.stringify(called.content)}`);
   const text = called.content.map((part) => part.text ?? "").join("");
-  const portals = called.structuredContent?.data?.length;
-  show(`${label} tools/call list_portals`, `${text.length} characters of text, ${portals} portals in structuredContent`);
-  if (!portals) throw new Error(`${label}: list_portals returned no portals`);
+  const rows = call.rows(called.structuredContent?.data);
+  show(`${label} tools/call ${call.name}`, `${text.length} characters of text, ${rows} rows in structuredContent`);
+  if (!rows) throw new Error(`${label}: ${call.name} returned no row`);
 }
 
 async function overStdio(proxy) {

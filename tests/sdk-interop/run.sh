@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run the official Python and TypeScript MCP SDK clients against the eight tn-*-mcp programs, offline.
+# Run the official Python and TypeScript MCP SDK clients against every tn-*-mcp program, offline.
 #
 #   run.sh OUT_DIR [--programs DIR] [--node-modules DIR] [--only a,b] [--rps N] [--burst N] [--jobs N]
 #

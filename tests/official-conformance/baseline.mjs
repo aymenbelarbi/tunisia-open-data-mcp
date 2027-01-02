@@ -5,7 +5,7 @@
 // one check per entry with its reason as a comment. Four files per revision:
 //
 //   every-subject.yml      every run gets it;
-//   programs.yml           a run of one of the eight programs gets it; a run of the fixture
+//   programs.yml           a run of a program gets it; a run of the fixture
 //                          does not, because the fixture has the diagnostic tools it lists;
 //   with-resources.yml     a run of a program that declares `resources` gets it;
 //   without-resources.yml  a run of a subject that does not declare `resources` gets it.

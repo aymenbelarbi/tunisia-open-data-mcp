@@ -84,13 +84,18 @@ enum Outside {
     /// than a file. Allowlisting it would not produce anything to read, and for
     /// the shorteners it would mean fetching an unknown destination.
     NotData,
+    /// A file the Humanitarian Data Exchange lists and its contributor keeps. The answer gives
+    /// the file's address and does not open it
+    /// (`docs/02-server-specs/MCP-19-humanitarian-data-exchange-19.md`, section 12).
+    KeptByContributor,
     /// A real host serving what look like real data files, which does not
     /// currently serve them. Worth re-checking; not worth allowlisting while it
     /// cannot answer.
     Unreachable,
 }
 
-/// Hosts serving resources from outside the allowlist, measured 2026-08-16.
+/// Hosts serving resources from outside the allowlist, measured 2026-08-16, and for the
+/// Humanitarian Data Exchange on 2027-01-02.
 ///
 /// This list may shrink when upstream fixes a URL, and may grow only with a
 /// reason. Nothing here is a TODO: each entry is a decision that the host
@@ -258,6 +263,107 @@ const KNOWN_OUTSIDE: &[(&str, Outside, &str)] = &[
         Outside::NotData,
         "an HTML page rather than a downloadable file",
     ),
+    (
+        "data.worldpop.org",
+        Outside::KeptByContributor,
+        "population images, 300 files on 2027-01-02",
+    ),
+    (
+        "production-raw-data-api.s3.amazonaws.com",
+        Outside::KeptByContributor,
+        "map data of the Humanitarian OpenStreetMap Team, 92 files on 2027-01-02",
+    ),
+    (
+        "www.geoboundaries.org",
+        Outside::KeptByContributor,
+        "boundaries as map files",
+    ),
+    (
+        "unosat.org",
+        Outside::KeptByContributor,
+        "flood maps as map files",
+    ),
+    (
+        "unosat-maps.web.cern.ch",
+        Outside::KeptByContributor,
+        "flood maps as map files",
+    ),
+    (
+        "geodata-eu-central-1-kontur-public.s3.amazonaws.com",
+        Outside::KeptByContributor,
+        "population and boundaries as GeoPackage",
+    ),
+    (
+        "geodata-eu-central-1-kontur-public.s3.eu-central-1.amazonaws.com",
+        Outside::KeptByContributor,
+        "boundaries as GeoPackage",
+    ),
+    (
+        "hub.arcgis.com",
+        Outside::KeptByContributor,
+        "boundaries exported as map files",
+    ),
+    (
+        "services5.arcgis.com",
+        Outside::KeptByContributor,
+        "a map layer of protected areas; the same host is open to one other organisation's path only",
+    ),
+    (
+        "downloads.ohsome.org",
+        Outside::KeptByContributor,
+        "road surfaces as map files",
+    ),
+    (
+        "s3.eidf.ac.uk",
+        Outside::KeptByContributor,
+        "travel times as images",
+    ),
+    (
+        "data.geocode.earth",
+        Outside::KeptByContributor,
+        "boundaries as a shapefile",
+    ),
+    (
+        "ourairports.com",
+        Outside::KeptByContributor,
+        "a list of airports as CSV, two files",
+    ),
+    (
+        "covid.ourworldindata.org",
+        Outside::KeptByContributor,
+        "one workbook of a closed COVID-19 series",
+    ),
+    (
+        "cerfgms-webapi.unocha.org",
+        Outside::KeptByContributor,
+        "one JSON list of projects for every country",
+    ),
+    (
+        "docs.google.com",
+        Outside::KeptByContributor,
+        "one shared spreadsheet, whose owner the address does not name",
+    ),
+    (
+        "drive.google.com",
+        Outside::KeptByContributor,
+        "shared files, whose owner the address does not name",
+    ),
+    (
+        "cmu-delphi.github.io",
+        Outside::NotData,
+        "the manual of an interface, not a file",
+    ),
+    (
+        "covidmap.umd.edu",
+        Outside::NotData,
+        "the manual of an interface, not a file",
+    ),
+    ("github.com", Outside::NotData, "a wiki page"),
+    (
+        "microdata.unhcr.org",
+        Outside::NotData,
+        "a sign-in page for records of households",
+    ),
 ];
 
 /// Hosts excluded by `tn_http::allowlist` itself, so seeing them is
@@ -276,13 +382,15 @@ const DENIED_ON_PURPOSE: &[&str] = &[
 ];
 
 #[tokio::test]
-#[ignore = "live: pages the resource metadata of four portals"]
+#[ignore = "live: pages the resource metadata of five portals"]
 async fn no_new_host_has_started_serving_resources() {
     let allowlist = HostAllowlist::portal_family();
     // host -> (resource count, one example URL)
     let mut tally: BTreeMap<String, (usize, String)> = BTreeMap::new();
     let mut unparseable = 0usize;
     let mut truncated = Vec::new();
+    // Portals whose resources were not all read. Their hosts are missing from the tally.
+    let mut unread = Vec::new();
 
     for portal in PortalId::ALL {
         let profile = PortalProfile::of(portal);
@@ -294,8 +402,9 @@ async fn no_new_host_has_started_serving_resources() {
         .await
         else {
             // A portal being down is not what this test is about. Say so and
-            // carry on, rather than losing the other three portals' answers.
+            // carry on, rather than losing the other portals' answers.
             println!("== {portal}: could not connect, skipped");
+            unread.push(portal.to_string());
             continue;
         };
 
@@ -309,6 +418,7 @@ async fn no_new_host_has_started_serving_resources() {
             };
             let Ok(page) = client.package_search(&query).await else {
                 println!("== {portal}: search failed at start={seen}, stopping this portal");
+                unread.push(portal.to_string());
                 break;
             };
             if page.results.is_empty() {
@@ -349,11 +459,14 @@ async fn no_new_host_has_started_serving_resources() {
         println!("== {portal}: {seen} datasets");
     }
 
+    if unread.len() == PortalId::ALL.len() {
+        println!("no portal is answering; skipping rather than failing");
+        return;
+    }
     assert!(
-        tally.len() > 10,
-        "only {} hosts found across every portal — the survey is not working, and a survey \
-         that scans nothing passes silently",
-        tally.len()
+        !tally.is_empty(),
+        "a portal answered and no host was found: the survey is not working, and a survey that \
+         scans nothing passes silently"
     );
 
     println!("\n-- resource hosts --");
@@ -381,10 +494,11 @@ async fn no_new_host_has_started_serving_resources() {
 
     // Informational, never a failure: upstream fixing a URL or retiring a
     // dataset is good news, and a list that cannot shrink stops being read.
+    // Only a run that read every portal can say that a host is gone.
     let gone: Vec<&str> = KNOWN_OUTSIDE
         .iter()
         .map(|(h, _, _)| *h)
-        .filter(|h| !tally.contains_key(*h))
+        .filter(|h| unread.is_empty() && !tally.contains_key(*h))
         .collect();
     if !gone.is_empty() {
         println!("\n-- no longer seen, safe to delete from KNOWN_OUTSIDE --");

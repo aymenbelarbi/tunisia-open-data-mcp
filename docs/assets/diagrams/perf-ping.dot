@@ -1,24 +1,24 @@
 // title: Median time of a ping
-// alt: The median round trip of a ping over stdio, in milliseconds on a log scale, measured on one machine on 22 December 2026. The programs of this project took 0.037 to 0.039. The four reference servers of the protocol's maintainers took 0.051 to 0.482.
+// alt: The median round trip of a ping over stdio, in milliseconds on a log scale, measured on one machine on 2 January 2027. The programs of this project took 0.046 to 0.058. The four reference servers of the protocol's maintainers took 0.058 to 1.115.
 digraph perf_ping {
   // @style
   layout=neato; inputscale=72; splines=line; overlap=true;
   p1 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="241.3,12.0!"];
   p2 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="241.3,-62.0!"];
   t3 [kind=plain fixedsize=true width=0.339 height=0.19 margin=0 pos="241.3,-72.0!" label=<0.05>];
-  p4 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="340.8,12.0!"];
-  p5 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="340.8,-62.0!"];
-  t6 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="340.8,-72.0!" label=<0.1>];
-  p7 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="571.8,12.0!"];
-  p8 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="571.8,-62.0!"];
-  t9 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="571.8,-72.0!" label=<0.5>];
+  p4 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="486.3,12.0!"];
+  p5 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="486.3,-62.0!"];
+  t6 [kind=plain fixedsize=true width=0.268 height=0.19 margin=0 pos="486.3,-72.0!" label=<0.5>];
+  p7 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="560.1,12.0!"];
+  p8 [class="k-life" shape=point style=solid fixedsize=true width=0.01 height=0.01 label="" pos="560.1,-62.0!"];
+  t9 [kind=plain fixedsize=true width=0.126 height=0.19 margin=0 pos="560.1,-72.0!" label=<1>];
   t10 [kind=plain fixedsize=true width=1.685 height=0.19 margin=0 pos="537.4,-87.0!" label=<milliseconds, log scale>];
   t11 [kind=plain fixedsize=true width=1.047 height=0.19 margin=0 pos="116.3,-4.0!" label=<<B>These programs</B>>];
-  m0 [kind=actor shape=box fixedsize=true width=0.402 height=0.15 pos="201.6,-4.0!" label=""];
-  t12 [kind=plain fixedsize=true width=1.047 height=0.19 margin=0 pos="260.8,-4.0!" label=<0.037 to 0.039>];
-  t13 [kind=plain fixedsize=true width=1.260 height=0.19 margin=0 pos="108.7,-34.0!" label=<Reference servers>];
-  m1 [kind=actor shape=box fixedsize=true width=4.617 height=0.15 pos="405.4,-34.0!" label=""];
-  t14 [kind=plain fixedsize=true width=1.047 height=0.19 margin=0 pos="616.3,-34.0!" label=<0.051 to 0.482>];
+  m0 [kind=actor shape=box fixedsize=true width=0.481 height=0.15 pos="244.8,-4.0!" label=""];
+  t12 [kind=plain fixedsize=true width=1.049 height=0.19 margin=0 pos="306.9,-4.0!" label=<0.046 to 0.058>];
+  t13 [kind=plain fixedsize=true width=1.26 height=0.19 margin=0 pos="108.7,-34.0!" label=<Reference servers>];
+  m1 [kind=actor shape=box fixedsize=true width=4.508 height=0.15 pos="414.4,-34.0!" label=""];
+  t14 [kind=plain fixedsize=true width=1.049 height=0.19 margin=0 pos="621.4,-34.0!" label=<0.058 to 1.115>];
   p1 -> p2 [kind=back arrowhead=none];
   p4 -> p5 [kind=back arrowhead=none];
   p7 -> p8 [kind=back arrowhead=none];
