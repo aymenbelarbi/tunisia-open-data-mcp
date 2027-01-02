@@ -21,7 +21,7 @@ The module documentation records the author's reasoning: authentication protects
 
 External evidence (the authorization chapter of the 2026-07-28 MCP specification, <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>, retrieved for this audit): in that revision, authorization is optional; when an HTTP server supports it, it acts as an OAuth 2.1 resource server, must publish protected-resource metadata (RFC 9728), must validate that tokens were issued for it as audience, and must not pass tokens through. The base protocol also permits custom strategies. A static shared bearer is such a custom strategy, so a client that implements only the MCP OAuth flow cannot obtain a token here.
 
-What is absent, by searches recorded in the answers: accounts, roles, scopes, token introspection, per-caller quotas, an audit log, per-caller metrics, throttling of failed authentication. `docs/01-program/TESTING-STRATEGY.md:17-21` says remote mode enforces per-client rate and burst caps; the code has only the global limiter.
+What is absent, by searches recorded in the answers: accounts, roles, scopes, token introspection, per-caller quotas, an audit log, per-caller metrics, throttling of failed authentication. `docs/01-program/TESTING-STRATEGY.md` says remote mode enforces per-client rate and burst caps; the code has only the global limiter.
 
 The answer records describe the shared-bearer position as recorded by the author for Q117 and Q118, while every authorization, abuse and audit question is undecided. The problem: whether the edge needs caller identity at all is an owner decision that several later choices (per-client limits, revocation, audit, entitlements) depend on (R-08).
 

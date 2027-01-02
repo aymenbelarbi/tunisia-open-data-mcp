@@ -261,6 +261,19 @@ the old behaviour. That is the same ground on which the tightening of the schema
 accepted (see [Errors](#errors)). Once a version is published, a change like either of these
 takes a major version and a migration note, as the table says.
 
+### Distances, radius and extent of the place tools (#712, #713, #715, #716)
+
+The place tools are `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`. No call that worked is
+refused, and no argument or field is removed or retyped. It is a minor version.
+
+- `distance_km` is measured on the WGS 84 ellipsoid, where it was measured on a sphere. Values change by up to 0.3 %: some
+  50 m at 25 km. A place very near the edge of the radius can enter or leave the answer.
+- A radius above 1,000 km is brought down to it, with a note. A `maximum` in the schema would be a major change, because
+  the dispatcher refuses a value outside a published range. It waits for the next major version (#767).
+- A search around a point outside Tunisia gets a caveat, where it got an empty list without a word. Refusing it would be a
+  major change and is not planned for these tools.
+- Places between longitude 12.5 and 13.7 are accepted, where they were dropped.
+
 ### Arabic from a PDF in the order it is read (#570)
 
 No call that gave a right answer is refused, and no field is removed or retyped. It is a minor

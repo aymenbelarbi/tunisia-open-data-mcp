@@ -1,0 +1,23 @@
+// title: Which geographic questions are answered
+// alt: A place name or code finds its administrative unit. A point finds the units that hold it, the places near it and the values of a grid at it. A street address, a route, the owner of a parcel and a shape drawn by the caller are refused.
+digraph adr_0030_questions {
+  // @style
+  rankdir=LR;
+  nodesep=0.25;
+  ranksep=0.6;
+
+  n [kind=actor label=<<B>A name or a code</B>>];
+  p [kind=actor label=<<B>A point</B>>];
+  x [kind=actor label=<<B>An address, a route,<BR/>an owner, a drawn shape</B>>];
+  u [kind=ok label=<<B>Its administrative unit</B><BR/><small>with parents and children</small>>];
+  h [kind=ok label=<<B>The units that hold it</B>>];
+  f [kind=ok label=<<B>The places near it</B><BR/><small>with the distance</small>>];
+  g [kind=ok label=<<B>The value of a grid at it</B><BR/><small>height, rain, land cover</small>>];
+  r [kind=stop label=<<B>Refused</B><BR/><small>with the reason</small>>];
+
+  n -> u;
+  p -> h;
+  p -> f;
+  p -> g;
+  x -> r [kind=no];
+}

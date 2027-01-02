@@ -48,17 +48,18 @@ There is no `output/` directory. Release artifacts are produced into `dist/` by
 
 ## 3. Functional layers
 
-![The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
+![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, and tn-ins-mcp uses tn-ins-client. Tools: those four crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads files, tn-geo knows points and units. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
 
-| Layer | Holds | Crates |
+| Layer | Holds | Where |
 |---|---|---|
-| A. Foundation | Protocol glue, HTTP, security, cache, observability | `tn-mcp-common`, `tn-http`, `tn-mcp-security`, `tn-cache`, `tn-observability`, `tn-mcp-remote` |
-| B. Portal adapters | One client per upstream protocol | `tn-ckan-client`, `tn-ins-client`, `tn-tabular`, `tn-html-crawl` |
-| C. Servers | The MCP tool surface | `tn-ckan-server`, plus the tool modules inside `tn-ins-client`, `tn-html-crawl` and `tn-publications` |
-| D. Binaries | Process entry points; portal selection only | `servers/*` |
-| E. Tests, docs, release | Conformance, fixtures, specs, packaging | `tests/`, `docs/`, `scripts/`, `.github/` |
+| 5 Programs | Process entry points; the choice of a portal | `servers/*` |
+| 4 Tools | What an assistant can call | `tn-ckan-server`, and the tool modules inside `tn-html-crawl`, `tn-ins-client` and `tn-publications` |
+| 3 Ways in and out | The catalogues' interface, and MCP over HTTP | `tn-ckan-client`, `tn-mcp-remote` |
+| 2 Shared work | Requests, kept answers, files, places | `tn-http`, `tn-cache`, `tn-tabular`, `tn-geo` |
+| 1 Ground | Answers and errors, log and counters, limits | `tn-mcp-common`, `tn-observability`, `tn-mcp-security` |
+| Beside the layers | Tests, documents, release | `tests/`, `docs/`, `scripts/`, `.github/` |
 
-Layer C is not uniform, and that is deliberate. The five CKAN portals differ only by
+Layer 4 is not uniform, and that is deliberate. The five CKAN portals differ only by
 profile, so one server crate serves all of them. INS and the environment ministry each have
 a single consumer, so their tools live in their own client crate rather than in a
 one-portal server crate that would exist only for symmetry.

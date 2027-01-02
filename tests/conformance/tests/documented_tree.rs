@@ -350,70 +350,178 @@ fn the_dependency_matrix_names_every_internal_edge() {
 
 /// The picture of the layers draws the graph the manifests declare (#454).
 ///
-/// `docs/assets/diagrams/crate-layers.dot` leaves out an arrow that a longer path already
-/// implies, so that the picture stays readable; the Matrix lists every edge. The check is
-/// therefore on reachability: every arrow drawn is a declared dependency, and every declared
-/// dependency is drawn or implied by the arrows drawn.
+/// `docs/assets/diagrams/crate-layers.dot` puts each library crate in a numbered band and
+/// writes in its box which crates use it, so that no arrow has to cross the page. Three things
+/// are checked: every crate is drawn once, no crate uses a higher band or, without an arrow or
+/// the order of band 1, its own, and "used by" names exactly the crates whose manifests do.
 #[test]
 fn the_crate_layers_picture_draws_the_declared_graph() {
     let declared = declared_internal_dependencies();
     let path = tn_conformance::root().join("docs/assets/diagrams/crate-layers.dot");
     let text = std::fs::read_to_string(&path).expect("crate-layers.dot");
-
-    let mut drawn: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for line in text.lines() {
-        let Some((from, to)) = line.trim().trim_end_matches(';').split_once(" -> ") else {
-            continue;
-        };
-        let (from, to) = (from.trim_matches('"'), to.trim_matches('"'));
-        if declared.contains_key(from) && declared.contains_key(to) {
-            drawn
-                .entry(from.to_owned())
-                .or_default()
-                .insert(to.to_owned());
-        }
-    }
+    let drawn = DrawnLayers::read(&text);
     assert!(
-        drawn.len() >= 8,
-        "only {} crates have an arrow in crate-layers.dot; the scan is broken",
-        drawn.len()
+        drawn.boxes.len() >= 12,
+        "only {} crates were found in crate-layers.dot; the scan is broken",
+        drawn.boxes.len()
     );
 
-    fn reachable(from: &str, graph: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
-        let mut seen = BTreeSet::new();
-        let mut stack: Vec<String> = graph.get(from).into_iter().flatten().cloned().collect();
-        while let Some(next) = stack.pop() {
-            if seen.insert(next.clone()) {
-                stack.extend(graph.get(&next).into_iter().flatten().cloned());
-            }
-        }
-        seen
-    }
-
     let mut offenders = Vec::new();
-    for (name, actual) in &declared {
-        for edge in drawn.get(name).into_iter().flatten() {
-            if !actual.contains(edge) {
+    for name in declared.keys() {
+        match drawn.boxes.iter().filter(|b| b.name == *name).count() {
+            1 => {}
+            times => offenders.push(format!("`{name}` is drawn {times} times")),
+        }
+    }
+    for (place, drawn_box) in drawn.boxes.iter().enumerate() {
+        let name = drawn_box.name.as_str();
+        let Some(uses) = declared.get(name) else {
+            offenders.push(format!("`{name}` is drawn and no crate has that name"));
+            continue;
+        };
+        for used in uses {
+            let Some((at, its_box)) = drawn
+                .boxes
+                .iter()
+                .enumerate()
+                .find(|(_, b)| b.name == *used)
+            else {
+                continue;
+            };
+            let allowed = match its_box.band.cmp(&drawn_box.band) {
+                std::cmp::Ordering::Less => true,
+                std::cmp::Ordering::Greater => false,
+                // Band 1 says that each crate uses those to its right; elsewhere an arrow does.
+                std::cmp::Ordering::Equal if drawn_box.band == 1 => at > place,
+                std::cmp::Ordering::Equal => {
+                    drawn.arrows.contains(&(name.to_owned(), used.clone()))
+                }
+            };
+            if !allowed {
                 offenders.push(format!(
-                    "the picture draws `{name}` -> `{edge}`, and the manifest declares no such dependency"
+                    "`{name}` uses `{used}`, and the picture shows it beside or below"
                 ));
             }
         }
-        let implied = reachable(name, &drawn);
-        for edge in actual {
-            if !implied.contains(edge) {
-                offenders.push(format!(
-                    "`{name}` depends on `{edge}`, and the picture neither draws nor implies it"
-                ));
-            }
+        // Who uses it, from the bands above: inside a band the arrow or the order says so.
+        let higher = |user: &str| {
+            drawn
+                .boxes
+                .iter()
+                .any(|b| b.name == user && b.band > drawn_box.band)
+        };
+        let actual: BTreeSet<String> = declared
+            .iter()
+            .filter(|(user, theirs)| theirs.contains(name) && higher(user))
+            .map(|(user, _)| user.clone())
+            .collect();
+        let written = match &drawn_box.used_by {
+            UsedBy::Nobody => BTreeSet::new(),
+            UsedBy::These(names) => names.clone(),
+            UsedBy::AllBut(names) => declared
+                .keys()
+                .filter(|user| higher(user) && !names.contains(*user))
+                .cloned()
+                .collect(),
+        };
+        if written != actual {
+            offenders.push(format!(
+                "the box of `{name}` says it is used by {written:?}, and the manifests say {actual:?}"
+            ));
+        }
+    }
+    for (from, to) in &drawn.arrows {
+        if !declared.get(from).is_some_and(|uses| uses.contains(to)) {
+            offenders.push(format!(
+                "the picture draws `{from}` -> `{to}`, and the manifest declares no such dependency"
+            ));
         }
     }
     assert!(
         offenders.is_empty(),
         "docs/assets/diagrams/crate-layers.dot disagrees with the manifests:\n  {}\n\n\
-         Edit the arrows in the source and run ./scripts/render-diagrams.sh.",
+         Edit the source and run ./scripts/render-diagrams.sh.",
         offenders.join("\n  ")
     );
+}
+
+/// What `crate-layers.dot` says, read from its source.
+struct DrawnLayers {
+    /// The library crates in the order of the source.
+    boxes: Vec<DrawnCrate>,
+    /// The visible arrows between two library crates.
+    arrows: BTreeSet<(String, String)>,
+}
+
+struct DrawnCrate {
+    name: String,
+    band: u32,
+    used_by: UsedBy,
+}
+
+enum UsedBy {
+    Nobody,
+    These(BTreeSet<String>),
+    AllBut(BTreeSet<String>),
+}
+
+impl DrawnLayers {
+    fn read(text: &str) -> Self {
+        let mut boxes = Vec::new();
+        let mut arrows = BTreeSet::new();
+        let mut band = 0;
+        for line in text.lines().map(str::trim) {
+            if let Some(rest) = line.strip_prefix("subgraph cluster_") {
+                band = rest
+                    .chars()
+                    .next()
+                    .and_then(|digit| digit.to_digit(10))
+                    .expect("a band's name starts with its number");
+            } else if line.starts_with("// Hold the bands") {
+                break;
+            } else if let Some((name, label)) = line
+                .strip_prefix('"')
+                .and_then(|rest| rest.split_once("\" "))
+                .filter(|(_, rest)| rest.trim_start().starts_with('['))
+            {
+                boxes.push(DrawnCrate {
+                    name: name.to_owned(),
+                    band,
+                    used_by: UsedBy::read(label),
+                });
+            } else if let Some((from, to)) = line
+                .strip_prefix('"')
+                .and_then(|rest| rest.split_once("\" -> \""))
+            {
+                let to = to.split('"').next().unwrap_or_default();
+                arrows.insert((from.to_owned(), to.to_owned()));
+            }
+        }
+        Self { boxes, arrows }
+    }
+}
+
+impl UsedBy {
+    /// The names after "used by" in a label. Programs are not crates and are left aside.
+    fn read(label: &str) -> Self {
+        let plain = label.replace("<BR/>", " ").replace("</small>", "|");
+        let Some(list) = plain
+            .split_once("used by ")
+            .and_then(|(_, rest)| rest.split('|').next())
+        else {
+            return Self::Nobody;
+        };
+        let list = list.replace(" and the programs", "");
+        let names = |list: &str| -> BTreeSet<String> {
+            list.split(',')
+                .map(|name| format!("tn-{}", name.trim()))
+                .collect()
+        };
+        match list.trim().strip_prefix("all but ") {
+            Some(rest) => Self::AllBut(names(rest)),
+            None => Self::These(names(&list)),
+        }
+    }
 }
 
 /// The README's portal sizes and their dates (the table under `## The portals`) are the ones

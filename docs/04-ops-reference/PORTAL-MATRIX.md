@@ -58,6 +58,22 @@ and MCP-09 is a portal that answers 502 most of the time. Transport has not answ
 all since 2026-10-12. The column says what the last probe said, and from where, because eight sites answered only
 inside Tunisia on 2027-01-01. A portal that nothing could reach is never marked "Live".
 
+## What the robots files say
+
+A robots file is read before the first request to a host ([the rule](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md)).
+On 2027-01-01 the files of 90 Tunisian public sites were read, most of them by a probe in Tunis:
+
+| What the file says | Sites |
+|---|---|
+| There is none, so nothing is closed | 67 |
+| Ordinary rules, which leave the public pages open | 16 |
+| The path of the catalogue's interface is closed to every program: `catalog.data.gov.tn`, `catalog.agridata.tn`, `openculture.gov.tn` | 3 |
+| The whole site is closed. It is not read and is not named here | 1 |
+| No answer | 3 |
+
+The three catalogues stay, by the owner's decision of 2027-01-01, until another way to their data is found (#692). Each
+site's file is in [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md#8-robots-files).
+
 ## What the matrix shows
 
 The CKAN portals are data.gov.tn, agridata, transport, openculture and the Humanitarian Data Exchange. They share one client.

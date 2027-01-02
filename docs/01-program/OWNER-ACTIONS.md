@@ -43,7 +43,7 @@ come back. A finished item is removed; the last section says how.
 | OA-08 | Qualified review of personal data in relayed rows | legal review | #146, #231 | Any omit-or-mask hook; the position for hosted operators and users |
 | OA-09 | Qualified review of two questions from the security documents | legal review | #68 | Log retention advice; what to do after a token compromise |
 | OA-10 | Qualified review of the table preview's third-party notices | legal review | #68 | Confidence that the shipped notices are enough |
-| OA-11 | Qualified review of the legally current delegation count | legal review | #68 | An answer to "how many delegations" that names one figure |
+| OA-11 | Qualified review of the legally current delegation count | legal review | #68, #668, #729 | An answer to "how many delegations" that names one figure |
 | OA-12 | Set a response-size budget per tool | decision | #121, #68 | The machine-readable budget file and its size-regression test |
 | OA-13 | Accept or change the threat model's two residual risks | decision | #68 | The threat model's sign-off |
 | OA-14 | Set the triage timeline promised in `SECURITY.md` | decision | #68 | A dated promise to vulnerability reporters |
@@ -83,6 +83,8 @@ come back. A finished item is removed; the last section says how.
 | OA-54 | Optional: get a Global Fishing Watch token, and settle its licence first | money or credentials | #693 | Fishing activity at sea, which is left out today |
 | OA-55 | Optional: get an OpenAQ API key | money or credentials | #693 | Air quality measurements, which are left out today |
 | OA-56 | Ask the city of Sousse to make two map layers public again | letter to a publisher | #693 | The city's sector limits of 2020 and its urban growth layers |
+| OA-57 | Ask five bodies for boundaries, lists and written terms | letter to a publisher | #680, #682, #728, #731 | Official outlines in place of the World Bank's; municipalities; stations and voting centres |
+| OA-58 | Qualified review of the questions on geographic data | legal review | #680, #681, #682 | Confidence in the outlines' origin, and a position on coordinates and robots files |
 
 ## Publish the release
 
@@ -303,7 +305,7 @@ The repository records what each publisher states in the
 | Environment ministry | The page that links its workbooks states no licence; its footer reads "Tous droits reserves" |
 | Transport portal | The sample record carries the placeholder licence `other-at` with no licence URL |
 | Culture portal (openculture) | The sample record carries the placeholder licence `other-open` with no text |
-| INS | A terms page exists on the institute's main site; whether it covers the data portal is not established |
+| INS | The conditions on the institute's main site allow reuse with attribution (read 2026-12-19); whether they cover the data portal is not established |
 | Municipal and procurement hosts on the resource allowlist | Terms unknown |
 | Finance ministry, energy ministry and agriculture observatory (publishers of files) | No terms found on 2026-12-27 |
 
@@ -370,6 +372,28 @@ Open an issue at <https://github.com/jrmuizel/pdf-extract/issues> with this text
 > 9.7.4.3).
 
 From #615.
+
+### OA-57 Ask five bodies for boundaries, lists and written terms
+
+The geographic tools draw delegations with the World Bank's outlines, because no Tunisian body publishes its own as
+data ([ADR-0038](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md)). Five letters can change that:
+
+| Write to | Ask for |
+|---|---|
+| The statistics institute | The boundary layers of the census of 2024, with their reference system, date and terms. Its map viewer serves drawings only. Ask as well whether its conditions of use cover the census workbooks |
+| The World Bank, `data@worldbankgroup.org` | From which source and of what date its Tunisian delegations come, since their codes equal those of another set |
+| The ministry in charge of local affairs | Whether its list of 350 municipalities is current and under which terms it can be reused; the record says only "Public" |
+| The election authority | Written terms for the coordinates of voting centres |
+| The railway company | Written terms for the coordinates of stations |
+
+Follow the steps of [OA-05](#oa-05-ask-publishers-in-writing-for-their-reuse-terms): a lawyer reads the wording first,
+and the date, the office and the answer are recorded in the
+[reuse-conditions register](../07-reference/reuse-conditions-register.md).
+
+Once the institute sends outlines, the agent replaces the recorded file by the steps of
+[`geo-data.md`](../06-runbooks/geo-data.md#take-a-new-edition) and marks the answers `official`.
+
+From #680, #682, #728 and #731.
 
 ## Get a qualified legal review
 
@@ -486,16 +510,49 @@ From #68 (comment of 2026-12-19, from #445).
 
 ### OA-11 Qualified review of the legally current delegation count
 
-A qualified reviewer says which count of delegations is the current legal one. The
-Interior ministry's portal lists 264 in one dataset and counts 274 in another. The
-[crosswalk](../07-reference/crosswalk.md) records both as related and unresolved and asserts
-neither, and
-[ADR-0003](../05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md)
-lists the question as open.
+A qualified reviewer says which count of delegations is the current legal one. Three figures
+are published:
 
-Once answered, the agent records the answer in the crosswalk entry.
+| Count | Where |
+|---|---|
+| 264 | One list of the Interior ministry's portal; the code list of the statistics institute before the census of 2024 |
+| 274 | Another page of the same portal |
+| 279 | The census of 2024 |
 
-From #68 (comment of 2026-12-19, from #359).
+Seven decrees of 2015 to 2020, each amending decree 96-543 of 1 April 1996, create the 15
+delegations between the first figure and the last. They were read in the official gazette on
+2026-12-25, and
+[`divisions-notes.tsv`](../../crates/tn-geo/data/divisions-notes.tsv) gives the number, date
+and page of each. What a lawyer has to say is whether a decree since then changed the list.
+
+The geographic tools use the census list and name the edition in each answer
+([ADR-0031](../05-architecture/decisions/ADR-0031-administrative-levels-and-editions.md)). They
+call no figure the legal one.
+
+Once answered, the agent records the answer in the [crosswalk](../07-reference/crosswalk.md)
+entry and in ADR-0031.
+
+From #68 (comment of 2026-12-19, from #359), #668 and #729.
+
+### OA-58 Qualified review of the questions on geographic data
+
+A lawyer qualified in Tunisian law answers the questions on
+[the page that lists them](../07-reference/GEO-LEGAL-QUESTIONS.md), each with the text it turns on. Three of them decide
+something in the product today:
+
+1. whether the World Bank's licence is enough for the outlines of delegations, whose codes equal those of a set with
+   stricter terms;
+2. whether publishing maps or boundaries of Tunisia needs an agreement or a filing;
+3. whether a coordinate in a request is personal data.
+
+It can be one engagement with [OA-07](#oa-07-qualified-review-of-each-sources-reuse-terms-then-the-instruments-table).
+Send the page, [ADR-0037](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md) and
+ADR-0038, and ask for a signed and dated opinion.
+
+Once the opinion is in, the agent records it beside each question. If the first answer is no, the outlines leave the
+next release, and the tools that need them say so.
+
+From #680, #681 and #682.
 
 ## Decide
 
@@ -1148,7 +1205,20 @@ which keeps the tool surface as it is: no tool gains a list of identifiers, and 
 the requests one call makes is stated and tested (#113). ADR-0015 leaves the caps open to
 you, and says so.
 
-Those decisions, and work done since, settled these items of #68, which therefore do not
+On 2027-01-01 you approved the plan for geographic sources and asked for it to be carried out
+without waiting for you. Where the plan left a choice to you, the agent took the one it
+recommended and wrote it down. You can reverse any of these:
+
+| Record | What was chosen |
+|---|---|
+| [ADR-0030](../05-architecture/decisions/ADR-0030-geographic-questions.md) | Which geographic questions are answered; a caller's position is in no log line |
+| [ADR-0031](../05-architecture/decisions/ADR-0031-administrative-levels-and-editions.md) | The census of 2024 is the list of units, and answers say so |
+| [ADR-0033](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md) | A program of its own for geography, and its tools |
+| [ADR-0036](../05-architecture/decisions/ADR-0036-what-a-geographic-answer-computes.md) | Two values of one physical quantity may be compared. This loosens the rule that no difference between two sources is computed, for geographic answers only |
+| [ADR-0037](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes; your exception for the three catalogues; plain HTTP on four conditions |
+| [ADR-0038](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md) | The World Bank's outlines, until a Tunisian body publishes its own |
+
+The earlier decisions, and work done since, settled these items of #68, which therefore do not
 appear above:
 
 | #68 item | Where it was settled |

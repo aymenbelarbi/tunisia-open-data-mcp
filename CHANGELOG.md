@@ -15,12 +15,15 @@ number each one carried before.
 ### Added
 
 - The website has a page of all 17 sources by publisher, with a table that finds the source for a subject (#795).
+- Nine decision records for geographic data (ADR-0030 to ADR-0038), the evidence on 89 sources that are open to everyone, a page of questions for a lawyer, and a runbook for the recorded tables (#665 to #682).
 
 ### Changed
 
 - Dependencies updated, among them `rmcp` 3.17.1, `calamine` 0.41, `tokio` 1.55 and `flate2` 1.2. `quick-xml` stays on 0.42, the line `calamine` uses (#650, #652, #786, #791).
 - `within_km` is at most 1,000 km in `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`. A larger radius is brought down to it, and a caveat says so (#716).
 - A place is accepted up to longitude 13.7, which was 12.5: the offshore petroleum blocks the state publishes reach 13.64 (#715).
+- The reuse-conditions register quotes the statistics institute's terms, read on 2026-12-19, where it said that they were not read (#685).
+- Decision records name files and functions, and no line numbers, which had moved (#721).
 
 ### Fixed
 
@@ -28,6 +31,9 @@ number each one carried before.
 - A search around a point outside Tunisia says that the point is outside, and names an exchanged latitude and longitude. It returned an empty list without a word (#713).
 - A latitude or longitude that a tool refuses is no longer written to the log. The caller still reads it in the refusal (#718).
 - The tool reference no longer offers the stop finder for a question about an address: no tool finds the place of an address (#714).
+- `get_administrative_divisions` says that `get_interior_dataset` reads the Arabic page with 274 delegations. It said that no tool reads it (#721).
+- The merge gate names a version of `cargo-deny` that builds on the pinned toolchain (#719).
+- The gazetteer page says which files hold codes of delegations. It said that none does (#720).
 
 ### Documentation
 

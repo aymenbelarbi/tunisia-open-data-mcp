@@ -95,14 +95,14 @@ Status: ACCEPTED. Option B is taken for strategy, entity order, relationships, t
 | What | Which |
 |---|---|
 | Components | `crates/tn-tabular` (cell parsing), `crates/tn-ckan-client` and `crates/tn-ckan-server` (rows, places), `crates/tn-ins-client` (series), `crates/tn-html-crawl` (Interior and Environment), `crates/tn-mcp-common` (envelope, governorates, identifiers). |
-| Contracts | Output schemas pinned in `tests/conformance/golden/tool-schemas/`; the caveat vocabulary (`crates/tn-mcp-common/src/envelope.rs:16-79`). |
+| Contracts | Output schemas pinned in `tests/conformance/golden/tool-schemas/`; the caveat vocabulary (`crates/tn-mcp-common/src/envelope.rs`). |
 | Data domains | Catalogue metadata, tabular rows, statistics series, place lists, administrative divisions. |
 
 ## Security, privacy, performance, migration, compatibility and Tunisia-specific implications
 
 | Concern | Effect |
 |---|---|
-| Compatibility | New optional fields and caveat tags are minor changes under `docs/01-program/COMPATIBILITY.md:149-185`; changing a field's type from text to number would be major, so parsed values go beside raw ones rather than replacing them. |
+| Compatibility | New optional fields and caveat tags are minor changes under `docs/01-program/COMPATIBILITY.md`; changing a field's type from text to number would be major, so parsed values go beside raw ones rather than replacing them. |
 | Migration | None for stored data, because nothing is stored. |
 | Performance | Parsing once per cache fill rather than per call is proposed in the performance records; no figures are claimed. |
 | Tunisia-specific | The portal captures kept as test fixtures contain comma decimals and space thousands separators (for example `"47,5"` and `"4 069 681"` in `fixtures/ckan/agridata_datastore_schemas.json`), French and Arabic month names, and the currency written as `Dt` or `DT` (`fixtures/ins/dimension_indicators_sample.xml`) or in millimes; the contract must name each form. |

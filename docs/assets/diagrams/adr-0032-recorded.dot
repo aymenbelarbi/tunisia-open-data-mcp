@@ -1,0 +1,30 @@
+// title: How reference geography reaches a program
+// alt: A maintainer downloads the publisher's file and runs the recording program, which checks it and writes a small table with a header. The table is committed, reviewed and compiled into the program. At run time the program reads the table and no network. Layers of places and grids are different: they are asked for at the publisher when a question comes.
+digraph adr_0032_recorded {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.35;
+
+  subgraph cluster_before {
+    kind=group label="Before a release";
+    s [kind=portal label=<<B>The publisher's file</B>>];
+    m [kind=actor label=<<B>A maintainer</B><BR/><small>runs the recording program</small>>];
+    c [kind=decision label=<Is the file what<BR/>it expects?>];
+    t [kind=store label=<<B>A small table</B><BR/><small>with a header, committed</small>>];
+    n [kind=stop label=<<B>The old table stays</B>>];
+  }
+  subgraph cluster_run {
+    kind=group label="When a question comes";
+    p [kind=program label=<<B>The program</B><BR/><small>table compiled in</small>>];
+    q [kind=ok label=<<B>Units and outlines</B><BR/><small>no network</small>>];
+    l [kind=portal label=<<B>Places and grids</B><BR/><small>asked for at the publisher</small>>];
+  }
+
+  s -> m -> c;
+  c -> t [label="yes"];
+  c -> n [label="no" kind=no];
+  t -> p [label="a release"];
+  p -> q;
+  p -> l;
+}

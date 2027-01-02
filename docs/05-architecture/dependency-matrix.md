@@ -11,17 +11,17 @@ tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Layers
 
-![The crates in layers: the server binaries depend on tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote; those depend on tn-ckan-client, tn-tabular, tn-geo, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Nothing points back up.](../assets/diagrams/crate-layers.svg)
+![Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, and tn-ins-mcp uses tn-ins-client. Tools: those four crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads files, tn-geo knows points and units. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.](../assets/diagrams/crate-layers.svg)
 
-Arrows point from dependant to dependency. Nothing points back up.
+A crate uses the layers below its own and never one above. Two cases inside a layer are drawn: the arrow from
+`tn-publications` to `tn-html-crawl`, and the bottom layer, where each crate uses those to its right.
 
-The picture leaves out an arrow that a longer path already implies: `tn-http` depends on
-`tn-mcp-security` directly, and the picture shows that through `tn-mcp-common` and
-`tn-observability`. The Matrix below lists every edge. The manifests check both: the Matrix
-through `the_dependency_matrix_names_every_internal_edge`, the picture through
-`the_crate_layers_picture_draws_the_declared_graph`, in the same file. How many binaries
-there are and how many tools each crate serves is in
-[`repo-architecture.md`](./repo-architecture.md) § 4.
+An arrow shows which crate holds a program's tools. Every other use is written in the box of the crate that is used,
+after "used by". The programs also use `tn-mcp-remote`, `tn-observability` and, for one of them, `tn-tabular` directly.
+The Matrix below has the same facts as a table. The manifests check both: the Matrix through
+`the_dependency_matrix_names_every_internal_edge`, the picture through
+`the_crate_layers_picture_draws_the_declared_graph`, in the same file. How many binaries there are and how many tools
+each crate serves is in [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Matrix
 

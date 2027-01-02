@@ -27,6 +27,7 @@ any of them. Records 1 to 13 come from the architecture audit of 2026-12-12. Its
 | 24 | 2026-12-27, by the owner | Which public sources are admitted |
 | 25, 26 | 2026-12-28 | The plan for publishers of files |
 | 27 to 29 | 2027-01-01 | The rest of that plan |
+| 30 to 38 | 2027-01-01 | The owner approved the plan for geographic sources |
 
 | Status | Meaning |
 |---|---|
@@ -74,6 +75,15 @@ Steward, Security Owner, Commercial Owner or Legal Counsel.
 | [ADR-0027](ADR-0027-international-sources-link-or-read.md) | International sources: link or read | ACCEPTED | Technical Lead | None from the audit | [#610](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/610) |
 | [ADR-0028](ADR-0028-public-procurement.md) | Public procurement | ACCEPTED | Technical Lead | None from the audit | [#601](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/601) |
 | [ADR-0029](ADR-0029-lines-of-trade-by-exact-key.md) | Lines of trade by exact key | ACCEPTED | Technical Lead | Q061 and Q065, for one source | [#593](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/593) |
+| [ADR-0030](ADR-0030-geographic-questions.md) | Which geographic questions are answered, and what happens to a caller's position | ACCEPTED | Product Owner | Q065, for geography | [#667](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/667), [#672](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/672) |
+| [ADR-0031](ADR-0031-administrative-levels-and-editions.md) | Administrative units come from the census of 2024, and every answer names the edition | ACCEPTED | Data Steward | Q040 and Q043 | [#668](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/668) |
+| [ADR-0032](ADR-0032-recorded-geographic-data.md) | Reference geography is recorded, compiled in and refreshed by a release | ACCEPTED | Technical Lead | Q023 and Q026, for geography | [#669](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/669) |
+| [ADR-0033](ADR-0033-geography-crates-program-and-tools.md) | One crate for geography, one program for its tools, and one small dependency | ACCEPTED | Technical Lead | Q009 and Q010, for geography | [#670](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/670), [#676](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/676) |
+| [ADR-0034](ADR-0034-distance-extent-and-borders.md) | Distance on the ellipsoid, one extent of Tunisia, and what is said near a border | ACCEPTED | Technical Lead | Q073, for geography | [#671](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/671) |
+| [ADR-0035](ADR-0035-several-sources-in-one-answer.md) | An answer with several geographic sources names each, and merges none | ACCEPTED | Product Owner | Q049, Q050 and Q057, for geography | [#673](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/673) |
+| [ADR-0036](ADR-0036-what-a-geographic-answer-computes.md) | A geographic answer may compare two values, and never blends them | ACCEPTED | Product Owner | Q065 and Q067, for geography | [#677](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/677) |
+| [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes, when a site counts as unreachable, and plain HTTP | ACCEPTED | Product Owner | Q057 and Q247, for access | [#681](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/681), [#686](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/686) |
+| [ADR-0038](ADR-0038-boundaries-of-delegations.md) | The outlines of delegations come from the World Bank, and answers say so | ACCEPTED | Product Owner | Q057, for boundaries | [#680](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/680), [#731](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/731) |
 
 A record states its `Status`, its `Date` (`YYYY-MM-DD`, or `unknown`) and its `Decision owner` in
 its first table. `scripts/check-decision-records.sh`, run by `scripts/check-docs.sh`, fails when one
@@ -97,6 +107,12 @@ Later records changed earlier ones:
 | [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) | [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0018](ADR-0018-energy-figures-from-the-national-catalogue.md) | Amends decision 5 of the first, supersedes the second |
 | [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md), [ADR-0026](ADR-0026-tables-in-pdf-reports.md) | [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) | Say where the sources it admits are built, and how their PDF tables are read |
 | [ADR-0029](ADR-0029-lines-of-trade-by-exact-key.md) | [ADR-0005](ADR-0005-query-and-analytical-execution-model.md) | Amends it for one source: lines found by exact keys |
+| [ADR-0030](ADR-0030-geographic-questions.md) | [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md) | Admits the geographic questions beyond a radius search, and one tool that reads several geographic layers in a call |
+| [ADR-0031](ADR-0031-administrative-levels-and-editions.md) | [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md) | Adds delegations and sectors, from the census of 2024, with the edition named |
+| [ADR-0032](ADR-0032-recorded-geographic-data.md) | [ADR-0010](ADR-0010-caching-persistence-and-history.md) | Records reference geography in the program instead of reading it on demand |
+| [ADR-0036](ADR-0036-what-a-geographic-answer-computes.md) | [ADR-0005](ADR-0005-query-and-analytical-execution-model.md), [ADR-0025](ADR-0025-one-program-for-publishers-of-files.md), [ADR-0027](ADR-0027-international-sources-link-or-read.md) | Lets a geographic answer compare two values of one physical quantity |
+| [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) | Says what a robots file closes, and when a site counts as unreachable |
+| [ADR-0038](ADR-0038-boundaries-of-delegations.md) | [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md) | Names the source of outlines |
 
 ## Where else decisions are written
 

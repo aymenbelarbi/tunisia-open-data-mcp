@@ -1,0 +1,25 @@
+// title: The crates of the geographic tools
+// alt: Component view. The program tn-geo-mcp uses tn-geo-server, which holds the tools. That crate uses tn-geo for points, units, the list of sources and the plan, tn-geo-grid for reading a value out of a grid file, and tn-http for every request. The place tools of tn-ckan-server and the divisions of tn-html-crawl use tn-geo as well.
+digraph adr_0033_components {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.45;
+
+  m [kind=program label=<<B>tn-geo-mcp</B><BR/><small>the program</small>>];
+  s [kind=step label=<<B>tn-geo-server</B><BR/><small>tools and publishers' formats</small>>];
+  k [kind=step label=<<B>tn-ckan-server</B><BR/><small>the three place tools</small>>];
+  h [kind=step label=<<B>tn-html-crawl</B><BR/><small>the Interior ministry's lists</small>>];
+  g [kind=step label=<<B>tn-geo</B><BR/><small>points, units, sources, plan</small>>];
+  r [kind=step label=<<B>tn-geo-grid</B><BR/><small>a value out of a grid file</small>>];
+  n [kind=step label=<<B>tn-http</B><BR/><small>every request</small>>];
+
+  m -> s;
+  s -> g;
+  s -> r;
+  s -> n;
+  k -> g;
+  h -> g;
+  k -> n;
+  h -> n;
+}

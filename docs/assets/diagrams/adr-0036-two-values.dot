@@ -1,0 +1,25 @@
+// title: When two values may be compared
+// alt: Flowchart. Two values from two publishers are compared only when they describe the same quantity, in the same unit after conversion, for the same period, and for places of similar size. If one test fails, the answer says they cannot be compared and names the test. If all pass, the answer says whether the difference is within the tolerance. Both values are always shown, and neither is changed.
+digraph adr_0036_two_values {
+  // @style
+  rankdir=TB;
+  nodesep=0.35;
+  ranksep=0.4;
+
+  a [kind=doc label=<<B>Value A</B><BR/><small>publisher, date, unit</small>>];
+  b [kind=doc label=<<B>Value B</B><BR/><small>publisher, date, unit</small>>];
+  q [kind=decision label=<Same quantity, unit,<BR/>period and size<BR/>of place?>];
+  n [kind=stop label=<<B>Not comparable</B><BR/><small>names the test that failed</small>>];
+  d [kind=decision label=<Difference within<BR/>the tolerance?>];
+  y [kind=ok label=<<B>Agree</B><BR/><small>difference and tolerance shown</small>>];
+  f [kind=step label=<<B>Differ</B><BR/><small>difference and likely<BR/>reasons shown</small>>];
+  s [kind=plain label=<<small>In each case both values are shown<BR/>as published, and neither is changed</small>>];
+
+  { rank=same; a; b; }
+  a -> q; b -> q;
+  q -> d [label="yes"];
+  q -> n [label="no" kind=no];
+  d -> y [label="yes"];
+  d -> f [label="no" kind=no];
+  y -> s [kind=hidden]; f -> s [kind=hidden];
+}
