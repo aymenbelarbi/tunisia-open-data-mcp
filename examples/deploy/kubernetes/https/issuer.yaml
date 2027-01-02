@@ -1,0 +1,15 @@
+# Where the certificate comes from: Let's Encrypt, which checks that the name leads to this
+# cluster by asking it for a file on port 80.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-account
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik

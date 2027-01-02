@@ -1,0 +1,22 @@
+// title: Which hosting option fits
+// alt: A decision tree of three questions. If you already run Kubernetes, use an overlay: K3s, MicroK8s, Oracle Kubernetes Engine or Talos. If not, and you have a computer that stays on, use Docker Compose on it, often with a tunnel. If you have none and the server must answer at once, day and night, use Docker Compose on Oracle's free A1 machine, which comes with conditions. If it may take a moment to wake up, use Google Cloud Run or AWS Lambda, which are billed by use past an allowance.
+digraph hosting_choose {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  k [kind=decision label=<Do you already run<BR/>Kubernetes?>];
+  h [kind=decision label=<Have you a computer<BR/>that stays on?>];
+  w [kind=decision label=<Must it answer at once,<BR/>day and night?>];
+  ku [kind=ok label=<<B>An overlay</B><BR/><small>K3s, MicroK8s, OKE, Talos</small>>];
+  co [kind=ok label=<<B>Docker Compose</B><BR/><small>at home, often with a tunnel</small>>];
+  or [kind=ok label=<<B>Compose on Oracle A1</B><BR/><small>free, with conditions</small>>];
+  cr [kind=ok label=<<B>Cloud Run or Lambda</B><BR/><small>billed by use, past an allowance</small>>];
+  k -> ku [label="yes"];
+  k -> h [label="no" kind=no];
+  h -> co [label="yes"];
+  h -> w [label="no" kind=no];
+  w -> or [label="yes"];
+  w -> cr [label="no" kind=no];
+}

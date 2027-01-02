@@ -1,0 +1,37 @@
+# The server as a free web service on Render, for a trial. The guide is
+# docs/04-ops-reference/hosting/RENDER.md, and it says why this is no place for a lasting one.
+#
+# Render reads this file from the root of a repository of yours. Edit the line marked EDIT ME.
+services:
+  - type: web
+    name: tn-mcp
+    runtime: image
+    image:
+      # EDIT ME: the image with its digest. Render runs linux/amd64.
+      url: registry.example.org/tunisia-open-data-mcp@sha256:EDIT-ME
+    # Keep this line. Without it Render creates a paid service.
+    plan: free
+    region: frankfurt
+    healthCheckPath: /readyz
+    # Running calls get 20 seconds after SIGTERM, and Render kills after 30 unless told.
+    maxShutdownDelaySeconds: 45
+    envVars:
+      # Render sends requests to port 10000 unless this says otherwise. The image listens on 8080.
+      - key: PORT
+        value: "8080"
+      # Made by Render, once. Read it in the dashboard, under Environment.
+      - key: TN_MCP_TOKEN
+        generateValue: true
+      # The name Render gave this service, which may carry a suffix you did not choose.
+      - key: TN_MCP_ALLOWED_HOSTS
+        fromService:
+          name: tn-mcp
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      # The service sleeps after 15 quiet minutes and forgets its sessions. Off, each request
+      # stands alone.
+      - key: TN_MCP_LEGACY_SESSIONS
+        value: "0"
+      # 512 MB in all. One document at a time may still be too much; see the guide.
+      - key: TN_MCP_MAX_IN_FLIGHT
+        value: "4"

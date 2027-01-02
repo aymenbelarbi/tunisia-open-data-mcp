@@ -9,7 +9,7 @@ by hand. When the document and the tree disagree, the tree is right and this fil
 
 <!-- derived-stamp:start -->
 Derived from the tree: 16 crates, 10 binaries, 52 tools,
-26 scripts, 8 workflows, 109 conformance suites.
+27 scripts, 8 workflows, 110 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -30,11 +30,13 @@ tunisia-open-data-mcp/
 ├── deny.toml             cargo-deny policy
 ├── .cargo/               registry and build configuration
 ├── Dockerfile            static binaries in a scratch image, with a CA bundle
+├── docker-bake.hcl       builds that image for x86_64 and ARM
 ├── README.md  LICENSE  DATA-NOTICES.txt  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md
 ├── CODE_OF_CONDUCT.md  CODEOWNERS  CLAUDE.md
 ├── crates/               library crates; § 4.1 lists them
 ├── servers/              one binary per directory; § 4.2 lists them
-├── tests/                cross-cutting suites; only `conformance/` is populated
+├── tests/                conformance/ is the build's suite; the others are run by hand:
+│                         the protocol's official suite, two SDK clients, questions to an assistant
 ├── fuzz/                 cargo-fuzz targets for every parser of portal files; its own workspace
 ├── fixtures/             recorded upstream responses
 ├── examples/             client configuration and prompt sets
@@ -229,6 +231,7 @@ tests/
         ├── decision_records.rs
         ├── decisions_live.rs
         ├── deep_research_live.rs
+        ├── deployment_examples.rs
         ├── derived_docs.rs
         ├── derived_docs_refusal.rs
         ├── diagrams.rs
@@ -368,6 +371,7 @@ nothing to record. The endpoint works upstream as of 2026-08-17; the refusal is 
 | Script | Does |
 |---|---|
 | `assistant-session.sh` | Record one run of a real assistant against built servers, with the servers kept off the |
+| `build-image.sh` | Build the container image from the static Linux programs, for one architecture or both. |
 | `check-commit-refs.sh` | Every commit in a range references the issue it serves, or says why it does not (ISS-20). |
 | `check-contract-change.sh` | Fail when the tool contract changed since the last release in a way CHANGELOG.md does not |
 | `check-decision-records.sh` | Fail when a decision record does not state its status, its date and its owner. |
@@ -402,7 +406,8 @@ only records, and it is a script because it must work where the Rust client cann
 TLS-intercepting proxy that rustls refuses and OpenSSL accepts. The fixtures it writes carry
 that provenance in their own header.
 
-Release build and OCI packaging are workflow steps in `release.yml`. The route that builds a
+Release build and OCI packaging are workflow steps in `release.yml`, and `build-image.sh` builds
+the same image on one machine. The route that builds a
 release on one machine is `scripts/release-local.sh`, described in
 [`release-local.md`](../06-runbooks/release-local.md).
 

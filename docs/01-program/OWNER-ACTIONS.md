@@ -414,7 +414,8 @@ and these servers alike, refuses the site since then. The operator may not know.
 2. If the date is in the past, write to the ministry of agriculture, whose portal is [agridata.tn](http://www.agridata.tn). Two sentences are
    enough: the certificate of `catalog.agridata.tn` ran out on 2026-12-26, and programs can read the catalogue again once it is
    renewed.
-3. When it is renewed, tell the agent, or leave it to the weekly drift run. #820 then moves the catalogue to its open pages.
+3. When it is renewed, reopen #820 and tell the agent. #820 has the four steps that move the catalogue to its open pages. The
+   weekly table of the job `reach` shows the renewal by itself: the word `CERT_HAS_EXPIRED` disappears from the row.
 
 From #820.
 
@@ -720,17 +721,19 @@ steps wait on you:
    scan once failed for seven weeks unanswered.
 3. Choose the CI matrix: macOS and Windows on every push, or nightly and on every release.
    #68 recorded that the second cuts about 85% of CI cost.
-4. Decide whether a release needs the container image. Only the workflow route builds it,
-   and none has been published.
+4. Decide whether a release publishes the container image, and where. It can be built and pushed
+   by hand with `scripts/build-image.sh`
+   ([RELEASE.md](../04-ops-reference/RELEASE.md#the-container-image)). None has been published, so
+   everyone who follows a hosting guide builds it.
 5. On the first real run of the release workflow, check that the attestations are created
    with `gh attestation verify`, then move the SBOM attestation from `actions/attest-sbom` to
    `actions/attest`, as [RELEASE.md](../04-ops-reference/RELEASE.md#action-versions) says.
    No runner has executed the workflow with its current action versions.
 6. Decide whether the transport count continues from 10. `portal-drift.yml` keeps its count
-   of failed weeks in the open issue labelled `portal-unreachable`. Its run of 2026-12-21
-   found none open and opened #488 with each host at 1; #488 was closed the same day, after
-   triage. Reopen #66 before a Monday run to continue from 10. With no issue open, the next
-   run starts again at 1
+   of failed weeks in the newest issue labelled `portal-unreachable`, #628, where the transport
+   hosts count from 2026-12-28. The count of 10 is in #66. To continue it, set `since` and `runs`
+   of the host in the state of #628 as the
+   [runbook](../06-runbooks/incident-response.md#upstream-outage) says
    ([OA-22](#oa-22-ask-the-transport-portals-contact-about-the-outage)).
 
 The publish and image jobs of `.github/workflows/release.yml` have never run, so their first

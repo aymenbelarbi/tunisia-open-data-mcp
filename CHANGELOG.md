@@ -14,6 +14,8 @@ number each one carried before.
 
 ### Added
 
+- Guides to host a server, each from an empty account to a question answered over HTTPS: Docker Compose, Oracle's free ARM machine, Google Cloud Run, AWS Lambda, Modal, Render, Oracle Kubernetes Engine, K3s, MicroK8s and Talos, with a page that compares them, one on hosting at home and one on Cloudflare Tunnel. `examples/deploy/` has the files. Each guide says what was run and what was not: no cloud provider's account was used.
+- `scripts/build-image.sh` builds the container image for x86_64 and ARM from the source or from a release's archives, and refuses a program built for the other architecture. `scripts/test-image.py` starts the image and checks it, documents included. `scripts/check-deployment.py` checks a server that is online. No image is published.
 - The website has a page of every source by publisher, Tunisian first, with the terms and the credit of each, the day it was last checked, and a table that finds the source for a subject: 17 Tunisian and 52 international (#780, #795).
 - The website's home page lists the Tunisian sources by name and counts the international ones, and it, the examples and the install page present `tn-geo-mcp` with three recorded answers about a place, in three languages (#779, #781).
 - The user guide says how to ask for the height, the rain or the ground of a place, and what "high", "medium" and "low" confidence mean (#765).
@@ -43,7 +45,8 @@ number each one carried before.
 - `DATA-NOTICES.txt` names the source and the terms of every table inside the programs. It is in each archive, bundle and container (#735).
 - Ten decision records for geographic data and the way to it (ADR-0030 to ADR-0039), the evidence on 87 sources that are open to everyone, a page of questions for a lawyer, and a runbook for the recorded tables (#665 to #682).
 - `scripts/probe-from-tunisia.py --ladder` says from which networks a site answers, and a runbook explains each outcome (#687).
-- A record of which portals the weekly live run reached, which open routes the three catalogues leave, and what became of the sites that answered from nowhere (#689, #690, #692).
+- A record of which portals the weekly live run reached, which open routes the three catalogues leave, and what became of the sites that answered from nowhere, asked three times (#689, #690, #692).
+- Every Monday, a job asks from Tunis, from France and from GitHub's network which of 26 Tunisian sites answer, and keeps the table for 90 days. So a site that is closed to foreign networks can be told from one that is down (#697).
 - `scripts/record-tunisian-sites.py` reads 83 Tunisian public sites from a computer in Tunisia, by the rules of each, so that their terms and layers can be judged abroad. Running it is OA-62 (#688).
 
 ### Changed
@@ -55,6 +58,7 @@ number each one carried before.
 - The reuse-conditions register quotes the statistics institute's terms, read on 2026-12-19, where it said that they were not read (#685).
 - Decision records name files and functions, and no line numbers, which had moved (#721).
 - The weekly check of the live sites skips a site whose certificate has run out, and counts it as out of service. It fails once for an outage, when it reaches three weeks, and no longer every Monday after that (#761).
+- The issue that counts the weeks of an outage is closed until a site has been silent for three weeks, and opens then. Each run names the sites it did not check on its own page (#628).
 - An answer from a site whose certificate has run out says so, and that the operator has to renew it (#761).
 - The tool lists are shorter, by 754 bytes for the environment program to 2,652 for the opendata program: an output schema no longer repeats `default` for a field that may be absent. Input schemas keep theirs (#698).
 
@@ -79,6 +83,7 @@ number each one carried before.
 
 ### Documentation
 
+- The README is written anew. It lists all 69 sources, each tool with what it does, what each folder holds and every document, each in one place, and is a fifth shorter. The table of what each source states about reuse is in the reuse-conditions register now. A test holds the list of sources to the website's. Another refuses a link to a heading that does not exist.
 - The ten programs went through the protocol's conformance suite, the MCP Inspector, the Python and TypeScript SDK clients and the comparison with four reference servers on 2027-01-02. None failed, and the pages hold the new figures (#744, #759).
 - Every document has diagrams in one theme, each of the type that fits its subject: sequences, state machines, decision trees, class and component diagrams, C4 and network views, timelines and bars. Long passages became tables (#796).
 

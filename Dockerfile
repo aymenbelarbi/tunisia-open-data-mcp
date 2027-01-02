@@ -15,21 +15,32 @@
 # verifier (`crates/tn-http/src/tls.rs`), which on Linux reads the system
 # certificate locations; a bare `scratch` image has none, so every handshake
 # would fail while the container started normally. This stage only exists to
-# supply that one file: Alpine's `ca-certificates` bundle (Mozilla's roots),
-# taken at build time from the pinned minor release below. Nothing else from
-# this stage reaches the image, and verification is never relaxed — the fix is
-# to supply anchors. The bundle ages with the image: it is refreshed by
-# releasing a new image, and by bumping the tag here to pick up a newer base.
-FROM alpine:3.22 AS certs
-RUN apk add --no-cache ca-certificates
+# supply that one file: the bundle of Mozilla's roots that the Alpine image itself
+# carries (package `ca-certificates-bundle`), so the build downloads no package.
+# Verification is never relaxed — the fix is to supply anchors. The bundle ages with
+# the image: it is refreshed by releasing a new image, and by bumping the tag here to
+# pick up a newer base. `docker-bake.hcl` asks for the newest image under the tag.
+#
+# The stage also makes the one folder the programs may write to. A new volume mounted there takes this
+# folder's owner and mode, and `tn-ins-mcp` keeps its copy of the statistics institute's tables
+# only in a folder that is its own and closed to others.
+#
+# The stage runs on the machine that builds: its two products are the same for every
+# architecture, so an arm64 image can be built on an amd64 machine without an emulator.
+FROM --platform=$BUILDPLATFORM alpine:3.22 AS base
+RUN mkdir -p /out/var/cache/tn-mcp \
+ && chown 65532:65532 /out/var/cache/tn-mcp \
+ && chmod 0700 /out/var/cache/tn-mcp
 
 FROM scratch
 
 ARG TARGETARCH
 
-# The only non-binary content besides the licence and the notices. Path chosen because it is the first
+# Beside the programs, the licence and the notices, the image holds this file and an empty folder
+# for the cache. The path is the first
 # location rustls-native-certs / openssl-probe look at on Linux.
-COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=base /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=base /out/ /
 
 # Statically linked musl binaries: no libc, no shell, nothing to attach to.
 # `scratch` is possible precisely because the build target is musl.

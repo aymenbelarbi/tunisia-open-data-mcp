@@ -183,35 +183,45 @@ fn every_environment_variable_the_code_reads_is_documented() {
 
 /// The README stays short enough to be read, and says so before it is full.
 ///
-/// The working limit is 500 lines. Nothing enforced it, and on 2026-12-19 the file stood at
-/// 499: a change that had to add a paragraph removed a sentence stated nowhere else to make
-/// room. This test fails ten lines before the limit, so the squeeze is seen while there is
-/// still room to act on it properly.
+/// Lines alone did not hold it: on 2027-01-02 it had 484 lines, under the limit, and 8,122 words,
+/// because a table row can hold a page of text. So this counts both, and the longest row.
 ///
-/// The remedy is in the message, because the wrong remedy is the one that was taken: move
-/// detail that only an operator or a contributor needs into the document the README links,
-/// and leave a sentence and the link. Deleting a fact to fit is never the fix.
+/// The remedy is in the message, because the wrong one was once taken: move detail that only an
+/// operator or a contributor needs into the document the README links, and leave a sentence and the
+/// link. Deleting a fact to fit is never the fix.
 #[test]
-fn the_readme_keeps_headroom_under_its_length_limit() {
-    const LIMIT: usize = 500;
-    const HEADROOM: usize = 10;
+fn the_readme_stays_short_enough_to_be_read() {
+    const LINES: usize = 490;
+    const WORDS: usize = 6_800;
+    const ROW: usize = 60;
 
     let readme =
         std::fs::read_to_string(tn_conformance::root().join("README.md")).expect("README.md");
     let lines = readme.lines().count();
+    let words = readme.split_whitespace().count();
 
     assert!(
         lines > 100,
-        "README.md has {lines} lines — the file was not read, or it was emptied"
+        "README.md has {lines} lines: the file was not read, or it was emptied"
     );
+    let remedy = "Move detail that only an operator or a contributor needs into the document the \
+                  README links to, and leave one sentence and the link. Never remove a fact to \
+                  make room.";
     assert!(
-        lines <= LIMIT - HEADROOM,
-        "README.md is {lines} lines; its limit is {LIMIT} and this guard fails at {} so that \
-         no change has to delete a sentence to fit. Move detail that only an operator or a \
-         contributor needs into the document the README links to, and leave one sentence and \
-         the link. Never remove a fact to make room.",
-        LIMIT - HEADROOM
+        lines <= LINES && words <= WORDS,
+        "README.md has {lines} lines and {words} words; its limits are {LINES} and {WORDS}. {remedy}"
     );
+    // The map of documents is rows of links by nature, so it is left out.
+    let (body, _) = readme
+        .split_once("\n## Documentation\n")
+        .expect("the map of documents");
+    for row in body.lines().filter(|l| l.starts_with('|')) {
+        let words = row.split_whitespace().filter(|w| *w != "|").count();
+        assert!(
+            words <= ROW,
+            "a table row of README.md has {words} words; the limit is {ROW}. {remedy}\n{row}"
+        );
+    }
 }
 
 /// The internal dependency edges each crate declares, from its manifest.
@@ -524,8 +534,8 @@ impl UsedBy {
     }
 }
 
-/// The README's portal sizes and their dates (the table under `## The portals`) are the ones
-/// `PortalProfile` holds.
+/// The README's portal sizes and their dates (the tables under `## Where the data comes from`)
+/// are the ones `PortalProfile` holds.
 ///
 /// # Scope: the rows of the CKAN portals, and saying so is half the guard
 ///
@@ -553,7 +563,7 @@ fn the_portal_sizes_and_their_dates_match_the_profile() {
 
     let rows: Vec<&str> = readme
         .lines()
-        .filter(|l| l.starts_with("| [") && l.contains(" datasets |"))
+        .filter(|l| l.starts_with("| [") && l.contains(" datasets"))
         .collect();
 
     let mut checked = 0;
@@ -563,7 +573,7 @@ fn the_portal_sizes_and_their_dates_match_the_profile() {
         let row = rows
             .iter()
             .find(|l| l.contains(host))
-            .unwrap_or_else(|| panic!("the README's portal table has no row for `{host}`"));
+            .unwrap_or_else(|| panic!("the README's tables of sources have no row for `{host}`"));
 
         // `2_897` in Rust is `2,897` in the table.
         let count = profile.dataset_count;
@@ -573,15 +583,14 @@ fn the_portal_sizes_and_their_dates_match_the_profile() {
             count.to_string()
         };
         assert!(
-            row.contains(&format!("| {grouped} datasets |")),
-            "the README's portal-table row for `{host}` does not state its profile's dataset_count \
+            row.contains(&format!(" {grouped} datasets ")),
+            "the README's row for `{host}` does not state its profile's dataset_count \
              ({grouped}). The profile is the source; the table is derived from it by hand."
         );
         assert!(
-            row.contains(&format!("| {} |", profile.dataset_count_measured)),
-            "the README's portal-table row for `{host}` does not carry the date its profile records for \
-             that count ({}). The Counted column exists because the prose under this table \
-             promises every figure is dated.",
+            row.contains(&format!(" {} |", profile.dataset_count_measured)),
+            "the README's row for `{host}` does not carry the date its profile records for that \
+             count ({}). A size without its day cannot be seen to age.",
             profile.dataset_count_measured
         );
         checked += 1;

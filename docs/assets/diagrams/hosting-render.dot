@@ -1,0 +1,21 @@
+// title: The free service on Render
+// alt: An assistant sends its request over HTTPS to Render. If the service has been used in the last fifteen minutes, the request reaches the server on port 8080. If it is asleep, Render starts it first, which takes about a minute, and the request waits. The whole service has 512 MB of memory and no disk that lasts.
+digraph hosting_render {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  r [kind=step label=<<B>Render</B><BR/><small>ends HTTPS</small>>];
+  q [kind=decision label=<Used in the last<BR/>15 minutes?>];
+  w [kind=step label=<<B>Start the service</B><BR/><small>about a minute</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>512 MB, no disk that lasts</small>>];
+  p [kind=portal label=<<B>Portals of Tunisia</B>>];
+  a -> r;
+  r -> q;
+  q -> s [label="yes"];
+  q -> w [label="no" kind=no];
+  w -> s;
+  s -> p;
+}

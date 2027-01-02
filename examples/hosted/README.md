@@ -5,6 +5,9 @@ somewhere else. It is the only configuration in `examples/` that opens a port. T
 covers what you need, the commands that start the server and prove it works, the failure to
 check first, and what to give the client.
 
+To have a container, a proxy and a certificate set up with it, follow a
+[hosting guide](../../docs/04-ops-reference/hosting/README.md) instead.
+
 The other examples ship a configuration file to paste into a client. This one ships
 [`env.example`](env.example) instead, because a hosted connector is configured in the
 client's own interface: you give it a URL and a token, and everything that can go wrong is
@@ -89,7 +92,7 @@ has the full table of failures. Know this one before you start:
 
 Run `tn-opendata-mcp`. It serves all five CKAN portals from one process and can often answer
 from the national catalog's copy when one portal is down. The other programs are in the
-[top-level README](../../README.md#which-program-to-install).
+[top-level README](../../README.md#1-choose-a-program).
 
 Run one binary per process and give each process its own cache volume; never share a
 directory. The cache design has a single-owner rule, and two processes sharing a volume

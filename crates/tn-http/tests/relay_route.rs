@@ -69,6 +69,8 @@ struct StandIn {
     address: String,
     requests: Requests,
     does: Arc<Mutex<Does>>,
+    /// Its manner once it has treated one more request.
+    next: Arc<Mutex<Option<Does>>>,
 }
 
 impl StandIn {
@@ -77,14 +79,19 @@ impl StandIn {
         let address = listener.local_addr().expect("address").to_string();
         let requests = Requests::default();
         let does = Arc::new(Mutex::new(does));
-        let (told, manner) = (Arc::clone(&requests), Arc::clone(&does));
+        let next = Arc::new(Mutex::new(None));
+        let (told, manner, then) = (Arc::clone(&requests), Arc::clone(&does), Arc::clone(&next));
         tokio::spawn(async move {
             while let Ok((mut socket, _)) = listener.accept().await {
-                let (told, manner) = (Arc::clone(&told), Arc::clone(&manner));
+                let (told, manner, then) =
+                    (Arc::clone(&told), Arc::clone(&manner), Arc::clone(&then));
                 tokio::spawn(async move {
                     let request = read_request(&mut socket).await;
                     told.lock().unwrap().push(request);
                     let does = manner.lock().unwrap().clone();
+                    if let Some(next) = then.lock().unwrap().take() {
+                        *manner.lock().unwrap() = next;
+                    }
                     match does {
                         Does::HangsUp => {}
                         Does::SaysNothing => tokio::time::sleep(Duration::from_secs(30)).await,
@@ -104,11 +111,16 @@ impl StandIn {
             address,
             requests,
             does,
+            next,
         }
     }
 
     fn now(&self, does: Does) {
         *self.does.lock().unwrap() = does;
+    }
+
+    fn after_one_request(&self, does: Does) {
+        *self.next.lock().unwrap() = Some(does);
     }
 
     fn url(&self, path: &str) -> Url {
@@ -242,7 +254,8 @@ async fn the_silence_is_remembered_and_the_next_request_goes_to_the_relay_at_onc
     let (body, route) = ways.read(&site.url("/b")).await;
     assert_eq!(body.expect("second"), "of the relay");
     assert_eq!(route, Some(Route::Relay));
-    assert!(began.elapsed() < Duration::from_millis(250), "it waited");
+    // Asking the site first would have cost its 600 ms, and would show in the count.
+    assert!(began.elapsed() < Duration::from_millis(600), "it waited");
     assert_eq!((site.asked(), relay.asked()), (1, 2));
 }
 
@@ -269,6 +282,7 @@ async fn a_site_that_drops_packets_costs_the_connection_wait_and_no_more() {
         address: address.to_string(),
         requests: Requests::default(),
         does: Arc::new(Mutex::new(Does::HangsUp)),
+        next: Arc::default(),
     };
     let ways = ways(&site, Some(relay_at(&relay.address)), RetryPolicy::none());
     let began = Instant::now();
@@ -339,24 +353,24 @@ async fn a_relay_that_is_down_is_left_alone_and_the_site_is_asked_directly() {
     assert_eq!((site.asked(), relay.asked()), (2, 1));
 }
 
-/// Within one call, the retries go on with the way that is left.
+/// Within one call, the retries go on with the way that is left. The site comes back after the
+/// first request and not after a time: the waits between tries are drawn at random, and all three
+/// tries can be over before any time a test would choose.
 #[tokio::test]
 async fn a_retry_finds_the_site_when_the_relay_is_down() {
     let site = StandIn::that(Does::HangsUp).await;
+    site.after_one_request(answer("200 OK", "of the site"));
     let relay = StandIn::that(Does::HangsUp).await;
     let retry = RetryPolicy {
         max_attempts: 3,
-        initial_backoff: Duration::from_millis(200),
+        initial_backoff: Duration::from_millis(10),
         ..RetryPolicy::default()
     };
     let ways = ways(&site, Some(relay_at(&relay.address)), retry);
-    let url = site.url("/a");
-    let (read, ()) = tokio::join!(ways.read(&url), async {
-        tokio::time::sleep(Duration::from_millis(60)).await;
-        site.now(answer("200 OK", "of the site"));
-    });
-    assert_eq!(read.0.expect("read"), "of the site");
-    assert_eq!(relay.asked(), 1);
+    let (body, route) = ways.read(&site.url("/a")).await;
+    assert_eq!(body.expect("read"), "of the site");
+    assert_eq!(route, Some(Route::Direct));
+    assert_eq!((site.asked(), relay.asked()), (2, 1));
 }
 
 #[tokio::test]

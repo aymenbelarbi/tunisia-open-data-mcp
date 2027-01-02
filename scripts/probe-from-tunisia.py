@@ -3,7 +3,8 @@
 
   python3 scripts/probe-from-tunisia.py            prints a Markdown table; changes nothing
   python3 scripts/probe-from-tunisia.py URL ...    the same for these addresses
-  python3 scripts/probe-from-tunisia.py --ladder HOST ...   where each host answers from, as TSV
+  python3 scripts/probe-from-tunisia.py --ladder            where each site of the programs answers from, as TSV
+  python3 scripts/probe-from-tunisia.py --ladder HOST ...   the same for these hosts
   python3 scripts/probe-from-tunisia.py --check             test the ladder on recorded answers, offline
 
 Several Tunisian sites answer a network in Tunisia and not one abroad. This project is developed
@@ -22,7 +23,9 @@ time: does the name exist, does the host answer this machine, France, Tunisia, a
 TLS. Each step asks for /robots.txt and nothing else, so no content is read, and it stops at a
 robots file that closes the whole site. docs/06-runbooks/reach-ladder.md explains the outcomes.
 It exits 0 when hosts do not answer, because that is its finding. A step that could not be asked is
-written as "not asked". Globalping's free limit is enough for about 80 hosts an hour.
+written as "not asked". Globalping's free limit is enough for about 80 hosts an hour. Without a host
+it asks every site that the programs read and the six that answered nobody on 1 and 2 January 2027;
+.github/workflows/portal-drift.yml runs it so every week.
 """
 import concurrent.futures
 import json
@@ -48,6 +51,39 @@ SOURCES = [
     "https://www.finances.gov.tn/fr",
     "https://www.energiemines.gov.tn/fr/tc/publications/",
     "https://www.onagri.nat.tn/Marche-de-gros-bir-el-kasaa/fr/62",
+]
+
+# The sites that `--ladder` asks when it is given none.
+READ_BY_THE_PROGRAMS = [
+    "catalog.agridata.tn",
+    "catalog.data.gov.tn",
+    "catalogue-data.transport.tn",
+    "data.transport.tn",
+    "dataportal.ins.tn",
+    "openculture.gov.tn",
+    "opendata.interieur.gov.tn",
+    "registre.data.gov.tn",
+    "s3-data.transport.tn",
+    "www.bct.gov.tn",
+    "www.commune-jendouba.gov.tn",
+    "www.commune-metouia.gov.tn",
+    "www.energiemines.gov.tn",
+    "www.environnement.gov.tn",
+    "www.finances.gov.tn",
+    "www.ins.tn",
+    "www.marchespublics.gov.tn",
+    "www.onagri.nat.tn",
+    "www.openculture.gov.tn",
+    "www.watchwater.tn",
+]
+# No program reads these. They answered from nowhere, Tunisia included, and are asked again.
+SILENT_SO_FAR = [
+    "sigapal.tn",
+    "tn-grin.nat.tn",
+    "www.cpscl.com.tn",
+    "www.recettemunicipale.gov.tn",
+    "www.snit.com.tn",
+    "www.sonede.com.tn",
 ]
 
 
@@ -246,5 +282,5 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--check"]:
         sys.exit(check())
     if sys.argv[1:2] == ["--ladder"]:
-        sys.exit(ladder(sys.argv[2:]))
+        sys.exit(ladder(sys.argv[2:] or READ_BY_THE_PROGRAMS + SILENT_SO_FAR))
     sys.exit(main(sys.argv[1:] or SOURCES))

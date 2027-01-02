@@ -4,7 +4,7 @@ What do the ten programs share, and what differs from one source to the next? Th
 answers that for a contributor. Each property can be checked, and where a test checks it, the
 test is named.
 
-![A person asks an AI assistant. The assistant calls the programs of this family, which only read. They ask seventeen public sources over HTTPS, or HTTP for the two that offer nothing else. In remote mode a proxy stands before the program, and in OAuth mode an authorization server gives its public keys.](../assets/diagrams/system-context.svg)
+![A person asks an AI assistant. The assistant calls the programs of this family, which only read. They ask four kinds of public source over HTTPS, or HTTP for the two that offer nothing else: open-data portals, publishers of files, international statistics, and maps and grids. In OAuth mode an authorization server gives the program its public keys.](../assets/diagrams/system-context.svg)
 
 | To find | Read |
 |---|---|
@@ -14,16 +14,18 @@ test is named.
 
 ## The problem
 
-Seventeen sources are read. They speak five ways, and several answer only some of the time.
+43 sources are read. They speak in seven ways, and several answer only some of the time.
 
 | Kind of source | How it is read | How many |
 |---|---|---|
-| CKAN portal | Action API, three different CKAN versions among those that answer | 5 |
+| CKAN portal | its interface, the Action API; the culture catalogue by its open pages | 5 |
 | INS statistics portal | plain XML over HTTP | 1 |
 | Ministry portal without an API | HTML pages, and the workbooks they link | 2 |
 | Publisher of files | workbooks, PDF reports, tables and posts on its own site | 7 |
 | International statistics | the JSON interfaces of Eurostat and UN Comtrade | 2 |
 | Map service | points, lines and areas as GeoJSON, from seven bodies | 7 |
+| Grid file | one number for each square of ground, read from a few bytes of the file | 17 |
+| List of outlines or of coast segments | recorded inside the program, so the source is not asked | 2 |
 
 One program also answers without asking. `tn-geo-mcp` carries the units of the 2024 census and the outlines of
 the delegations inside it ([below](#the-program-for-geography)).

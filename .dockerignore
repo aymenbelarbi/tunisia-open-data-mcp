@@ -1,0 +1,9 @@
+# Only what the Dockerfile copies goes to the builder. Everything is left out first, so a
+# settings file, a token or a build folder in the checkout can never reach an image.
+*
+!Dockerfile
+!LICENSE
+!DATA-NOTICES.txt
+!crates/tn-ckan-server/widget/THIRD-PARTY-NOTICES.txt
+!oci/amd64/tn-*-mcp
+!oci/arm64/tn-*-mcp

@@ -4,6 +4,10 @@ How to install one of the programs and run it: on one computer over stdio, or as
 service over HTTP. A desktop user needs only [Local stdio](#local-stdio), which takes no
 configuration. Everything under [Remote mode](#remote-mode) is for an operator.
 
+To put a server online step by step, with Docker, at a cloud provider, in Kubernetes or at home,
+follow one of the [hosting guides](hosting/README.md). This page is the reference they build on:
+it says what each setting does, and why.
+
 ![A deployment diagram. On your computer the assistant starts the program and speaks to it over stdin and stdout. As a shared service the program listens on port 8080 behind a reverse proxy that ends TLS on port 443, with its token file and its cache on the same host. Both ways the program reads the portals over the internet.](../assets/diagrams/deployment-two-ways.svg)
 
 ## Contents
@@ -870,9 +874,9 @@ Nothing has to be configured ([measurements](../05-architecture/parser-worker.md
 |---|---|---|
 | Native program | everyone | Linux x86_64, and Linux ARM when `cargo-zigbuild` and a zig compiler were on the build machine. macOS and Windows build from source ([RELEASE.md](RELEASE.md#what-a-release-produces)) |
 | MCP Bundle | an assistant that installs one file | Linux x86_64 only ([BUNDLES.md](BUNDLES.md)) |
-| OCI image | remote servers | `FROM scratch`, with the static programs from `oci/<arch>/`. No release so far has published one |
+| OCI image | remote servers | `FROM scratch`, for x86_64 and ARM, built with `scripts/build-image.sh` ([how](hosting/CONTAINER-IMAGE.md)). No release so far has published one |
 
-The image trusts one file: Mozilla's roots, as packaged by the pinned Alpine `ca-certificates`, at
+The image trusts one file: Mozilla's roots, as packaged by the pinned Alpine release, at
 `/etc/ssl/certs/ca-certificates.crt` (`SSL_CERT_FILE` points at it). The TunTrust profile keeps its
 own anchor. The file is refreshed with a new image, never while running. To trust the root of a
 company proxy, mount your own file over that path.

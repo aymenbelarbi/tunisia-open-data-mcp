@@ -3,7 +3,7 @@
 This folder holds the files the installation steps use: a configuration file for each
 assistant, requests to send to a server by hand, and prompts to start from. How to install a
 server, connect it and check that it works is in the
-[top-level README](../README.md#1-install).
+[top-level README](../README.md#install).
 
 | Path | What it holds |
 |---|---|
@@ -13,6 +13,7 @@ server, connect it and check that it works is in the
 | [`generic-stdio/`](generic-stdio/) | `mcp.json` for any other client that starts a server over stdio, and the one-line form |
 | [`cli/`](cli/) | Requests to send to a server from a terminal, to tell a server fault from a client fault |
 | [`hosted/`](hosted/) | An environment for a server behind an HTTPS proxy, two commands that prove it works, and what a hosted connector must be given |
+| [`deploy/`](deploy/) | Everything the [hosting guides](../docs/04-ops-reference/hosting/README.md) start: Docker Compose, Kubernetes, AWS Lambda, Google Cloud Run, Modal, Render and a tunnel |
 | [`relay/`](relay/) | For a machine in Tunisia that lets programs abroad read the sites closed to them: a service unit, its settings and a proxy file. The steps are in [`relay.md`](../docs/06-runbooks/relay.md) |
 | [`prompts/`](prompts/) | Prompts that follow the usual path: search, read the description, read the file |
 
@@ -55,7 +56,7 @@ You need no environment variable, key or account.
 
 ## Where to go next
 
-The top-level README says [which program to install](../README.md#which-program-to-install),
+The top-level README says [which program to choose](../README.md#1-choose-a-program),
 [how to read an answer](../README.md#how-to-read-an-answer) and
 [what to do when something goes wrong](../README.md#when-something-goes-wrong).
 

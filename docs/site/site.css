@@ -300,7 +300,7 @@ th,td{text-align:start;padding:.95rem 1rem .95rem 0;padding-inline:0 1rem;border
 thead th{border:0;color:var(--text-2);font-size:.9375rem;padding-block:.4rem}
 th code{white-space:nowrap}
 td{color:var(--text-2)}td.n,th:last-child{text-align:end;padding-inline-end:0;color:var(--text);font-variant-numeric:tabular-nums}
-thead th:last-child{color:var(--text-2)}
+thead th:last-child{color:var(--text-2)}table.words th:last-child{text-align:start}
 .faq details,.toc details{border-block-start:1px solid var(--line)}
 .faq details:last-child,.toc details:last-child{border-block-end:1px solid var(--line)}
 .faq,.toc{margin-block-start:1.5rem}

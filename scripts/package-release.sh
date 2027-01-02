@@ -108,7 +108,9 @@ cp crates/tn-ckan-server/widget/THIRD-PARTY-NOTICES.txt "$STAGE/"
 cp DATA-NOTICES.txt "$STAGE/"
 "$(dirname "${BASH_SOURCE[0]}")/readme-for-archive.sh" "$VERSION" > "$STAGE/README.md"
 cp docs/04-ops-reference/DEPLOYMENT.md "$STAGE/"
-cp -r examples "$STAGE/examples"
+# Only what Git tracks. A maintainer who tried a deployment from this folder has tokens in it,
+# which Git ignores and a plain copy would ship.
+git ls-files -z -- examples | tar --null -cf - -T - | tar -xf - -C "$STAGE"
 # The archive README embeds these images by the path docs/assets/diagrams/<name>.svg.
 mkdir -p "$STAGE/docs/assets/diagrams"
 cp docs/assets/diagrams/*.svg "$STAGE/docs/assets/diagrams/"

@@ -1,0 +1,45 @@
+# HTTPS in front of the server. MCP_HOST comes from .env.
+#
+# Caddy asks for the certificate itself. For that the name must point at this machine, and ports
+# 80 and 443 must be reachable from the internet.
+#
+# The name the client asked for reaches the server unchanged, which its host check needs. Answers
+# that are event streams are passed on as they come. Nothing has to be set for either.
+
+{$MCP_HOST} {
+	# A little over the server's own limit of 4 MiB, so that the server is the one to refuse.
+	request_body {
+		max_size 5MiB
+	}
+
+	reverse_proxy server:8080 {
+		# While the server does not answer, clients get 503 at once instead of waiting.
+		health_uri /readyz
+		health_interval 15s
+		health_timeout 5s
+
+		transport http {
+			dial_timeout 5s
+			# The server closes a connection that is idle for 10 seconds. Caddy must stop using
+			# it before that, or a request can meet a closed connection and come back as 502.
+			keepalive 5s
+		}
+	}
+
+	# One line per request. Caddy writes REDACTED in place of the Authorization header.
+	log
+}
+
+# The second server, when the profile ins is on. Remove the # and put its name in place.
+# ins.example.org {
+# 	request_body {
+# 		max_size 5MiB
+# 	}
+# 	reverse_proxy ins:8080 {
+# 		transport http {
+# 			dial_timeout 5s
+# 			keepalive 5s
+# 		}
+# 	}
+# 	log
+# }

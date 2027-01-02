@@ -202,3 +202,178 @@ fn every_address_on_the_sources_page_is_one_that_the_programs_know() {
     }
     assert!(wrong.is_empty(), "known to no program: {wrong:#?}");
 }
+
+/// `2 January 2027`, as the page writes a day, in the form that the README writes.
+fn iso_day(said: &str) -> String {
+    let months = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    let parts: Vec<&str> = said.split(' ').collect();
+    let [day, month, year] = parts[..] else {
+        panic!("`{said}` is not a day");
+    };
+    let month = months
+        .iter()
+        .position(|m| *m == month)
+        .unwrap_or_else(|| panic!("`{month}` is not a month"))
+        + 1;
+    let day: u8 = day.parse().expect("the number of a day");
+    format!("{year}-{month:02}-{day:02}")
+}
+
+/// The words of a source in English.
+fn in_english<'a>(source: &'a Value, key: &str) -> Option<&'a str> {
+    source.get(key)?.get("en")?.as_str()
+}
+
+/// Whether the programs read a source. One that is found in the catalogue of the geography
+/// program is read unless its first entry there is a link.
+fn is_read(source: &Value, catalogue: &[Value]) -> bool {
+    if let Some(read) = source.get("read").and_then(Value::as_bool) {
+        return read;
+    }
+    let themed = source.get("theme").is_some();
+    let entry = source
+        .get("catalogue")
+        .and_then(|c| c.get(0))
+        .and_then(Value::as_str);
+    !(themed
+        && catalogue
+            .iter()
+            .any(|e| e["id"].as_str() == entry && word(e, "read") == "link"))
+}
+
+/// The README and the website list the same sources, with the same sizes, days and reach.
+///
+/// The README was once the only list and fell behind: sources came, and it went on saying that
+/// there were seven portals. `sources.toml` is the one list now. This holds the README to it.
+#[test]
+fn the_readme_lists_the_sources_as_the_website_does() {
+    let readme = std::fs::read_to_string(root().join("README.md")).expect("README.md");
+    let (_, part) = readme
+        .split_once("\n## Where the data comes from\n")
+        .expect("the part on sources");
+    let part = part.split("\n## ").next().unwrap_or(part);
+    let (tunisian, international) = part
+        .split_once("\n### International sources\n")
+        .expect("the two halves");
+    let catalogue: Table = std::fs::read_to_string(root().join("crates/tn-geo/data/sources.toml"))
+        .expect("the catalogue")
+        .parse()
+        .expect("toml");
+    let catalogue = catalogue["source"].as_array().expect("sources");
+    let list = sources(&list());
+    let mut missing = Vec::new();
+
+    for source in list.iter().filter(|s| s.get("family").is_some()) {
+        let name = in_english(source, "name").expect("a name");
+        let half = if word(source, "authority") == "national" {
+            tunisian
+        } else {
+            international
+        };
+        let Some(row) = half
+            .lines()
+            .find(|l| l.starts_with(&format!("| [{name}]({})", word(source, "url"))))
+        else {
+            missing.push(format!("no row `| [{name}]({})`", word(source, "url")));
+            continue;
+        };
+        let what = in_english(source, "what").expect("what it holds");
+        if !row.contains(what) {
+            missing.push(format!("{name}: does not say `{what}`"));
+        }
+        if word(source, "authority") != "national" {
+            continue;
+        }
+        if let (Some(size), Some(day)) = (in_english(source, "n"), in_english(source, "d")) {
+            let cells = format!("| {size} | {} |", iso_day(day));
+            if !row.contains(&cells) {
+                missing.push(format!("{name}: no `{cells}`"));
+            }
+        }
+        let reach = match word(source, "reach") {
+            "tn" => "| in Tunisia only",
+            "all" => "| everywhere",
+            "no" => "| not now",
+            other => panic!("`{other}` is not a reach"),
+        };
+        if !row.contains(reach) {
+            missing.push(format!("{name}: no `{reach}`"));
+        }
+    }
+
+    let of = |authority: &str, read: bool| {
+        list.iter()
+            .filter(|s| word(s, "authority") == authority && is_read(s, catalogue) == read)
+            .count()
+    };
+    let (home_read, home_named) = (of("national", true), of("national", false));
+    let (world_read, world_named) = (of("external", true), of("external", false));
+    let places = list.iter().filter(|s| s.get("theme").is_some()).count();
+    for sentence in [
+        format!("{home_read} Tunisian sources and {world_read} international ones"),
+        format!(
+            "{} Tunisian sources and {} international ones. They read {} of them. The other {} ",
+            home_read + home_named,
+            world_read + world_named,
+            home_read + world_read,
+            home_named + world_named
+        ),
+        format!("The other {places} describe places."),
+    ] {
+        if !readme.contains(&sentence) {
+            missing.push(format!("no sentence `{sentence}`"));
+        }
+    }
+
+    // The sources on places, counted by subject.
+    let subjects = [
+        ("limits", "Borders and waters"),
+        ("height", "Heights, sea bed and coast"),
+        ("cover", "Land cover and vegetation"),
+        ("rain", "Rain and water"),
+        ("hazard", "Earthquakes, fires and tsunamis"),
+        ("ground", "Soil and underground"),
+        ("life", "People and species"),
+        ("pictures", "Satellite pictures"),
+    ];
+    let mut counted = 0;
+    for (theme, subject) in subjects {
+        let of_theme = |read: bool| {
+            list.iter()
+                .filter(|s| s.get("theme").and_then(Value::as_str) == Some(theme))
+                .filter(|s| is_read(s, catalogue) == read)
+                .count()
+        };
+        let (read, named) = (of_theme(true), of_theme(false));
+        counted += read + named;
+        let cells = format!("| {read} | {named} |");
+        if !international
+            .lines()
+            .any(|l| l.starts_with(&format!("| {subject} |")) && l.ends_with(&cells))
+        {
+            missing.push(format!("{subject}: no row that ends in `{cells}`"));
+        }
+    }
+    assert_eq!(
+        counted, places,
+        "a subject of the website is not in this test"
+    );
+    assert!(
+        missing.is_empty(),
+        "README.md and {LIST} differ:\n{}",
+        missing.join("\n")
+    );
+}

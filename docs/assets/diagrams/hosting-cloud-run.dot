@@ -1,0 +1,26 @@
+// title: The server on Google Cloud Run
+// alt: An assistant sends its request over HTTPS to the address of the service. Google ends HTTPS and passes the request to the only copy of the server, which it starts when none is running and removes after a quiet time. The server reads its tokens from Secret Manager as a file, and sends its log to Cloud Logging.
+digraph hosting_cloud_run {
+  // @style
+  rankdir=TB;
+  nodesep=0.45;
+  ranksep=0.4;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  g [kind=step label=<<B>Cloud Run</B><BR/><small>ends HTTPS, starts a copy</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>at most one copy, port 8080</small>>];
+  t [kind=doc label=<<B>Secret Manager</B><BR/><small>the tokens, as a file</small>>];
+  l [kind=store label=<<B>Cloud Logging</B>>];
+  p [kind=portal label=<<B>Portals of Tunisia</B>>];
+  subgraph cluster_proj { kind=group label="Your Google Cloud project";
+    g;
+    s;
+    t;
+    l;
+  }
+  a -> g [label="HTTPS"];
+  g -> s [label="HTTP"];
+  t -> s;
+  s -> l [kind=back];
+  s -> p;
+}

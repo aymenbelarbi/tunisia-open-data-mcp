@@ -1,0 +1,88 @@
+# The settings that are the same as in base/deployment.yaml are explained there.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tn-ins-mcp
+spec:
+  # One, and the old one stops before the new one starts: the cache folder has one owner.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tn-ins-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tn-ins-mcp
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        # The tokens and the volume belong to this group, so that the server can use both.
+        fsGroup: 65532
+        # Kubernetes would otherwise give the group write access to every file of the volume at each
+        # start, and the server refuses a cache that others can write to.
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: tunisia-open-data-mcp
+          command: ["/tn-ins-mcp"]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: tn-ins-settings
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 2Gi
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tokens
+              mountPath: /run/secrets/tn-mcp
+              readOnly: true
+            - name: cache
+              mountPath: /var/cache/tn-mcp
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: tn-ins-cache
+        - name: tokens
+          secret:
+            secretName: tn-mcp-auth
+            defaultMode: 0440

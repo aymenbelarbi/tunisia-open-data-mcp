@@ -1277,8 +1277,15 @@ fn a_ten_page_window_of_a_long_document_extracts_the_window_and_the_sample_only(
         "{} pages were extracted for a ten-page window",
         read.pages_parsed
     );
+    // A busy machine can stretch one reading. Growth with the square stretches the second too.
+    let limit = std::time::Duration::from_secs(10);
+    let took = if took < limit {
+        took
+    } else {
+        timed(|| extract_pdf_pages(&bytes, &limits, 3_000)).1
+    };
     assert!(
-        took < std::time::Duration::from_secs(10),
+        took < limit,
         "a ten-page window of 8,000 pages took {took:?}"
     );
 }

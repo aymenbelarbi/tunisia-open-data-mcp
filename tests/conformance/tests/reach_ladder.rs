@@ -45,3 +45,20 @@ fn the_runbook_explains_every_outcome_the_script_prints() {
         assert!(runbook.contains(&format!("| `{outcome}` |")), "{outcome}");
     }
 }
+
+/// The weekly table is of no use for a site it leaves out.
+#[test]
+fn the_ladder_asks_every_tunisian_site_a_program_reads() {
+    let script =
+        std::fs::read_to_string(tn_conformance::root().join("scripts/probe-from-tunisia.py"))
+            .expect("the script");
+    let (_, rest) = script
+        .split_once("READ_BY_THE_PROGRAMS = [")
+        .expect("the script lists the sites");
+    let (listed, _) = rest.split_once(']').expect("the list ends");
+    let missing: Vec<&str> = tn_http::relay::relayed_hosts()
+        .into_iter()
+        .filter(|host| !listed.contains(&format!("\"{host}\"")))
+        .collect();
+    assert!(missing.is_empty(), "not asked each week: {missing:?}");
+}

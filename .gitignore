@@ -59,3 +59,16 @@ tests/official-conformance/node_modules/
 
 # Python byte code, which the test and site scripts can leave behind
 __pycache__/
+
+# What the deployment examples leave behind: tokens, settings and the program for Lambda
+/examples/deploy/**/secrets/
+/examples/deploy/docker/.env
+/examples/deploy/aws-lambda/token
+/examples/deploy/aws-lambda/package/
+/examples/deploy/cloud-run/mcp_tokens
+/examples/deploy/modal/token.env
+/mcp_tokens
+/tunnel_token
+
+# The programs that scripts/build-image.sh stages for the image
+/oci/

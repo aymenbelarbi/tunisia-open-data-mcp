@@ -1,0 +1,24 @@
+// title: The server on Talos Linux
+// alt: You manage the machine from your own computer: talosctl speaks to the machine's own interface on port 50000, and kubectl to the cluster on port 6443. There is no shell and no SSH. In the cluster one pod runs cloudflared, which calls Cloudflare, and one pod runs the server. Requests of assistants come in through Cloudflare, so the machine opens no port to the internet.
+digraph hosting_talos {
+  // @style
+  rankdir=TB;
+  nodesep=0.6;
+  ranksep=0.45;
+
+  a [kind=actor label=<<B>Assistant</B><BR/><small>sends the bearer token</small>>];
+  e [kind=step label=<<B>Cloudflare</B>>];
+  y [kind=actor label=<<B>You</B><BR/><small>no shell, no SSH</small>>];
+  o [kind=step label=<<B>Talos and Kubernetes</B><BR/><small>ports 50000 and 6443</small>>];
+  c [kind=step label=<<B>cloudflared</B><BR/><small>one pod</small>>];
+  s [kind=program label=<<B>tn-opendata-mcp</B><BR/><small>one pod</small>>];
+  subgraph cluster_m { kind=group label="One machine with Talos Linux";
+    o;
+    c;
+    s;
+  }
+  a -> e [label="HTTPS"];
+  e -> c [label="through the tunnel"];
+  c -> s [label="HTTP"];
+  y -> o [label="talosctl, kubectl"];
+}

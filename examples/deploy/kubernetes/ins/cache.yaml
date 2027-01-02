@@ -1,0 +1,11 @@
+# The catalogue, kept when the pod is replaced. ReadWriteOnce, because two servers must never
+# share a cache folder.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tn-ins-cache
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

@@ -46,6 +46,44 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # From which countries each Tunisian site answers. Many of them answer a network in Tunisia
+  # and not this runner, so the job below calls them silent while they work. This one asks the
+  # same sites from a probe in Tunis, one in France and this runner, and keeps the table. It
+  # fails only when the question could not be asked at all. docs/06-runbooks/reach-ladder.md
+  # explains the outcomes.
+  reach:
+    name: From where the sites answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Ask each site from Tunisia, from France and from here
+        run: |
+          set -euo pipefail
+          python3 -I scripts/probe-from-tunisia.py --ladder > reach.tsv
+          {
+            echo '| Site | Outcome | This runner | France | Tunisia | Tunisia, plain HTTP |'
+            echo '|---|---|---|---|---|---|'
+            awk -F'\t' '!/^#/ && $1 != "host" { print "| `" $1 "` | " $2 " | " $3 " | " $4 " | " $5 " | " $6 " |" }' reach.tsv
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! awk -F'\t' '!/^#/ && $1 != "host" && $2 != "not asked" { found = 1 } END { exit !found }' reach.tsv; then
+            echo "::error::No site could be asked. Globalping's hourly limit may have been used up on this runner's address."
+            exit 1
+          fi
+
+      - name: Keep the table
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reach
+          path: reach.tsv
+          retention-days: 90
+
   drift:
     name: Pinned resources still exist
     runs-on: ubuntu-latest
@@ -330,9 +368,11 @@ jobs:
       # stopped answering on 2026-10-12, and #66 collected seven identical comments with
       # no count, while the docs went on calling the portal reachable. The issue body now
       # holds each failing host's first failed run and its count of failed runs in a row.
-      # A host that fails three weekly runs fails this job once, retitles the issue and
-      # labels it P1. The runs after that count on in the issue and stay green, so that a
-      # red run always says something new. Once every host answers, the issue closes. The logic is
+      # Until a host has failed three weekly runs the issue is closed: it keeps the count and
+      # asks nobody for anything. On the third run this job fails once, opens the issue,
+      # retitles it and labels it P1. The runs after that count on in the issue and stay green,
+      # so that a red run always says something new. Once no host is past three weeks, the
+      # issue closes. Every run names the hosts it did not check on its own page. The logic is
       # `tn_conformance::drift`, tested there; this step only feeds it and applies what
       # it decides.
       - name: Keep count of hosts that do not answer
@@ -344,13 +384,16 @@ jobs:
           COMPLETE: ${{ steps.coverage.outputs.complete }}
         run: |
           set -euo pipefail
-          ISSUE=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=portal-unreachable&per_page=1" \
-            --jq '.[0].number // empty')
+          # The newest one that holds a count, open or closed. People put the label on other
+          # issues too, such as #790.
+          ISSUE=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=all&labels=portal-unreachable&sort=created&direction=desc&per_page=50" \
+            --jq '[.[] | select((.body // "") | contains("<!-- drift-state:begin "))][0].number // empty')
           BODY=()
           if [ -n "$ISSUE" ]; then
             gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}" --jq '.body // ""' > drift-issue.md
             gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}" --jq '.title // ""' > drift-title.txt
-            BODY=(--issue-body drift-issue.md --issue-title drift-title.txt)
+            OPEN=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}" --jq '.state == "open"')
+            BODY=(--issue-body drift-issue.md --issue-title drift-title.txt --issue-open "$OPEN")
           fi
           cargo run -q --locked -p tn-conformance --bin drift-state -- \
             --today "$(date -u +%F)" --unreachable drift-unreachable.txt \
@@ -368,22 +411,23 @@ jobs:
             const decision = JSON.parse(require('fs').readFileSync('drift-decision.json', 'utf8'));
             const repo = { owner: context.repo.owner, repo: context.repo.repo };
             let number = Number(process.env.ISSUE) || null;
+            const state = { state: decision.open ? 'open' : 'closed' };
+            if (!decision.open) state.state_reason = 'completed';
             if (decision.action === 'create') {
               const created = await github.rest.issues.create({
                 ...repo, title: decision.title, body: decision.body,
                 labels: [...decision.labels, 'area:ckan'],
               });
               number = created.data.number;
-            } else if (decision.action === 'update' || decision.action === 'close') {
+              if (!decision.open) {
+                await github.rest.issues.update({ ...repo, issue_number: number, ...state });
+              }
+            } else if (decision.action === 'update') {
               if (decision.comment) {
                 await github.rest.issues.createComment({ ...repo, issue_number: number, body: decision.comment });
               }
-              const patch = { ...repo, issue_number: number, body: decision.body };
+              const patch = { ...repo, issue_number: number, body: decision.body, ...state };
               if (decision.title) patch.title = decision.title;
-              if (decision.action === 'close') {
-                patch.state = 'closed';
-                patch.state_reason = 'completed';
-              }
               await github.rest.issues.update(patch);
               if (decision.labels.length > 0) {
                 await github.rest.issues.addLabels({ ...repo, issue_number: number, labels: decision.labels });
@@ -392,6 +436,9 @@ jobs:
                 // A label already gone is not an error.
                 await github.rest.issues.removeLabel({ ...repo, issue_number: number, name }).catch(() => {});
               }
+            }
+            if (decision.hosts.length > 0) {
+              core.warning(`Not checked, because they did not answer: ${decision.hosts.join(', ')}. The count is in #${number}.`);
             }
             await core.summary.addRaw(`drift-state: ${decision.action}${number ? ` #${number}` : ''}\n`).write();
             // Recorded, not failed here: a job that fails mid-way skips every later step

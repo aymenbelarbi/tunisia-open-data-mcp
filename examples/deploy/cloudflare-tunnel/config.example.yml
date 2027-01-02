@@ -1,0 +1,19 @@
+# The routes of a tunnel that you manage on your own machine, in place of Cloudflare's dashboard.
+# Save it as /etc/cloudflared/config.yml, put your values in, then:
+#   cloudflared tunnel ingress validate
+#   sudo cloudflared service install
+#
+# It holds no credential. The JSON file it names does: root owns it, mode 0600.
+tunnel: 00000000-0000-0000-0000-000000000000 # EDIT ME: the number `tunnel create` printed
+credentials-file: /etc/cloudflared/00000000-0000-0000-0000-000000000000.json # EDIT ME
+
+ingress:
+  - hostname: mcp.example.org # EDIT ME, and the same name in TN_MCP_ALLOWED_HOSTS
+    service: http://127.0.0.1:8080
+    originRequest:
+      # The server closes a connection that is idle for 10 seconds, and cloudflared must stop
+      # using it before that.
+      keepAliveTimeout: 5s
+      # Not set: httpHostHeader. The public name then reaches the server as it is.
+  # Every other name. cloudflared does not start without such a last rule.
+  - service: http_status:404

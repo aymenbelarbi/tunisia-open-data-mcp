@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tn-opendata-mcp
+spec:
+  # One. A session of an earlier client lives in the process that opened it, and each process
+  # has its own rate limits towards the portals. The guide says what a second one needs.
+  replicas: 1
+  strategy:
+    # The new server is ready before the old one stops.
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tn-opendata-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tn-opendata-mcp
+    spec:
+      # The server never talks to the cluster, so it gets no key to it.
+      automountServiceAccountToken: false
+      # 5 seconds of waiting, see preStop below, then 20 for the calls that are running. Kubernetes
+      # would kill the server after 30.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        # Lets the group below read the mounted tokens, which belong to root.
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          # Replaced by the `images` entry of the overlay.
+          image: tunisia-open-data-mcp
+          # The image holds every program of the project. This line says which one runs.
+          command: ["/tn-opendata-mcp"]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: tn-mcp-settings
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              # Two documents can be read at once, each in a process of up to 512 MiB, beside
+              # the server. A pod over its limit is killed.
+              memory: 2Gi
+          lifecycle:
+            # Traefik hears that this server is going at the same moment as the server does, and
+            # needs a little longer to act on it. Without the wait, new calls in that second get
+            # 502 or 503.
+            preStop:
+              sleep:
+                seconds: 5
+          # Both answer without a token and do not check the name in the request. Neither
+          # depends on a portal: a ministry website that is down must not restart the server.
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            # The folder and not the file: a file mounted alone never changes again, and then
+            # a token could not be replaced without a restart.
+            - name: tokens
+              mountPath: /run/secrets/tn-mcp
+              readOnly: true
+      volumes:
+        - name: tokens
+          secret:
+            secretName: tn-mcp-auth
+            defaultMode: 0440

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tn-ins-mcp
+  annotations:
+    traefik.ingress.kubernetes.io/service.serverstransport: tunisia-opendata-tn-opendata-mcp@kubernetescrd
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: tn-ins-mcp
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

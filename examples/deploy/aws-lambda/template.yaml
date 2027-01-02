@@ -1,0 +1,108 @@
+# One server on AWS Lambda, reached at its Function URL through the Lambda Web Adapter.
+#
+# deploy.sh fills the folder package/ and deploys this file twice, because the address of the
+# function is known only after the first time. The guide is
+# docs/04-ops-reference/hosting/AWS-LAMBDA.md.
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Tunisia Open Data MCP on a Lambda Event Function
+
+Parameters:
+  Token:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: The bearer token clients send. Several are separated by commas.
+  AllowedHosts:
+    Type: String
+    # Nothing matches this name, so the server answers 403 to every client until the second pass.
+    Default: not-yet-known.invalid
+    Description: The host name of the Function URL.
+  Architecture:
+    Type: String
+    Default: arm64
+    AllowedValues: [arm64, x86_64]
+  MemorySize:
+    Type: Number
+    Default: 2048
+    MinValue: 1024
+    MaxValue: 10240
+    Description: The server and one document reader of 512 MiB must fit. Processor time grows with it.
+  Timeout:
+    Type: Number
+    Default: 120
+    MinValue: 30
+    MaxValue: 900
+    Description: Seconds one request may take. A request that hangs is billed until then.
+  Concurrency:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    Description: The most requests served at once, which is also the most that can be billed. 0 sets no limit here. A new account may refuse any other value.
+  LogDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90]
+
+Conditions:
+  HasConcurrency: !Not [!Equals [!Ref Concurrency, 0]]
+  IsArm: !Equals [!Ref Architecture, arm64]
+
+Resources:
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/tunisia-open-data-mcp/${AWS::StackName}"
+      # Without this line logs are kept, and billed, for ever.
+      RetentionInDays: !Ref LogDays
+
+  Server:
+    Type: AWS::Serverless::Function
+    Properties:
+      # The folder holds one file: the program, under the name Lambda starts.
+      CodeUri: package/
+      Handler: bootstrap
+      Runtime: provided.al2023
+      Architectures: [!Ref Architecture]
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      ReservedConcurrentExecutions: !If [HasConcurrency, !Ref Concurrency, !Ref AWS::NoValue]
+      Layers:
+        # Lambda Web Adapter 1.1.0. It turns an invocation into an HTTP request to the program.
+        - !If
+          - IsArm
+          - !Sub "arn:aws:lambda:${AWS::Region}:753240598075:layer:LambdaAdapterLayerArm64:30"
+          - !Sub "arn:aws:lambda:${AWS::Region}:753240598075:layer:LambdaAdapterLayerX86:30"
+      LoggingConfig:
+        LogGroup: !Ref Logs
+      FunctionUrlConfig:
+        # Lambda lets every request through, and the server checks the bearer token. With AWS_IAM
+        # the Authorization header would belong to AWS, and MCP clients cannot sign requests.
+        AuthType: NONE
+        # Must agree with AWS_LWA_INVOKE_MODE below.
+        InvokeMode: RESPONSE_STREAM
+      Environment:
+        Variables:
+          TN_MCP_TRANSPORT: http
+          TN_MCP_BIND: 127.0.0.1:8080
+          TN_MCP_ALLOWED_HOSTS: !Ref AllowedHosts
+          TN_MCP_TOKEN: !Ref Token
+          # Two requests of one client may reach two copies of the program, so a session kept in
+          # memory would be lost. Off, each request stands alone.
+          TN_MCP_LEGACY_SESSIONS: "0"
+          TN_LOG_FORMAT: json
+          RUST_LOG: info
+          AWS_LWA_PORT: "8080"
+          AWS_LWA_READINESS_CHECK_PATH: /readyz
+          AWS_LWA_READINESS_CHECK_HEALTHY_STATUS: 200-399
+          AWS_LWA_INVOKE_MODE: response_stream
+          # The adapter writes every header, the token too, when it logs at debug. Keep this line:
+          # without it the adapter follows RUST_LOG.
+          AWS_LAMBDA_LOG_LEVEL: INFO
+
+Outputs:
+  Url:
+    Description: The address of the function
+    Value: !GetAtt ServerUrl.FunctionUrl
+  LogGroup:
+    Value: !Ref Logs

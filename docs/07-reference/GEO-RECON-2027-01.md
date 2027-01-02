@@ -539,7 +539,8 @@ on their pages of terms (403), so these two were not searched.
 - The content and the terms of the sites that answer only inside Tunisia. A recording from a Tunisian
   connection is asked of the owner ([OWNER-ACTIONS](../01-program/OWNER-ACTIONS.md)).
 - How long the refusal from abroad lasts, and who set it. It was seen in October, on 2026-12-11 and on
-  2027-01-01, on different sites.
+  2027-01-01 and 2027-01-02, on different sites. It is measured every week since
+  ([section 14](#14-from-where-the-sites-the-programs-read-answer)).
 - Whether FAO's terms for its statistical databases cover the drought table and the list of dams. Both are
   under the same publisher's general statement.
 - What the 95 value fields of the tsunami model mean one by one. The publisher's documentation has them.
@@ -683,36 +684,73 @@ worked out from its code.
 
 ## 14. From where the sites the programs read answer
 
-The barrier is not the same every day, so the same question is asked once a day from 2027-01-01 to 2027-01-07: a `HEAD`
-request for the first page, from one probe of [Globalping](https://globalping.io) in each of five countries. Each probe
-stands in a data centre. The first day, asked by another method, is in [REVERIFY-2027-01-01](REVERIFY-2027-01-01.md).
+The programs were measured from abroad, where most of these sites did not answer. So the same question was put from several
+countries: on 2027-01-01 ([REVERIFY-2027-01-01](REVERIFY-2027-01-01.md)) and twice on 2027-01-02. On that second day it was a
+`HEAD` request for the first page, from one probe of [Globalping](https://globalping.io) in each of five countries. Each probe
+stands in a data centre.
 
 `-` means that no connection was made or that it was cut before an answer. A number is the status of an answer.
 
-### 2027-01-02, 06:10 UTC
+### The result by site
 
-| Site | Tunisia | France | Germany | United States | Egypt | So |
-|---|---|---|---|---|---|---|
-| `catalog.agridata.tn` | 302 | 302 | 302 | 302 | 302 | answers everywhere |
-| `www.onagri.nat.tn` | 404 | 404 | 404 | 404 | 404 | answers everywhere |
-| `www.openculture.gov.tn`, plain HTTP | 200 | 200 | 200 | 200 | 200 | answers everywhere |
-| `www.watchwater.tn` | 302 | 302 | 302 | 302 | 302 | answers everywhere |
-| `opendata.interieur.gov.tn` | 200 | - | - | 200 | 200 | depends on the network abroad |
-| `www.bct.gov.tn` | 301 | 500 | 500 | 500 | 500 | an error abroad |
-| `catalog.data.gov.tn` | 301 | - | - | - | - | Tunisia only |
-| `dataportal.ins.tn`, plain HTTP | 401 | - | - | - | - | Tunisia only |
-| `registre.data.gov.tn` | 502 | - | - | - | - | Tunisia only, and with an error |
-| `www.energiemines.gov.tn` | 302 | - | - | - | - | Tunisia only |
-| `www.environnement.gov.tn` | 200 | - | - | - | - | Tunisia only |
-| `www.finances.gov.tn` | 301 | - | - | - | - | Tunisia only |
-| `www.ins.tn` | 200 | - | - | - | - | Tunisia only |
-| `www.marchespublics.gov.tn` | 301 | - | - | - | - | Tunisia only |
-| `catalogue-data.transport.tn`, `data.transport.tn`, `s3-data.transport.tn` | - | - | - | - | - | nowhere |
-| `www.commune-jendouba.gov.tn`, `www.commune-metouia.gov.tn` | - | - | - | - | - | nowhere |
-| `openculture.gov.tn`, HTTPS | - | - | - | - | - | nowhere; the site serves plain HTTP |
+| Site | 1 January, 15:53 to 16:03 UTC | 2 January, 06:10 | 2 January, 16:33 to 16:38 | So |
+|---|---|---|---|---|
+| `catalog.agridata.tn` | everywhere | everywhere | everywhere | open, with an expired certificate |
+| `www.onagri.nat.tn` | everywhere | everywhere | everywhere | open |
+| `www.openculture.gov.tn`, plain HTTP | everywhere | everywhere | everywhere | open |
+| `www.watchwater.tn` | everywhere | everywhere | everywhere | open |
+| `opendata.interieur.gov.tn` | at times, in Tunisia and abroad | not from France and Germany | not from Tunisia and Germany | unsteady from every side |
+| `www.bct.gov.tn` | abroad an error 500 | abroad an error 500 | abroad an error 500 | an error abroad |
+| `catalog.data.gov.tn` | Tunisia only | Tunisia only | Tunisia only | Tunisia only |
+| `dataportal.ins.tn`, plain HTTP | Tunisia only | Tunisia only | Tunisia only | Tunisia only |
+| `registre.data.gov.tn` | Tunisia only, 502 | Tunisia only, 502 | Tunisia only, 502 | Tunisia only, and with an error |
+| `www.energiemines.gov.tn` | Tunisia only | Tunisia only | Tunisia only | Tunisia only |
+| `www.environnement.gov.tn` | Tunisia only | Tunisia only | Tunisia only | Tunisia only |
+| `www.finances.gov.tn` | Tunisia only | Tunisia only | Tunisia only | Tunisia only |
+| `www.ins.tn` | Tunisia only | Tunisia only | Tunisia only | Tunisia only |
+| `www.marchespublics.gov.tn` | Tunisia only | Tunisia only | Tunisia only | Tunisia only |
+| `catalogue-data.transport.tn` | nowhere | nowhere | nowhere | nowhere |
+| `data.transport.tn`, `s3-data.transport.tn` | not in this table | nowhere | nowhere | nowhere |
+| `www.commune-jendouba.gov.tn`, `www.commune-metouia.gov.tn` | not in this table | nowhere | nowhere over HTTPS | Tunisia only, over plain HTTP (404 and 503 at 16:40) |
+| `openculture.gov.tn`, HTTPS | not asked | nowhere | nowhere | the site serves plain HTTP |
 
-What the programs do about it is in
+**In these two days the barrier followed neither the hour nor the day.** Every site but the interior ministry's gave the
+same result each time. Over weeks it does change: the finance and energy ministries answered a network abroad on 2026-12-28, and the
+national catalogue did on 2026-12-21.
+
+### How it goes on
+
+Two days say little about a barrier that moves over weeks, so the question is asked every Monday by the job `reach` of
+`.github/workflows/portal-drift.yml`. It asks each of these sites, and six that no program reads
+([WAYS-IN, section 4](WAYS-IN-2027-01-02.md#4-sites-that-answered-from-nowhere)), for its robots file: from Tunis, from France and
+from GitHub's network. The table is kept with the run for 90 days ([runbook](../06-runbooks/reach-ladder.md#every-week)).
+
+What the programs do about the barrier is in
 [ADR-0039](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md).
+
+### 2027-01-02, by country
+
+The status at 06:10 UTC, and after the bar at 16:33 to 16:38 UTC where it differs.
+
+| Site | Tunisia | France | Germany | United States | Egypt |
+|---|---|---|---|---|---|
+| `catalog.agridata.tn` | 302 | 302 | 302 | 302 | 302 |
+| `www.onagri.nat.tn` | 404 | 404 | 404 | 404 | 404 |
+| `www.openculture.gov.tn`, plain HTTP | 200 | 200 | 200 | 200 | 200 |
+| `www.watchwater.tn` | 302 | 302 | 302 | 302 | 302 |
+| `opendata.interieur.gov.tn` | 200 / - | - / 200 | - | 200 | 200 |
+| `www.bct.gov.tn` | 301 | 500 | 500 | 500 | 500 |
+| `catalog.data.gov.tn` | 301 | - | - | - | - |
+| `dataportal.ins.tn`, plain HTTP | 401 | - | - | - | - |
+| `registre.data.gov.tn` | 502 | - | - | - | - |
+| `www.energiemines.gov.tn` | 302 | - | - | - | - |
+| `www.environnement.gov.tn` | 200 | - | - | - | - |
+| `www.finances.gov.tn` | 301 | - | - | - | - |
+| `www.ins.tn` | 200 | - | - | - | - |
+| `www.marchespublics.gov.tn` | 301 | - | - | - | - |
+| `catalogue-data.transport.tn`, `data.transport.tn`, `s3-data.transport.tn` | - | - | - | - | - |
+| `www.commune-jendouba.gov.tn`, `www.commune-metouia.gov.tn`, HTTPS | - | - | - | - | - |
+| `openculture.gov.tn`, HTTPS | - | - | - | - | - |
 
 ### What the programs returned from abroad on 2027-01-02, 07:14 UTC
 

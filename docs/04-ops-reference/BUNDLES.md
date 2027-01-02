@@ -7,7 +7,7 @@ exist, how to install and check one, what it can do on your computer and how to 
 for your own machine.
 
 A bundle is a second way to install the same program. The archive and the build from source
-in the [README](../../README.md#1-install) stay the main ones.
+in the [README](../../README.md#install) stay the main ones.
 
 ![Installing a server from a bundle: if the release page has a bundle for your system, download it with SHA256SUMS and check the checksum. If it has none, build a bundle for your own machine, or install the program as the README describes. Open the bundle with the assistant, which shows the bundle's name, description and tools and may warn that it is not signed. Then check that it works, as for any other install.](../assets/diagrams/bundle-install.svg)
 
@@ -58,7 +58,7 @@ are for the script inside that page.
 The assistant shows the bundle's name, description and tool list, and may warn that it is
 not signed. A bundle asks for no setting, because the servers need no account and no key.
 
-Then [check that it works](../../README.md#3-check-that-it-works), as for any other install.
+Then [check that it works](../../README.md#4-check-that-it-works), as for any other install.
 
 ## What a bundle can do on your computer
 
@@ -155,7 +155,7 @@ registry accepts these files has not been tried.
 
 ## Related documents
 
-- [README, Install](../../README.md#1-install): the archive and the build from source.
+- [README, Install](../../README.md#install): the archive and the build from source.
 - [`TABLE-PREVIEW.md`](TABLE-PREVIEW.md): the page `tn-opendata-mcp` serves, whose script the notices cover.
 - [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md): which installs were seen in a real assistant, and on which day.
 - [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md): how "only reads" and the host allowlist are held.

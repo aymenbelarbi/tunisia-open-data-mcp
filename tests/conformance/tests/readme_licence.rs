@@ -1,10 +1,11 @@
-//! The README licence section names only licences the recorded fixtures show (issue #182).
+//! What the documents say about licences is what the recorded fixtures show (issue #182).
 //!
-//! The section once said the data was "most commonly Licence Ouverte"; no fixture supports
-//! it. This keeps the section tied to what is recorded: every licence value it names must
-//! appear in a recorded fixture, every served source must have a row with its terms link,
-//! and the phrase that generalised a licence must not come back. The test reads files only.
-//! It states nothing about what any licence permits.
+//! The README once said the data was "most commonly Licence Ouverte"; no fixture supports
+//! it. The table of what each source states is in `reuse-conditions-register.md`, and the
+//! README's `## Licence` leads to it. Every licence value the table names must appear in a
+//! recorded fixture, every served source must have a row with its terms link, and neither
+//! page may generalise a licence. The test reads files only. It states nothing about what
+//! any licence permits.
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
@@ -12,16 +13,26 @@ use std::path::Path;
 
 use tn_conformance::root;
 
-/// The text of the README's `## Licence` section.
-fn licence_section() -> String {
-    let readme = std::fs::read_to_string(root().join("README.md")).expect("README.md");
-    let start = readme
-        .find("\n## Licence")
-        .expect("README has a Licence section")
-        + 1;
-    let rest = &readme[start..];
-    let end = rest[3..].find("\n## ").map_or(rest.len(), |i| i + 3);
-    rest[..end].to_owned()
+/// The text of a page from `heading` to the next heading of its level.
+fn section(page: &str, heading: &str) -> String {
+    let text = std::fs::read_to_string(root().join(page)).expect("the page");
+    let (_, rest) = text
+        .split_once(&format!("\n{heading}\n"))
+        .unwrap_or_else(|| panic!("{page} has no `{heading}`"));
+    rest.split("\n## ").next().unwrap_or(rest).to_owned()
+}
+
+/// The table of what each source states.
+fn stated() -> String {
+    section(
+        "docs/07-reference/reuse-conditions-register.md",
+        "## What each source states",
+    )
+}
+
+/// The section of the README that sends a reader to that table.
+fn readme() -> String {
+    section("README.md", "## Licence")
 }
 
 /// Every fixture file's text, with non-ASCII characters also kept in `\uXXXX` form (the
@@ -66,19 +77,20 @@ fn json_escaped(value: &str) -> String {
 }
 
 #[test]
-fn the_section_does_not_generalise_a_licence() {
-    let section = licence_section().to_lowercase();
-    for phrase in ["most commonly", "licence ouverte", "open licence"] {
-        assert!(
-            !section.contains(phrase),
-            "the Licence section says `{phrase}`; no recorded fixture supports a general licence"
-        );
+fn neither_page_generalises_a_licence() {
+    for section in [stated(), readme()] {
+        for phrase in ["most commonly", "licence ouverte", "open licence"] {
+            assert!(
+                !section.to_lowercase().contains(phrase),
+                "a page says `{phrase}`; no recorded fixture supports a general licence"
+            );
+        }
     }
 }
 
 #[test]
-fn every_licence_value_the_section_names_is_in_a_fixture() {
-    let section = licence_section();
+fn every_licence_value_the_table_names_is_in_a_fixture() {
+    let section = stated();
     let fixtures = fixture_text();
     let mut named = 0;
     for token in section.split('`').skip(1).step_by(2) {
@@ -86,13 +98,13 @@ fn every_licence_value_the_section_names_is_in_a_fixture() {
             named += 1;
             assert!(
                 fixtures.contains(token) || fixtures.contains(&json_escaped(token)),
-                "the README names licence value `{token}`, which no recorded fixture contains"
+                "the table names licence value `{token}`, which no recorded fixture contains"
             );
         }
     }
     assert!(
         named >= 3,
-        "the section names too few licence values: {named}"
+        "the table names too few licence values: {named}"
     );
     for phrase in [
         "Creative Commons Attribution 3.0 non transposé",
@@ -104,7 +116,7 @@ fn every_licence_value_the_section_names_is_in_a_fixture() {
             assert!(
                 lower.contains(&phrase.to_lowercase())
                     || lower.contains(&json_escaped(&phrase.to_lowercase())),
-                "the README quotes `{phrase}`, which no recorded fixture contains"
+                "the table quotes `{phrase}`, which no recorded fixture contains"
             );
         }
     }
@@ -112,7 +124,7 @@ fn every_licence_value_the_section_names_is_in_a_fixture() {
 
 #[test]
 fn every_source_has_a_row_with_its_terms_link_and_an_unreviewed_note() {
-    let section = licence_section();
+    let section = stated();
     let register = tn_mcp_common::terms::register();
     for entry in register.entries.iter().filter(|e| e.kind == "source") {
         let row = section
@@ -131,7 +143,19 @@ fn every_source_has_a_row_with_its_terms_link_and_an_unreviewed_note() {
         }
     }
     assert!(
-        section.contains("not legal advice") && section.contains("reuse-conditions-register.md"),
-        "the section must say it is not legal advice and link the register"
+        section.contains("not legal advice"),
+        "the page must say that the table is not legal advice"
     );
+}
+
+#[test]
+fn the_readme_leads_to_the_table_and_gives_no_advice() {
+    let section = readme();
+    let table = "docs/07-reference/reuse-conditions-register.md#what-each-source-states";
+    for needed in [table, "not legal advice", "LICENSE", "DATA-NOTICES.txt"] {
+        assert!(
+            section.contains(needed),
+            "`## Licence` in README.md lost {needed}"
+        );
+    }
 }

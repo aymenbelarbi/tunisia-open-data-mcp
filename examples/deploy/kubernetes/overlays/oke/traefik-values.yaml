@@ -1,0 +1,20 @@
+# The settings of Traefik on Oracle Kubernetes Engine, for its Helm chart:
+#   helm upgrade --install traefik traefik/traefik --version 43.4.0 --namespace traefik \
+#     --create-namespace --values examples/deploy/kubernetes/overlays/oke/traefik-values.yaml
+#
+# The annotations decide what Oracle charges. Without them a service like this one gets a load
+# balancer of 100 Mbps, which is billed. One of 10 Mbps is in the Always Free resources.
+service:
+  annotations:
+    service.beta.kubernetes.io/oci-load-balancer-shape: "flexible"
+    service.beta.kubernetes.io/oci-load-balancer-shape-flex-min: "10"
+    service.beta.kubernetes.io/oci-load-balancer-shape-flex-max: "10"
+deployment:
+  # One worker, one Traefik.
+  replicas: 1
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

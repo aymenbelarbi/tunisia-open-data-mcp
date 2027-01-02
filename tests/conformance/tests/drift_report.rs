@@ -162,6 +162,8 @@ fn the_binary_the_workflow_runs_keeps_count_and_escalates() {
     let dir = std::env::temp_dir().join(format!("tn-drift-state-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
     let body = dir.join("issue.md");
+    let title = dir.join("title.txt");
+    std::fs::write(&title, "Transport is down\n").expect("title");
     let hosts = dir.join("unreachable.txt");
     std::fs::write(
         &body,
@@ -183,6 +185,9 @@ fn the_binary_the_workflow_runs_keeps_count_and_escalates() {
             ])
             .arg("--issue-body")
             .arg(&body)
+            .arg("--issue-title")
+            .arg(&title)
+            .args(["--issue-open", "false"])
             .output()
             .expect("drift-state runs");
         assert!(
@@ -196,6 +201,7 @@ fn the_binary_the_workflow_runs_keeps_count_and_escalates() {
     let still_dark = decide("catalogue-data.transport.tn\n", "true");
     assert_eq!(still_dark["action"], "update");
     assert_eq!(still_dark["fail"], true);
+    assert_eq!(still_dark["open"], true, "a closed record opens");
     assert_eq!(
         still_dark["title"],
         "Portal drift: catalogue-data.transport.tn unverified for 10 weeks"
@@ -207,7 +213,8 @@ fn the_binary_the_workflow_runs_keeps_count_and_escalates() {
     );
 
     let answered = decide("", "true");
-    assert_eq!(answered["action"], "close");
+    assert_eq!(answered["action"], "update");
+    assert_eq!(answered["open"], false);
     assert_eq!(answered["fail"], false);
 
     // A run that could not tell keeps the count where it was.
@@ -233,6 +240,11 @@ fn the_drift_workflow_keeps_count_through_the_binary_and_signs_nothing() {
         "--bin drift-state",
         "--unreachable drift-unreachable.txt",
         "--issue-title drift-title.txt",
+        "issues?state=all&labels=portal-unreachable&sort=created&direction=desc&per_page=50",
+        // The issue is the one that holds the state, and not the newest with the label.
+        "contains(\"<!-- drift-state:begin \")",
+        "--issue-open",
+        "state: decision.open ? 'open' : 'closed'",
         "steps.coverage.outputs.complete",
         "./scripts/drift-complete.sh drift.log drift-suites.txt",
         "echo \"$2\" >> drift-suites.txt",

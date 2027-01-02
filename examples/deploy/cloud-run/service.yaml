@@ -1,0 +1,81 @@
+# The server on Google Cloud Run. deploy.sh replaces the words in capitals and applies it.
+# The guide is docs/04-ops-reference/hosting/GOOGLE-CLOUD-RUN.md.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: SERVICE
+  annotations:
+    # No copy runs, and nothing is billed, while nobody asks. One copy at most: each has its own
+    # rate limits, and a second one means a second bill.
+    run.googleapis.com/minScale: "0"
+    run.googleapis.com/maxScale: "1"
+    run.googleapis.com/ingress: all
+    # Google's own check wants a Google token in the Authorization header, where an MCP client
+    # puts ours. Off, every request reaches the server, and the server asks for the bearer token.
+    run.googleapis.com/invoker-iam-disabled: "true"
+spec:
+  template:
+    metadata:
+      annotations:
+        # Billed while a request runs and not between requests.
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/startup-cpu-boost: "true"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      # A little above what the server takes in flight, so that the server is the one to refuse.
+      containerConcurrency: 40
+      # The longest request. An open event stream is a request too, and is billed until it ends.
+      timeoutSeconds: 300
+      serviceAccountName: ACCOUNT
+      containers:
+        - image: IMAGE
+          # The image holds every program of the project. This line says which one runs.
+          command: [/PROGRAM]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: TN_MCP_TRANSPORT
+              value: http
+            - name: TN_MCP_BIND
+              value: 0.0.0.0:8080
+            - name: TN_MCP_ALLOWED_HOSTS
+              value: HOSTS
+            - name: TN_MCP_TOKEN_FILE
+              value: /run/secrets/tn-mcp/mcp_tokens
+            # Cloud Run kills a container 10 seconds after it asks it to stop.
+            - name: TN_MCP_DRAIN_SECONDS
+              value: "8"
+            # A copy is removed when it is idle, and sessions in its memory go with it. Off, each
+            # request stands alone and no stream is held open.
+            - name: TN_MCP_LEGACY_SESSIONS
+              value: "0"
+            - name: TN_LOG_FORMAT
+              value: json
+            - name: RUST_LOG
+              value: info
+          resources:
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 30
+          volumeMounts:
+            - name: tokens
+              mountPath: /run/secrets/tn-mcp
+      volumes:
+        - name: tokens
+          secret:
+            secretName: SECRET
+            items:
+              # The version and not "latest", so that going back to an older revision also goes
+              # back to its tokens.
+              - key: "VERSION"
+                path: mcp_tokens
+  traffic:
+    - percent: 100
+      latestRevision: true
