@@ -101,9 +101,5 @@ async fn which_crawl_portals_are_reachable() {
     )
     .await;
     // Control: known reachable.
-    probe(
-        "openculture",
-        "http://www.openculture.gov.tn/api/3/action/status_show",
-    )
-    .await;
+    probe("openculture", "http://www.openculture.gov.tn/robots.txt").await;
 }

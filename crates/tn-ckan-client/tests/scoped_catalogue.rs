@@ -11,85 +11,11 @@
     clippy::panic
 )]
 
-use std::sync::{Arc, Mutex};
+#[path = "support/fake_portal.rs"]
+mod fake_portal;
 
-use tn_ckan_client::{
-    Capabilities, CatalogueScope, CkanClient, CkanClientConfig, CkanError, SearchQuery,
-};
-use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-
-/// A portal on a local socket. `answer` gets the request line and returns the HTTP status
-/// line text and the body; every request line is kept.
-struct Fake {
-    base: String,
-    requests: Arc<Mutex<Vec<String>>>,
-}
-
-impl Fake {
-    async fn serving(answer: impl Fn(&str) -> (&'static str, String) + Send + 'static) -> Self {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("bind");
-        let base = format!("http://{}", listener.local_addr().expect("address"));
-        let requests = Arc::new(Mutex::new(Vec::new()));
-        let seen = Arc::clone(&requests);
-        tokio::spawn(async move {
-            while let Ok((mut socket, _)) = listener.accept().await {
-                let mut request = vec![0_u8; 16 * 1024];
-                let read = socket.read(&mut request).await.unwrap_or(0);
-                let line = String::from_utf8_lossy(&request[..read])
-                    .lines()
-                    .next()
-                    .unwrap_or_default()
-                    .to_owned();
-                seen.lock().unwrap().push(line.clone());
-                let (status, body) = answer(&line);
-                let response = format!(
-                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\n\
-                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = socket.write_all(response.as_bytes()).await;
-                let _ = socket.shutdown().await;
-            }
-        });
-        Self { base, requests }
-    }
-
-    fn client(&self, scope: Option<CatalogueScope>, rows_need_account: bool) -> CkanClient {
-        let allowlist =
-            tn_http::HostAllowlist::from_hosts([self.base.trim_start_matches("http://")]);
-        let http = tn_http::PortalClient::with_profile(
-            tn_http::TlsProfile::PlaintextHttp,
-            allowlist.clone(),
-            tn_http::PortalClientConfig {
-                request_timeout: std::time::Duration::from_secs(10),
-                retry: tn_http::RetryPolicy::none(),
-                requests_per_second: 1_000,
-                burst: 1_000,
-                ..tn_http::PortalClientConfig::default()
-            },
-        )
-        .expect("client builds");
-        let mut config = CkanClientConfig::new(&self.base).expect("base URL");
-        config.allowlist = allowlist;
-        config.scope = scope;
-        config.rows_need_account = rows_need_account;
-        CkanClient::over(
-            http,
-            config,
-            Capabilities {
-                datastore: true,
-                dcat_bulk: true,
-                ..Capabilities::default()
-            },
-        )
-    }
-
-    fn requests(&self) -> Vec<String> {
-        self.requests.lock().unwrap().clone()
-    }
-}
+use fake_portal::Fake;
+use tn_ckan_client::{CatalogueScope, CkanError, SearchQuery};
 
 const TUNISIAN: &str = "5da22d50-1ea1-465a-bfa9-c644387f7d5e";
 const MOROCCAN: &str = "11111111-1ea1-465a-bfa9-c644387f7d5e";
@@ -147,7 +73,10 @@ fn fq(line: &str) -> Option<String> {
 #[tokio::test]
 async fn every_search_is_limited_to_the_group_whatever_the_caller_filters() {
     let fake = Fake::serving(two_countries).await;
-    let client = fake.client(tunisia(), false);
+    let client = fake.client(|c| {
+        c.scope = tunisia();
+        c.rows_need_account = false;
+    });
     for query in [
         SearchQuery::default(),
         SearchQuery::text("groups:mar OR *:*"),
@@ -175,7 +104,10 @@ async fn every_search_is_limited_to_the_group_whatever_the_caller_filters() {
 #[tokio::test]
 async fn a_dataset_outside_the_group_is_refused_by_name_and_by_id() {
     let fake = Fake::serving(two_countries).await;
-    let client = fake.client(tunisia(), false);
+    let client = fake.client(|c| {
+        c.scope = tunisia();
+        c.rows_need_account = false;
+    });
     assert_eq!(
         client.package_show("hdx-hapi-tun").await.unwrap().id,
         TUNISIAN
@@ -195,7 +127,10 @@ async fn a_dataset_outside_the_group_is_refused_by_name_and_by_id() {
 #[tokio::test]
 async fn a_file_is_refused_when_its_dataset_is_outside_the_group() {
     let fake = Fake::serving(two_countries).await;
-    let client = fake.client(tunisia(), false);
+    let client = fake.client(|c| {
+        c.scope = tunisia();
+        c.rows_need_account = false;
+    });
     assert!(matches!(
         client.resource_show(MOROCCAN_FILE).await,
         Err(CkanError::OutOfScope { .. })
@@ -213,7 +148,10 @@ async fn a_file_is_refused_when_its_dataset_is_outside_the_group() {
 #[tokio::test]
 async fn publishers_are_those_of_the_group_and_the_whole_export_is_refused() {
     let fake = Fake::serving(two_countries).await;
-    let client = fake.client(tunisia(), false);
+    let client = fake.client(|c| {
+        c.scope = tunisia();
+        c.rows_need_account = false;
+    });
     assert_eq!(client.organization_list().await.unwrap(), ["ocha-rosea"]);
     assert!(matches!(
         client.dcat_page(1).await,
@@ -230,7 +168,10 @@ async fn publishers_are_those_of_the_group_and_the_whole_export_is_refused() {
 #[tokio::test]
 async fn tables_that_need_an_account_are_not_offered_and_not_asked() {
     let fake = Fake::serving(two_countries).await;
-    let client = fake.client(tunisia(), true);
+    let client = fake.client(|c| {
+        c.scope = tunisia();
+        c.rows_need_account = true;
+    });
     assert!(!client.capabilities().supports_row_queries());
     assert!(!client.package_show(TUNISIAN).await.unwrap().resources[0].datastore_active);
     assert!(
@@ -265,7 +206,10 @@ async fn tables_that_need_an_account_are_not_offered_and_not_asked() {
 #[tokio::test]
 async fn a_portal_read_whole_is_read_as_before() {
     let fake = Fake::serving(two_countries).await;
-    let client = fake.client(None, false);
+    let client = fake.client(|c| {
+        c.scope = None;
+        c.rows_need_account = false;
+    });
     client
         .package_search(&SearchQuery::default())
         .await

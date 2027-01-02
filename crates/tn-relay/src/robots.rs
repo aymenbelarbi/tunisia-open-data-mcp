@@ -73,7 +73,7 @@ pub const RECORDED: &[Recorded] = &[
         read_on: "2027-01-01",
         answer: "a robots file (200)",
         rules: OPENCULTURE,
-        read_anyway: API,
+        read_anyway: &[],
     },
     Recorded {
         host: "www.energiemines.gov.tn",
@@ -221,7 +221,7 @@ pub const RECORDED: &[Recorded] = &[
         read_on: "2027-01-02",
         answer: "a robots file (200)",
         rules: OPENCULTURE,
-        read_anyway: API,
+        read_anyway: &[],
     },
     Recorded {
         host: "www.watchwater.tn",
@@ -384,7 +384,13 @@ mod tests {
                 "/fr/dataset/musees/history",
                 false,
             ),
-            ("www.openculture.gov.tn", "/api/3/action/status_show", true),
+            ("www.openculture.gov.tn", "/api/3/action/status_show", false),
+            ("www.openculture.gov.tn", "/catalog.jsonld?page=1", true),
+            (
+                "www.openculture.gov.tn",
+                "/datastore/dump/a?format=json&limit=1",
+                true,
+            ),
             ("www.marchespublics.gov.tn", "/anything", true),
             ("dataportal.ins.tn", "/WebApi/GetData", true),
         ] {

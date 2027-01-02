@@ -85,6 +85,7 @@ Steward, Security Owner, Commercial Owner or Legal Counsel.
 | [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes, when a site counts as unreachable, and plain HTTP | ACCEPTED | Product Owner | Q057 and Q247, for access | [#681](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/681), [#686](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/686) |
 | [ADR-0038](ADR-0038-boundaries-of-delegations.md) | The outlines of delegations come from the World Bank, and answers say so | ACCEPTED | Product Owner | Q057, for boundaries | [#680](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/680), [#731](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/731) |
 | [ADR-0039](ADR-0039-route-to-tunisian-sites-from-abroad.md) | A Tunisian site that does not answer abroad is asked through a relay, then a dated copy is used | ACCEPTED | Product Owner | Q023, for sites that answer only inside Tunisia | [#696](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/696) |
+| [ADR-0040](ADR-0040-a-catalogue-read-by-its-open-pages.md) | The culture catalogue is read by the pages its robots file leaves open, from a list the program is published with | ACCEPTED | Product Owner | Q057 and Q247, for access | [#811](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/811) |
 
 A record states its `Status`, its `Date` (`YYYY-MM-DD`, or `unknown`) and its `Decision owner` in
 its first table. `scripts/check-decision-records.sh`, run by `scripts/check-docs.sh`, fails when one
@@ -115,6 +116,7 @@ Later records changed earlier ones:
 | [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | [ADR-0024](ADR-0024-which-public-sources-are-admitted.md) | Says what a robots file closes, and when a site counts as unreachable |
 | [ADR-0038](ADR-0038-boundaries-of-delegations.md) | [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md) | Names the source of outlines |
 | [ADR-0039](ADR-0039-route-to-tunisian-sites-from-abroad.md) | [ADR-0010](ADR-0010-caching-persistence-and-history.md), [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | Allows a dated copy of a few files inside a program, and says how a site is read from abroad |
+| [ADR-0040](ADR-0040-a-catalogue-read-by-its-open-pages.md) | [ADR-0010](ADR-0010-caching-persistence-and-history.md), [ADR-0037](ADR-0037-what-may-be-read-and-what-reachable-means.md) | Keeps the list of one catalogue inside a program, and ends its exception to a robots file |
 
 ## Where else decisions are written
 

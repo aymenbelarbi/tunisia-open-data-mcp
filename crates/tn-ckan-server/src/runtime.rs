@@ -156,16 +156,6 @@ pub enum RunError {
     Startup(#[from] tn_mcp_remote::StartupError),
 }
 
-/// Compare each portal's CKAN extensions against the last run, as it is found
-/// available.
-///
-/// Only *available* portals are observed. Recording an unreachable portal as
-/// having no extensions would fire a false "everything was removed" now and a
-/// false "everything was added" when it came back — training an operator to
-/// ignore precisely the signal that matters. A portal that was down at startup
-/// is observed when it comes back, which before 2026-12-07 it never was.
-///
-/// `None` when there is no state directory to keep a baseline in.
 /// What the registry tells this server's `metrics`: its clients' retries and the
 /// failures that stood (CODE-09), and each portal's capabilities when it answers a check.
 ///
@@ -179,6 +169,16 @@ fn watchers_for(metrics: &Arc<Metrics>) -> Watchers {
     }
 }
 
+/// Compare each portal's CKAN extensions against the last run, as it is found
+/// available.
+///
+/// Only *available* portals are observed. Recording an unreachable portal as
+/// having no extensions would fire a false "everything was removed" now and a
+/// false "everything was added" when it came back — training an operator to
+/// ignore precisely the signal that matters. A portal that was down at startup
+/// is observed when it comes back, which before 2026-12-07 it never was.
+///
+/// `None` when there is no state directory to keep a baseline in.
 fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
     let Some(path) = Baseline::default_path() else {
         tracing::debug!(
@@ -186,16 +186,26 @@ fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
         );
         return None;
     };
-    let metrics = Arc::clone(metrics);
     // Whether the operator said, for this run, that a reported change is expected and is to
     // become the baseline. Anything else leaves it reported at every start (#240).
     let accepting = std::env::var("TN_DRIFT_ACCEPT").is_ok_and(|v| !v.is_empty() && v != "0");
+    Some(drift_observer(path, accepting, Arc::clone(metrics)))
+}
+
+/// Compares what each portal reports with the baseline at `path`.
+fn drift_observer(path: std::path::PathBuf, accepting: bool, metrics: Arc<Metrics>) -> OnAvailable {
     // A change is reported once per process, not at every five-minute re-check: the baseline
     // keeps the accepted value, so the comparison would differ every time.
     let reported: Arc<Mutex<BTreeSet<String>>> = Arc::default();
 
-    Some(Arc::new(
+    Arc::new(
         move |profile: &PortalProfile, capabilities: &Capabilities| {
+            // The open pages do not say which extensions a portal runs, so the list here is the
+            // recorded one. Against a baseline from before ADR-0040 it would be a change the
+            // portal never made, reported at every start.
+            if profile.reads_open_routes() {
+                return;
+            }
             let portal = profile.id.to_string();
             let extensions = capabilities.extensions.clone();
             let (metrics, path, reported) =
@@ -215,7 +225,7 @@ fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
                 Err(_) => work(),
             }
         },
-    ))
+    )
 }
 
 /// Compare one portal's extension list with the baseline at `path`, under the baseline's lock,
@@ -317,6 +327,31 @@ mod tests {
             "reported one last time, and accepted"
         );
         assert_eq!(start(false, &["scheming"]), 3, "silent once accepted");
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    /// The culture catalogue's extensions come from the recorded list, not from the portal, so
+    /// a baseline kept from the time it was asked says nothing about it.
+    #[test]
+    fn a_portal_that_does_not_say_its_extensions_is_not_compared() {
+        let directory = std::env::temp_dir().join(format!("tn-drift-open-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        let path = directory.join("baseline.json");
+        let metrics = Arc::new(Metrics::new());
+        let reports = |id: crate::PortalId, extension: &str| {
+            let observe = drift_observer(path.clone(), false, Arc::clone(&metrics));
+            let capabilities = Capabilities {
+                extensions: vec![extension.to_owned()],
+                ..Capabilities::default()
+            };
+            observe(&PortalProfile::of(id), &capabilities);
+            metrics.snapshot().drift_signals
+        };
+        assert_eq!(reports(crate::PortalId::Openculture, "pages"), 0);
+        assert_eq!(reports(crate::PortalId::Openculture, "datastore"), 0);
+        // The same change on a portal that is asked is reported.
+        assert_eq!(reports(crate::PortalId::DataGovTn, "pages"), 0);
+        assert_eq!(reports(crate::PortalId::DataGovTn, "datastore"), 1);
         std::fs::remove_dir_all(&directory).ok();
     }
 

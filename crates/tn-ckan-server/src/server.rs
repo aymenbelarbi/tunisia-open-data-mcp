@@ -835,7 +835,7 @@ impl CkanMcpServer {
         Parameters(args): Parameters<PortalArgs>,
     ) -> Result<Json<ResultEnvelope<ThemeList>>, ToolFailure> {
         let id = self.default_portal(args.portal);
-        let (client, profile) = self.portal(id).await?;
+        let (client, profile) = self.portal_list(id).await?;
         let client = &*client;
 
         // Theme slugs are portal-authored strings, short and tidy in practice
@@ -853,15 +853,15 @@ impl CkanMcpServer {
         };
         let themes: Vec<String> = listed.iter().map(|t| clean.text(t)).collect();
         let envelope = note_portal_text(
-            ResultEnvelope::for_portal(
+            catalog::from_list(
+                client,
+                profile,
+                action,
                 ThemeList {
                     portal: id,
                     count: themes.len(),
                     themes,
                 },
-                id.as_str(),
-                catalog::action_url(profile, action),
-                SystemClock.now_unix(),
             ),
             &clean,
         );
@@ -891,7 +891,7 @@ impl CkanMcpServer {
         Parameters(args): Parameters<PortalArgs>,
     ) -> Result<Json<ResultEnvelope<OrganizationList>>, ToolFailure> {
         let id = self.default_portal(args.portal);
-        let (client, profile) = self.portal(id).await?;
+        let (client, profile) = self.portal_list(id).await?;
         let client = &*client;
 
         let mut clean = Sanitiser::new(Budget::default());
@@ -902,15 +902,15 @@ impl CkanMcpServer {
             .map(|o| clean.text(o))
             .collect();
         let envelope = note_portal_text(
-            ResultEnvelope::for_portal(
+            catalog::from_list(
+                client,
+                profile,
+                "organization_list",
                 OrganizationList {
                     portal: id,
                     count: organizations.len(),
                     organizations,
                 },
-                id.as_str(),
-                catalog::action_url(profile, "organization_list"),
-                SystemClock.now_unix(),
             ),
             &clean,
         );
@@ -941,7 +941,7 @@ impl CkanMcpServer {
         Parameters(args): Parameters<catalog::SearchArgs>,
     ) -> Result<Json<ResultEnvelope<catalog::SearchResults>>, ToolFailure> {
         let id = self.default_portal(args.portal);
-        let (client, profile) = self.portal(id).await?;
+        let (client, profile) = self.portal_list(id).await?;
         let client = &*client;
         Ok(Json(catalog::search(client, profile, &args).await?))
     }
@@ -1059,6 +1059,9 @@ impl CkanMcpServer {
         if let Some(caveat) = catalog::other_countries_caveat(&package, profile) {
             envelope = envelope.with_caveat(caveat);
         }
+        if let Some(caveat) = catalog::themes_not_stated_caveat(&package) {
+            envelope = envelope.with_caveat(caveat);
+        }
         // A copy is presented as the dataset asked about unless it says it is one, and the
         // original may hold other resources or working downloads (TOOL-25). Only the
         // national catalogue harvests; on a sector portal these extras would be described
@@ -1151,7 +1154,7 @@ impl CkanMcpServer {
             ResultEnvelope::for_portal(
                 schema,
                 id.as_str(),
-                catalog::record_call(profile, "resource_show", "id", resource_id),
+                catalog::file_record(profile, &resource),
                 SystemClock.now_unix(),
             )
             .with_terms(terms),
@@ -1278,7 +1281,7 @@ impl CkanMcpServer {
                 let profile = portal.profile;
                 let args = &args;
                 let job = async move {
-                    let client = self.registry.client(profile.id).await?;
+                    let client = self.registry.for_list(profile.id).await?;
                     // A refusal of the arguments is an answer, not an outage: it is
                     // kept apart so that "every portal refused the same thing" can
                     // be told from "every portal was down".
@@ -1733,14 +1736,24 @@ impl CkanMcpServer {
         &self,
         id: PortalId,
     ) -> Result<(Arc<tn_ckan_client::CkanClient>, &PortalProfile), ToolFailure> {
-        let client = self.registry.client(id).await?;
-        let profile = self.registry.profile(id).ok_or_else(|| {
+        Ok((self.registry.client(id).await?, self.profile(id)?))
+    }
+
+    /// As [`Self::portal`], for a tool that only needs the portal's list of datasets.
+    async fn portal_list(
+        &self,
+        id: PortalId,
+    ) -> Result<(Arc<tn_ckan_client::CkanClient>, &PortalProfile), ToolFailure> {
+        Ok((self.registry.for_list(id).await?, self.profile(id)?))
+    }
+
+    fn profile(&self, id: PortalId) -> Result<&PortalProfile, ToolFailure> {
+        self.registry.profile(id).ok_or_else(|| {
             tn_mcp_common::ToolFailure::new(
                 tn_mcp_common::ToolErrorKind::Internal,
                 format!("portal `{id}` has a client but no profile"),
             )
-        })?;
-        Ok((client, profile))
+        })
     }
 
     /// Add the plaintext caveat when the portal has no TLS.
@@ -4595,6 +4608,63 @@ pub(crate) mod tests {
                 format!("https://catalog.data.gov.tn/api/3/action/resource_show?id={resource_id}")
                     .as_str()
             )
+        );
+    }
+
+    /// What the culture portal's silence costs: its files and rows, and not a search, its themes
+    /// or its publishers, whose answers then say how old the list is (ADR-0040).
+    #[tokio::test(start_paused = true)]
+    async fn a_silent_culture_portal_is_still_searched_and_the_answer_says_how_old_it_is() {
+        use crate::registry::tests::{Outcome, Scripted, scripted};
+
+        let connector = Scripted::new(&[Outcome::Down]);
+        let registry = scripted(&[PortalId::Openculture], &connector, false);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+
+        let asked = serde_json::json!({"query": "festival"});
+        let Json(found) = server
+            .search_tunisian_open_data(Parameters(serde_json::from_value(asked).expect("args")))
+            .await
+            .expect("the list answers");
+        assert!(
+            found.data.total_matched > 20,
+            "{}",
+            found.data.total_matched
+        );
+        let stale = |caveats: &[Caveat]| caveats.iter().any(|c| matches!(c, Caveat::Stale { .. }));
+        assert!(stale(&found.caveats), "{:?}", found.caveats);
+        let cited = found.source.url.as_deref().unwrap_or_default();
+        assert!(cited.ends_with("/catalog.jsonld"), "{cited}");
+
+        let portal = || Parameters(serde_json::from_value(serde_json::json!({})).expect("args"));
+        let Json(themes) = server.list_themes(portal()).await.expect("themes");
+        assert_eq!((themes.data.count, stale(&themes.caveats)), (12, true));
+        let Json(bodies) = server
+            .list_organizations(portal())
+            .await
+            .expect("publishers");
+        assert_eq!((bodies.data.count, stale(&bodies.caveats)), (18, true));
+
+        let Json(hits) = server
+            .search(Parameters(DeepSearchArgs {
+                query: "festival".to_owned(),
+            }))
+            .await
+            .expect("the list answers `search` too");
+        assert!(!hits.results.is_empty());
+
+        // The dataset itself is on the portal.
+        let first = found.data.datasets.first().expect("a dataset");
+        let dataset = serde_json::json!({"dataset": first.name});
+        let failure = server
+            .get_dataset_metadata(Parameters(serde_json::from_value(dataset).expect("args")))
+            .await
+            .err()
+            .expect("the portal is silent");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::PortalUnavailable
         );
     }
 

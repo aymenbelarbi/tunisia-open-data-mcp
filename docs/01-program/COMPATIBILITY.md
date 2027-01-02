@@ -571,6 +571,20 @@ change. Each part counts as follows.
 | A certificate this client refuses is reported as such at once. On a direct connection it was reported as a transport failure after five attempts | patch: a bug fix with an unchanged shape |
 | Entries of the on-disk cache of `tn-ins-mcp` have a new format; older ones are discarded and fetched again | patch |
 
+### The culture catalogue read by its open pages (#811)
+
+Every tool keeps its name, arguments and output schema. What an answer about `openculture` holds has changed
+([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)):
+
+| Change | Counted as |
+|---|---|
+| A search, the themes and the publishers are answered from a list the program holds, also while the portal is down. `retrieved_at` is the day the list was last right | minor: an answer where there was an error |
+| `get_resource_schema` gives no `label` and no `notes` for its columns, and `list_portals` no `ckan_version` | minor: optional fields, which other portals leave out too |
+| A dataset's licence is the address it links. Its id and title are on no open page | minor: a string whose wording was never promised |
+| `query` over the rows of a table finds whole words, without regard to accents or a plural. The portal's own search over rows, which did this before, also matched other endings of a word | minor: which rows match was never promised word by word |
+| A dataset published after the list was recorded has its number for a name, no themes, and a caveat that says so | minor: a caveat of a kind that existed |
+| `source.url` names the page that was read, such as `/catalog.jsonld`, and no longer an API action | patch |
+
 ### Everything the geography work changes for a caller (#767)
 
 Since version 1.9.0. Nothing is removed, renamed, retyped or newly required, so the whole of it fits a minor version.
@@ -973,7 +987,7 @@ source file claims another behaviour.
 | **Retry.** | A transient failure of one request (a reset connection, a 5xx, a rate limit whose `Retry-After` can be waited for) is tried again with exponential backoff and full jitter: five attempts by default, eight for `registre.data.gov.tn`, 270 seconds in all. A refusal, a not-found and a file over its size limit are returned as they are | `default_allows_four_retries_after_the_first_attempt`, `a_host_with_its_own_retry_budget_is_one_this_family_contacts`, and `crates/tn-http/tests/retry_budget.rs` |
 | **Stale cache.** | A complete value past its freshness window and inside its grace period is served with a `stale` caveat and its age, when the refresh fails or has not answered after 20 seconds. A partial value is never stored. Catalogue metadata and DataStore rows are not cached, and the place listings are held five minutes and never served stale ([`cache-refresh.md`](../06-runbooks/cache-refresh.md)) | `a_stale_but_complete_value_is_served_when_a_refresh_fails`, `there_is_no_way_to_publish_a_partial_value`, `a_stale_value_is_served_at_the_deadline_while_one_refresh_continues_and_fills_the_cache` |
 | **Partial result.** | A tool that combines sources returns what it has and says what is missing: a `partial_coverage` caveat and, where the tool has it, a `source_status` per source (`failed`, `timed_out`, `no_data`, `refused`). It is a success, never an error. ADR-0006 also decides a `completeness` field and a machine-readable `reason`; neither exists in the code yet | the table below |
-| **Failure.** | When no source answered, the call is a tool error: `portal_unavailable`, `retryable: true`, naming each source and why. Where every source refused the same argument, that argument error is returned. One case answers from data shipped with the program: `tn-ins-mcp`, from the catalogue recorded on 2026-08-02, marked as recorded ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)) | `search_is_a_retryable_error_naming_every_portal_when_none_answered`, `the_same_refusal_from_every_portal_is_returned_as_it_is` |
+| **Failure.** | When no source answered, the call is a tool error: `portal_unavailable`, `retryable: true`, naming each source and why. Where every source refused the same argument, that argument error is returned. Two cases answer from data shipped with the program: `tn-ins-mcp`, from the catalogue recorded on 2026-08-02, marked as recorded ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)), and a question about which datasets the culture catalogue has, from the recorded list, marked `stale` ([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)) | `search_is_a_retryable_error_naming_every_portal_when_none_answered`, `the_same_refusal_from_every_portal_is_returned_as_it_is`, `a_portal_that_is_down_is_answered_for_from_the_list_and_says_so` |
 | **No automatic fallback between portals.** | No code path re-runs a call on another portal. The error may suggest one, and the calling model repeats the call with `portal` set: the national catalog, which usually holds a copy, or the portals that are up. An answer read from a copy names the original | `a_down_portal_points_at_the_harvester_that_has_a_copy`, `when_the_harvester_itself_is_down_the_remaining_portals_are_named`, `with_everything_down_no_false_alternative_is_offered`, `a_shortcut_over_a_down_portal_offers_no_portal_to_try`, `a_shortcut_over_a_down_portal_says_there_is_no_fallback` |
 
 ### Partial or fail, tool by tool

@@ -4,7 +4,7 @@ This page tells an operator what each server does when it starts and what to che
 server will not come up. A server that cannot reach a portal still starts and serves; the
 portal is marked unavailable with a reason that `list_portals` reports.
 
-![A server that serves CKAN portals reads its configuration from environment variables, checks the pinned certificate, then answers initialize and tools/list at once. In the background it checks each portal with status_show, records the capabilities and compares them with the baseline, and marks the portal available, or unavailable with a reason and checks it again later. A server that does not serve CKAN portals makes no request at startup and discovers on first use.](../assets/diagrams/startup-sequence.svg)
+![A server that serves CKAN portals reads its configuration from environment variables, checks the pinned certificate, then answers initialize and tools/list at once. In the background it checks each portal with one call, status_show or for the culture catalogue a page of its list, records the capabilities and compares them with the baseline, and marks the portal available, or unavailable with a reason and checks it again later. A server that does not serve CKAN portals makes no request at startup and discovers on first use.](../assets/diagrams/startup-sequence.svg)
 
 ## Contents
 
@@ -30,11 +30,14 @@ does these steps in order:
 2. It checks the pinned certificate. The vendored Sectigo intermediate that `*.data.gov.tn`
    needs is checked for expiry, and a near or past expiry is logged and counted as a drift
    signal.
-3. It checks each portal in the background with one cheap call per portal: `status_show`. The
-   server does not wait for it ([below](#how-a-server-treats-a-portal-that-is-down)).
+3. It checks each portal in the background with one call per portal: `status_show`. The culture
+   catalogue closes that interface, so its check is one page of its list, which also brings the
+   list up to date ([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)).
+   The server does not wait for any of them ([below](#how-a-server-treats-a-portal-that-is-down)).
 4. It detects and records the portal's capabilities from the `extensions` list that
    `status_show` returns: `datastore`, `dcat_json_interface`, `scheming_datasets`, and
-   `spatial_query` or `spatial_metadata` (`crates/tn-ckan-client/src/capabilities.rs`). Two
+   `spatial_query` or `spatial_metadata` (`crates/tn-ckan-client/src/capabilities.rs`). Those of
+   the culture catalogue are in the list the program holds. Two
    portals do not report `ckan_version`, so behaviour keys off capabilities and not a version
    number.
 
@@ -88,6 +91,11 @@ answered at once, before any check ends.
 | available | the check is answered | the portal's answer |
 | unavailable, with a reason | the first check fails, or three requests in a row get no answer | `portal_unavailable`. The portal is checked again every five minutes, give or take a minute, and by the first call once five minutes have passed |
 | `refused` | the portal serves no HTTPS, and `TN_REFUSE_PLAINTEXT=1` is set, or the server is in remote mode without `TN_REFUSE_PLAINTEXT=0` | a refusal. The portal is never contacted |
+
+The culture catalogue is the exception in two rows. While it is `connecting` or unavailable, a search, `list_themes` and
+`list_organizations` are answered from the list of its datasets that the program holds, with a `stale` caveat and the day
+of the list ([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)). Its files and rows
+get what the table says.
 
 | This counts as no answer | This does not |
 |---|---|

@@ -1,0 +1,117 @@
+{
+ "recorded_at": 1798848000,
+ "extensions": [
+  "datastore"
+ ],
+ "themes": [
+  {
+   "name": "patrimoine",
+   "title": "Patrimoine"
+  }
+ ],
+ "publishers": [
+  {
+   "id": "p1",
+   "name": "ministere",
+   "title": "Ministère des affaires culturelles"
+  }
+ ],
+ "datasets": [
+  {
+   "id": "08c95ea0-c467-4921-8f6d-5b283855ba26",
+   "name": "abonnes-des-bibliotheques",
+   "title": "Abonnés des bibliothèques",
+   "metadata_modified": "2026-12-01T08:00:00",
+   "organization": {
+    "id": "p1",
+    "name": "ministere",
+    "title": "Ministère des affaires culturelles"
+   },
+   "groups": [
+    {
+     "name": "patrimoine",
+     "title": "Patrimoine"
+    }
+   ],
+   "tags": [
+    {
+     "name": "Nabeul"
+    }
+   ],
+   "resources": [
+    {
+     "id": "file-0",
+     "package_id": "08c95ea0-c467-4921-8f6d-5b283855ba26",
+     "format": "CSV",
+     "name": "Fichier",
+     "url": "http://portal.example/dataset/08c95ea0-c467-4921-8f6d-5b283855ba26/a.csv",
+     "datastore_active": true
+    }
+   ]
+  },
+  {
+   "id": "1f0a7a4e-5f0c-4d0b-9f43-0d1f5c7f2a10",
+   "name": "festivals-subventionnes",
+   "title": "Festivals subventionnés",
+   "metadata_modified": "2026-12-02T08:00:00",
+   "organization": {
+    "id": "p1",
+    "name": "ministere",
+    "title": "Ministère des affaires culturelles"
+   },
+   "groups": [
+    {
+     "name": "patrimoine",
+     "title": "Patrimoine"
+    }
+   ],
+   "tags": [
+    {
+     "name": "Nabeul"
+    }
+   ],
+   "resources": [
+    {
+     "id": "file-1",
+     "package_id": "1f0a7a4e-5f0c-4d0b-9f43-0d1f5c7f2a10",
+     "format": "CSV",
+     "name": "Fichier",
+     "url": "http://portal.example/dataset/1f0a7a4e-5f0c-4d0b-9f43-0d1f5c7f2a10/a.csv",
+     "datastore_active": true
+    }
+   ]
+  },
+  {
+   "id": "2b6d0b6e-3b1a-4c0e-8a43-7e0c6b0a9d31",
+   "name": "monuments-classes",
+   "title": "Monuments classés",
+   "metadata_modified": "2026-12-03T08:00:00",
+   "organization": {
+    "id": "p1",
+    "name": "ministere",
+    "title": "Ministère des affaires culturelles"
+   },
+   "groups": [
+    {
+     "name": "patrimoine",
+     "title": "Patrimoine"
+    }
+   ],
+   "tags": [
+    {
+     "name": "Nabeul"
+    }
+   ],
+   "resources": [
+    {
+     "id": "file-2",
+     "package_id": "2b6d0b6e-3b1a-4c0e-8a43-7e0c6b0a9d31",
+     "format": "CSV",
+     "name": "Fichier",
+     "url": "http://portal.example/dataset/2b6d0b6e-3b1a-4c0e-8a43-7e0c6b0a9d31/a.csv",
+     "datastore_active": true
+    }
+   ]
+  }
+ ]
+}

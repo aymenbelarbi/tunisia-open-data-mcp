@@ -66,6 +66,7 @@ const CARRY_A_DIAGRAM: &[&str] = &[
     "docs/04-ops-reference/TOOL-REFERENCE.md",
     "docs/04-ops-reference/USER-GUIDE.md",
     "docs/05-architecture/crate-boundaries.md",
+    "docs/05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md",
     "docs/05-architecture/decisions/README.md",
     "docs/05-architecture/dependency-matrix.md",
     "docs/05-architecture/ins-request-checks.md",

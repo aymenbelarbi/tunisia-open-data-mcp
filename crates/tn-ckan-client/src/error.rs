@@ -72,6 +72,13 @@ pub enum CkanError {
         /// What was asked for.
         capability: &'static str,
     },
+
+    /// The recorded list published with the program cannot be read: a fault of the program.
+    #[error("the recorded list of datasets is damaged: {detail}")]
+    Recorded {
+        /// Where the reading of it stopped.
+        detail: String,
+    },
 }
 
 impl CkanError {

@@ -38,3 +38,4 @@ seed geo_areas "$here"/seeds/geo_areas/*
 seed geo_grid_file "$root"/fixtures/geo/grids/*.tif
 seed geo_grid_block "$here"/seeds/geo_grid_block/*
 seed relay_request "$here"/seeds/relay_request/*
+seed catalogue_page "$here"/seeds/catalogue_page/*.txt

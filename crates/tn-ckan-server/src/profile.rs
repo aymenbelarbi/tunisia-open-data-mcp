@@ -5,11 +5,12 @@
 //! search behaviour lands once.
 
 use std::fmt;
+use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
-use tn_ckan_client::{CatalogueScope, CkanClientConfig};
+use tn_ckan_client::{CatalogueScope, CkanClientConfig, Reading, RecordedCatalogue};
 use tn_http::TlsProfile;
 use tn_mcp_common::{ResultEnvelope, ToolErrorKind, ToolFailure};
 
@@ -346,14 +347,20 @@ impl PortalProfile {
                 id,
                 title: "Culture",
                 base_url: "http://www.openculture.gov.tn",
-                // Unchanged since 2026-08-01; re-counted for REVERIFY-2026-12-11 and
-                // REVERIFY-2026-12-21.
-                dataset_count: 328,
-                dataset_count_measured: "2026-12-21",
-                datastore_coverage: DatastoreCoverage::Unsampled,
+                // 328 from 2026-08-01 to 2026-12-21; counted again when its list was
+                // recorded (ADR-0040).
+                dataset_count: 330,
+                dataset_count_measured: "2027-01-02",
+                // Every file was asked for one row while the list was recorded.
+                datastore_coverage: DatastoreCoverage::Measured {
+                    active: 422,
+                    sampled: 785,
+                    measured: "2027-01-02",
+                },
                 notes: "Serves no HTTPS at all — port 443 resets — so every request and \
                         response crosses the network unauthenticated. Results carry a \
-                        plaintext-transport caveat.",
+                        plaintext-transport caveat. Searched in a list that is checked \
+                        every hour, so a search also answers while the portal is down.",
             },
             PortalId::Hdx => Self {
                 id,
@@ -411,6 +418,14 @@ impl PortalProfile {
         matches!(self.tls(), TlsProfile::PlaintextHttp)
     }
 
+    /// Whether this portal closes its Action API to programs and is read by its open pages
+    /// (ADR-0040). Agriculture closes it too; its list cannot be read until its certificate
+    /// is renewed.
+    #[must_use]
+    pub const fn reads_open_routes(&self) -> bool {
+        matches!(self.id, PortalId::Openculture)
+    }
+
     /// Build the CKAN client configuration for this portal.
     ///
     /// # Errors
@@ -430,6 +445,10 @@ impl PortalProfile {
             config.scope = Some(CatalogueScope::group("tun").map_err(unusable)?);
             config.rows_need_account = true;
         }
+        if self.reads_open_routes() {
+            let recorded = RecordedCatalogue::openculture().map_err(unusable)?;
+            config.reading = Reading::OpenRoutes(Arc::new(recorded));
+        }
         Ok(config)
     }
 }
@@ -439,6 +458,22 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// The figures a caller is given for the culture catalogue are those of the list that
+    /// answers its searches, so recording the list again without them fails here.
+    #[test]
+    fn the_culture_figures_are_those_of_the_recorded_list() {
+        let (datasets, files, tables) = RecordedCatalogue::openculture().unwrap().size();
+        let profile = PortalProfile::of(PortalId::Openculture);
+        assert_eq!(profile.dataset_count as usize, datasets);
+        let DatastoreCoverage::Measured {
+            active, sampled, ..
+        } = profile.datastore_coverage
+        else {
+            panic!("every file was asked")
+        };
+        assert_eq!((active as usize, sampled as usize), (tables, files));
+    }
 
     #[test]
     fn profile_tls_matches_reality() {

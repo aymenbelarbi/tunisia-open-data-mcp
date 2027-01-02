@@ -84,8 +84,10 @@ come back. A finished item is removed; the last section says how.
 | OA-55 | Optional: get an OpenAQ API key | money or credentials | #693 | Air quality measurements, which are left out today |
 | OA-56 | Ask the city of Sousse to make two map layers public again | letter to a publisher | #693 | The city's sector limits of 2020 and its urban growth layers |
 | OA-57 | Ask five bodies for boundaries, lists and written terms | letter to a publisher | #680, #682, #728, #731 | Official outlines in place of the World Bank's; municipalities; stations and voting centres |
+| OA-63 | Tell the agriculture catalogue that its certificate has run out | letter to a publisher | #820 | Every agriculture tool: since 2026-12-26 no request to the catalogue has succeeded |
 | OA-58 | Qualified review of the questions on geographic data | legal review | #680, #681, #682 | Confidence in the outlines' origin, and a position on coordinates and robots files |
 | OA-59 | Run the relay and the programs on a machine in Tunisia | live portal access | #696, #699, #700, #702 | Reading from abroad the sites that answer only inside Tunisia |
+| OA-62 | Record the Tunisian public sites once, from a connection in Tunisia | live portal access | #688 | Knowing which of these sites publish layers, and under which terms. Each one that passes the rules can then be added (#770) |
 | OA-60 | Have the French and the Arabic of the website read | person with a skill | #779, #780 | Nothing. The pages are public in three languages and no native reader has checked two of them |
 | OA-61 | Say which release carries the geography program | decision | #767 | The release itself. Until then the program is built from source only |
 
@@ -307,7 +309,7 @@ The repository records what each publisher states in the
 |---|---|
 | Environment ministry | The page that links its workbooks states no licence; its footer reads "Tous droits reserves" |
 | Transport portal | The sample record carries the placeholder licence `other-at` with no licence URL |
-| Culture portal (openculture) | The sample record carries the placeholder licence `other-open` with no text |
+| Culture portal (openculture) | All 330 records link `http://fr.data.gov.tn/38-les-licences.htm`, a page of the national portal's old site that was not read. A sample record carries the placeholder `other-open` with no text |
 | INS | The conditions on the institute's main site allow reuse with attribution (read 2026-12-19); whether they cover the data portal is not established |
 | Municipal and procurement hosts on the resource allowlist | Terms unknown |
 | Finance ministry, energy ministry and agriculture observatory (publishers of files) | No terms found on 2026-12-27 |
@@ -397,6 +399,24 @@ Once the institute sends outlines, the agent replaces the recorded file by the s
 [`geo-data.md`](../06-runbooks/geo-data.md#take-a-new-edition) and marks their source `national`.
 
 From #680, #682, #728 and #731.
+
+### OA-63 Tell the agriculture catalogue that its certificate has run out
+
+The certificate of `catalog.agridata.tn` ran out on 2026-12-26 at 07:18 UTC. Every program that checks certificates, browsers
+and these servers alike, refuses the site since then. The operator may not know.
+
+1. See whether it is still so:
+
+   ```sh
+   echo | openssl s_client -connect catalog.agridata.tn:443 -servername catalog.agridata.tn 2>/dev/null | openssl x509 -noout -enddate
+   ```
+
+2. If the date is in the past, write to the ministry of agriculture, whose portal is [agridata.tn](http://www.agridata.tn). Two sentences are
+   enough: the certificate of `catalog.agridata.tn` ran out on 2026-12-26, and programs can read the catalogue again once it is
+   renewed.
+3. When it is renewed, tell the agent, or leave it to the weekly drift run. #820 then moves the catalogue to its open pages.
+
+From #820.
 
 ## Get a qualified legal review
 
@@ -977,6 +997,32 @@ be offered.
 
 From #696, #699, #700 and #702.
 
+### OA-62 Record the Tunisian public sites once, from a connection in Tunisia
+
+On 2027-01-01, 90 Tunisian public sites answered a probe in Tunis and gave no answer abroad. The programs read only
+what someone has checked, so none of these sites is a source until its content and its terms are known. One run of a script
+from Tunisia collects what the agent needs to decide.
+
+1. On a computer in Tunisia, with Python 3.9 or later, in a clone of this repository:
+
+   ```sh
+   python3 scripts/record-tunisian-sites.py scripts/tunisian-sites.txt tunisian-sites
+   ```
+
+   It takes about ten minutes. It reads each site's robots file first and obeys it, waits two seconds between two requests to one
+   site, signs in nowhere and downloads no data file. If it stops, run the same command again: it goes on where it was.
+
+2. Give the folder `tunisian-sites` to the agent. Do not commit it.
+
+The list has 83 sites. The other seven of the 90 are three catalogues the programs already read and four addresses
+that their rules close to us. The agent then writes one dated row for each site in
+[`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md): restricted, nothing geographic, or a candidate with its layer
+counted and its terms quoted. It opens one issue for each candidate.
+
+The machine of OA-59 can do this too, and repeat it later.
+
+From #688.
+
 ## Ask a person with the right skill or machine
 
 ### OA-32 Security Owner signs off the threat model and the data-handling page
@@ -1284,6 +1330,7 @@ recommended and wrote it down. You can reverse any of these:
 | [ADR-0037](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes; your exception for the three catalogues; plain HTTP on four conditions |
 | [ADR-0038](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md) | The World Bank's outlines, until a Tunisian body publishes its own |
 | [ADR-0039](../05-architecture/decisions/ADR-0039-route-to-tunisian-sites-from-abroad.md) | A relay in Tunisia, off unless a user sets it, and dated copies of a few files. Who runs the machine is yours to decide (OA-59) |
+| [ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md) | The culture catalogue is read by the pages its robots file leaves open, so your exception now covers two catalogues |
 
 The earlier decisions, and work done since, settled these items of #68, which therefore do not
 appear above:

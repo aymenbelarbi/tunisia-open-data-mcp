@@ -49,6 +49,13 @@
 //! Any answer between them, a 404 included, starts the count again. Until
 //! 2026-12-08 a portal that answered its check and then stopped stayed available
 //! for the life of the process, and every call to it waited out its retries.
+//!
+//! # Questions a silent portal is not needed for
+//!
+//! The culture catalogue's datasets are in a list that the program holds (ADR-0040), so a
+//! search, the themes and the publishers are answered while the portal is silent. Those three
+//! ask for their client through [`PortalRegistry::for_list`], which hands out one that answers
+//! from the list and sends nothing. The checks above are what reads the portal again.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -342,6 +349,10 @@ struct Live {
     /// The watcher `client` reports to, so a request abandoned before its client gave
     /// up can be counted too. Present exactly when `client` is.
     silence: Option<Arc<Silence>>,
+    /// For a portal whose list of datasets the program holds: what answers from that list and
+    /// sends nothing, while there is no `client`. Kept when the portal goes silent, so that the
+    /// list stays as new as the last client had it.
+    from_list: Option<Arc<CkanClient>>,
     /// When the last check finished, Unix seconds.
     checked_at: Option<u64>,
     /// Whether a check is running now.
@@ -362,6 +373,7 @@ impl Slot {
                 status: PortalStatus::Connecting,
                 client: None,
                 silence: None,
+                from_list: list_published_with_the_program(&profile),
                 checked_at: None,
                 checking: true,
                 started: now,
@@ -480,6 +492,7 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
                 }
             }));
             let capabilities = (*client.capabilities()).clone();
+            let from_list = client.without_asking().map(Arc::new);
             slot.live.send_modify(|live| {
                 previous = std::mem::replace(
                     &mut live.status,
@@ -487,6 +500,7 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
                 );
                 live.client = Some(Arc::new(client));
                 live.silence = Some(Arc::clone(&silence));
+                live.from_list = from_list;
                 live.checked_at = Some(checked_at);
                 live.checking = false;
                 live.finished = Instant::now();
@@ -974,6 +988,26 @@ impl PortalRegistry {
         }
     }
 
+    /// [`Self::client`], for a question about a portal's list of datasets: a search, its
+    /// themes, its publishers.
+    ///
+    /// Where the program holds that list, a silent portal is answered for from it. The wait is
+    /// the same as [`Self::client`]'s, because a portal that answers has a newer list.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::client`], for a portal whose list is not held, and for one this deployment
+    /// does not contact.
+    pub async fn for_list(&self, id: PortalId) -> Result<Arc<CkanClient>, ToolFailure> {
+        self.client(id).await.or_else(|failure| {
+            let held = || self.slots.get(&id)?.live.borrow().from_list.clone();
+            match failure.kind() {
+                ToolErrorKind::PortalUnavailable => held().ok_or(failure),
+                _ => Err(failure),
+            }
+        })
+    }
+
     /// [`Self::client`], for a shortcut: a tool that reads resources pinned on one portal
     /// and takes no `portal` argument — the culture, transport and agriculture tools.
     ///
@@ -1083,6 +1117,20 @@ impl PortalRegistry {
             failure.suggesting(format!("Portals still reachable: {}.", others.join(", ")))
         }
     }
+}
+
+/// What answers for a portal from the list this program was published with, before the portal
+/// has answered anything. `None` for a portal whose list is not in the program.
+///
+/// A list that does not read is the same as none here: the portal's check reads it too and
+/// reports why it cannot.
+fn list_published_with_the_program(profile: &PortalProfile) -> Option<Arc<CkanClient>> {
+    if !profile.reads_open_routes() {
+        return None;
+    }
+    let config = profile.client_config().ok()?;
+    let client = CkanClient::with_known_capabilities(config, Capabilities::default()).ok()?;
+    client.without_asking().map(Arc::new)
 }
 
 /// Connect to one portal, flattening every failure into a readable reason.
@@ -1235,6 +1283,7 @@ pub(crate) mod tests {
                         status,
                         client: None,
                         silence: None,
+                        from_list: None,
                         checked_at: Some(0),
                         checking: false,
                         started: now,
@@ -1627,6 +1676,7 @@ pub(crate) mod tests {
                 status: PortalStatus::Unavailable("connection refused".to_owned()),
                 client: None,
                 silence: None,
+                from_list: None,
                 checked_at: Some(0),
                 checking: false,
                 started: long_ago,
@@ -1693,6 +1743,56 @@ pub(crate) mod tests {
         // And it is checked again like any portal that is down.
         tokio::time::sleep(RECHECK_EVERY).await;
         assert!(reg.client(PortalId::Transport).await.is_ok());
+        assert_eq!(connector.asked(), 2);
+    }
+
+    /// Found live on 2027-01-02: a server started while the culture catalogue was silent refused
+    /// every search of it, although the list a search needs was in the program.
+    #[tokio::test(start_paused = true)]
+    async fn a_silent_portal_is_answered_for_from_its_list_where_one_is_held() {
+        let connector = Scripted::new(&[Outcome::Down]);
+        let ids = [PortalId::Openculture, PortalId::Transport];
+        let reg = scripted(&ids, &connector, false);
+        settle(&reg).await;
+
+        let from_list = reg.for_list(PortalId::Openculture).await.expect("a list");
+        assert!(from_list.list_state().expect("it holds one").stale);
+        assert!(
+            reg.client(PortalId::Openculture).await.is_err(),
+            "a file or its rows still need the portal"
+        );
+        assert!(reg.for_list(PortalId::Transport).await.is_err());
+        assert!(!reg.snapshot()[0].status.is_available());
+    }
+
+    /// The list is as new as the last client had it, not as the program was published with.
+    #[tokio::test(start_paused = true)]
+    async fn a_portal_that_stops_answering_leaves_its_list_behind() {
+        let connector = Scripted::new(&[Outcome::Up, Outcome::Down]);
+        let reg = scripted(&[PortalId::Openculture], &connector, false);
+        settle(&reg).await;
+        let while_up = reg.for_list(PortalId::Openculture).await.expect("up");
+        assert!(Arc::ptr_eq(
+            &while_up,
+            &reg.client(PortalId::Openculture).await.expect("up")
+        ));
+        let first = reg.slots[&PortalId::Openculture]
+            .live
+            .borrow()
+            .from_list
+            .clone();
+
+        for _ in 0..STOPPED_AFTER {
+            connector
+                .observer()
+                .gave_up("www.openculture.gov.tn", &timed_out());
+        }
+        let silent = reg.for_list(PortalId::Openculture).await.expect("a list");
+        assert!(Arc::ptr_eq(&silent, &first.expect("kept")));
+        // A failed check later changes nothing about it.
+        tokio::time::sleep(RECHECK_EVERY).await;
+        let later = reg.for_list(PortalId::Openculture).await.expect("a list");
+        assert!(Arc::ptr_eq(&silent, &later));
         assert_eq!(connector.asked(), 2);
     }
 
@@ -1902,6 +2002,12 @@ pub(crate) mod tests {
             refusal.message().contains("TN_REFUSE_PLAINTEXT"),
             "{}",
             refusal.message()
+        );
+        // Nor is it answered for from the list: the operator chose not to read this portal.
+        let list = reg.for_list(PortalId::Openculture).await;
+        assert_eq!(
+            list.expect_err("refused").kind(),
+            ToolErrorKind::HostNotAllowed
         );
 
         // Never due: an hour on, the timer would have re-checked an unavailable portal

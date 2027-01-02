@@ -120,9 +120,14 @@ async fn the_pinned_resources_still_hold_roughly_what_they_did() {
 
     let mut emptied = Vec::new();
     for resource in &map.resources {
-        match client.datastore_search(&resource.resource_id, 1, 0).await {
+        // The open pages of this portal give no total, so the rows are read and counted. The
+        // longest of these tables had 929 rows in January 2027.
+        match client
+            .datastore_search(&resource.resource_id, 1_000, 0)
+            .await
+        {
             Ok(page) => {
-                let now = page.total.unwrap_or(0);
+                let now = page.total.unwrap_or(page.records.len() as u64);
                 let was = resource.rows_when_surveyed;
                 let change = if was == 0 {
                     0.0

@@ -27,7 +27,7 @@ The rule: no spec may state a base URL that is not listed as verified here.
 | data.gov.tn | `https://catalog.data.gov.tn/api/3/action/` | 2.9.7 | 2,953 (2026-12-21) |
 | agridata | `https://catalog.agridata.tn/api/3/action/` | 2.10.4 | 1,167 (2026-12-21) |
 | transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 (2026-08-01; not answering since 2026-10-12, in Tunis either on 2027-01-01) |
-| openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 (2026-12-21) |
+| openculture | `http://www.openculture.gov.tn/api/3/action/`, closed by its robots file and not called: see [the open pages](#the-open-pages-of-the-culture-catalogue) | 2.11.7 (2.5.3 until 2026) | 330 (2027-01-02) |
 | hdx | `https://data.humdata.org/api/3/action/`, always with `groups:"tun"` | 2.11.7 | 161 on Tunisia (2027-01-01) |
 
 Locale prefixes (`/fr/api/3/action/`) work on the four government portals and are unnecessary. `/en/` returns
@@ -203,6 +203,21 @@ measurement and the Data Steward's agreement. When the ceiling stops the read, t
 carries `oldest_observation_read`, `window_start_reached: false` and a `window_not_reached`
 caveat, which also names the failure kind when an older page did not answer. The rows
 already read are kept.
+
+## The open pages of the culture catalogue
+
+Its robots file closes `/api/`, so the programs read these instead (verified 2027-01-02,
+[ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)):
+
+| Page | What the programs read from it |
+|---|---|
+| `http://www.openculture.gov.tn/catalog.jsonld?page=N` | the list, 100 datasets a page, the last changed first. A page is about 0.5 MB and took 1.5 seconds |
+| `http://www.openculture.gov.tn/dataset/<number>.jsonld` | one dataset and its files. It takes the dataset's number, not its name |
+| `http://www.openculture.gov.tn/datastore/dump/<file>?format=json&limit=N&offset=N` | rows of a table, with the columns and their types. 404 for a file that is no table |
+| `http://www.openculture.gov.tn/feeds/group/<theme>.atom?page=N` and `/feeds/dataset.atom?page=N` | the names and themes, when a maintainer records the list with `scripts/record-open-catalogue.py`. No program asks for them |
+
+The file asks for ten seconds between requests. It also closes the search pages (`/dataset?…`), `/dataset/*/history`,
+`/dataset/rate/` and `/revision/`.
 
 ## DCAT export (data.gov.tn, agridata, openculture, not transport)
 

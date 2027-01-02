@@ -360,6 +360,19 @@ still waiting is waited for as before. The bound is two, the slot count
 (`MAX_ABANDONED_PARSES`); keeping a slot free for live callers would mean a lower number,
 which the owner sets after measuring how long pathological files run.
 
+### The culture catalogue is searched in a list that can be an hour old
+
+Its robots file closes the interface the other catalogues are read by, so these programs hold a list of its datasets and
+search it themselves ([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)):
+
+| What you may notice | Why |
+|---|---|
+| `retrieved_at` of a search is up to an hour old, or older with a `stale` caveat | the portal's list is read again after an hour, when somebody asks. While the portal is silent the answer comes from the last list, and when nothing was read since the program started it says `"route": "copy"` |
+| A new dataset has its number for a name, and no theme | the open pages do not say them. The answer says that the theme is not known |
+| A search for a range of dates, or with a boost or `~`, is refused | the program reads words, quotes, `AND`, `OR`, `NOT`, brackets, `*` and the fields that the tools use |
+| A column has no label or note | the page that serves the rows leaves them out |
+| `filters`, `sort` and `query` read the whole table first | the portal does not count matches there. A table above 32,000 rows is refused for these. The longest that the culture tools read had 929 on 2027-01-02 |
+
 ### Most of the national catalog is not row-queryable
 
 ![One bar for the 5,241 resources of the national catalogue on 21 December 2026. 215 of them, 4.1 percent, can be queried as rows. The other 5,026 are files that have to be downloaded and read.](../assets/diagrams/national-rows-share.svg)
@@ -727,7 +740,7 @@ The elections authority asks automated programs to leave its files alone. A pers
 
 ### Three CKAN versions, two of which do not report their version
 
-The portals run 2.11.7 (openculture), 2.9.7 (data.gov.tn) and 2.10.4 (agridata).
+The portals ran 2.11.7 (openculture, on 2026-12-21), 2.9.7 (data.gov.tn) and 2.10.4 (agridata).
 `status_show` omits `ckan_version` on agridata and transport, so the servers detect
 capabilities at runtime instead of reading a version number.
 

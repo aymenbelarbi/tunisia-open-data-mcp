@@ -104,6 +104,10 @@ async fn every_exception_is_a_tool_that_exists() {
     }
 }
 
+/// Source that stands in for a portal, which answers an offset past the end with an empty page
+/// as a portal does. The tool that asked refuses the offset, by the count that came with it.
+const ANSWERS_AS_A_PORTAL: &str = "tn-ckan-client/src/open_routes/";
+
 /// A paged tool that cuts its window out of its answer with `.skip(offset)` answers an
 /// offset past the end with an empty success, where the shared rule refuses it (#154).
 /// Every source file that skips by an `offset` must reach the rule: through
@@ -113,7 +117,7 @@ fn every_tool_that_skips_by_offset_goes_through_the_shared_rule() {
     let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates");
     let mut offenders = Vec::new();
     let mut scanned = 0;
-    let mut stack = vec![crates];
+    let mut stack = vec![crates.clone()];
     while let Some(dir) = stack.pop() {
         for entry in std::fs::read_dir(&dir)
             .expect("a readable directory")
@@ -140,7 +144,9 @@ fn every_tool_that_skips_by_offset_goes_through_the_shared_rule() {
                 let rule = code.contains("slice_page(")
                     || code.contains("check_offset(")
                     || code.contains("::page(");
-                if skips && !rule {
+                let portal =
+                    tn_conformance::relative(&path, &crates).starts_with(ANSWERS_AS_A_PORTAL);
+                if skips && !rule && !portal {
                     offenders.push(path.display().to_string());
                 }
             }

@@ -267,7 +267,7 @@ A value that depends on the caller needs its own decision, and a test with two c
 | Not cached | What happens instead |
 |---|---|
 | INS observations | every page is a new read (section 4) |
-| CKAN metadata | `search_tunisian_open_data`, `get_dataset_metadata` and `query_tabular_dataset` ask the portal each time |
+| CKAN metadata | `search_tunisian_open_data`, `get_dataset_metadata` and `query_tabular_dataset` ask the portal each time, but for the list of the culture catalogue, below |
 | DataStore rows | asked each time, except the reads below |
 | Anything partial | there is no way to store it |
 | Resource maps (`crates/tn-ckan-server/resources/openculture.toml`, `transport.toml`) | they are in git and compiled in. A tool compares a mapped resource with the portal when it is called, and a live test checks them all ([`startup.md`](../06-runbooks/startup.md)) |
@@ -279,6 +279,7 @@ What a CKAN server does keep:
 |---|---|
 | A parsed file, with the record that located it | under `tabular-<portal>-<resource>`. `read_tabular_resource` asks the cache first, so a page of a fresh file costs no request. If the portal points the resource at another file, the old one can be served for the 24 hours plus 24 stated above, with its age. A refresh asks `resource_show` again |
 | A PDF | as a file |
+| The list of the culture catalogue | in memory, from the copy the program is published with (`crates/tn-ckan-client/recorded/openculture.json`). After an hour the next question reads one page of the portal's list, and the others when that page does not show that the rest is unchanged. An answer carries the day the list was last right ([ADR-0040](decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)) |
 | A listing of the `find_*` tools | for five minutes |
 | The per-item reads of `list_climate_stations`, the agridata table finders and `find_taxi_lines` | for ten minutes. At most 4 run at once for one call (`FAN_OUT_CONCURRENCY`, provisional, #144), and they share 20 seconds (`FAN_OUT_BUDGET`). The answer holds what came and names every read that did not. The agridata search stops once it has `limit` tables |
 

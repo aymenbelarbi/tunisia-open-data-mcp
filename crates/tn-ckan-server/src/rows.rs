@@ -797,7 +797,7 @@ fn not_queryable(
     finish(
         result,
         profile,
-        Source::Record(resource_id),
+        Source::Record(resource),
         caveats,
         tn_mcp_common::CacheAge::NOW,
     )
@@ -1648,7 +1648,7 @@ enum Source<'a> {
     DataStore(&'a str),
     /// The resource's record, `resource_show` for this id: what answered when there were
     /// no rows to read.
-    Record(&'a str),
+    Record(&'a Resource),
 }
 
 /// Attach provenance and the caveats every result on this portal needs.
@@ -1688,7 +1688,7 @@ fn finish<T>(
         Source::DataStore(resource) => {
             catalog::record_call(profile, "datastore_search", "resource_id", resource)
         }
-        Source::Record(resource) => catalog::record_call(profile, "resource_show", "id", resource),
+        Source::Record(resource) => catalog::file_record(profile, resource),
     };
     // `from_cache` rather than `for_portal`, and this was the **last** site to get it.
     //

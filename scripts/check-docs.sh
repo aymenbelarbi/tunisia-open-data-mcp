@@ -69,7 +69,7 @@ check_refuted() { # <extended regex> <name shown> <why>
 # host `catalogue-data.transport.tn`, which ends in the same letters.
 check_refuted 'www\.agridata\.tn/api'                       'www.agridata.tn/api'          'CMS returning 200 HTML for every path'
 check_refuted '(^|[^-.[:alnum:]])data\.transport\.tn/api/3' 'data.transport.tn/api/3'      '404 — API is on catalogue-data.transport.tn'
-check_refuted 'openculture\.gov\.tn/apiaction'              'openculture.gov.tn/apiaction' '404 — typo for /api/3/action/'
+check_refuted 'openculture\.gov\.tn/apiaction'              'openculture.gov.tn/apiaction' '404 — a typo, and the interface itself is closed by the robots file'
 check_refuted 'Contenu/Open-Data'                           'Contenu/Open-Data'            '403 — real path is Contenu/inventaire_donnees'
 
 # --- 5. Index files must not name documents that do not exist ---------------

@@ -1227,9 +1227,9 @@ producing organisation on every table.
 
 ### The two culture tools
 
-The culture portal has 87 queryable resources with 87 different schemas, with column names
-such as `Non_ de _ festivals`, `musse_name_f` and `Categoris`, and one resource keyed in
-Arabic. Eleven resources are pinned in
+The culture portal has 422 queryable tables under 318 different sets of column names
+(2027-01-02), such as `Non_ de _ festivals`, `musse_name_f` and `Categoris`, and one pinned
+resource is keyed in Arabic. Eleven resources are pinned in
 [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml) with the
 spellings the portal uses, verified against the portal on 2027-01-02. How a pinned map is
 revalidated is in
@@ -1238,6 +1238,18 @@ revalidated is in
 The 2,028 rows of `find_cultural_sites` are rows surveyed, not rows mapped. A row with no
 usable name or coordinates is left out, so fewer places come back than rows exist, and the
 omitted rows are counted, with the reason, in a caveat.
+
+### What is different on the culture catalogue
+
+This catalogue closes the interface that the others answer on, so the programs hold its list and
+read its open pages ([ADR-0040](../05-architecture/decisions/ADR-0040-a-catalogue-read-by-its-open-pages.md)).
+The tools, their names and their arguments are the same. You may notice four things:
+
+- a search also answers while the portal is down, and the answer carries the age of the list;
+- a dataset published since the list was recorded has its number for a name, and a caveat says that
+  its theme is not known;
+- `get_resource_schema` gives the columns and their types, without the publisher's labels and notes;
+- a licence is the address that the record links, without an id or a title.
 
 ### What a copy in the national catalog says
 

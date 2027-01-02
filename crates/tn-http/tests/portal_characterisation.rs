@@ -519,7 +519,8 @@ const TARGETS: &[Target] = &[
     Target {
         portal: "openculture",
         host: "www.openculture.gov.tn",
-        probe: "http://www.openculture.gov.tn/api/3/action/status_show",
+        // Its robots file closes `/api/` (ADR-0040), so the probe is that file.
+        probe: "http://www.openculture.gov.tn/robots.txt",
     },
     Target {
         portal: "ins",
