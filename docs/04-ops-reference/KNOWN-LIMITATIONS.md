@@ -380,6 +380,15 @@ returned. To read the full row, call `get_dataset_metadata` on the place's `sour
 to list its resources, then `read_tabular_resource` on the resource (decision 10 of
 [ADR-0002](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md)).
 
+### No tool finds the place of an address
+
+`find_cultural_sites`, `find_cultural_events` and `find_transport_stops` measure from a latitude and a longitude.
+No tool turns an address, a street or the name of a shop into a point, and none names the address of a point. The assistant
+has to get the coordinates first: from you, from a map application, or from a row another tool returned.
+
+A point outside Tunisia gets an empty list with a caveat. When the latitude and the longitude look exchanged, the
+caveat says so, and the tool does not exchange them itself (#713).
+
 ### A single-portal binary still lists every portal in the `portal` argument
 
 `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` serve one

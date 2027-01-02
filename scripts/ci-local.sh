@@ -46,6 +46,9 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The newest cargo-deny that builds on the pinned toolchain (1.94): 0.22 asks for 1.95. The
+# workflow's action brings its own. Raise it with the toolchain (#719).
+DENY_PIN="0.21.0"
 WORKFLOWS=(".github/workflows/ci.yml" ".github/workflows/docs-check.yml" ".github/workflows/security-scan.yml")
 
 die() { printf 'ci-local: %s\n' "$*" >&2; exit 2; }
@@ -82,7 +85,7 @@ wfi=0
 for wf in "${WORKFLOWS[@]}"; do
   wfi=$((wfi + 1))
   [ -f "$ROOT/$wf" ] || die "missing $wf"
-  WF="$wf" WFI="$wfi" OUT="$WORK" Q="'" awk '
+  WF="$wf" WFI="$wfi" OUT="$WORK" Q="'" DENY_PIN="$DENY_PIN" awk '
     function flush_step() {
       end_deny()
       if (cmd != "") {
@@ -101,7 +104,7 @@ for wf in "${WORKFLOWS[@]}"; do
     # arguments. It becomes the command the action runs, so the verdict is the same.
     function end_deny() {
       if (deny && dcmd != "") {
-        cmd = "command -v cargo-deny >/dev/null 2>&1 || { echo \"cargo-deny is not installed: cargo install cargo-deny --locked\" >&2; exit 1; }\ncargo deny " (mpath != "" ? "--manifest-path " mpath " " : "") dcmd
+        cmd = "command -v cargo-deny >/dev/null 2>&1 || { echo \"cargo-deny is not installed: cargo install cargo-deny --version " ENVIRON["DENY_PIN"] " --locked\" >&2; exit 1; }\necho \"$(cargo deny --version) (this script names " ENVIRON["DENY_PIN"] ")\"\ncargo deny " (mpath != "" ? "--manifest-path " mpath " " : "") dcmd
         name = "cargo deny " (mpath != "" ? "(" mpath ") " : "") dcmd
       }
       deny = 0; mpath = ""; dcmd = ""

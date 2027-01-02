@@ -120,12 +120,12 @@ async fn sites_come_back_named_and_placed() {
 
     // Every row is inside Tunisia, because the mapper rejects anything else.
     for place in &found.places {
-        assert!(
-            (29.0..=38.5).contains(&place.latitude),
-            "{} at latitude {}",
-            place.name,
-            place.latitude
-        );
+        let inside = tn_geo::Coordinate::new(tn_geo::Degrees {
+            latitude: place.latitude,
+            longitude: place.longitude,
+        })
+        .is_ok_and(|point| tn_geo::TUNISIA.contains(point));
+        assert!(inside, "{} is outside Tunisia", place.name);
         assert!(!place.name.trim().is_empty());
         assert!(!place.source_dataset.is_empty(), "a row without its source");
     }

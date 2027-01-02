@@ -8,6 +8,7 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Technical Lead |
+| Amended by | [ADR-0032](ADR-0032-recorded-geographic-data.md), 2027-01-01: reference geography is recorded and compiled in |
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q023, Q024, Q026, Q029, Q054, Q055, Q142, Q198, Q207, Q211, Q213, Q215 |
 | Decision issue | [#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export |
 
@@ -15,11 +16,11 @@
 
 ## Context and problem
 
-Nothing is ingested or stored long-term. Every tool call fetches, parses, validates and replies. Bounded caches sit in front of some reads, through `crates/tn-cache`, each with a fresh period, a stale grace period, and entry and byte bounds (presets at `crates/tn-cache/src/policy.rs:140-199`): parsed files for 24 hours plus 24 hours of grace, the statistics catalogue for 24 hours plus 12 hours, and the Interior crawl indexes for 12 hours plus 12 hours. CKAN catalogue metadata, DataStore rows and statistics observations are read live; the owner settled CKAN metadata caching on 2026-12-11 by deleting the unused presets (item 22 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)). The cache publishes only complete values and serves a stale complete value, with a caveat, when a refresh fails. One refresh per key runs at a time (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`). The statistics catalogue can persist to disk behind an opt-in directory setting.
+Nothing is ingested or stored long-term. Every tool call fetches, parses, validates and replies. Bounded caches sit in front of some reads, through `crates/tn-cache`, each with a fresh period, a stale grace period, and entry and byte bounds (presets at `crates/tn-cache/src/policy.rs`): parsed files for 24 hours plus 24 hours of grace, the statistics catalogue for 24 hours plus 12 hours, and the Interior crawl indexes for 12 hours plus 12 hours. CKAN catalogue metadata, DataStore rows and statistics observations are read live; the owner settled CKAN metadata caching on 2026-12-11 by deleting the unused presets (item 22 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)). The cache publishes only complete values and serves a stale complete value, with a caveat, when a refresh fails. One refresh per key runs at a time (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`). The statistics catalogue can persist to disk behind an opt-in directory setting.
 
 Known problems:
 
-- A fresh cache hit carries no age and is stamped as retrieved at call time (`crates/tn-cache/src/entry.rs:46-51`, `crates/tn-mcp-common/src/envelope.rs:389-406`; CR-016) (R-06); the fix belongs to [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md).
+- A fresh cache hit carries no age and is stamped as retrieved at call time (`crates/tn-cache/src/entry.rs`, `crates/tn-mcp-common/src/envelope.rs`; CR-016) (R-06); the fix belongs to [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md).
 - `Cache::invalidate` exists but nothing outside the cache's own tests calls it, while the cache policy and runbook describe operator-triggered and drift-triggered refresh (Q215, evidence marked conflicting).
 - The parsed-file cache key is built from the resource identifier and sheet only; disk entries carry no version or hash; a soft-404 page from the Interior portal can be cached for a day (R-20).
 - The portal matrix describes the transport source as "CKAN + local index", and no such index exists (Q023, recorded as conflicting).

@@ -59,6 +59,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`PERSONAL-DATA-REGISTER-2026-12-18.md`](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) | Which portal datasets and columns may hold person-level data, from recorded fixtures; no legal conclusion. |
 | [`PERSONAL-DATA-REGISTER-2026-12-28.md`](../07-reference/PERSONAL-DATA-REGISTER-2026-12-28.md) | The same question for the files of three more publishers, page text and hidden file properties included. |
 | [`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md) | What each source states about reuse of its data, where it was read, and its review status. |
+| [`GEO-LEGAL-QUESTIONS.md`](../07-reference/GEO-LEGAL-QUESTIONS.md) | Which questions on geographic data wait for a lawyer, and the text each turns on. |
 
 ## Know a portal and its data
 
@@ -107,6 +108,7 @@ the current facts.
 | [`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) | What every portal answered on 2026-12-21, the date of version 1.0.0: counts, publisher update dates, licence tallies, and the two portals that did not answer. |
 | [`RECON-2026-12-27.md`](../07-reference/RECON-2026-12-27.md) | What three publishers of files answered on 2026-12-27 and after: the finance ministry, the energy ministry and the agriculture observatory. |
 | [`RECON-2027-01-01.md`](../07-reference/RECON-2027-01-01.md) | What the sources planned after those three answered on 2027-01-01 and after, beginning with the international publishers. |
+| [`GEO-RECON-2027-01.md`](../07-reference/GEO-RECON-2027-01.md) | Which geographic sources on Tunisia answer, what they hold, on which terms, and what each robots file says. |
 | [`REVERIFY-2027-01-01.md`](../07-reference/REVERIFY-2027-01-01.md) | Which sources answered a network in Tunisia on 2027-01-01, and which answered abroad. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
 | [`ASSISTANT-QUESTIONS.md`](../07-reference/ASSISTANT-QUESTIONS.md) | Questions put to a real assistant: whether it found the right table and gave the right figure, and what changed as a result. |
@@ -164,6 +166,15 @@ the current facts.
 | [`ADR-0027`](../05-architecture/decisions/ADR-0027-international-sources-link-or-read.md) | An international source is linked when its publisher runs a server of its own, and read here when it does not. Names which is which. |
 | [`ADR-0028`](../05-architecture/decisions/ADR-0028-public-procurement.md) | Public tenders and results are read through the portal's own list. Companies are named; persons are not. |
 | [`ADR-0029`](../05-architecture/decisions/ADR-0029-lines-of-trade-by-exact-key.md) | Trade is answered line by line, by exact product, country and month, from the institute's file, with no total. |
+| [`ADR-0030`](../05-architecture/decisions/ADR-0030-geographic-questions.md) | Which geographic questions are answered, deferred and refused, and where a caller's position goes. |
+| [`ADR-0031`](../05-architecture/decisions/ADR-0031-administrative-levels-and-editions.md) | Districts, governorates, delegations and sectors come from the census of 2024, and each answer names the edition. |
+| [`ADR-0032`](../05-architecture/decisions/ADR-0032-recorded-geographic-data.md) | Reference geography is recorded, compiled into the program and refreshed by a release. |
+| [`ADR-0033`](../05-architecture/decisions/ADR-0033-geography-crates-program-and-tools.md) | Which crates, which program and which tools geography has, and the one library it adds. |
+| [`ADR-0034`](../05-architecture/decisions/ADR-0034-distance-extent-and-borders.md) | How distance is measured, where Tunisia ends, and what an answer says near a border. |
+| [`ADR-0035`](../05-architecture/decisions/ADR-0035-several-sources-in-one-answer.md) | How an answer names several sources, each with its terms, and merges none. |
+| [`ADR-0036`](../05-architecture/decisions/ADR-0036-what-a-geographic-answer-computes.md) | The four things a geographic answer may compute, and the five it may not. |
+| [`ADR-0037`](../05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md) | What a robots file closes, when a site counts as unreachable, and when plain HTTP is allowed. |
+| [`ADR-0038`](../05-architecture/decisions/ADR-0038-boundaries-of-delegations.md) | Whose outlines of governorates and delegations are used, and which words describe them. |
 
 ## Change the code
 
@@ -178,6 +189,7 @@ the current facts.
 | [`release-local.md`](../06-runbooks/release-local.md) | How to build, check and package a release without GitHub Actions. |
 | [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md) | Every step that waits on the repository owner or a person they appoint, with what each unblocks. |
 | [`resource-map.md`](../06-runbooks/resource-map.md) | How resource maps and column mappings are created, pinned and revalidated when they drift. |
+| [`geo-data.md`](../06-runbooks/geo-data.md) | How the recorded list of administrative units and the outlines are rebuilt, checked and replaced by a new edition. |
 | [`fuzz/README.md`](../../fuzz/README.md) | How to fuzz the parsers that read portal bytes, and why. |
 | [`fixtures/ins/README.md`](../../fixtures/ins/README.md) | Where each INS fixture came from: recorded from the portal or built by hand. |
 | [`fixtures/offline/README.md`](../../fixtures/offline/README.md) | The hand-built files the loopback-portal tests serve, and what each is built from. |

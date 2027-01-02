@@ -1879,8 +1879,8 @@ fn delegation_caveat(
              sums to {counted}, differing in {disagreements} of the 24 governorates. Neither \
              is corrected here. A third dataset, \
              `secteurs-territoriaux-par-gouvernorat-et-delegation`, has one row per delegation \
-             and has 274 of them — but only on the portal's Arabic page, which this server \
-             does not read.",
+             and has 274 of them, on the portal's Arabic page only; `get_interior_dataset` \
+             reads it.",
             crate::divisions::DELEGATIONS_LISTED,
             crate::divisions::DELEGATIONS_COUNTED,
         ),

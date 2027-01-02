@@ -61,8 +61,9 @@ purpose.
 ## What the register does not establish
 
 - **The spread of licences across datasets.** It is built from one sample record per portal and from page footers.
-- **What INS states about redistributing its catalogue.** The terms page was not read, and `tn-ins-mcp` ships the
-  catalogue recorded on 2026-08-02: cubes, dimensions and declared periods, no observation
+- **Whether the institute's terms cover its data portal.** The conditions on `www.ins.tn`, read on 2026-12-19, allow
+  reuse when the institute, the source and the date of the last update are named. They do not name
+  `dataportal.ins.tn`, and `tn-ins-mcp` ships the catalogue recorded on 2026-08-02: cubes, dimensions and declared periods, no observation
   ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
 - **Transport today.** The portal has been unreachable since 2026-10-12, so the entry rests on a recorded sample.
 - **The download hosts.** None has its terms read: transport, the municipal and procurement hosts, `registre.data.gov.tn`.

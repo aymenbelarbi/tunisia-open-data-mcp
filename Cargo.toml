@@ -27,6 +27,7 @@ tn-publications = { version = "1.9.0", path = "crates/tn-publications" }
 tn-cache = { version = "1.9.0", path = "crates/tn-cache" }
 tn-observability = { version = "1.9.0", path = "crates/tn-observability" }
 tn-mcp-remote = { version = "1.9.0", path = "crates/tn-mcp-remote" }
+tn-geo = { version = "1.9.0", path = "crates/tn-geo" }
 
 # --- MCP protocol ----------------------------------------------------------
 # rmcp 3.x is stable: 3.0.0 shipped 2026-07-28 alongside the spec revision.
@@ -126,6 +127,11 @@ encoding_rs = "0.8"
 # the tree, under lopdf.
 unicode-bidi = "0.3"
 unicode-normalization = "0.1"
+
+# --- geography --------------------------------------------------------------
+# The shortest path along the WGS 84 ellipsoid. Chosen over `geo` in ADR-0033: `geo` 0.33
+# brings an advisory the gate refuses, and 0.34 needs a newer compiler than our minimum.
+geographiclib-rs = "0.2.7"
 
 # --- html ------------------------------------------------------------------
 scraper = "0.29"

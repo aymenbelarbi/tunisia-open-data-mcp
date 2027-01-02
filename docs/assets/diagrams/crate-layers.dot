@@ -1,46 +1,73 @@
 // title: The crates in layers
-// alt: The server binaries depend on five crates: tn-ckan-server, tn-ins-client, tn-publications, tn-html-crawl and tn-mcp-remote. tn-publications also depends on tn-html-crawl. All of them depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.
+// alt: Five layers, and a crate uses only layers below its own. Programs: five read catalogues through tn-ckan-server, tn-publications-mcp uses tn-publications, the environment and Interior programs use tn-html-crawl, and tn-ins-mcp uses tn-ins-client. Tools: those four crates; tn-publications also uses tn-html-crawl. Ways in and out: tn-ckan-client reads the catalogues' interface and tn-mcp-remote serves MCP over HTTP. Shared work: tn-http makes every request, tn-cache keeps answers, tn-tabular reads files, tn-geo knows points and units. Ground: tn-mcp-common, tn-observability and tn-mcp-security. Each box says what the crate does and which crates use it.
 digraph crate_layers {
   // @style
   rankdir=TB;
-  nodesep="0.3";
-  ranksep="0.45";
-  edge [kind=no arrowhead=vee];
+  nodesep="0.16";
+  ranksep="0.34";
+  compound=true;
+  node [width="1.45"];
 
-  servers [kind=program label=<<B>servers/tn-*-mcp</B><BR/><small>the binaries</small>>];
+  // The number of a band is its height. A crate uses lower bands only, with two exceptions that
+  // are drawn: an arrow inside band 4, and the order of band 1. "used by" lists the crates that
+  // name this one in their manifest; "all but" starts from every crate of the bands above.
+  // the_crate_layers_picture_draws_the_declared_graph compares all of it with the manifests.
 
-  "tn-ckan-server"   [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-ckan-server</code>>];
-  "tn-ins-client"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-ins-client</code>>];
-  "tn-publications"  [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-publications</code>>];
-  "tn-html-crawl"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-html-crawl</code>>];
-  "tn-mcp-remote"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-mcp-remote</code>>];
-  "tn-ckan-client"   [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-ckan-client</code>>];
-  "tn-tabular"       [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-tabular</code>>];
-  "tn-http"          [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-http</code>>];
-  "tn-cache"         [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-cache</code>>];
-  "tn-mcp-common"    [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-mcp-common</code><BR/><small>owns and re-exports rmcp</small>>];
-  "tn-observability" [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-observability</code>>];
-  "tn-mcp-security"  [class="k-pkg" shape=tab style=solid margin="0.16,0.11" label=<<code>tn-mcp-security</code>>];
+  subgraph cluster_5_programs {
+    kind=group; label="5  Programs: what a user installs";
+    l5 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r5 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
+    p_ckan [kind=program label=<<B>Five catalogue programs</B><BR/><small>opendata, datagovtn, agridata,<BR/>transport, openculture</small>>];
+    p_pub  [kind=program label=<<B>tn-publications-mcp</B><BR/><small>budget, debt, prices,<BR/>procurement, rates</small>>];
+    p_html [kind=program label=<<B>Two site programs</B><BR/><small>environnement,<BR/>interieur</small>>];
+    p_ins  [kind=program label=<<B>tn-ins-mcp</B><BR/><small>statistics<BR/>institute</small>>];
+    { rank=same; edge [kind=hidden]; l5 -> p_html -> p_pub -> p_ckan -> p_ins -> r5; }
+  }
 
-  servers -> "tn-ckan-server"; servers -> "tn-ins-client"; servers -> "tn-publications"; servers -> "tn-html-crawl"; servers -> "tn-mcp-remote";
+  subgraph cluster_4_tools {
+    kind=group; label="4  Tools";
+    l4 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r4 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
+    "tn-ckan-server"  [class="k-pkg" shape=tab style=solid label=<<code>tn-ckan-server</code><BR/><small>search, rows, places,<BR/>climate, one profile a portal</small>>];
+    "tn-publications" [class="k-pkg" shape=tab style=solid label=<<code>tn-publications</code><BR/><small>tables and texts<BR/>of published files</small>>];
+    "tn-html-crawl"   [class="k-pkg" shape=tab style=solid label=<<code>tn-html-crawl</code><BR/><small>links and files of sites<BR/>without an interface</small>>];
+    "tn-ins-client"   [class="k-pkg" shape=tab style=solid label=<<code>tn-ins-client</code><BR/><small>cubes and<BR/>indicators</small>>];
+    { rank=same; edge [kind=hidden]; l4 -> "tn-html-crawl" -> "tn-publications" -> "tn-ckan-server" -> "tn-ins-client" -> r4; }
+  }
 
-  // The edges between library crates: every direct dependency that a longer path does not
-  // already imply. A guard compares these lines with the manifests.
-  "tn-ckan-server" -> "tn-cache";
-  "tn-ckan-server" -> "tn-ckan-client";
-  "tn-ckan-server" -> "tn-mcp-remote";
-  "tn-ckan-server" -> "tn-tabular";
-  "tn-ins-client" -> "tn-cache";
-  "tn-ins-client" -> "tn-http";
-  "tn-publications" -> "tn-html-crawl";
-  "tn-html-crawl" -> "tn-cache";
-  "tn-html-crawl" -> "tn-http";
-  "tn-html-crawl" -> "tn-tabular";
-  "tn-mcp-remote" -> "tn-http";
-  "tn-ckan-client" -> "tn-http";
-  "tn-tabular" -> "tn-mcp-common";
-  "tn-http" -> "tn-mcp-common";
-  "tn-cache" -> "tn-observability";
-  "tn-mcp-common" -> "tn-observability";
-  "tn-observability" -> "tn-mcp-security";
+  subgraph cluster_3_ways {
+    kind=group; label="3  Ways in and out";
+    l3 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r3 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
+    "tn-ckan-client"  [class="k-pkg" shape=tab style=solid label=<<code>tn-ckan-client</code><BR/><small>the catalogues' interface<BR/>used by ckan-server</small>>];
+    "tn-mcp-remote"   [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-remote</code><BR/><small>serves MCP over HTTP, checks tokens<BR/>used by ckan-server and the programs</small>>];
+    { rank=same; edge [kind=hidden]; l3 -> "tn-ckan-client" -> "tn-mcp-remote" -> r3; }
+  }
+
+  subgraph cluster_2_shared {
+    kind=group; label="2  Shared work";
+    l2 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r2 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
+    "tn-http"    [class="k-pkg" shape=tab style=solid label=<<code>tn-http</code><BR/><small>every request: host list,<BR/>certificates, pace, retries<BR/>used by ckan-client, ckan-server,<BR/>html-crawl, ins-client,<BR/>mcp-remote, publications</small>>];
+    "tn-cache"   [class="k-pkg" shape=tab style=solid label=<<code>tn-cache</code><BR/><small>answers kept, with age<BR/>used by ckan-server,<BR/>html-crawl, ins-client,<BR/>publications</small>>];
+    "tn-tabular" [class="k-pkg" shape=tab style=solid label=<<code>tn-tabular</code><BR/><small>XLSX, XLS, CSV, PDF<BR/>used by ckan-server,<BR/>html-crawl,<BR/>publications</small>>];
+    "tn-geo"     [class="k-pkg" shape=tab style=solid label=<<code>tn-geo</code><BR/><small>points, distance, units;<BR/>no network<BR/>used by ckan-server,<BR/>html-crawl</small>>];
+    { rank=same; edge [kind=hidden]; l2 -> "tn-http" -> "tn-cache" -> "tn-tabular" -> "tn-geo" -> r2; }
+  }
+
+  subgraph cluster_1_ground {
+    kind=group; label="1  Ground: each uses those to its right";
+    l1 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true]; r1 [kind=hidden width=0.01 height=0.01 label="" fixedsize=true];
+    "tn-mcp-common"    [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-common</code><BR/><small>answers, errors, names; owns rmcp<BR/>used by all but cache, mcp-remote</small>>];
+    "tn-observability" [class="k-pkg" shape=tab style=solid label=<<code>tn-observability</code><BR/><small>log and counters; used by<BR/>all but ckan-client, geo, tabular</small>>];
+    "tn-mcp-security"  [class="k-pkg" shape=tab style=solid label=<<code>tn-mcp-security</code><BR/><small>limits, clean text<BR/>used by all but geo, mcp-remote</small>>];
+    { rank=same; edge [kind=hidden]; l1 -> "tn-mcp-common" -> "tn-observability" -> "tn-mcp-security" -> r1; }
+  }
+
+  p_ckan -> "tn-ckan-server";
+  p_pub  -> "tn-publications";
+  p_html -> "tn-html-crawl";
+  p_ins  -> "tn-ins-client";
+  "tn-publications" -> "tn-html-crawl" [constraint=false];
+
+  // Hold the bands one under the other, and give them one width.
+  edge [kind=hidden weight=100];
+  l5 -> l4 -> l3 -> l2 -> l1;
+  r5 -> r4 -> r3 -> r2 -> r1;
 }

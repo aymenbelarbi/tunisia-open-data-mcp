@@ -39,7 +39,15 @@ because the first generation of specs labelled five base URLs "Confirmed" or "Ve
 live probing proved false (`CLAUDE.md`, Evidence rule).
 
 A new source needs a reconnaissance entry that answers the template in section 7 of that
-document, including the personal-data question, before any code.
+document, including the personal-data question, before any code. Geographic sources are
+recorded in [`GEO-RECON-2027-01.md`](docs/07-reference/GEO-RECON-2027-01.md).
+
+**Read the robots file first.** Before the first request to a new host, for a probe or for a
+download, read `/robots.txt` and record the time, the status and the lines that apply to the
+paths you need. If a line for every program (`User-agent: *`) closes a path, do not ask for it;
+if a delay is stated, keep it. A source behind an account, a payment or a robot check does not
+go into the repository. [ADR-0037](docs/05-architecture/decisions/ADR-0037-what-may-be-read-and-what-reachable-means.md)
+has the rule and its named exceptions.
 
 When a portal drifts, update in this order:
 
@@ -277,7 +285,7 @@ To run them all with one command, read from the workflows themselves:
 | Subject | What to know |
 |---|---|
 | Its list | none of its own: it parses the three workflows, runs each step under the workflow's `env:` and carries on past a failure. It also runs the three *Safety guards* greps and the security scan: cargo-audit, cargo-deny, the SBOM, the pinned-intermediate revocation check and the updates the MSRV holds back. `ci_parity.rs` fails if it stops finding a step `ci.yml` runs |
-| A missing scanner | fails its step and prints the install command; the step is never skipped |
+| A missing scanner | fails its step and prints the install command; the step is never skipped. For `cargo-deny` that is `cargo install cargo-deny --version 0.21.0 --locked`, the newest that builds on the pinned toolchain |
 | macOS | its tests cannot run here. `--bsd-tools` covers the two differences that have broken this repository: BWK awk, and the padding BSD `wc` adds |
 | Windows | its tests cannot run here, its build can: with the `x86_64-pc-windows-gnu` target and a MinGW C compiler the test job compiles every target of the workspace for Windows. Without them the step is skipped and the summary says so; `--windows` makes that a failure |
 | The same flags as CI | `RUSTFLAGS` and `--all-targets` included: a field read only behind a feature gate is dead code in CI and an error under `-D warnings`. `tests/conformance/tests/ci_parity.rs` fails if an invocation in `ci.yml` stops appearing here |
@@ -305,8 +313,8 @@ RUSTFLAGS="-D warnings" cargo check --target x86_64-pc-windows-gnu --workspace -
 | Panics | Those lints deny panics in this code, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
 | Output safety | `tests/conformance/tests/sanitisation_behaviour.rs` and `tests/conformance/tests/sanitisation_behaviour_others.rs` serve every server a poisoned upstream from loopback and check every byte of every tool's answer; a new tool is covered without being named |
 | Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
-| Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `tests/conformance/tests/client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `tests/conformance/tests/remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for five minutes; tool errors are text, never `structuredContent` |
-| Layout | 12 library crates in `crates/`, 9 binaries in `servers/`, conformance suite in `tests/conformance/` |
+| Protocol | MCP revision **2026-07-28** via `rmcp` 3.16; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `tests/conformance/tests/client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `tests/conformance/tests/remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for five minutes; tool errors are text, never `structuredContent` |
+| Layout | 13 library crates in `crates/`, 9 binaries in `servers/`, conformance suite in `tests/conformance/` |
 | README length | `README.md` has a working limit of 500 lines. `the_readme_keeps_headroom_under_its_length_limit` in `documented_tree.rs` fails at 490, so a change moves detail only an operator or a contributor needs into a linked document, and never deletes a fact to fit |
 
 ## Running a live suite

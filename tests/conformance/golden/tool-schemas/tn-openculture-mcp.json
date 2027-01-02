@@ -262,7 +262,7 @@
           ]
         },
         "within_km": {
-          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
+          "description": "How far from that point to look, in kilometres. Defaults to 25, at most 1000. Needs a point.",
           "minimum": 0.0,
           "type": [
             "number",
@@ -634,7 +634,7 @@
           ]
         },
         "within_km": {
-          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
+          "description": "How far from that point to look, in kilometres. Defaults to 25, at most 1000. Needs a point.",
           "minimum": 0.0,
           "type": [
             "number",

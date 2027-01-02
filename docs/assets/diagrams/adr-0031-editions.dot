@@ -1,0 +1,17 @@
+// title: How 264 delegations became 279
+// alt: A timeline of the number of delegations. End of 2012: 264. Decrees of 2015 and 2016 add nine, and one of 2017 adds one more. 2017: 274. The decree of June 2020 adds five. 2020: 279. The census of 2024 counts the 279, and is the edition used here.
+digraph adr_0031_editions {
+  // @style
+  rankdir=TB;
+  nodesep=0.3;
+  ranksep=0.3;
+
+  a [kind=doc label=<<B>End of 2012: 264</B><BR/><small>the codes of the institute's data portal</small>>];
+  b [kind=step label=<<B>2015 and 2016: nine more</B><BR/><small>five decrees</small>>];
+  c [kind=step label=<<B>July 2017: one more</B><BR/><small>decree 2017-822</small>>];
+  d [kind=doc label=<<B>2017: 274</B><BR/><small>one of the Interior ministry's two lists</small>>];
+  e [kind=step label=<<B>June 2020: five more</B><BR/><small>decree 2020-367</small>>];
+  f [kind=ok label=<<B>Census of 2024: 279</B><BR/><small>the edition used here</small>>];
+
+  a -> b -> c -> d -> e -> f;
+}

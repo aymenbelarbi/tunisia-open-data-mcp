@@ -1,0 +1,21 @@
+// title: What is said about a point near a border
+// alt: A point between two delegations. A point well inside one has one answer. A point within one kilometre of the border has both delegations, each with the distance to the border. A point on the border has both as on the border. A point at sea has none, and the nearest one is named as the nearest.
+digraph adr_0034_near_a_border {
+  // @style
+  rankdir=LR;
+  nodesep=0.25;
+  ranksep=0.55;
+
+  p [kind=actor label=<<B>A point</B>>];
+  q [kind=decision label=<Where is it?>];
+  a [kind=ok label=<<B>One delegation</B><BR/><small>inside</small>>];
+  b [kind=ok label=<<B>Both delegations</B><BR/><small>inside one, beside the other,<BR/>each with its distance</small>>];
+  c [kind=ok label=<<B>Both delegations</B><BR/><small>on the border</small>>];
+  d [kind=stop label=<<B>None</B><BR/><small>the nearest one,<BR/>named as the nearest</small>>];
+
+  p -> q;
+  q -> a [label="well inside"];
+  q -> b [label="within 1 km of a border"];
+  q -> c [label="on the border"];
+  q -> d [label="at sea" kind=no];
+}

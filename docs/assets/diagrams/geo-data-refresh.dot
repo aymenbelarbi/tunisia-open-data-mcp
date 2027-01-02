@@ -1,0 +1,22 @@
+// title: How a recorded table is rebuilt
+// alt: A maintainer downloads the published file and runs a program on it. The program checks the file's checksum and its contents. If every check passes, it writes the table, the maintainer compares it with the committed one and opens a pull request, and the next release carries it. If a check fails, the program names it and writes nothing, so the last good table stays.
+digraph geo_data_refresh {
+  // @style
+  rankdir=TB;
+  nodesep=0.5;
+  ranksep=0.35;
+
+  f [kind=doc label=<<B>Published file</B><BR/><small>downloaded by hand</small>>];
+  p [kind=step label=<<B>Recording program</B><BR/><small>no network</small>>];
+  q [kind=decision label=<Every check<BR/>passes?>];
+  t [kind=ok label=<<B>Table written</B><BR/><small>same file, same bytes</small>>];
+  r [kind=step label=<<B>Pull request</B><BR/><small>difference read</small>>];
+  n [kind=stop label=<<B>Nothing written</B><BR/><small>the last good table stays</small>>];
+
+  { rank=same; f; p; }
+  { rank=same; t; r; }
+  f -> p; p -> q;
+  q -> t [label="yes"];
+  q -> n [label="no" kind=no];
+  t -> r;
+}

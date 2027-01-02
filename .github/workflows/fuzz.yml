@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [tabular_xlsx, tabular_xls, tabular_csv, tabular_tsv, tabular_delimited, tabular_sheet, pdf_text, pdf_table, ins_xml, interieur_html, finances_workbook, finances_bulletin, html_table]
+        target: [tabular_xlsx, tabular_xls, tabular_csv, tabular_tsv, tabular_delimited, tabular_sheet, pdf_text, pdf_table, ins_xml, interieur_html, finances_workbook, finances_bulletin, html_table, geo_coordinate, geo_areas]
     steps:
       - uses: actions/checkout@v7
         with:

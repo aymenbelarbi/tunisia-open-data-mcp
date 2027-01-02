@@ -18,6 +18,7 @@ tn-cache.workspace = true
 # `mcp` gives `From<CkanError> for ToolFailure`, and pulls in `tn-http/mcp` too,
 # so transport and CKAN failures classify identically.
 tn-ckan-client = { workspace = true, features = ["mcp"] }
+tn-geo.workspace = true
 tn-http.workspace = true
 # The committed resource map is TOML: raw column names beside normalised
 # ones, small enough to review in a diff.

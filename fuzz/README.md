@@ -22,6 +22,8 @@ The targets below look for the next such inputs.
 | `finances_workbook` | `tn_tabular::read_grid` on an XLS, then the rules that find the years, the units and the labels (#572) | `fixtures/publications/finances/` |
 | `finances_bulletin` | `read_bulletin` on the words of the recorded bulletin of December 2025, or `read_rain_report` on those of the rainfall report of 25 December 2026, moved, changed, exchanged or removed by the input, and `read_list` when the input starts with `<` (#577) | the recorded pages of the ministry's list |
 | `html_table` | `tn_html_crawl::read_tables` on every table of a page, then that no two cells of a row share a column (#569), and the wholesale prices of July 2026 (#589) | the recorded price files, lists and pages of the observatory, and in `fuzz/seeds/html_table/` a small table with every kind of span |
+| `geo_coordinate` | `tn_geo::reading::read_pair` on two texts and on two numbers: a pair that is accepted is a place on earth, and its own numbers are accepted again (#709) | `fuzz/seeds/geo_coordinate/`: one pair in each form the publishers use, and pairs that are exchanged, in metres, empty or not a number |
+| `geo_areas` | `tn_geo::pack::read` on a text, and `Area::new` on rings made from the bytes; an area that is accepted is then asked about points (#709) | `fuzz/seeds/geo_areas/`: three delegations of the World Bank's layer, a square with a hole, a ring that crosses itself and a flat one |
 
 ## What counts as a finding
 
@@ -116,6 +118,15 @@ crashed, timed out or passed the memory limit.
 
 The limits were those of the second run, but for the two bulletin runs (`-rss_limit_mb=512 -timeout=20 -max_len=8192`) and
 `html_table` (`-rss_limit_mb=512 -timeout=20 -max_len=131072`).
+
+The two geographic targets ran on 2027-01-02, before a tool answers from an outline (#709): ten minutes each, from
+their seeds, with the same nightly and cargo-fuzz and `-rss_limit_mb=512 -timeout=60`. Neither crashed, timed out or
+passed the memory limit.
+
+| Target | Runs | Coverage points (`cov`) | Peak memory, MB |
+|---|---|---|---|
+| `geo_coordinate` | 12,404,460 | 556 | 125 |
+| `geo_areas` | 12,103,049 | 709 | 123 |
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also

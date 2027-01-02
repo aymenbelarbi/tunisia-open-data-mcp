@@ -1,0 +1,27 @@
+// title: May a new site be read
+// alt: Flowchart for a new site. Does its robots file close the path to every program? If yes it is not read. If no: does it answer from inside Tunisia? If it gave no answer on two days it is unreachable and not added. If it answers: does it serve HTTPS with a chain that verifies? If yes it is read over HTTPS. If its chain lacks a certificate, that certificate is added for this host alone. If the certificate is expired or names another site it is not read. If it serves plain HTTP only it is read if it is on the named list, and the answer says so.
+digraph adr_0037_may_it_be_read {
+  // @style
+  rankdir=TB;
+  nodesep=0.2;
+  ranksep=0.35;
+
+  r [kind=decision label=<Path closed to<BR/>every program?>];
+  n [kind=stop label=<<B>Not read</B>>];
+  t [kind=decision label=<Answers inside<BR/>Tunisia?>];
+  u [kind=stop label=<<B>Unreachable</B><BR/><small>after two days<BR/>without an answer</small>>];
+  h [kind=decision label=<How are the<BR/>pages sent?>];
+  s [kind=ok label=<<B>Read over HTTPS</B><BR/><small>the chain verifies</small>>];
+  i [kind=ok label=<<B>Read over HTTPS</B><BR/><small>one missing certificate is<BR/>added for this host alone</small>>];
+  p [kind=ok label=<<B>Read if on the named list</B><BR/><small>plain HTTP only:<BR/>the answer says so</small>>];
+  x [kind=stop label=<<B>Not read</B><BR/><small>certificate expired or<BR/>for another name</small>>];
+
+  r -> n [label="yes" kind=no];
+  r -> t [label="no"];
+  t -> u [label="no" kind=no];
+  t -> h [label="yes"];
+  h -> s;
+  h -> i;
+  h -> p;
+  h -> x [kind=no];
+}

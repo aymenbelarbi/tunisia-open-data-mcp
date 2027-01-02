@@ -128,18 +128,12 @@ async fn stops_come_back_placed_and_inside_tunisia() {
     // null. It is excluded from the map deliberately, and nothing that reaches
     // a caller may sit outside Tunisia.
     for place in &found.places {
-        assert!(
-            (29.0..=38.5).contains(&place.latitude),
-            "{} at latitude {}",
-            place.name,
-            place.latitude
-        );
-        assert!(
-            (7.0..=12.5).contains(&place.longitude),
-            "{} at longitude {}",
-            place.name,
-            place.longitude
-        );
+        let inside = tn_geo::Coordinate::new(tn_geo::Degrees {
+            latitude: place.latitude,
+            longitude: place.longitude,
+        })
+        .is_ok_and(|point| tn_geo::TUNISIA.contains(point));
+        assert!(inside, "{} is outside Tunisia", place.name);
         assert!(!place.name.trim().is_empty(), "a stop with no name");
     }
 }

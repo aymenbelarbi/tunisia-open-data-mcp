@@ -318,6 +318,22 @@ follow ADR-0009.
 above the ADR's ceiling. Only a string with an `enum` is exempt.
 `an_argument_over_its_declared_size_is_refused_before_the_tool_runs` shows the refusal.
 
+### Limits on areas and places (#707)
+
+The outlines of delegations are compiled into the program, and no tool accepts an outline from a caller. The limits
+hold while the file is read, before the memory they bound is used:
+
+| What | Limit | Where it is declared |
+|---|---|---|
+| Corners of one area | 250,000 | `tn_geo::area::MAX_CORNERS` |
+| Rings of one area, holes included | 1,000 | `tn_geo::area::MAX_RINGS` |
+| Areas in one file | 10,000 | `tn_geo::pack::MAX_AREAS` |
+| Corners in one file | 2,500,000 | `tn_geo::pack::MAX_CORNERS` |
+| Radius of a search around a point | 1,000 km, brought down with a caveat | `tn_geo::nearby::MAX_RADIUS_KM` |
+
+The test whether a point is in an area reads each corner once, so its time grows with the corners and with nothing a
+caller sends. `fuzz/fuzz_targets/geo_areas.rs` builds areas from random bytes.
+
 ## Re-measuring the PDF guard (#271)
 
 The memory model in `crates/tn-tabular/src/pdf_guard.rs` (`SCALAR_COST`, `BYTES_COST`,
@@ -570,6 +586,9 @@ One static page, the table preview of `read_tabular_resource`, on the five progr
 | Are rows changed? | No. They are given as the portal published them ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)). No column is left out or masked, and size limits are not a privacy control |
 | Which datasets may describe persons? | [The register of 2026-12-18](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) lists them, from fixtures only, with what was not examined. It draws no legal conclusion |
 | What do the servers keep, log and cache? | [`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md), with what an operator must provide |
+
+A caller's position is not relayed data. It reaches no log line and no cache key
+([`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md#what-is-kept-by-data-class)).
 
 ## Portal file parsing
 

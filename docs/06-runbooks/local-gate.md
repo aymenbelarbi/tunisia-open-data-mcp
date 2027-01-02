@@ -35,7 +35,7 @@ nothing in this repository waits for them.
 |---|---|
 | `cargo-audit` or `cargo-cyclonedx` is missing | the step fails and prints the command (`cargo install cargo-audit --version <pin> --locked`) |
 | It has another version than the pin | the step passes with a note, and the version is printed for the pull request |
-| `cargo-deny` | runs with the arguments of the workflow's `with:` block; an absent one fails the step |
+| `cargo-deny` | runs with the arguments of the workflow's `with:` block and prints its version; an absent one fails the step. Install it with `cargo install cargo-deny --version 0.21.0 --locked`: 0.22 asks for Rust 1.95, and the pinned toolchain is 1.94. The gate last ran with 0.21.0 on 2027-01-02 |
 | The pinned intermediates, and the updates the MSRV holds back | need a network: two certificate revocation lists and the crates index. Without one the step fails and names what it could not fetch |
 | The steps that file or close GitHub issues (`report`, `github-script`) | not run: nothing local to do |
 

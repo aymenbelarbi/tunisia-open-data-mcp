@@ -33,3 +33,5 @@ seed interieur_html "$root"/crates/tn-html-crawl/fixtures/*.html
 seed finances_workbook "$root"/fixtures/publications/finances/*.xls
 seed finances_bulletin "$root"/fixtures/publications/finances/list-*.html
 seed html_table "$root"/fixtures/publications/onagri/*.html "$here"/seeds/html_table/*
+seed geo_coordinate "$here"/seeds/geo_coordinate/*
+seed geo_areas "$here"/seeds/geo_areas/*

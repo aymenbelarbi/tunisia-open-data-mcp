@@ -117,7 +117,8 @@ against [COMPATIBILITY.md](COMPATIBILITY.md), not by the test. A new single-port
 | Heavy on parsers | malformed input, oversized input, poison files, and a fuzz target |
 
 Each parser of portal files and pages has a fuzz target in `fuzz/fuzz_targets/`: XLSX, XLS, CSV, TSV, the
-delimited-text reader behind both, PDF, INS XML and the interior ministry's HTML. CKAN's JSON, read by `serde_json`,
+delimited-text reader behind both, PDF, INS XML and the interior ministry's HTML. Two more read coordinates
+as publishers write them and outlines of areas. CKAN's JSON, read by `serde_json`,
 has none. The targets start from the recorded portal files. One crafted input was enough to abort a process: a 1.5 KB
 XLSX and a 1 MB PDF each did in the 2026-11-27 audit.
 

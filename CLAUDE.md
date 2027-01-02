@@ -20,7 +20,7 @@ Every document under `docs/` must be named in `docs/00-index/DOCS-INDEX.md`, the
   `docs/06-runbooks/`, and rules a contributor must follow go in `CONTRIBUTING.md`.
 - Operational and runbook material goes in `docs/04-ops-reference/`, `docs/06-runbooks/`, and `docs/07-reference/`.
 - A superseded document is removed with `git rm`, not archived, and added to the Removed documents table of `docs/00-index/DOCS-INDEX.md`.
-- No generated folder exists in the doc tree (there is no `docs/08-generated/`); the only generated text is the marked `<!-- derived-* -->` regions that `scripts/regenerate-inventories.sh` rewrites inside documents (see the inventories rule below). Diagrams are mermaid blocks inside the document that needs them, so they cannot drift from their prose.
+- No generated folder exists in the doc tree (there is no `docs/08-generated/`); the only generated text is the marked `<!-- derived-* -->` regions that `scripts/regenerate-inventories.sh` rewrites inside documents (see the inventories rule below). A diagram is a source in `docs/assets/diagrams/<name>.dot`, rendered by `scripts/render-diagrams.sh`; both files are committed, and a page that draws with a fenced block fails the build.
 
 ## Canonical MCP spec files
 The repository must contain these spec files in `docs/02-server-specs/`:
@@ -110,8 +110,9 @@ An endpoint may be labelled "Confirmed" or "Verified" only if it is backed by a 
 recorded in `docs/07-reference/RECON-2026-08.md` or in a re-verification that followed it
 (`docs/07-reference/REVERIFY-2026-08-17.md`, `docs/07-reference/REVERIFY-2026-12-11.md`,
 `docs/07-reference/REVERIFY-2026-12-21.md`, `docs/07-reference/REVERIFY-2027-01-01.md`), or, for the three first publishers of files, in
-`docs/07-reference/RECON-2026-12-27.md`, and for the sources after them in
-`docs/07-reference/RECON-2027-01-01.md`.
+`docs/07-reference/RECON-2026-12-27.md`, for the sources after them in
+`docs/07-reference/RECON-2027-01-01.md`, and for geographic sources in
+`docs/07-reference/GEO-RECON-2027-01.md`.
 Where they disagree, the latest re-verification wins over RECON and over any earlier one
 (item 2 of the precedence rule below); `docs/04-ops-reference/ENDPOINT-REFERENCE.md` is the
 derived summary, and the per-MCP specs derive from them.

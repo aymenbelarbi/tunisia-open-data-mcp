@@ -57,7 +57,7 @@ name no place. Nine answer "where is it, and what is it called", so those nine a
 
 | Point | Rule |
 |---|---|
-| A row without a usable name or point, or outside Tunisia (latitude 29 to 38.5, longitude 6 to 12.5) | left out, and counted for each dataset in a caveat (#158) |
+| A row without a usable name or point, or outside Tunisia (latitude 29 to 38.5, longitude 6 to 13.7) | left out, and counted for each dataset in a caveat (#158) |
 | The list | kept for 5 minutes, so the next page costs no request. The answer carries the time it was read (#157) |
 | A column name with a control character | shown, and accepted by `query_tabular_dataset`, as `\u{82}`: this portal has `Nombres d'activit\u{82}s 2023` (#285) |
 

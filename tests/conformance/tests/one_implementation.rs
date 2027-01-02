@@ -163,6 +163,56 @@ fn hidden_characters_have_one_definition() {
 /// An exemption for a file that has been deleted or has stopped matching is an
 /// exemption for nothing, and it reads as though the rule has been considered
 /// there when it no longer applies.
+/// What a second reader of coordinates, a second distance or a second box around Tunisia is
+/// written with.
+const GEOGRAPHY: &[(&str, &str)] = &[
+    ("geographiclib", "a distance on the ellipsoid"),
+    ("to_radians()", "a distance worked out by hand"),
+    ("6371", "the radius of a spherical earth"),
+    ("'°'", "a reader of degrees, minutes and seconds"),
+    ("..=38.5", "the extent of Tunisia"),
+];
+
+/// Three crates return coordinates. Until #704 the place tools had their own distance, which was
+/// up to 0.3 % off while its comment said a few metres (#712), and the extent of Tunisia was
+/// written in four places with four different sets of numbers (#715).
+#[test]
+fn geography_has_one_implementation() {
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root, &mut files);
+    let mut inside = std::collections::BTreeSet::new();
+    let mut copies = Vec::new();
+    for file in &files {
+        let relative = tn_conformance::relative(file, &root);
+        if relative == "tests/conformance/tests/one_implementation.rs" {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (mark, what) in GEOGRAPHY.iter().filter(|(mark, _)| text.contains(mark)) {
+            if relative.starts_with("crates/tn-geo/") {
+                inside.insert(*mark);
+            } else {
+                copies.push(format!("{relative}: `{mark}`, {what}"));
+            }
+        }
+    }
+    assert!(
+        copies.is_empty(),
+        "use `tn-geo` for these instead:\n  {}",
+        copies.join("\n  ")
+    );
+    // A mark `tn-geo` itself no longer has finds nothing anywhere.
+    for mark in ["geographiclib", "to_radians()", "'°'"] {
+        assert!(
+            inside.contains(mark),
+            "`tn-geo` has no `{mark}`; update the list"
+        );
+    }
+}
+
 #[test]
 fn every_exemption_still_describes_a_real_file() {
     let root = root();

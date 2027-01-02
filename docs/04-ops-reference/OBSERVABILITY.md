@@ -153,7 +153,7 @@ client withdrew is `info` with `outcome: cancelled`; a failure is `tool call fai
 |---|---|
 | `outcome` | `tool_error` (the model read it) or `protocol_error` (the client was refused) |
 | `kind` | The error tag the model read (`portal_unavailable`, `budget_exceeded`, `not_found`, …), or `protocol_<code>` for a JSON-RPC error, or `unstructured` for a tool error without this family's payload. rmcp's own refusal of arguments it cannot deserialise is reshaped into `invalid_arguments` before it is logged, so `unstructured` is only what a future SDK might say |
-| `reason` | The message the model read, cut at 300 characters |
+| `reason` | The message the model read, cut at 300 characters. A latitude or longitude the caller sent is `…` here: it can be where the caller stands |
 | `duration_ms` | How long the call ran |
 
 Each retry of a portal request is `retrying portal request` at `info`, with `host`,

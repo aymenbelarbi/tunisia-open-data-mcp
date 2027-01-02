@@ -117,6 +117,12 @@ with their dimensions and periods, and no observation
 | The next 60 seconds | the recording answers at once |
 | On disk | nothing: the recording is not a cache entry |
 
+**Recorded geographic data lies outside the cache too.** The list of administrative units and the outlines of delegations
+are compiled into the programs that answer from them, each with its edition and its checksum
+([ADR-0032](decisions/ADR-0032-recorded-geographic-data.md)). They do not expire and are not refreshed at run time: a new
+edition comes with a release ([`geo-data.md`](../06-runbooks/geo-data.md)). An answer names the edition and never calls
+it live.
+
 The values below live in `tn_cache::policy::presets`. Each has a caller (CODE-17):
 
 | Surface | TTL | Grace | Why |

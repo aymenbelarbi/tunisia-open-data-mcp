@@ -286,6 +286,7 @@ where
         None => None,
     };
 
+    let unlogged = coordinates_in(context.arguments.as_ref());
     let call = CallId::next();
     let span = tool_call_span(server, &tool, call);
     // The checks above ran before the span existed; reported as its child all the same.
@@ -412,7 +413,7 @@ where
         // failed", so an operator could not tell a portal timing out from a bad
         // argument without asking the model what it had been told (CODE-10).
         Outcome::ToolError | Outcome::ProtocolError => {
-            let (kind, reason) = described(&result);
+            let (kind, reason) = described(&result, &unlogged);
             tracing::warn!(
                 outcome = outcome.as_str(),
                 duration_ms,
@@ -434,14 +435,17 @@ const REASON_CHARS: usize = 300;
 
 /// A failed answer's kind and reason, as its log line reports them: the tag and
 /// message a model reads for a tool error, the JSON-RPC code and message for a
-/// protocol error.
+/// protocol error, without the texts in `unlogged`.
 ///
 /// A tool error without the family's structured payload is reported as
 /// `unstructured`, with its text as the reason. rmcp 3.12 answers arguments it
 /// cannot deserialise that way — "failed to deserialize parameters: unknown
 /// variant …" — before any tool of ours runs, but [`in_family_shape`] reshapes that
 /// one before it gets here; `unstructured` is for whatever else a future SDK says.
-fn described(result: &Result<CallToolResponse, ErrorData>) -> (String, String) {
+fn described(
+    result: &Result<CallToolResponse, ErrorData>,
+    unlogged: &[String],
+) -> (String, String) {
     let (kind, reason) = match result {
         Err(error) => (
             format!("protocol_{}", error.code.0),
@@ -468,7 +472,58 @@ fn described(result: &Result<CallToolResponse, ErrorData>) -> (String, String) {
         }
         Ok(_) => ("unstructured".to_owned(), String::new()),
     };
-    (kind, clipped(&reason, REASON_CHARS))
+    (kind, clipped(&without(&reason, unlogged), REASON_CHARS))
+}
+
+/// The coordinates among a call's arguments, in each text a refusal can quote them in: as the
+/// client wrote them and as this server prints a number.
+///
+/// A point a caller asks about can be where the caller stands. A refusal quotes it back to the
+/// caller, and the log line of that refusal does not (ADR-0030).
+fn coordinates_in(arguments: Option<&rmcp::model::JsonObject>) -> Vec<String> {
+    let mut texts: Vec<String> = arguments
+        .into_iter()
+        .flatten()
+        .filter(|(name, _)| name.contains("latitude") || name.contains("longitude"))
+        .flat_map(|(_, value)| match value {
+            serde_json::Value::String(text) => vec![text.clone()],
+            serde_json::Value::Number(number) => number
+                .as_f64()
+                .map(|degrees| degrees.to_string())
+                .into_iter()
+                .chain([number.to_string()])
+                .collect(),
+            _ => Vec::new(),
+        })
+        .filter(|text| !text.is_empty())
+        .collect();
+    // The longest first, so that a text holding another is taken out whole.
+    texts.sort_by_key(|text| std::cmp::Reverse(text.len()));
+    texts
+}
+
+/// `text` with every whole occurrence of each of `taken` replaced by an ellipsis. An occurrence
+/// inside a longer number is that other number, and stays.
+fn without(text: &str, taken: &[String]) -> String {
+    let in_number = |c: char| c.is_ascii_digit() || c == '.' || c == '-';
+    let mut text = text.to_owned();
+    for gone in taken {
+        let mut kept = String::with_capacity(text.len());
+        let mut rest = text.as_str();
+        while let Some((before, after)) = rest.split_once(gone.as_str()) {
+            kept.push_str(before);
+            let whole = !kept.ends_with(in_number)
+                && !after
+                    .strip_prefix('.')
+                    .unwrap_or(after)
+                    .starts_with(in_number);
+            kept.push_str(if whole { "…" } else { gone });
+            rest = after;
+        }
+        kept.push_str(rest);
+        text = kept;
+    }
+    text
 }
 
 /// `text`, cut to `limit` characters with an ellipsis if it was longer.
@@ -1356,7 +1411,7 @@ mod tests {
         )
         .into_tool_response();
         assert_eq!(
-            described(&tool_error),
+            described(&tool_error, &[]),
             (
                 "portal_unavailable".to_owned(),
                 "portal `transport` did not answer: operation timed out".to_owned()
@@ -1364,7 +1419,7 @@ mod tests {
         );
 
         let protocol_error = Err(ErrorData::invalid_params("missing field `query`", None));
-        let (kind, reason) = described(&protocol_error);
+        let (kind, reason) = described(&protocol_error, &[]);
         assert_eq!(kind, "protocol_-32602");
         assert_eq!(reason, "missing field `query`");
     }
@@ -1622,5 +1677,33 @@ mod tests {
         let mut complete = CallToolResult::success(vec![]);
         complete.is_error = Some(false);
         assert_eq!(classify(&Ok(complete.into())), Outcome::Ok);
+    }
+
+    /// #718: the caller reads the value that was refused, and the log line does not hold it.
+    #[test]
+    fn a_coordinate_is_taken_out_of_a_logged_reason() {
+        let arguments = serde_json::json!({
+            "near_latitude": 136.25, "near_longitude": "10,1815", "latitude": 9, "query": "9",
+        });
+        let unlogged = coordinates_in(arguments.as_object());
+        assert_eq!(unlogged, ["10,1815", "136.25", "136.25", "9", "9"]);
+        for (said, logged) in [
+            (
+                "`near_latitude` is 136.25; it must be between -90 and 90. Nothing was run.",
+                "`near_latitude` is …; it must be between -90 and 90. Nothing was run.",
+            ),
+            (
+                "invalid type: string \"10,1815\"",
+                "invalid type: string \"…\"",
+            ),
+            ("got 9.", "got …."),
+            (
+                "got 1136.25, 136.254, 9.5 and -9",
+                "got 1136.25, 136.254, 9.5 and -9",
+            ),
+        ] {
+            assert_eq!(without(said, &unlogged), logged);
+        }
+        assert!(coordinates_in(None).is_empty());
     }
 }

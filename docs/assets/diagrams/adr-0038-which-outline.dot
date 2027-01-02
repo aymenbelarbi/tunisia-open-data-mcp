@@ -1,0 +1,20 @@
+// title: Which outline serves which level
+// alt: For governorates and delegations the outlines are the World Bank's, matched to the census codes of the statistics institute. For sectors and municipalities there is none: no set with usable terms covers the country.
+digraph adr_0038_which_outline {
+  // @style
+  rankdir=LR;
+  nodesep=0.25;
+  ranksep=0.7;
+
+  g [kind=step label=<<B>Governorate</B>>];
+  d [kind=step label=<<B>Delegation</B>>];
+  s [kind=step label=<<B>Sector</B>>];
+  m [kind=step label=<<B>Municipality</B>>];
+  w [kind=ok label=<<B>World Bank outlines</B><BR/><small>tied to the census codes<BR/>of the statistics institute</small>>];
+  n [kind=stop label=<<B>No outline</B><BR/><small>no set with usable terms<BR/>covers the country</small>>];
+
+  g -> w;
+  d -> w;
+  s -> n [kind=no];
+  m -> n [kind=no];
+}

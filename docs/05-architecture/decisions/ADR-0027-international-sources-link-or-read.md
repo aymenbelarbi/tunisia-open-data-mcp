@@ -6,6 +6,7 @@
 | Date | 2027-01-01 |
 | Decided | 2027-01-01. The owner told the AI agent working on this repository to ship the remaining issues of the plan together. The agent, as Technical Lead, decided from the measurements of the same day; the owner can reverse it |
 | Decision owner | Technical Lead |
+| Amended by | [ADR-0036](ADR-0036-what-a-geographic-answer-computes.md), 2027-01-01: for geographic answers only, a difference between two comparable values may be stated |
 | Questions | None from the audit of 2026-12-12 |
 | Decision issue | [#610](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/610) |
 

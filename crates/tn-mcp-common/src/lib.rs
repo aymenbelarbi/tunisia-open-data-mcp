@@ -101,8 +101,8 @@ pub use error::{
 };
 pub use governorates::{
     Governorate, MatchKind, NOT_ESTABLISHED, PlaceMatch, Resolution, gazetteer_edition,
-    governorate, governorate_by_ins_code, governorates, match_place, resolve_in, resolve_place,
-    same_place,
+    governorate, governorate_by_ins_code, governorates, match_place, place_key, resolve_in,
+    resolve_place, same_place,
 };
 pub use id::{DocumentId, DocumentKind};
 pub use identity::{PROJECT_URL, ServerIdentity};
